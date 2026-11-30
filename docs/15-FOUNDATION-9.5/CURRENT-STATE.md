@@ -41,7 +41,7 @@ the same package, with its evidence link and date.
   (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
-- Documentation checks pass with 0 errors: 75 documents, 935 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 76 documents, 943 links, 12 diagrams, plus
   93 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
@@ -110,7 +110,11 @@ the same package, with its evidence link and date.
   Flyway fingerprints with the manifest and drops the target. Neither command has
   ever been executed. The owner's first destination is a local test folder, which
   is not off-host, so the ADR-0016 acceptance condition is not met; no archive,
-  RPO or RTO is claimed.
+  RPO or RTO is claimed. The
+  [backup and restore runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md) records the
+  failure model, manual cadence, 30-archive retention, both procedures, the
+  passphrase-loss limit and the acceptance mapping; key escrow and the timed
+  off-host drill remain open.
 
 ## 4. What is not true, despite older documents
 

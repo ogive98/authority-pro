@@ -103,6 +103,10 @@ Nothing in Phase 2 is implemented or approved: it describes the observed contrac
 
 - [Security headers gate (increment 1, implemented)](15-FOUNDATION-9.5/phase-3/00-SECURITY-HEADERS-GATE.md)
 
+### Phase 8 — recovery preparation
+
+- [Backup and restore runbook (draft)](15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md)
+
 ## Templates and fixtures
 
 - [ADR template](14-TEMPLATES/ADR-TEMPLATE.md)

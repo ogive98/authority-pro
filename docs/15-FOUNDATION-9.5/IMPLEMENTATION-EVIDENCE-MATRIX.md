@@ -45,7 +45,7 @@ highest level actually observed on 2026-11-28.
 | Backend quality gates | Compiler, ArchUnit, unit and packaged tests | Clean verify | E4 local | No lint, format, coverage or mutation threshold |
 | Frontend quality gates | TypeScript build and Vitest | `ng build`, `ng test` (CI frontend job at `841914b`) | E3/E4 | No lint, coverage threshold or E2E |
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions and weekly Dependabot updates | Manifest inspection, `dependabot.yml` | E2 | No SBOM, vulnerability, secret or license scan |
-| Backup / restore | Same-cluster V1 drill passed: dump and restore with equal catalog and Flyway fingerprints; targets decided by [ADR-0016](../adr/ADR-0016-backup-recovery-targets.md) (Lite 24 h / 4 h; Standard 15 min / 1 h conditional); guarded backup `create` and `verify` delivered but never executed | `restore:drill` evidence `tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json` (ignored), `backup-run` tool tests | E4 local (drill); E2 (backup tooling) | No archive produced; destination is a local test folder, not off-host; no PITR, real-volume timing, retention proof or timed drill |
+| Backup / restore | Same-cluster V1 drill passed: dump and restore with equal catalog and Flyway fingerprints; targets decided by [ADR-0016](../adr/ADR-0016-backup-recovery-targets.md) (Lite 24 h / 4 h; Standard 15 min / 1 h conditional); runbook records failure model, cadence, retention and procedures; guarded backup `create` and `verify` delivered but never executed | [Runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md), `restore:drill` evidence `tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json` (ignored), `backup-run` tool tests | E4 local (drill); E2 (backup tooling) | No archive produced; destination is a local test folder, not off-host; no PITR, real-volume timing, key escrow or timed drill |
 | Performance | Bundle budgets only | `angular.json` | E2 | No latency, throughput, memory or soak measurement |
 | Production deployment | Application profile fails closed and hardens transport; a proxy template and a CSP generator exist | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest`, `csp-hashes` tool tests | E3 | X-01 decided B (`ADR-0015`): no launcher mode, datasource path, TLS/proxy rehearsal or browser load until the restore drill |
 
@@ -57,7 +57,7 @@ highest level actually observed on 2026-11-28.
 | Backend packaged integration | 7 passing (clean verify locally at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 84 passing | `npm test` |
-| Documentation validation | 0 errors, 75 documents, 935 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 76 documents, 943 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 
 The backend numbers replace earlier counts of 65/4 (L02) and 151/7 (L06) still present

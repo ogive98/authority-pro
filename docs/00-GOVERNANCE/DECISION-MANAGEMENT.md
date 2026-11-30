@@ -460,3 +460,14 @@ refuses an archive inside the repository, a missing or mismatched manifest, a
 wrong passphrase and a pre-existing target. The tool suite is 93/93 with nine
 backup tests. Nothing was executed: no archive exists and the local destination
 remains not off-host, so acceptance stays open.
+
+### Backup and restore runbook recorded — 2026-11-30
+
+The [backup and restore runbook](../15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md)
+records ADR-0016's first acceptance prerequisite: failure model (single-node
+container/volume loss, deletion or bad write, host loss with an intact off-host
+archive; not PITR, site loss, key loss, tenant-selective restore), manual cadence
+of at least one backup per 24 h, 30-archive retention, passphrase handling with no
+escrow, the create and timed-verify procedures, failure handling and the
+acceptance mapping. It records prerequisites, not proof: no archive exists, the
+destination is a local test folder and no timed drill has run.

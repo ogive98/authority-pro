@@ -52,7 +52,8 @@ operational commitment.
 Acceptance conditions, binding for both tiers:
 
 1. The failure model, backup cadence, retention policy and restore procedure are
-   recorded before any target is claimed as met.
+   recorded before any target is claimed as met; they are recorded in the
+   [backup and restore runbook](../15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md).
 2. A backup is not reliable until a restore has been tested; a timed restore
    drill must land inside the tier's RTO, and the backup used must be no older
    than the tier's RPO.
