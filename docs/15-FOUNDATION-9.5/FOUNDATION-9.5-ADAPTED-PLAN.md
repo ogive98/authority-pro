@@ -42,10 +42,10 @@ speculative work, and adds six missing controls identified during Phase 0.
 |---|---|---|---|
 | 0 | Read-only baseline (this package) | G0 | Done |
 | 1 | Documentation truth: drift D-01…D-11, current state, validator extension | G1 | 1 day |
-| Decision | X-01 main-database level (ADR-0015, decided); X-02 production topology (ADR-0013, decided); DEC-006 RPO/RTO (ADR-0016, targets decided) | Owner | Decision meeting |
+| Decision | X-01 main-database level (ADR-0015, decided); X-02 production topology (ADR-0013, decided); DEC-006 RPO/RTO (ADR-0016, targets decided); DEC-007 CI scans and SBOM (ADR-0017, delivered; migrations pending) | Owner | Decision meeting |
 | 2 | Blueprint: C4, ownership matrix, contracts, OpenAPI, DB map, events, threat model, ADRs | G2 | 12–18 days |
 | 3 | Security qualification: RLS concurrency, session cap, throttle, cookies/TLS, headers, audit redaction | G3 | 5–8 days |
-| 9 (early) | CI: frontend job, SHA pinning, gitleaks, SBOM, disposable migration validation | G9a | 1–2 days |
+| 9 (early) | CI: frontend job, SHA pinning, gitleaks, Trivy and SBOM delivered under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md), green at `8160d1e`); disposable migration validation pending | G9a | 1–2 days |
 | 8 (early) | Restore drill on disposable data (passed 2026-11-30); off-host timed drill on real volume pending target acceptance | G8a | 1–2 days |
 | 10 (baseline) | Workload model, p50/p95/p99, memory, soak; SLOs set after measurement | G10a | 2–3 days |
 | 4–7 | Only when a consumer exists | G4–G7 | Deferred |
@@ -59,7 +59,7 @@ speculative work, and adds six missing controls identified during Phase 0.
 | A3 | Lint, formatting and coverage ratchets: ESLint/Prettier (frontend), Spotless or Checkstyle plus JaCoCo (backend) | Quality package | CI blocks on violation |
 | A4 | Security headers: CSP, HSTS under TLS, frame-ancestors, Referrer-Policy, Permissions-Policy | Phase 2 design, Phase 3 tests | Header assertions in integration tests |
 | A5 | Query-count assertions per endpoint and a three-scenario performance smoke | Phase 2/10 | N+1 regression fails a test |
-| A6 | Supply-chain and maintenance policy: pinned action SHAs, gitleaks, osv-scanner, CycloneDX SBOM, grouped dependency updates | CI package | Reports produced on every run |
+| A6 | Supply-chain and maintenance policy: pinned action SHAs, gitleaks, Trivy (osv-scanner not adopted), CycloneDX SBOM, grouped dependency updates; delivered under DEC-007 at `8160d1e` | CI package | Reports produced on every run |
 
 ## 6. Security acceptance scenarios (Phase 3)
 

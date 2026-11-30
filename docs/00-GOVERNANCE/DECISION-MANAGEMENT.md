@@ -471,3 +471,17 @@ of at least one backup per 24 h, 30-archive retention, passphrase handling with 
 escrow, the create and timed-verify procedures, failure handling and the
 acceptance mapping. It records prerequisites, not proof: no archive exists, the
 destination is a local test folder and no timed drill has run.
+
+### DEC-007 CI security gates and SBOM decided and delivered — 2026-11-30
+
+The owner bounded DEC-007 to scans and SBOM: gitleaks secret scanning,
+Trivy dependency scanning blocking on fixable HIGH and CRITICAL findings, a
+non-blocking license report and a CycloneDX SBOM uploaded as a 90-day artifact,
+all actions pinned by commit SHA
+([ADR-0017](../adr/ADR-0017-ci-security-gates.md)). The `security` job ran green
+in `Foundation checks` run 46399265373 at `8160d1e` (29 s) alongside backend,
+documentation and frontend. The ignore list `.github/security/trivyignore` is
+empty and dated. Migration qualification (V1–V5 on a pinned PostgreSQL image)
+was explicitly excluded and remains a separate increment; DEC-007 is partially
+closed, not closed.
+

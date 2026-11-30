@@ -69,6 +69,16 @@ superseded claims instead of deleting them.
 Historical counts and approval texts remain in place with dated notes; nothing was
 deleted.
 
+### Dated note — 2026-11-30
+
+D-10 is further advanced, not rewritten: the `security` job (gitleaks, Trivy
+dependency scan blocking on fixable HIGH and CRITICAL, non-blocking license
+report, CycloneDX SBOM kept 90 days) is delivered under DEC-007
+([ADR-0017](../adr/ADR-0017-ci-security-gates.md)) and green remotely at
+`8160d1e` (run 46399265373). Migration qualification remains pending; D-10 stays
+open at that scope.
+
+
 ## Related documents
 
 - [Current state](CURRENT-STATE.md)
