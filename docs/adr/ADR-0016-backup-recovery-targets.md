@@ -88,15 +88,24 @@ out of scope here.
 | Retention | The 30 newest pattern-bound archives are kept; foreign files are ignored and never deleted |
 | Tool tests | Nine new tests, 93/93 total, no infrastructure contact |
 | Execution | Never run: no archive, no container start, no destination content |
-| Acceptance | Not met: the chosen destination is a local test folder, not off-host; no timed drill, real-volume data or PITR |
+| Acceptance | Not met: no off-host destination, no timed drill, no real-volume data or PITR |
+
+## Drill preparation (2026-11-30)
+
+The owner deferred the off-site destination and authorized preparation only.
+The [off-site drill plan](../15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md)
+records the destination contract, the planned synthetic DÉMO volume, the
+command templates and the timing record. Nothing was executed; a synthetic
+volume is representative but not real operational data, so condition 3 stays
+open until the owner supplies a destination and decides how it is met.
 
 ## Not proven
 
 - No off-host backup copy, PITR, real-volume timing or timed drill has been
   executed; U-03 must be re-measured before any production claim.
-- No backup cadence or restore runbook is implemented, and the tested
-  30-archive retention has never run against a destination; these are acceptance
-  prerequisites, not deliverables of this ADR.
+- Backup remains manual: a cadence and a runbook are recorded, but nothing
+  schedules them, and the tested 30-archive retention has never run against a
+  destination; these are acceptance prerequisites, not deliverables of this ADR.
 - The Standard tier has no WAL/PITR design or hosting topology; its values are
   approved policy only.
 

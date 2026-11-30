@@ -106,6 +106,7 @@ Nothing in Phase 2 is implemented or approved: it describes the observed contrac
 ### Phase 8 — recovery preparation
 
 - [Backup and restore runbook (draft)](15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md)
+- [Off-site timed drill plan (prepared only)](15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md)
 
 ## Templates and fixtures
 

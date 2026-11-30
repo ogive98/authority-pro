@@ -496,4 +496,15 @@ is green (migrations 45 s) with the other four jobs. The main database was not
 contacted and stays at V1 under ADR-0015; DEC-007 is closed at its CI scope,
 with upgrade-from-existing-data and rollback rehearsal unproven.
 
+### Off-site drill preparation authorized — 2026-11-30
+
+The owner deferred the off-site destination and authorized preparation only,
+with a synthetic disposable volume marked DÉMO for the first timed drill. The
+[off-site drill plan](../15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md)
+records the destination contract, stop conditions, command templates, timing
+record and acceptance mapping. Nothing was executed: no destination, archive,
+synthetic volume or container action exists, and a DÉMO volume is not real
+operational data, so ADR-0016 condition 3 remains open.
+
+
 

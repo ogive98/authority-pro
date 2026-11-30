@@ -46,7 +46,7 @@ the same package, with its evidence link and date.
   string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
-- Documentation checks pass with 0 errors: 77 documents, 954 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 78 documents, 971 links, 12 diagrams, plus
   93 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
@@ -119,7 +119,11 @@ the same package, with its evidence link and date.
   [backup and restore runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md) records the
   failure model, manual cadence, 30-archive retention, both procedures, the
   passphrase-loss limit and the acceptance mapping; key escrow and the timed
-  off-host drill remain open.
+  off-host drill remain open. The
+  [off-site drill plan](phase-8/01-OFFSITE-DRILL-PLAN.md) adds the prepared
+  checklist (destination contract, synthetic DÉMO volume, command templates):
+  the owner deferred the destination on 2026-11-30, so nothing in it has been
+  executed and a synthetic volume is not real data.
 
 ## 4. What is not true, despite older documents
 

@@ -70,8 +70,10 @@ present; no other backup command is running.
 4. Check the evidence JSON: source, archive name, SHA-256, catalog fingerprint,
    retention, and `result: passed`.
 5. Confirm the archive and its `.json` manifest exist in the destination.
-6. Copy both files to the off-host medium when one exists. Until then the copy is
-   local only and does not satisfy the acceptance condition.
+6. When the destination is a cloud-synced folder rather than a directly
+   reachable off-host medium, confirm replication and record its delay; a local
+   folder that never replicates does not satisfy the acceptance condition. See
+   the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md).
 
 Refusals exit with code 2 and print `BACKUP_REFUSED <category>` before any
 container or database contact.
@@ -94,8 +96,8 @@ container or database contact.
 | ADR-0016 condition | Where it stands |
 |---|---|
 | Failure model, cadence, retention and restore procedure recorded | This runbook; cadence is manual |
-| Timed drill inside the RTO with an archive younger than the RPO | Not executed |
-| Off-host copy and real-volume data | Not available; destination is local and the dataset is empty V1 |
+| Timed drill inside the RTO with an archive younger than the RPO | Not executed; checklist in the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md) |
+| Off-host copy and real-volume data | Destination undecided; synthetic DÉMO volume planned and not real data |
 | Evidence at the required level | Tool tests only; no drill evidence yet |
 
 Acceptance also requires key escrow and a repeated drill on a schedule; both are
@@ -103,6 +105,7 @@ open. Until then the Lite targets remain policy, not a verified objective.
 
 ## Related
 
+- [Off-site drill plan](01-OFFSITE-DRILL-PLAN.md)
 - [ADR-0016 — Backup and recovery targets](../../adr/ADR-0016-backup-recovery-targets.md)
 - [Current state](../CURRENT-STATE.md)
 - [Implementation evidence matrix](../IMPLEMENTATION-EVIDENCE-MATRIX.md)
