@@ -76,6 +76,17 @@ out of scope here.
 - X-01 is unaffected: no migration, no main-database write and no container
   action follows from this decision.
 
+## Implementation evidence (2026-11-30)
+
+| Check | Result |
+|---|---|
+| Manual guarded backup tool | `tools/backup-run.mjs`, npm script `backup:run`; only `create --destination <absolute-directory>`, destination refused inside the repository |
+| Archive protection | AES-256-GCM with scrypt (N=32768, r=8, p=1); passphrase typed at each run and never stored; wrong passphrase, tampering and truncation refused |
+| Retention | The 30 newest pattern-bound archives are kept; foreign files are ignored and never deleted |
+| Tool tests | Six new tests, 90/90 total, no infrastructure contact |
+| Execution | Never run: no archive, no container start, no destination content |
+| Acceptance | Not met: the chosen destination is a local test folder, not off-host; no timed drill, real-volume data or PITR |
+
 ## Not proven
 
 - No off-host backup copy, PITR, real-volume timing or timed drill has been

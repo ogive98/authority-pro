@@ -16,7 +16,8 @@
     "inventory:l06": "node tools/l06-inventory.mjs qualify",
     "test:environment": "node --test tools/local-environment.test.mjs",
     "restore:drill": "node tools/restore-drill.mjs execute",
-    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs"
+    "backup:run": "node tools/backup-run.mjs create",
+    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs tools/backup-run.test.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",

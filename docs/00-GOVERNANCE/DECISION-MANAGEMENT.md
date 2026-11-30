@@ -433,3 +433,17 @@ PITR, retention policy or timed drill exists; DEC-006 is closed as "targets
 decided", not as "objectives achieved", and no target is verified. The full
 record is [ADR-0016](../adr/ADR-0016-backup-recovery-targets.md). No database,
 container or deployment action was performed.
+
+### Backup tooling scope decided and delivered — 2026-11-30
+
+The owner scoped the first backup increment under ADR-0016: manual cadence,
+AES-256-GCM archives under a passphrase typed at each run and never stored,
+retention of the 30 newest archives, and a local test destination explicitly
+acknowledged as not off-host. `tools/backup-run.mjs` (npm script `backup:run`) is
+delivered with six tests: strict `create --destination <absolute-directory>`,
+destination refused inside the repository, seal/open round-trip with wrong
+passphrase and tamper refusal, pattern-bound archive names, and retention that
+ignores foreign files. Nothing was executed: no archive was produced, no
+container was started and no destination was written. The local destination does
+not satisfy ADR-0016 acceptance condition 3; off-host copy, PITR and the timed
+drill remain open. Execution requires an explicit owner go on the exact command.

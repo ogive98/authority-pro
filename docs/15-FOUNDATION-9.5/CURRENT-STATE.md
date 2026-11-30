@@ -25,7 +25,7 @@ the same package, with its evidence link and date.
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (200 tests, 2026-11-30); no deployment | ADR-0013, phase 3 gate |
 | CI hardening | PARTIAL under DEC-007: frontend job, pinned actions and Dependabot delivered (`841914b`); security scans, SBOM and migration qualification pending | PARTIAL | Frontend 100 tests and build green remotely; no scans | `foundation.yml`, `dependabot.yml` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
-| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | NOT IMPLEMENTED as automation | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; restore drill evidence |
+| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | TOOLING ONLY (manual backup tool, never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence |
 | Performance baseline | Not set | NOT IMPLEMENTED | NOT VERIFIED | Bundle budgets only |
 
 ## 3. What is true at this revision
@@ -42,7 +42,7 @@ the same package, with its evidence link and date.
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
 - Documentation checks pass with 0 errors: 75 documents, 935 links, 12 diagrams, plus
-  84 tool tests.
+  90 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
   remains pending.
@@ -99,6 +99,14 @@ the same package, with its evidence link and date.
   real-volume data; no backup automation, retention policy or timed drill exists and
   no target is verified. The X-01 revisit trigger is met; reopening the migration
   decision remains an owner choice.
+- A guarded manual backup tool exists (`tools/backup-run.mjs`, npm script
+  `backup:run`, six tool tests): it accepts only `create --destination` with an
+  absolute directory outside the repository, dumps `authority_pro` read-only,
+  seals the archive with AES-256-GCM under an owner passphrase typed at each run
+  and never stored, writes a SHA-256 manifest, keeps the 30 newest matching
+  archives and deletes only its own file pattern. It has never been executed. The
+  owner's first destination is a local test folder, which is not off-host, so the
+  ADR-0016 acceptance condition is not met; no archive, RPO or RTO is claimed.
 
 ## 4. What is not true, despite older documents
 
