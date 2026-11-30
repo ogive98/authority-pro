@@ -30,7 +30,7 @@ highest level actually observed on 2026-11-28.
 | Capability | Claim | Evidence | Level | Gaps |
 |---|---|---|---|---|
 | Backend skeleton | Spring Boot application with five closed Modulith roots and zero inter-module edges | `PlatformArchitectureTest`, clean `check:backend` run | E4 | Non-null verification only |
-| Configuration guard | Refuses Java/command-line/security overrides; loopback-only port; fixed properties | `SkeletonSettingsTest`, `PackagedSkeletonIT` | E4 | Production profile absent |
+| Configuration guard | Refuses Java/command-line/security overrides; loopback-only port; fixed properties | `SkeletonSettingsTest`, `PackagedSkeletonIT` | E4 | Production launcher mode absent |
 | HTTP probes | Only liveness/readiness exposed, readiness 503 until complete | Packaged integration tests | E4 | None observed |
 | Database environment | Dedicated PostgreSQL 16.15 container, distinct roles and DPAPI secret | `tools/local-environment.mjs`, README evidence sections | E4 local | Restore drill not run |
 | Data model | V1–V5 migrations, RLS FORCE, tenant context checks | Isolated qualification scripts L03–L06 | E4/E5 isolated | Main database at V1 only |
@@ -47,13 +47,13 @@ highest level actually observed on 2026-11-28.
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions and weekly Dependabot updates | Manifest inspection, `dependabot.yml` | E2 | No SBOM, vulnerability, secret or license scan |
 | Backup / restore | Declared requirement | Documentation only | E1 | Never drilled |
 | Performance | Bundle budgets only | `angular.json` | E2 | No latency, throughput, memory or soak measurement |
-| Production deployment | Not configured | `authority-skeleton.properties` | E0 | Loopback-only, no TLS profile, non-secure cookie |
+| Production deployment | Application profile fails closed and hardens transport; no deployable runtime | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest` | E3 | No launcher mode, datasource path, TLS/proxy rehearsal or Angular CSP |
 
 ## 3. Test counts at the observed revision
 
 | Suite | Result | Command |
 |---|---|---|
-| Backend unit/architecture/contract | 182 passing, 0 failures (local verify at `131eb81`, CI at `841914b`, 2026-11-28) | `mvnw test` |
+| Backend unit/architecture/contract | 200 passing, 0 failures (local clean verify 2026-11-30; 182 at `131eb81` and in CI at `841914b`) | `mvnw test` |
 | Backend packaged integration | 7 passing (clean verify locally at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 74 passing | `npm test` |
@@ -68,7 +68,8 @@ in some documents; the drift is recorded in the
 
 - Login throttling across instances or restarts (in-memory, bounded at 1024 sources).
 - Session-store purge after revocation: revoked sessions end at the next profile read.
-- Production cookie flags and HTTPS enforcement (`Secure=false` in local profile).
+- Production cookie flags and HTTPS enforcement are proven only at slice level; there
+  is no launcher mode, TLS/proxy rehearsal or Angular-document CSP.
 - Audit retention, redaction and tamper evidence.
 - Backup restore, point-in-time recovery and RPO/RTO.
 - Any performance characteristic beyond bundle size.

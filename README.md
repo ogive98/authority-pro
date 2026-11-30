@@ -7,10 +7,10 @@ modular monolith, DDD, hexagonal architecture and Plugin-Based Components.
 identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (V1→V5 for L06).
-The backend verifies 182 unit/architecture/contract tests and 7 packaged
-integration tests locally and in the GitHub Foundation checks (2026-11-28 at
-`841914b`); the Angular application passes 100 unit tests, also run in those checks.
-Authenticated browser journeys remain unverified.
+The backend verifies 200 unit/architecture/contract tests and 7 packaged
+integration tests locally (2026-11-30) and in the GitHub Foundation checks
+(2026-11-28 at `841914b`); the Angular application passes 100 unit tests, also run
+in those checks. Authenticated browser journeys remain unverified.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),
@@ -72,8 +72,8 @@ earlier Angular 21 fallback remains the historical L01 finding.
 [Execution evidence](docs/PACK-INVENTORY.md#l02-execution-evidence--2026-11-18) records
 65 unit/HTTP/architecture/contract tests and four packaged-JAR integration tests,
 all passing both a clean build and an offline clean repeat with the same JAR hash.
-These are the historical L02 counts; the current backend verifies 182 unit tests and
-7 packaged integration tests in the same clean verify, both locally and in the
+These are the historical L02 counts; the current backend verifies 200 unit tests and
+7 packaged integration tests in the same clean verify locally (2026-11-30) and in the
 Foundation checks run of 2026-11-28 at `841914b`. This is a closed technical
 skeleton, not a usable tenant application.
 

@@ -1,12 +1,22 @@
 # ADR-0013 — Production HTTP profile
 
-- **Status:** PROPOSED — no production profile exists (risk X-02, X-07).
-- **Implementation note (2026-11-28):** framing, `nosniff`, referrer, permissions and a
-  `default-src 'none'` API CSP are now emitted on every application response and tested
-  in isolation; HSTS, script-restricting CSP, Secure cookies and proxy trust remain
-  unimplemented. See
+- **Status:** ACCEPTED (owner decision, 2026-11-30).
+- **Decision parameters (owner, 2026-11-30):**
+  - A reverse proxy serves the built Angular bundle and relays `/api` to the
+    application; the deployment stays same-origin.
+  - The session cookie becomes `__Host-authority_pro_session`: `Secure`, `HttpOnly`,
+    `SameSite=Lax`, `Path=/`, no `Domain`.
+  - HSTS is `max-age=15768000` (six months), without `includeSubDomains` or `preload`.
+  - The Angular document CSP keeps `script-src 'self'` with deploy-computed hashes for
+    the single inline beasties script, and allows `style-src 'self' 'unsafe-inline'`
+    because Angular inlines critical styles.
+- **Implementation note (2026-11-30):** the application side of the production profile
+  is implemented and tested at unit/slice level: startup is refused without an HTTPS
+  public URL, a proxy allow-list, a Secure cookie and a `__Host-` session name; HSTS is
+  emitted only when an allow-listed proxy declares the request HTTPS; the CSRF cookie is
+  Secure. The launcher mode, the datasource path (X-01), a real TLS/proxy rehearsal and
+  the Angular-document CSP remain open. See
   [Phase 3 headers gate](../15-FOUNDATION-9.5/phase-3/00-SECURITY-HEADERS-GATE.md).
-  The status above stays PROPOSED for the production profile as a whole.
 - **Scope:** HTTP transport, cookie flags, security headers and proxy trust for a
   production deployment. Local development behaviour is unchanged.
 - **Risk addressed:** R-007 (cookie not Secure), X-07 (security headers absent).
@@ -32,7 +42,7 @@ response hardening.
    at the application boundary.
 4. **No production profile yet.** Rejected: the gap is already recorded as a risk.
 
-## Proposed decision
+## Decision (accepted 2026-11-30)
 
 Adopt option 2, with the application also emitting the headers (defence in depth).
 
@@ -72,6 +82,20 @@ source of auth bypass; the allow-list is mandatory. No header may echo request d
 4. Forwarded headers from an unlisted source are ignored.
 5. Angular application loads and authenticates under the CSP without console errors.
 6. Local profile unchanged: existing tests still pass.
+
+## Implementation evidence (2026-11-30)
+
+| Check | Result |
+|---|---|
+| Startup refusal without HTTPS URL, allow-list, Secure cookie or `__Host-` name | `ProductionHttpProfileTest`, 9 tests |
+| HSTS 15768000 behind an allow-listed proxy; absent on plain HTTP; unlisted peer ignored | `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest` |
+| `__Host-` Secure session cookie and Secure CSRF cookie flags | `SessionCookieSerializerTest`, `ProductionHttpContextTest` |
+| Every boundary classifies the configured session name | `SessionCookieNameTest`, 3 tests |
+| Local profile unchanged (HSTS absent, existing flags) | `HttpBoundaryTest`, clean verify 200 tests |
+| Packaged integration suite | 7 tests, clean verify 2026-11-30 |
+
+Not proven: items 5 (Angular CSP under a browser), launcher activation, and any real
+TLS/proxy deployment rehearsal.
 
 ## Migration implications
 

@@ -29,7 +29,7 @@ public final class AuditAuthorizationFilter extends OncePerRequestFilter {
             FilterChain chain) throws ServletException, IOException {
         UUID userId = userId();
         if (userId == null) {
-            problems.write(response, AccessProblems.sessionPresented(request)
+            problems.write(response, problems.sessionPresented(request)
                     ? AccessProblems.Code.SESSION_EXPIRED
                     : AccessProblems.Code.AUTHENTICATION_REQUIRED);
             return;

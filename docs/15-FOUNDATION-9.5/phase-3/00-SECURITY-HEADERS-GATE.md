@@ -1,10 +1,11 @@
 # Phase 3 — Security headers qualification (increment 1)
 
-**Decision status:** Implementation of previously unspecified hardening; no new
-owner decision.
-**Delivery status:** IMPLEMENTED for the local profile.
-**Verification status:** TESTED at unit/slice level on 2026-11-28; no database used,
-no packaged integration rerun.
+**Decision status:** Increment 1 implements previously unspecified hardening; increment 2
+implements ADR-0013 (owner-accepted 2026-11-30) at application level.
+**Delivery status:** IMPLEMENTED for the local profile and for the production profile at
+application level; no deployable production runtime.
+**Verification status:** TESTED at unit/slice level on 2026-11-28 and 2026-11-30; no
+database used, no packaged integration rerun in increment 2.
 **Document validation status:** DRAFT.
 
 ## 1. Scope of this increment
@@ -64,10 +65,31 @@ integration suite (7 tests) was not rerun in this increment.
 
 ## 7. Next qualification increments
 
-1. Production profile with fail-closed HTTPS configuration and `Secure` cookies.
+1. Launcher activation of the production profile and a disposable TLS/proxy rehearsal.
 2. Full CSP tuned against the built Angular bundle, verified in a browser.
 3. PostgreSQL-dependent scenarios from the threat model, on disposable databases,
    under an explicit environment authorization.
+
+## 8. Increment 2 — production HTTP profile (2026-11-30)
+
+Owner decision: ADR-0013 accepted with a proxy that serves the Angular bundle,
+`__Host-` Secure cookies, HSTS six months and a strict script CSP with inline styles.
+
+| Control | Implementation | Evidence |
+|---|---|---|
+| Fail-closed profile | `production` refuses to start without an HTTPS public URL, a non-blank proxy allow-list, a Secure cookie and a `__Host-` session name | `ProductionHttpProfileTest`, 9 tests |
+| HSTS | `max-age=15768000`, emitted only when `request.isSecure()` after the allow-listed proxy declares HTTPS | `ProductionHttpContextTest` (trusted and plain HTTP), `UntrustedForwardedHeadersTest` |
+| Session cookie | `__Host-authority_pro_session`, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, no `Domain` | `SessionCookieSerializerTest`, `ProductionHttpContextTest` |
+| Cookie name propagation | identity, access and inventory boundaries classify the configured name | `SessionCookieNameTest`, 3 tests |
+| CSRF cookie | `Secure` in production, still readable by the SPA | `ProductionHttpContextTest` |
+| Proxy trust | `server.forward-headers-strategy=native` with the configured `internal-proxies` regex; unlisted peers cannot declare HTTPS | `UntrustedForwardedHeadersTest` |
+| Local profile | Unchanged; HSTS absent because `max-age=0` | `HttpBoundaryTest`, 49 tests |
+
+Local clean verify on 2026-11-30: 200 unit/architecture/contract tests and 7 packaged
+integration tests, 0 failures. No database was used.
+
+Not proven: launcher activation, a real TLS/proxy deployment, the Angular-document CSP
+and hashes, and any browser load under the CSP.
 
 ## Related documents
 

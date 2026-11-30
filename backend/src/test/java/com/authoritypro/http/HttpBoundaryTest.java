@@ -432,6 +432,8 @@ class HttpBoundaryTest {
             assertEquals("camera=(), geolocation=(), microphone=(), payment=(), usb=()",
                     response.headers().firstValue("Permissions-Policy").orElse(""),
                     "Permissions-Policy");
+            assertTrue(response.headers().firstValue("Strict-Transport-Security").isEmpty(),
+                    "HSTS is absent from the local plain-HTTP profile");
         }
         for (String cookie : response.headers().allValues("Set-Cookie")) {
             assertTrue(cookie.startsWith("XSRF-TOKEN="), cookie);

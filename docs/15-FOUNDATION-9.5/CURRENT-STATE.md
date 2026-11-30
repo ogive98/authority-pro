@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status summary. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28) and the latest green CI run is `841914b` (documentation, frontend and backend jobs). Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
+**Delivery status:** Authoritative status summary. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28), the latest green CI run is `841914b` (documentation, frontend and backend jobs), and the latest local backend clean verify ran on 2026-11-30 with 200 tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
 ## 1. Purpose
@@ -22,6 +22,7 @@ the same package, with its evidence link and date.
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-11-28) | Pack Inventory L06 section |
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 100 unit tests (E3); public screens checked in a browser (E4 local); authenticated journeys NOT VERIFIED | Frontend tree, this revision |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
+| Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (200 tests, 2026-11-30); no deployment | ADR-0013, phase 3 gate |
 | CI hardening | PARTIAL under DEC-007: frontend job, pinned actions and Dependabot delivered (`841914b`); security scans, SBOM and migration qualification pending | PARTIAL | Frontend 100 tests and build green remotely; no scans | `foundation.yml`, `dependabot.yml` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
 | Backup / restore | Required by programme | NOT IMPLEMENTED | NOT VERIFIED | No drill evidence |
@@ -29,9 +30,10 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 182 unit/architecture/contract tests plus 7 packaged
-  integration tests (local verify at `131eb81`, CI at `841914b`, 2026-11-28), with five
-  closed Modulith roots and zero inter-module edges.
+- The backend builds and passes 200 unit/architecture/contract tests plus 7 packaged
+  integration tests (local clean verify 2026-11-30; before this revision, 182 at
+  `131eb81` and in CI at `841914b`), with five closed Modulith roots and zero
+  inter-module edges.
 - All three Foundation checks jobs are green in GitHub Actions at `841914b`
   (2026-11-28): documentation, frontend (100 Vitest tests and the production build)
   and backend, including the 7 packaged tests. Every earlier run in the programme
@@ -48,6 +50,14 @@ the same package, with its evidence link and date.
   framing, `nosniff`, referrer and permissions headers; HSTS, script CSP, Secure
   cookies and all database-dependent scenarios remain open
   ([headers gate](phase-3/00-SECURITY-HEADERS-GATE.md)).
+- Phase 3 increment 2 implements the application side of the production profile
+  (ADR-0013, owner-decided 2026-11-30): the `production` profile refuses to start
+  without an HTTPS public URL, a proxy allow-list, a Secure cookie and a `__Host-`
+  session name; HSTS `max-age=15768000` is emitted only when an allow-listed proxy
+  declares the request HTTPS, and forwarded headers from an unlisted peer are ignored;
+  the session cookie becomes `__Host-authority_pro_session` and the CSRF cookie is
+  `Secure`. No launcher activation, datasource path, real TLS/proxy rehearsal or
+  Angular-document CSP exists yet.
 - The isolated qualifications were rerun on 2026-11-28 against disposable databases:
   L04 audit 36 checks, L06 inventory 19 checks at `606104f`; L05 identity/sessions
   47 checks at `131eb81`, including pool-reuse context clearing, rollback clearing,
@@ -64,7 +74,8 @@ the same package, with its evidence link and date.
 - The main database remains at V1; V2–V5 exist only as migrations and in isolated
   qualification databases.
 - No production profile, TLS termination, backup drill, performance measurement or
-  authenticated browser evidence exists.
+  authenticated browser evidence exists. The production HTTP profile is implemented at
+  application level but cannot be launched as a deployment yet.
 
 ## 4. What is not true, despite older documents
 
@@ -81,7 +92,7 @@ Detailed contradictions and their corrections are in the
 | Decision | Question | Impact if unresolved |
 |---|---|---|
 | X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Any default runtime use fails |
-| X-02 | Production topology: TLS termination, cookie domain and secure profile | Partially decided 2026-11-28: TLS terminates at a reverse proxy; cookie domain and secure profile design still open, so no deployable profile yet |
+| X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Restore design cannot be accepted |
 | DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Quality claims stay local only |
 | U-04 | Audit retention policy | Audit cannot be released |

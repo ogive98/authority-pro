@@ -29,7 +29,7 @@ public final class InventoryAuthorizationFilter extends OncePerRequestFilter {
             FilterChain chain) throws ServletException, IOException {
         UUID userId = userId();
         if (userId == null) {
-            problems.write(response, InventoryProblems.sessionPresented(request)
+            problems.write(response, problems.sessionPresented(request)
                     ? InventoryProblems.Code.SESSION_EXPIRED
                     : InventoryProblems.Code.AUTHENTICATION_REQUIRED);
             return;

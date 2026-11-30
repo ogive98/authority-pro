@@ -35,12 +35,12 @@ DOCUMENTED CLAIM ONLY, INFERRED — VERIFY, UNKNOWN, NOT VERIFIED.
 | ID | Risk | Severity | Evidence | Label | Required decision or closure |
 |---|---|---:|---|---|---|
 | X-01 | Main database is at V1 while code expects V2–V5 | Critical | Migrations V1–V5 exist; documentation records main at V1 | CONFIRMED FROM SOURCE | Owner decision: migration window or strict disposable-database mode |
-| X-02 | No production profile exists | Critical | Loopback address, fixed port, non-secure cookie, no TLS assumptions | CONFIRMED FROM SOURCE | Phase 2 design and Phase 3 tests |
+| X-02 | No production profile exists | High | Partially mitigated 2026-11-30 (`ADR-0013` accepted): the application `production` profile fails closed on a missing HTTPS URL, proxy allow-list, Secure cookie or `__Host-` session name, and emits HSTS behind an allow-listed proxy. Launcher activation, TLS deployment and the Angular-document CSP remain absent | CONFIRMED FROM SOURCE (open) | Deployment rehearsal once X-01 is decided |
 | X-03 | CI actions not pinned to immutable SHAs | High | CLOSED 2026-11-28: `checkout` and `setup-node` pinned to their v4.4.0 commit SHAs; `setup-java` was already pinned (`841914b`) | CONFIRMED FROM SOURCE (closed) | None observed |
 | X-04 | Authenticated browser journeys never observed | High | No test account, no session evidence | CONFIRMED FROM SOURCE | Separate authorized disposable environment |
 | X-05 | Validator cannot detect stale status claims | Medium | `validate-docs.mjs` checks links, index, Mermaid, fixtures only | CONFIRMED FROM SOURCE | Phase 1 validator extension |
 | X-06 | No lint, formatting or coverage gate in either application | Medium | No ESLint, Checkstyle/Spotless or JaCoCo/Vitest coverage thresholds configured | CONFIRMED FROM SOURCE | Quality package |
-| X-07 | Security response headers incomplete | High | Partially mitigated 2026-11-28: frame, referrer, permissions, nosniff and `frame-ancestors` on all application responses (tested); script CSP and HSTS still absent | CONFIRMED FROM SOURCE | Phase 3 headers gate; ADR-0013 for CSP/HSTS |
+| X-07 | Security response headers incomplete | Medium | Partially mitigated: frame, referrer, permissions, nosniff and `frame-ancestors` on all application responses (2026-11-28); HSTS `max-age=15768000` emitted behind an allow-listed proxy in the production profile (2026-11-30, tested at slice level). The Angular-document script CSP is not delivered | CONFIRMED FROM SOURCE (open) | Deployment proxy headers and CSP hashes for the Angular build |
 | X-08 | Session throttling has no persistence or edge limit | High | Same as R-006 plus no reverse-proxy configuration | CONFIRMED FROM SOURCE | Deployment profile decision |
 
 ## 4. Unknowns that must not be guessed

@@ -47,9 +47,15 @@ public final class AuthProblems implements AuthenticationEntryPoint, AccessDenie
     }
 
     private final JsonMapper mapper;
+    private final String sessionCookie;
 
     public AuthProblems(JsonMapper mapper) {
+        this(mapper, SESSION_COOKIE);
+    }
+
+    public AuthProblems(JsonMapper mapper, String sessionCookie) {
         this.mapper = mapper;
+        this.sessionCookie = sessionCookie;
     }
 
     public ProblemDetail create(Code code) {
@@ -94,14 +100,14 @@ public final class AuthProblems implements AuthenticationEntryPoint, AccessDenie
         write(response, exception instanceof CsrfException ? Code.CSRF_REJECTED : Code.AUTHORIZATION_DENIED);
     }
 
-    private static boolean sessionPresented(HttpServletRequest request) {
+    private boolean sessionPresented(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
-                if (SESSION_COOKIE.equals(cookie.getName())) return true;
+                if (sessionCookie.equals(cookie.getName())) return true;
             }
         }
         String header = request.getHeader("Cookie");
-        return header != null && header.contains(SESSION_COOKIE + "=");
+        return header != null && header.contains(sessionCookie + "=");
     }
 }

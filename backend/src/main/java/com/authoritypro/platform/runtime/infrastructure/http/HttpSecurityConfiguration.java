@@ -4,6 +4,7 @@ import java.util.List;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,17 +28,19 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 public class HttpSecurityConfiguration {
 
     @Bean
-    CookieCsrfTokenRepository csrfTokenRepository() {
+    CookieCsrfTokenRepository csrfTokenRepository(
+            @Value("${authority.session.secure}") boolean secureCookie) {
         CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
         repository.setCookiePath("/");
         // The SPA reads this value and echoes it in X-XSRF-TOKEN; the session cookie stays HttpOnly.
-        repository.setCookieCustomizer(cookie -> cookie.httpOnly(false).sameSite("Lax"));
+        repository.setCookieCustomizer(cookie -> cookie.httpOnly(false).sameSite("Lax").secure(secureCookie));
         return repository;
     }
 
     @Bean
-    FilterRegistrationBean<Filter> securityHeadersFilter() {
-        var registration = new FilterRegistrationBean<Filter>(new SecurityHeadersFilter());
+    FilterRegistrationBean<Filter> securityHeadersFilter(
+            @Value("${authority.http.hsts-max-age}") long hstsMaxAgeSeconds) {
+        var registration = new FilterRegistrationBean<Filter>(new SecurityHeadersFilter(hstsMaxAgeSeconds));
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 5);
         return registration;
     }

@@ -9,8 +9,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Applies response hardening to every path, including requests rejected before the
- * security chains. HSTS stays out of this filter: it belongs to the production HTTPS
- * profile, where the scheme is actually trusted.
+ * security chains. HSTS is emitted only when a positive max-age is configured, which
+ * the production profile does over its trusted HTTPS scheme.
  */
 final class SecurityHeadersFilter extends OncePerRequestFilter {
 
@@ -18,6 +18,12 @@ final class SecurityHeadersFilter extends OncePerRequestFilter {
             "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     static final String PERMISSIONS_POLICY =
             "camera=(), geolocation=(), microphone=(), payment=(), usb=()";
+
+    private final long hstsMaxAgeSeconds;
+
+    SecurityHeadersFilter(long hstsMaxAgeSeconds) {
+        this.hstsMaxAgeSeconds = hstsMaxAgeSeconds;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -27,6 +33,9 @@ final class SecurityHeadersFilter extends OncePerRequestFilter {
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setHeader("Referrer-Policy", "no-referrer");
         response.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
+        if (hstsMaxAgeSeconds > 0 && request.isSecure()) {
+            response.setHeader("Strict-Transport-Security", "max-age=" + hstsMaxAgeSeconds);
+        }
         chain.doFilter(request, response);
     }
 }

@@ -6,6 +6,7 @@ import com.authoritypro.platform.identity.infrastructure.http.SessionStoreFailur
 import jakarta.servlet.Filter;
 import java.time.Duration;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -45,9 +46,11 @@ public class SpringSessionConfiguration {
 
     @Bean
     FilterRegistrationBean<SessionRepositoryFilter<?>> springSessionFilter(
-            DataSource dataSource, JdbcIndexedSessionRepository sessionRepository) {
+            DataSource dataSource, JdbcIndexedSessionRepository sessionRepository,
+            @Value("${authority.session.cookie-name}") String cookieName,
+            @Value("${authority.session.secure}") boolean secureCookie) {
         var resolver = new CookieHttpSessionIdResolver();
-        resolver.setCookieSerializer(sessionCookieSerializer());
+        resolver.setCookieSerializer(sessionCookieSerializer(cookieName, secureCookie));
         var transactions = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         var filter = new SessionRepositoryFilter<>(
                 new CappedSessionRepository(dataSource, sessionRepository, transactions));
@@ -64,14 +67,14 @@ public class SpringSessionConfiguration {
         return registration;
     }
 
-    private static DefaultCookieSerializer sessionCookieSerializer() {
+    static DefaultCookieSerializer sessionCookieSerializer(String cookieName, boolean secureCookie) {
         var serializer = new DefaultCookieSerializer();
-        serializer.setCookieName(AuthProblems.SESSION_COOKIE);
+        serializer.setCookieName(cookieName);
         serializer.setCookiePath("/");
         serializer.setUseHttpOnlyCookie(true);
         serializer.setSameSite("Lax");
-        // Local qualification runs over plain HTTP; production deployment must require TLS.
-        serializer.setUseSecureCookie(false);
+        // Local qualification runs over plain HTTP; the production profile requires TLS and Secure.
+        serializer.setUseSecureCookie(secureCookie);
         return serializer;
     }
 }
