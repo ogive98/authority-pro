@@ -447,3 +447,16 @@ ignores foreign files. Nothing was executed: no archive was produced, no
 container was started and no destination was written. The local destination does
 not satisfy ADR-0016 acceptance condition 3; off-host copy, PITR and the timed
 drill remain open. Execution requires an explicit owner go on the exact command.
+
+### Backup verification mode delivered — 2026-11-30
+
+`tools/backup-run.mjs verify` (npm script `backup:verify`) restores a sealed
+archive into the disposable `authority_pro_restore_drill` database, times the
+restore, checks the archive against its manifest (identity, size, SHA-256,
+plaintext digest), compares the restored catalog and Flyway fingerprints with the
+manifest, records the archive age against the Lite RPO and the restore duration
+against the Lite RTO, then drops the target and stops a container it started. It
+refuses an archive inside the repository, a missing or mismatched manifest, a
+wrong passphrase and a pre-existing target. The tool suite is 93/93 with nine
+backup tests. Nothing was executed: no archive exists and the local destination
+remains not off-host, so acceptance stays open.

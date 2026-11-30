@@ -56,7 +56,7 @@ export function fingerprintDigest(lines) {
   return sha(lines.join('\n'));
 }
 
-const catalogSql = `SET statement_timeout = '120s'; SET lock_timeout = '2s';
+export const catalogSql = `SET statement_timeout = '120s'; SET lock_timeout = '2s';
 SELECT kind || '|' || name || '|' || detail FROM (
   SELECT 'schema' AS kind, n.nspname AS name,
     pg_get_userbyid(n.nspowner) || '|' || COALESCE(n.nspacl::text, '') AS detail
@@ -79,7 +79,7 @@ SELECT kind || '|' || name || '|' || detail FROM (
     WHERE c.relkind = 'r' AND n.nspname IN ('tenancy', 'audit', 'identity', 'access', 'public')
 ) AS fingerprint ORDER BY kind, name;`;
 
-const flywaySql = `SET statement_timeout = '30s';
+export const flywaySql = `SET statement_timeout = '30s';
 SELECT installed_rank || '|' || COALESCE(version, '') || '|' || script || '|' || success::text
 FROM public.flyway_schema_history ORDER BY installed_rank;`;
 

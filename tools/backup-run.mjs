@@ -6,17 +6,18 @@ import {
 import {
   existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync,
 } from 'node:fs';
-import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { accessLocalEnvironment } from './local-environment.mjs';
-import { dumpHeaderValid } from './restore-drill.mjs';
+import { catalogSql, dumpHeaderValid, fingerprintDigest, flywaySql } from './restore-drill.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const evidenceDirectory = join(root, 'tmp', 'backup-run');
 const container = 'authority-pro-postgres';
 const admin = 'authority_pro_operator';
 const source = 'authority_pro';
+const target = 'authority_pro_restore_drill';
 const magic = Buffer.from('APBK1\n', 'ascii');
 const kdf = { algorithm: 'scrypt', N: 32768, r: 8, p: 1, keyBytes: 32, maxmem: 64 * 1024 * 1024 };
 const namePattern = /^authority_pro-v1-(\d{8}T\d{6}Z)-([0-9a-f]{8})\.dump\.apb$/;
@@ -25,19 +26,28 @@ const sha = value => createHash('sha256').update(value).digest('hex');
 
 export const RETAIN = 30;
 export const SOURCE = source;
+export const LITE = { rpoMs: 24 * 60 * 60 * 1000, rtoMs: 4 * 60 * 60 * 1000 };
 
 export function parseArguments(args) {
-  assert.ok(Array.isArray(args) && args[0] === 'create',
-    'The backup runs only as: node tools/backup-run.mjs create --destination <absolute-directory>');
-  let destination;
+  assert.ok(Array.isArray(args) && (args[0] === 'create' || args[0] === 'verify'),
+    'The tool runs only as: create --destination <absolute-directory> | verify --archive <absolute-file>');
+  const command = args[0];
+  const flag = command === 'create' ? '--destination' : '--archive';
+  const key = flag.slice(2);
+  let value;
   for (let index = 1; index < args.length; index += 2) {
-    assert.equal(args[index], '--destination', `Unexpected backup argument ${String(args[index]).slice(0, 40)}`);
-    assert.ok(destination === undefined, 'The destination is given once');
-    destination = args[index + 1];
-    assert.ok(destination !== undefined, 'The destination is required');
+    assert.equal(args[index], flag, `Unexpected backup argument ${String(args[index]).slice(0, 40)}`);
+    assert.ok(value === undefined, `The ${key} is given once`);
+    value = args[index + 1];
+    assert.ok(value !== undefined, `The ${key} is required`);
   }
-  assert.ok(destination !== undefined, 'The destination is required');
-  return { command: 'create', destination };
+  assert.ok(value !== undefined, `The ${key} is required`);
+  return { command, [key]: value };
+}
+
+function outsideRepository(resolved, repositoryRoot) {
+  const repository = resolve(repositoryRoot);
+  return resolved !== repository && !resolved.startsWith(repository + sep);
 }
 
 export function validateDestination(value, repositoryRoot = root) {
@@ -45,12 +55,27 @@ export function validateDestination(value, repositoryRoot = root) {
   assert.ok(value.length > 0 && value.length <= 1024 && isAbsolute(value), 'DESTINATION_NOT_ABSOLUTE');
   assert.ok(!/[\r\n\0]/.test(value), 'DESTINATION_INVALID');
   const resolved = resolve(value);
-  const repository = resolve(repositoryRoot);
-  assert.ok(resolved !== repository && !resolved.startsWith(repository + sep), 'DESTINATION_INSIDE_REPOSITORY');
+  assert.ok(outsideRepository(resolved, repositoryRoot), 'DESTINATION_INSIDE_REPOSITORY');
   assert.ok(existsSync(resolved), 'DESTINATION_MISSING');
   const stat = lstatSync(resolved);
   assert.ok(stat.isDirectory() && !stat.isSymbolicLink(), 'DESTINATION_NOT_A_DIRECTORY');
   return resolved;
+}
+
+export function validateArchive(value, repositoryRoot = root) {
+  assert.equal(typeof value, 'string', 'ARCHIVE_REQUIRED');
+  assert.ok(value.length > 0 && value.length <= 1024 && isAbsolute(value), 'ARCHIVE_NOT_ABSOLUTE');
+  assert.ok(!/[\r\n\0]/.test(value), 'ARCHIVE_INVALID');
+  const resolved = resolve(value);
+  assert.ok(outsideRepository(resolved, repositoryRoot), 'ARCHIVE_INSIDE_REPOSITORY');
+  assert.ok(existsSync(resolved), 'ARCHIVE_MISSING');
+  const stat = lstatSync(resolved);
+  assert.ok(stat.isFile() && !stat.isSymbolicLink(), 'ARCHIVE_NOT_A_FILE');
+  const name = basename(resolved);
+  assert.match(name, namePattern, 'ARCHIVE_NAME_INVALID');
+  const manifestPath = `${resolved}.json`;
+  assert.ok(existsSync(manifestPath), 'ARCHIVE_MANIFEST_MISSING');
+  return { path: resolved, name, manifestPath };
 }
 
 export function passphrasePolicy(value) {
@@ -75,6 +100,29 @@ export function retentionPlan(names, keep = RETAIN) {
   assert.ok(Number.isInteger(keep) && keep >= 1 && keep <= 365, 'RETENTION_INVALID');
   const archives = names.filter(name => namePattern.test(name)).sort((left, right) => right.localeCompare(left));
   return { kept: archives.slice(0, keep), removed: archives.slice(keep) };
+}
+
+export function validateManifest(manifest, name, archive) {
+  assert.ok(manifest && typeof manifest === 'object', 'MANIFEST_INVALID');
+  assert.equal(manifest.version, 1, 'MANIFEST_VERSION');
+  assert.equal(manifest.archive, name, 'MANIFEST_NAME');
+  assert.equal(manifest.cipher, 'aes-256-gcm', 'MANIFEST_CIPHER');
+  assert.ok(Number.isInteger(manifest.bytes) && manifest.bytes === archive.length, 'MANIFEST_BYTES');
+  assert.equal(manifest.archiveSha256, sha(archive), 'MANIFEST_ARCHIVE_SHA256');
+  assert.match(String(manifest.dumpSha256), /^[0-9a-f]{64}$/, 'MANIFEST_DUMP_SHA256');
+  assert.ok(manifest.catalog && /^[0-9a-f]{64}$/.test(String(manifest.catalog.sha256))
+    && Number.isInteger(manifest.catalog.entries) && manifest.catalog.entries >= 0, 'MANIFEST_CATALOG');
+  assert.ok(manifest.flyway && Number.isInteger(manifest.flyway.rows) && Array.isArray(manifest.flyway.history),
+    'MANIFEST_FLYWAY');
+  assert.ok(!Number.isNaN(Date.parse(manifest.createdAt)), 'MANIFEST_DATE');
+  return manifest;
+}
+
+export function recoveryWindows(createdAt, now = new Date()) {
+  const created = Date.parse(createdAt);
+  assert.ok(!Number.isNaN(created), 'MANIFEST_DATE');
+  const ageMs = Math.max(0, now.getTime() - created);
+  return { ageMs, withinRpo: ageMs <= LITE.rpoMs };
 }
 
 function deriveKey(passphrase, salt) {
@@ -107,10 +155,21 @@ export function openArchive(passphrase, archive) {
   }
 }
 
+function environment() {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (/^(AUTHORITY_PRO_|SPRING_|SERVER_|MANAGEMENT_|PG|FLYWAY_|JDBC_|HIKARI_|DATABASE_|DB_|COMPOSE_)/i.test(key)) {
+      delete env[key];
+    }
+  }
+  return env;
+}
+
 function docker(args, input, timeout = 120000) {
-  const result = spawnSync('docker', args, { input, timeout, maxBuffer: 128 * 1024 * 1024, windowsHide: true });
-  if (result.error) throw result.error;
-  assert.equal(result.status, 0, `docker ${args[0]} failed`);
+  const result = spawnSync('docker', args, {
+    cwd: root, env: environment(), input, windowsHide: true, timeout, maxBuffer: 128 * 1024 * 1024,
+  });
+  if (result.error || result.status !== 0) throw new Error(`Docker ${args[0]} failed; raw output withheld`);
   return result.stdout;
 }
 
@@ -136,13 +195,38 @@ async function ensureRunning(environmentId) {
 const shellScript = 'unset PGPASSWORD PGSERVICE PGSERVICEFILE PGHOSTADDR; IFS= read -r PGPASSWORD; '
   + 'export PGPASSWORD; exec "$@"';
 
+function psql(passwords, database, text, timeout = 30000) {
+  assert.ok([source, target, 'postgres'].includes(database), 'Unknown project database');
+  const input = Buffer.concat([Buffer.from(`${passwords[admin]}\n`), Buffer.from(text)]);
+  try {
+    return docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
+      container, 'sh', '-c', shellScript, 'sh', 'psql', '--no-psqlrc', '--no-password',
+      '--host=127.0.0.1', '--port=5432', `--username=${admin}`, `--dbname=${database}`,
+      '--set=ON_ERROR_STOP=1', '--set=VERBOSITY=sqlstate', '--quiet', '--tuples-only', '--no-align'], input, timeout)
+      .toString('utf8').trim();
+  } finally {
+    input.fill(0);
+  }
+}
+
 function dump(passwords) {
   const input = Buffer.from(`${passwords[admin]}\n`);
   try {
     return docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
       container, 'sh', '-c', shellScript, 'sh', 'pg_dump', '--no-password', '--host=127.0.0.1',
-      '--port=5432', `--username=${admin}`, `--dbname=${source}`, '--format=custom'], input,
-    120000);
+      '--port=5432', `--username=${admin}`, `--dbname=${source}`, '--format=custom'], input);
+  } finally {
+    input.fill(0);
+  }
+}
+
+function restore(passwords, body) {
+  const input = Buffer.concat([Buffer.from(`${passwords[admin]}\n`), body]);
+  try {
+    docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
+      container, 'sh', '-c', shellScript, 'sh', 'pg_restore', '--no-password', '--host=127.0.0.1',
+      '--port=5432', `--username=${admin}`, `--dbname=${target}`,
+      '--single-transaction', '--exit-on-error'], input);
   } finally {
     input.fill(0);
   }
@@ -168,7 +252,7 @@ function removeArchive(destination, name) {
   }
 }
 
-function writeArchive(destination, passphrase, body) {
+function writeArchive(destination, passphrase, body, catalog, flyway) {
   const name = archiveName(new Date(), randomBytes(4).toString('hex'));
   const final = join(destination, name);
   const partial = join(destination, `.${name}.partial`);
@@ -193,6 +277,8 @@ function writeArchive(destination, passphrase, body) {
     bytes: archive.length,
     archiveSha256: sha(archive),
     dumpSha256: sha(body),
+    catalog,
+    flyway,
     scope: 'manual local test destination; not off-host; no RPO/RTO acceptance',
   };
   writeFileSync(`${final}.json`, `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx' });
@@ -235,7 +321,17 @@ async function readConfirmedPassphrase() {
   return first;
 }
 
-async function execute(destination, passphrase) {
+function stopStarted(started) {
+  if (!started) return [];
+  try {
+    docker(['stop', container], undefined, 60000);
+    return [];
+  } catch {
+    return ['container retained running'];
+  }
+}
+
+async function executeCreate(destination, passphrase) {
   const { state, passwords } = accessLocalEnvironment();
   const record = {
     version: 1,
@@ -261,10 +357,20 @@ async function execute(destination, passphrase) {
     record.durationsMs = { dump: Date.now() - mark };
     assert.ok(Buffer.isBuffer(body) && body.length > 5 && body.length <= maxDump, 'DUMP_BOUNDS');
     assert.ok(dumpHeaderValid(body), 'The dump is not a bounded PostgreSQL custom archive');
+    record.phase = 'fingerprint';
+    const catalogLines = psql(passwords, source, catalogSql).split('\n');
+    const flywayLines = psql(passwords, source, flywaySql).split('\n').filter(Boolean);
+    assert.equal(flywayLines.length, 1, 'The source must record exactly one applied migration');
+    const [rank, version, script, success] = flywayLines[0].split('|');
+    assert.deepEqual([rank, version, success], ['1', '1', 'true'], 'The source migration history is not V1 success');
+    assert.match(script, /^V1__/, 'The source migration history is not V1');
+    const catalog = { sha256: fingerprintDigest(catalogLines), entries: catalogLines.length };
+    const flyway = { rows: flywayLines.length, history: flywayLines };
     record.dump = { bytes: body.length, sha256: sha(body) };
+    record.catalog = catalog;
     record.phase = 'seal';
     mark = Date.now();
-    const written = writeArchive(destination, passphrase, body);
+    const written = writeArchive(destination, passphrase, body, catalog, flyway);
     body.fill(0);
     record.durationsMs.seal = Date.now() - mark;
     record.archive = { name: written.name, bytes: written.archive.length, sha256: sha(written.archive) };
@@ -277,14 +383,7 @@ async function execute(destination, passphrase) {
   } catch (error) {
     primary = error;
   } finally {
-    const cleanup = [];
-    if (started) {
-      try {
-        docker(['stop', container], undefined, 60000);
-      } catch {
-        cleanup.push('container retained running');
-      }
-    }
+    const cleanup = stopStarted(started);
     record.durationsMs = { ...record.durationsMs, total: Date.now() - startedAt };
     if (cleanup.length) {
       record.cleanup = cleanup;
@@ -303,6 +402,90 @@ async function execute(destination, passphrase) {
   }
 }
 
+async function executeVerify(archiveInfo, passphrase) {
+  const archiveBytes = readFileSync(archiveInfo.path);
+  const manifest = validateManifest(
+    JSON.parse(readFileSync(archiveInfo.manifestPath, 'utf8')), archiveInfo.name, archiveBytes);
+  const plain = openArchive(passphrase, archiveBytes);
+  assert.equal(sha(plain), manifest.dumpSha256, 'The archive plaintext differs from its manifest');
+  assert.ok(dumpHeaderValid(plain), 'The archive is not a bounded PostgreSQL custom archive');
+  const { state, passwords } = accessLocalEnvironment();
+  const record = {
+    version: 1,
+    id: randomUUID(),
+    at: new Date().toISOString(),
+    source,
+    archive: { name: archiveInfo.name, bytes: archiveBytes.length, sha256: manifest.archiveSha256 },
+    archiveCreatedAt: manifest.createdAt,
+    result: 'failed',
+    phase: 'preflight',
+    startedByTool: false,
+    scope: 'timed restore of a sealed archive into the disposable drill database; local test scope; '
+      + 'not off-host; no RPO/RTO acceptance',
+  };
+  let started = false;
+  let created = false;
+  let primary;
+  const startedAt = Date.now();
+  try {
+    started = await ensureRunning(state.id);
+    record.startedByTool = started;
+    record.phase = 'inspect';
+    const exists = psql(passwords, 'postgres', `SELECT count(*) FROM pg_database WHERE datname = '${target}';`);
+    assert.equal(exists, '0', `${target} already exists; inspect it before any new drill`);
+    record.phase = 'create';
+    psql(passwords, 'postgres', `CREATE DATABASE ${target} WITH OWNER authority_pro_owner TEMPLATE template0;`, 60000);
+    created = true;
+    record.phase = 'restore';
+    const mark = Date.now();
+    restore(passwords, plain);
+    record.durationsMs = { restore: Date.now() - mark };
+    plain.fill(0);
+    record.phase = 'verify';
+    const targetCatalog = psql(passwords, target, catalogSql).split('\n');
+    const targetFlyway = psql(passwords, target, flywaySql).split('\n').filter(Boolean);
+    record.match = {
+      catalog: targetCatalog.length === manifest.catalog.entries
+        && fingerprintDigest(targetCatalog) === manifest.catalog.sha256,
+      flyway: targetFlyway.length === manifest.flyway.rows
+        && JSON.stringify(targetFlyway) === JSON.stringify(manifest.flyway.history),
+    };
+    assert.ok(record.match.catalog, 'The restored catalog differs from the manifest');
+    assert.ok(record.match.flyway, 'The restored Flyway history differs from the manifest');
+    record.windows = recoveryWindows(manifest.createdAt, new Date());
+    record.withinLiteRto = record.durationsMs.restore <= LITE.rtoMs;
+    record.result = 'passed';
+    record.phase = 'done';
+  } catch (error) {
+    primary = error;
+  } finally {
+    const cleanup = [];
+    if (created) {
+      try {
+        psql(passwords, 'postgres', `DROP DATABASE IF EXISTS ${target} WITH (FORCE);`, 60000);
+      } catch {
+        cleanup.push('target database retained');
+      }
+    }
+    cleanup.push(...stopStarted(started));
+    record.durationsMs = { ...record.durationsMs, total: Date.now() - startedAt };
+    if (cleanup.length) {
+      record.cleanup = cleanup;
+      record.result = 'failed';
+      if (record.phase === 'done') record.phase = 'cleanup';
+    }
+    const file = writeEvidence(record);
+    if (primary || cleanup.length) {
+      process.stderr.write(`BACKUP_VERIFY_FAILED phase=${record.phase} evidence=${file}\n`);
+      if (primary) process.stderr.write(`${String(primary.message).slice(0, 300)}\n`);
+      process.exitCode = 1;
+    } else {
+      process.stdout.write(`BACKUP_VERIFY_OK restoreMs=${record.durationsMs.restore} `
+        + `withinRto=${record.withinLiteRto} withinRpo=${record.windows.withinRpo} evidence=${file}\n`);
+    }
+  }
+}
+
 const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (invokedDirectly) {
@@ -311,10 +494,16 @@ if (invokedDirectly) {
     process.exitCode = 1;
   } else {
     try {
-      const { destination } = parseArguments(process.argv.slice(2));
-      const resolved = validateDestination(destination);
-      const passphrase = await readConfirmedPassphrase();
-      await execute(resolved, passphrase);
+      const parsed = parseArguments(process.argv.slice(2));
+      if (parsed.command === 'create') {
+        const destination = validateDestination(parsed.destination);
+        const passphrase = await readConfirmedPassphrase();
+        await executeCreate(destination, passphrase);
+      } else {
+        const archiveInfo = validateArchive(parsed.archive);
+        const passphrase = passphrasePolicy(await readHidden('Archive passphrase: '));
+        await executeVerify(archiveInfo, passphrase);
+      }
     } catch (error) {
       process.stderr.write(`BACKUP_REFUSED ${String(error.message).slice(0, 200)}\n`);
       process.exitCode = 2;

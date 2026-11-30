@@ -81,10 +81,11 @@ out of scope here.
 
 | Check | Result |
 |---|---|
-| Manual guarded backup tool | `tools/backup-run.mjs`, npm script `backup:run`; only `create --destination <absolute-directory>`, destination refused inside the repository |
+| Manual guarded backup tool | `tools/backup-run.mjs`, npm scripts `backup:run` and `backup:verify`; only `create --destination <absolute-directory>` and `verify --archive <absolute-file>`, both refused inside the repository |
 | Archive protection | AES-256-GCM with scrypt (N=32768, r=8, p=1); passphrase typed at each run and never stored; wrong passphrase, tampering and truncation refused |
+| Archive verification | `verify` restores a sealed archive into `authority_pro_restore_drill`, times the restore, compares catalog and Flyway fingerprints with the manifest and drops the target; never executed |
 | Retention | The 30 newest pattern-bound archives are kept; foreign files are ignored and never deleted |
-| Tool tests | Six new tests, 90/90 total, no infrastructure contact |
+| Tool tests | Nine new tests, 93/93 total, no infrastructure contact |
 | Execution | Never run: no archive, no container start, no destination content |
 | Acceptance | Not met: the chosen destination is a local test folder, not off-host; no timed drill, real-volume data or PITR |
 
