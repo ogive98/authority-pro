@@ -70,9 +70,10 @@ out of scope here.
 
 - Restore and backup design can now cite approved targets; U-05 is resolved for
   the RPO/RTO question and remains unknown for the hosting topology.
-- Backup automation, an off-host copy, PITR, a retention policy and a timed
-  real-volume drill remain to be implemented and are the proof DEC-006 still
-  owes. DEC-006 closes as "targets decided", not as "objectives achieved".
+- Scheduled backup automation, an off-host copy, PITR and a timed real-volume
+  drill remain to be implemented and are the proof DEC-006 still owes. A manual
+  guarded backup tool exists but has never run. DEC-006 closes as "targets
+  decided", not as "objectives achieved".
 - X-01 is unaffected: no migration, no main-database write and no container
   action follows from this decision.
 
@@ -91,8 +92,9 @@ out of scope here.
 
 - No off-host backup copy, PITR, real-volume timing or timed drill has been
   executed; U-03 must be re-measured before any production claim.
-- No backup cadence, retention period or restore runbook is implemented yet;
-  they are acceptance prerequisites, not deliverables of this ADR.
+- No backup cadence or restore runbook is implemented, and the tested
+  30-archive retention has never run against a destination; these are acceptance
+  prerequisites, not deliverables of this ADR.
 - The Standard tier has no WAL/PITR design or hosting topology; its values are
   approved policy only.
 
