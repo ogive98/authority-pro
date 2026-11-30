@@ -485,3 +485,15 @@ empty and dated. Migration qualification (V1–V5 on a pinned PostgreSQL image)
 was explicitly excluded and remains a separate increment; DEC-007 is partially
 closed, not closed.
 
+### DEC-007 disposable migration qualification delivered — 2026-11-30
+
+Increment 2 adds the `migrations` job: an empty PostgreSQL 16.15 service pinned
+by digest, an ephemeral owner password generated per run, roles for owner,
+runtime and provisioner, and `CiMigrationQualification` applying V1–V5 with
+Flyway, validating checksums, proving a second run is a no-op and asserting
+forced row security on the five designed tables. Run 46406852281 at `a25c42a`
+is green (migrations 45 s) with the other four jobs. The main database was not
+contacted and stays at V1 under ADR-0015; DEC-007 is closed at its CI scope,
+with upgrade-from-existing-data and rollback rehearsal unproven.
+
+

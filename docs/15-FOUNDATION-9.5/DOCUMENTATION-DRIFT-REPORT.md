@@ -75,8 +75,11 @@ D-10 is further advanced, not rewritten: the `security` job (gitleaks, Trivy
 dependency scan blocking on fixable HIGH and CRITICAL, non-blocking license
 report, CycloneDX SBOM kept 90 days) is delivered under DEC-007
 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)) and green remotely at
-`8160d1e` (run 46399265373). Migration qualification remains pending; D-10 stays
-open at that scope.
+`8160d1e` (run 46399265373). A second date closes it: the `migrations` job
+qualifies V1–V5 on an empty disposable PostgreSQL 16.15 pinned by digest, and
+run 46406852281 at `a25c42a` is green with all five jobs. D-10 is closed;
+residual limits are the unproven upgrade path from existing data and the absent
+branch-protection policy.
 
 
 ## Related documents

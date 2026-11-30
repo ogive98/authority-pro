@@ -1,16 +1,19 @@
 # ADR-0017 — CI security gates and SBOM (DEC-007)
 
-- **Status:** ACCEPTED (owner decision, 2026-11-30). Scans and SBOM are
-  delivered; migration qualification stays out of scope.
+- **Status:** ACCEPTED (owner decision, 2026-11-30). Scans, SBOM and disposable
+  migration qualification are delivered; migrating the main database stays out
+  of scope under ADR-0015.
 - **Decision parameters (owner, 2026-11-30):**
   - Secret scanning with gitleaks and dependency scanning with Trivy.
   - Trivy blocks on fixable HIGH and CRITICAL vulnerabilities; an ignore list
     exists and is dated, never silent.
   - License scanning is reported, not blocking.
   - A CycloneDX SBOM is published as a workflow artifact kept 90 days.
+  - Migrations V1–V5 are qualified in CI on a disposable pinned PostgreSQL.
   - Actions are pinned by commit SHA; no credentials are persisted.
-- **Scope:** the `security` job in `Foundation checks`. No migration job, no
-  deployment, no runtime or database action follows from this ADR.
+- **Scope:** the `security` job and, in increment 2, the `migrations` job of
+  `Foundation checks`. No deployment and no write to the main or a production
+  database follows from this ADR.
 - **Risk addressed:** the supply-chain gap recorded in the evidence matrix
   ("no SBOM, vulnerability, secret or license scan") and the CI column of DEC-007.
 
@@ -54,9 +57,15 @@ The `security` job runs after `backend` on every push and pull request:
 
 Actions are pinned by commit SHA. The ignore list lives in
 `.github/security/trivyignore`; every entry must carry a review date and an
-expiry, and entries are removed once fixed. Migration qualification (V1–V5 on a
-pinned PostgreSQL image) remains a separate increment; DEC-007 is not closed by
-this ADR alone.
+expiry, and entries are removed once fixed.
+
+Increment 2 adds the `migrations` job. It starts an empty PostgreSQL 16.15
+service pinned by digest, creates the owner, runtime and provisioner roles
+plus a disposable database with an ephemeral password, and runs
+`CiMigrationQualification`: Flyway applies V1–V5, validates checksums, proves a
+second run is a no-op and asserts the designed tables keep forced row security.
+The job never targets the main database, which stays at V1 under
+[ADR-0015](ADR-0015-main-database-level.md).
 
 ## Consequences
 
@@ -78,11 +87,15 @@ this ADR alone.
 | Workflow job | `security` in `.github/workflows/foundation.yml`, pinned actions |
 | Ignore file | `.github/security/trivyignore`, header rules, zero entries |
 | Remote run | `Foundation checks` run 46399265373 at `8160d1e`; `security` green in 29 s, alongside backend, documentation and frontend |
+| Migration job | `migrations` on PostgreSQL 16.15 pinned by digest (`cf78e766…`), ephemeral owner password; run 46406852281 at `a25c42a` green in 45 s |
+| Migration result | Five migrations applied and validated, second run a no-op, V5 permission present, forced row security on `tenancy.tenants`, `tenancy.companies`, `tenancy.sites`, `tenancy.memberships` and `audit.tenant_records` |
 | Local checks | `npm run check:docs` and `npm test` pass at the same revision |
 
 ## Not proven
 
-- Migrations V1–V5 are not qualified in CI; DEC-007 remains partially open.
+- CI applies V1–V5 to an empty disposable database; there is no upgrade path
+  from existing data, no rollback rehearsal and no main-database migration,
+  which stays forbidden under ADR-0015.
 - The SBOM is unsigned and kept only 90 days; no release attaches it.
 - Trivy has never had to evaluate a real CVE in this repository; the blocking
   path is exercised only by the passing state.
