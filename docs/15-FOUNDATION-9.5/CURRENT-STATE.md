@@ -41,7 +41,7 @@ the same package, with its evidence link and date.
   (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
-- Documentation checks pass with 0 errors: 73 documents, 904 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 74 documents, 918 links, 12 diagrams, plus
   78 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
@@ -78,7 +78,11 @@ the same package, with its evidence link and date.
   These runs do not cover throttling across instances, and revoked sessions are only
   ended at the next profile read, not purged from the store.
 - The main database remains at V1; V2–V5 exist only as migrations and in isolated
-  qualification databases.
+  qualification databases. X-01 is decided
+  ([ADR-0015](../adr/ADR-0015-main-database-level.md), option B): the main database
+  stays at V1, `data-local`, `migrate-local` and `provision-local` refuse to start with
+  `MAIN_DATABASE_NOT_QUALIFIED` unless `AUTHORITY_PRO_DATABASE` selects the disposable
+  database, and the decision is revisited after a successful restore drill (P4).
 - No production profile, TLS termination, backup drill, performance measurement or
   authenticated browser evidence exists. The production HTTP profile is implemented at
   application level but cannot be launched as a deployment yet.
@@ -97,7 +101,7 @@ Detailed contradictions and their corrections are in the
 
 | Decision | Question | Impact if unresolved |
 |---|---|---|
-| X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Any default runtime use fails |
+| X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`, revisit after the restore drill (P4) |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Restore design cannot be accepted |
 | DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Quality claims stay local only |

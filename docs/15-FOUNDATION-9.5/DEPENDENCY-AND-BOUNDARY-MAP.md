@@ -69,7 +69,9 @@ Errors follow a bounded problem model with `no-store` and `nosniff` headers.
 | V5 `platform_inventory_permission.sql` | access | Not applied |
 
 This gap is risk X-01 in the [open risks](OPEN-RISKS-AND-UNKNOWNs.md). The application
-code already expects V2–V5 whenever it runs with a data-capable mode.
+code already expects V2–V5 whenever it runs with a data-capable mode. X-01 is decided
+([ADR-0015](../adr/ADR-0015-main-database-level.md), option B): the main database stays
+at V1 and those modes refuse it until a restore drill reopens the decision.
 
 Database roles: `authority_pro_owner` (migration target via `SET ROLE`),
 `authority_pro_migrator` (no runtime use), `authority_pro_runtime` (no DDL),

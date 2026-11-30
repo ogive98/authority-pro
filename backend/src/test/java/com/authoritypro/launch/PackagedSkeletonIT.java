@@ -1,5 +1,6 @@
 package com.authoritypro.launch;
 
+import com.authoritypro.platform.runtime.infrastructure.persistence.LocalDatabase;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -91,6 +92,10 @@ class PackagedSkeletonIT {
                 List.of(), "SYSTEM_OVERRIDE_FORBIDDEN");
         assertRefused(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"), List.of(),
                 List.of("--server.address=private-input"), "COMMAND_LINE_DISABLED");
+        for (String mode : List.of("data-local", "migrate-local", "provision-local")) {
+            assertRefused(Map.of("AUTHORITY_PRO_MODE", mode), List.of(), List.of(),
+                    "MAIN_DATABASE_NOT_QUALIFIED");
+        }
     }
 
     @Test
@@ -118,7 +123,9 @@ class PackagedSkeletonIT {
             for (String mode : List.of("data-local", "migrate-local")) {
                 for (String input : List.of("", "\n", "private-input", "x".repeat(257) + "\n",
                         "private-input\nextra\n", "private-input\rwrong\n")) {
-                    var run = start(Map.of("AUTHORITY_PRO_MODE", mode), List.of(), List.of(), false);
+                    var run = start(Map.of("AUTHORITY_PRO_MODE", mode,
+                            "AUTHORITY_PRO_DATABASE", LocalDatabase.DISPOSABLE_TEST_DATABASE),
+                            List.of(), List.of(), false);
                     try {
                         try (var stdin = run.process().getOutputStream()) {
                             stdin.write(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));

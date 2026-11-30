@@ -33,7 +33,7 @@ highest level actually observed on 2026-11-28.
 | Configuration guard | Refuses Java/command-line/security overrides; loopback-only port; fixed properties | `SkeletonSettingsTest`, `PackagedSkeletonIT` | E4 | Production launcher mode absent |
 | HTTP probes | Only liveness/readiness exposed, readiness 503 until complete | Packaged integration tests | E4 | None observed |
 | Database environment | Dedicated PostgreSQL 16.15 container, distinct roles and DPAPI secret | `tools/local-environment.mjs`, README evidence sections | E4 local | Restore drill not run |
-| Data model | V1–V5 migrations, RLS FORCE, tenant context checks | Isolated qualification scripts L03–L06 | E4/E5 isolated | Main database at V1 only |
+| Data model | V1–V5 migrations, RLS FORCE, tenant context checks | Isolated qualification scripts L03–L06 | E4/E5 isolated | Main stays V1 (X-01 decided B, `ADR-0015`); database modes refuse it |
 | Audit engine | Atomic audit with protected state, attempt stream | L04 isolated qualification, 36 checks, rerun 2026-11-28 at `606104f` | E5 isolated | Retention, integrity and redaction not proven |
 | Identity and access | JDBC sessions, CSRF, operator-only provisioning, scoped grants, atomic session cap, parallel RLS isolation, nested transaction isolation, revocation cuts authorization and ends the session at the profile read | L05 isolated qualification, `checks=47`, rerun 2026-11-28 at `131eb81` | E5 isolated | Throttle distribution, cookie profile untested; no session-store purge on revocation |
 | Protected inventory | Compiled descriptors, permissioned read | L06 isolated qualification, 19 checks, rerun 2026-11-28 at `606104f` | E5 isolated | Dynamic lifecycle deferred |
@@ -47,7 +47,7 @@ highest level actually observed on 2026-11-28.
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions and weekly Dependabot updates | Manifest inspection, `dependabot.yml` | E2 | No SBOM, vulnerability, secret or license scan |
 | Backup / restore | Declared requirement | Documentation only | E1 | Never drilled |
 | Performance | Bundle budgets only | `angular.json` | E2 | No latency, throughput, memory or soak measurement |
-| Production deployment | Application profile fails closed and hardens transport; a proxy template and a CSP generator exist | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest`, `csp-hashes` tool tests | E3 | No launcher mode, datasource path, TLS/proxy rehearsal or browser load under the CSP |
+| Production deployment | Application profile fails closed and hardens transport; a proxy template and a CSP generator exist | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest`, `csp-hashes` tool tests | E3 | X-01 decided B (`ADR-0015`): no launcher mode, datasource path, TLS/proxy rehearsal or browser load until the restore drill |
 
 ## 3. Test counts at the observed revision
 
@@ -57,7 +57,7 @@ highest level actually observed on 2026-11-28.
 | Backend packaged integration | 7 passing (clean verify locally at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 78 passing | `npm test` |
-| Documentation validation | 0 errors, 73 documents, 904 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 74 documents, 918 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 
 The backend numbers replace earlier counts of 65/4 (L02) and 151/7 (L06) still present

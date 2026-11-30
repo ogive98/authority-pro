@@ -17,7 +17,9 @@
   Secure. The document CSP is delivered as a deployment asset: `tools/csp-hashes.mjs`
   prints the policy with the build's inline-script hash and
   `deploy/nginx/authority-pro.conf.example` embeds it. The launcher mode, the datasource
-  path (X-01), a real TLS/proxy rehearsal and a browser load under the CSP remain open.
+  path (X-01, decided on 2026-11-30 as option B by
+  [ADR-0015](ADR-0015-main-database-level.md)), a real TLS/proxy rehearsal and a browser
+  load under the CSP remain open.
   See [Phase 3 headers gate](../15-FOUNDATION-9.5/phase-3/00-SECURITY-HEADERS-GATE.md).
 - **Scope:** HTTP transport, cookie flags, security headers and proxy trust for a
   production deployment. Local development behaviour is unchanged.

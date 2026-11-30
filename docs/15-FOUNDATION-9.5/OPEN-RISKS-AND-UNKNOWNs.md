@@ -34,7 +34,7 @@ DOCUMENTED CLAIM ONLY, INFERRED — VERIFY, UNKNOWN, NOT VERIFIED.
 
 | ID | Risk | Severity | Evidence | Label | Required decision or closure |
 |---|---|---:|---|---|---|
-| X-01 | Main database is at V1 while code expects V2–V5 | Critical | Migrations V1–V5 exist; documentation records main at V1 | CONFIRMED FROM SOURCE | Owner decision: migration window or strict disposable-database mode |
+| X-01 | Main database is at V1 while code expects V2–V5 | Critical | DECIDED 2026-11-30 (`ADR-0015`, option B): main stays at V1; `data-local`, `migrate-local` and `provision-local` refuse to start with `MAIN_DATABASE_NOT_QUALIFIED` unless the disposable database is selected (`SkeletonSettingsTest`, `PackagedSkeletonIT`) | CONFIRMED FROM SOURCE (decided) | Restore drill (P4), then reopen A/B; any migration requires the five preconditions of the Phase 2 map |
 | X-02 | No production profile exists | High | Partially mitigated 2026-11-30 (`ADR-0013` accepted): the application `production` profile fails closed on a missing HTTPS URL, proxy allow-list, Secure cookie or `__Host-` session name, and emits HSTS behind an allow-listed proxy. Launcher activation, TLS deployment and the Angular-document CSP remain absent | CONFIRMED FROM SOURCE (open) | Deployment rehearsal once X-01 is decided |
 | X-03 | CI actions not pinned to immutable SHAs | High | CLOSED 2026-11-28: `checkout` and `setup-node` pinned to their v4.4.0 commit SHAs; `setup-java` was already pinned (`841914b`) | CONFIRMED FROM SOURCE (closed) | None observed |
 | X-04 | Authenticated browser journeys never observed | High | No test account, no session evidence | CONFIRMED FROM SOURCE | Separate authorized disposable environment |
@@ -62,8 +62,10 @@ DOCUMENTED CLAIM ONLY, INFERRED — VERIFY, UNKNOWN, NOT VERIFIED.
 ## 5. Stop conditions
 
 No Phase 3 test, migration, container action or deployment may begin until the owner
-approves it explicitly. X-01 must be decided before any use of the main database, and
-the disposable-database gate does not authorize creating that database.
+approves it explicitly. X-01 is decided ([ADR-0015](../adr/ADR-0015-main-database-level.md),
+option B): the main database must not be used or migrated until a restore drill passes
+and the owner explicitly reopens that decision; the disposable-database gate does not
+authorize creating another database.
 
 ## Related documents
 

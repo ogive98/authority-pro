@@ -90,13 +90,17 @@ public class AuthorityProApplication {
             if (mode == null) {
                 throw new IllegalArgumentException("MODE_REQUIRED");
             }
-            return new SkeletonSettings(switch (mode) {
+            Mode parsed = switch (mode) {
                 case "skeleton-local" -> Mode.SKELETON_LOCAL;
                 case "data-local" -> Mode.DATA_LOCAL;
                 case "migrate-local" -> Mode.MIGRATE_LOCAL;
                 case "provision-local" -> Mode.PROVISION_LOCAL;
                 default -> throw new IllegalArgumentException("MODE_INVALID");
-            });
+            };
+            if (parsed != Mode.SKELETON_LOCAL && selection == null) {
+                throw new IllegalArgumentException("MAIN_DATABASE_NOT_QUALIFIED");
+            }
+            return new SkeletonSettings(parsed);
         }
     }
 

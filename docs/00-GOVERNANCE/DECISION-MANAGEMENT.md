@@ -370,3 +370,19 @@ because Spring Boot 4 does not relocate arbitrary `META-INF` resources into
 [L06 protected inventory evidence](../PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24).
 Lifecycle, enablement, real-browser acceptance and any main-database migration
 were not performed.
+
+### X-01 main-database level decided — 2026-11-30
+
+The owner decided X-01 as **option B**: the main `authority_pro` database stays at
+V1 and only disposable databases host the application. `data-local`, `migrate-local`
+and `provision-local` now refuse to start with `MAIN_DATABASE_NOT_QUALIFIED` unless
+`AUTHORITY_PRO_DATABASE` selects the disposable evidence database; an invalid
+selection or mode still reports its own refusal first, and no secret is read and no
+connection is opened before the refusal. The decision is revisited after a successful
+restore drill (P4); any later migration needs the five preconditions of the
+[Phase 2 database map](../15-FOUNDATION-9.5/phase-2/03-DB-OWNERSHIP-AND-MIGRATION-MAP.md#5-decision-x-01--main-database-level)
+and a new explicit approval. The full record is
+[ADR-0015](../adr/ADR-0015-main-database-level.md). Evidence: `SkeletonSettingsTest`
+and `PackagedSkeletonIT` (three modes refused, exit code 2), clean verify 200
+unit/architecture/contract tests and 7 packaged integration tests on 2026-11-30. No
+backup, restore drill, migration or container action was performed.

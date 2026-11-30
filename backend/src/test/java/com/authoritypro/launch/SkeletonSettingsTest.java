@@ -11,12 +11,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SkeletonSettingsTest {
     @Test
-    void acceptsOnlyTheThreeExplicitLocalModesWithoutAddingSecretSettings() {
-        for (var entry : Map.of("skeleton-local", SkeletonSettings.Mode.SKELETON_LOCAL,
-                "data-local", SkeletonSettings.Mode.DATA_LOCAL,
-                "migrate-local", SkeletonSettings.Mode.MIGRATE_LOCAL).entrySet()) {
-            assertThat(SkeletonSettings.from(Map.of("AUTHORITY_PRO_MODE", entry.getKey()),
-                    new Properties(), new String[0]).mode()).isEqualTo(entry.getValue());
+    void acceptsTheSkeletonModeWithoutADatabaseAndRefusesTheDatabaseModesWithoutASelection() {
+        assertThat(SkeletonSettings.from(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"),
+                new Properties(), new String[0]).mode()).isEqualTo(SkeletonSettings.Mode.SKELETON_LOCAL);
+        for (String mode : new String[]{"data-local", "migrate-local", "provision-local"}) {
+            assertThatThrownBy(() -> SkeletonSettings.from(Map.of("AUTHORITY_PRO_MODE", mode),
+                    new Properties(), new String[0])).hasMessage("MAIN_DATABASE_NOT_QUALIFIED");
         }
         assertThat(SkeletonSettings.class.getRecordComponents()).hasSize(1);
         assertThat(SkeletonSettings.class.getRecordComponents()[0].getName()).isEqualTo("mode");

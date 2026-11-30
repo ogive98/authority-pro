@@ -92,7 +92,9 @@ Local clean verify on 2026-11-30: 200 unit/architecture/contract tests and 7 pac
 integration tests, 0 failures. No database was used.
 
 Not proven: launcher activation, a real TLS/proxy deployment, the Angular-document CSP
-and hashes, and any browser load under the CSP.
+and hashes, and any browser load under the CSP. X-01 is decided
+([ADR-0015](../../adr/ADR-0015-main-database-level.md), option B): the launcher and any
+real deployment stay blocked until a restore drill passes and the decision is reopened.
 
 ## 9. Increment 3 — Angular document CSP generator (2026-11-30)
 
