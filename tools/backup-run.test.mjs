@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
-  archiveName, LITE, openArchive, parseArguments, passphrasePolicy, RETAIN, recoveryWindows, retentionPlan,
-  sealArchive, validateArchive, validateDestination, validateManifest,
+  archiveName, DEMO_SOURCE, LITE, openArchive, parseArguments, passphrasePolicy, RETAIN, recoveryWindows,
+  retentionPlan, sealArchive, sourceKindOf, validateArchive, validateDestination, validateManifest,
 } from './backup-run.mjs';
 
 const repository = process.cwd();
@@ -19,24 +19,31 @@ function temporaryDirectory() {
   return { directory, dispose: () => rmSync(directory, { recursive: true, force: true }) };
 }
 
-function manifestFor(name, archive) {
+function manifestFor(name, archive, kind = 'main') {
   return {
-    version: 1,
+    version: 2,
     archive: name,
     createdAt: '2026-11-30T09:15:00.000Z',
-    source: 'authority_pro',
+    source: kind === 'main' ? 'authority_pro' : DEMO_SOURCE,
+    sourceKind: kind === 'main' ? 'main' : 'synthetic-demo',
+    acceptanceEvidence: kind === 'main',
     cipher: 'aes-256-gcm',
     bytes: archive.length,
     archiveSha256: sha(archive),
     dumpSha256: 'a'.repeat(64),
     catalog: { sha256: 'b'.repeat(64), entries: 18 },
-    flyway: { rows: 1, history: ['1|1|V1__baseline.sql|true'] },
+    flyway: kind === 'main'
+      ? { rows: 1, history: ['1|1|V1__baseline.sql|true'] }
+      : { rows: 5, history: ['1|1|V1__x.sql|true', '2|2|V2__x.sql|true', '3|3|V3__x.sql|true',
+        '4|4|V4__x.sql|true', '5|5|V5__x.sql|true'] },
   };
 }
 
 test('the tool runs only through an explicit create or verify command', () => {
   assert.deepEqual(parseArguments(['create', '--destination', 'D:\\authority-backups']),
-    { command: 'create', destination: 'D:\\authority-backups' });
+    { command: 'create', destination: 'D:\\authority-backups', source: 'main' });
+  assert.deepEqual(parseArguments(['create', '--destination', 'D:\\authority-backups', '--source', 'demo']),
+    { command: 'create', destination: 'D:\\authority-backups', source: 'demo' });
   assert.deepEqual(parseArguments(['verify', '--archive', 'D:\\backups\\a.dump.apb']),
     { command: 'verify', archive: 'D:\\backups\\a.dump.apb' });
   assert.throws(() => parseArguments([]), /create --destination/);
@@ -44,9 +51,17 @@ test('the tool runs only through an explicit create or verify command', () => {
   assert.throws(() => parseArguments(['create']), /destination is required/);
   assert.throws(() => parseArguments(['verify']), /archive is required/);
   assert.throws(() => parseArguments(['verify', '--destination', 'D:\\x']), /Unexpected backup argument/);
+  assert.throws(() => parseArguments(['verify', '--archive', 'D:\\x', '--source', 'demo']),
+    /Unexpected backup argument/);
   assert.throws(() => parseArguments(['create', '--destination', 'D:\\x', '--keep', '3']),
     /Unexpected backup argument/);
+  assert.throws(() => parseArguments(['create', '--destination', 'D:\\x', '--source', 'other']),
+    /source is main or demo/);
+  assert.throws(() => parseArguments(['create', '--destination', 'D:\\x', '--source']),
+    /source is required/);
   assert.throws(() => parseArguments(['create', '--destination', 'D:\\x', '--destination', 'D:\\y']),
+    /given once/);
+  assert.throws(() => parseArguments(['create', '--destination', 'D:\\x', '--source', 'demo', '--source', 'main']),
     /given once/);
 });
 
@@ -70,7 +85,12 @@ test('an archive is verifiable only with its pattern name, manifest and outside 
   writeFileSync(file, body);
   writeFileSync(`${file}.json`, '{}');
   const info = validateArchive(file, repository);
-  assert.deepEqual(info, { path: resolve(file), name, manifestPath: `${resolve(file)}.json` });
+  assert.deepEqual(info, { path: resolve(file), name, manifestPath: `${resolve(file)}.json`, kind: 'main' });
+  const demoName = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), 'abcdef12', 'demo');
+  const demoFile = join(directory, demoName);
+  writeFileSync(demoFile, body);
+  writeFileSync(`${demoFile}.json`, '{}');
+  assert.equal(validateArchive(demoFile, repository).kind, 'demo');
   assert.throws(() => validateArchive('relative.dump.apb', repository), /NOT_ABSOLUTE/);
   assert.throws(() => validateArchive(join(repository, 'tmp', name), repository), /INSIDE_REPOSITORY/);
   assert.throws(() => validateArchive(join(directory, 'other.dump.apb'), repository), /MISSING/);
@@ -92,6 +112,26 @@ test('the manifest binds the archive bytes, identity and recorded fingerprints',
   assert.throws(() => validateManifest({ ...manifest, catalog: { sha256: 'x', entries: 1 } }, name, body),
     /MANIFEST_CATALOG/);
   assert.throws(() => validateManifest({ ...manifest, createdAt: 'not-a-date' }, name, body), /MANIFEST_DATE/);
+  assert.throws(() => validateManifest({ ...manifest, version: 1 }, name, body), /MANIFEST_VERSION/);
+});
+
+test('a synthetic demo archive can never pass as main acceptance evidence', () => {
+  const demoName = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), 'abcdef12', 'demo');
+  const demo = manifestFor(demoName, body, 'demo');
+  assert.equal(sourceKindOf(demoName), 'demo');
+  assert.equal(validateManifest(demo, demoName, body).sourceKind, 'synthetic-demo');
+  assert.throws(() => validateManifest({ ...demo, acceptanceEvidence: true }, demoName, body),
+    /MANIFEST_ACCEPTANCE/);
+  assert.throws(() => validateManifest({ ...demo, sourceKind: 'main' }, demoName, body),
+    /MANIFEST_SOURCE_KIND/);
+  assert.throws(() => validateManifest({ ...demo, source: 'authority_pro' }, demoName, body),
+    /MANIFEST_SOURCE/);
+  const mainName = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), 'abcdef12');
+  const main = manifestFor(mainName, body);
+  assert.throws(() => validateManifest({ ...main, sourceKind: 'synthetic-demo', source: DEMO_SOURCE }, mainName, body),
+    /MANIFEST_SOURCE_KIND/);
+  assert.throws(() => validateManifest({ ...main, acceptanceEvidence: false }, mainName, body),
+    /MANIFEST_ACCEPTANCE/);
 });
 
 test('recovery windows compare the archive age to the approved Lite RPO', () => {
@@ -113,8 +153,14 @@ test('passphrases are bounded and never empty or multi-line', () => {
 test('archive names are timestamped, pattern-bound and collision-free', () => {
   const name = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), '0a1b2c3d');
   assert.equal(name, 'authority_pro-v1-20261130T091500Z-0a1b2c3d.dump.apb');
+  const demo = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), '0a1b2c3d', 'demo');
+  assert.equal(demo, 'authority_pro-demo-v5-20261130T091500Z-0a1b2c3d.dump.apb');
+  assert.equal(sourceKindOf(name), 'main');
+  assert.equal(sourceKindOf(demo), 'demo');
+  assert.equal(sourceKindOf('authority_pro-v5-20261130T091500Z-0a1b2c3d.dump.apb'), undefined);
   assert.throws(() => archiveName(new Date(Date.UTC(2026, 10, 30)), 'NOT-HEX'), /ARCHIVE_ID_INVALID/);
   assert.throws(() => archiveName(new Date('invalid'), '0a1b2c3d'), /ARCHIVE_DATE_INVALID/);
+  assert.throws(() => archiveName(new Date(Date.UTC(2026, 10, 30)), '0a1b2c3d', 'other'), /ARCHIVE_KIND_INVALID/);
 });
 
 test('the sealed archive round-trips only with the right passphrase', () => {
@@ -141,4 +187,19 @@ test('retention keeps the newest archives and ignores foreign files', () => {
   assert.deepEqual(plan.removed.sort(), [names[0], names[1], names[2]].sort());
   assert.throws(() => retentionPlan(names, 0), /RETENTION_INVALID/);
   assert.throws(() => retentionPlan(names, 1.5), /RETENTION_INVALID/);
+  assert.throws(() => retentionPlan(names, RETAIN, 'other'), /RETENTION_KIND_INVALID/);
+});
+
+test('demo and main archives are retained independently and never cross-pruned', () => {
+  const mains = Array.from({ length: 31 }, (_, index) => archiveName(
+    new Date(Date.UTC(2026, 10, 1 + index)), index.toString(16).padStart(8, '0')));
+  const demos = Array.from({ length: 2 }, (_, index) => archiveName(
+    new Date(Date.UTC(2026, 10, 1 + index)), (16 + index).toString(16).padStart(8, '0'), 'demo'));
+  const plan = retentionPlan([...mains, ...demos], RETAIN, 'main');
+  assert.equal(plan.removed.length, 1);
+  assert.equal(plan.removed[0], mains[0]);
+  assert.ok(plan.kept.every(name => sourceKindOf(name) === 'main'));
+  const demoPlan = retentionPlan([...mains, ...demos], RETAIN, 'demo');
+  assert.equal(demoPlan.removed.length, 0);
+  assert.deepEqual(demoPlan.kept.sort(), demos.sort());
 });

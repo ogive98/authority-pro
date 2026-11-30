@@ -508,3 +508,16 @@ operational data, so ADR-0016 condition 3 remains open.
 
 
 
+
+### Guarded demo backup source added — 2026-11-30
+
+The backup tool exposes one additional source, `--source demo`, restricted to the
+disposable `authority_pro_l07_ui_test` database designated by ADR-0015. Demo
+archives use a separate name series (`authority_pro-demo-v5-...`) and retention,
+and their manifest records `sourceKind: synthetic-demo` with
+`acceptanceEvidence: false`; validation refuses a demo manifest as main
+acceptance evidence, and creation refuses with `DEMO_SOURCE_NOT_PROVISIONED`
+while the database is absent. Eleven tool tests cover the source, naming,
+retention separation and manifest refusals. Nothing was executed, no demo
+database exists and no archive was produced; the main database was not
+contacted.

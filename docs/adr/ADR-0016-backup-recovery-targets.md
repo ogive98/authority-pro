@@ -95,9 +95,14 @@ out of scope here.
 The owner deferred the off-site destination and authorized preparation only.
 The [off-site drill plan](../15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md)
 records the destination contract, the planned synthetic DÉMO volume, the
-command templates and the timing record. Nothing was executed; a synthetic
-volume is representative but not real operational data, so condition 3 stays
-open until the owner supplies a destination and decides how it is met.
+command templates and the timing record. The backup tool now exposes one guarded
+demo source (`--source demo`, the disposable `authority_pro_l07_ui_test` database
+from ADR-0015) with a separate archive series, manifest kind and retention; a
+demo archive is marked `acceptanceEvidence: false` and is refused as main
+evidence. That database does not exist, seeding belongs to the authorized L07
+package, and nothing was executed; a synthetic volume is representative but not
+real operational data, so condition 3 stays open until the owner supplies a
+destination and decides how it is met.
 
 ## Not proven
 

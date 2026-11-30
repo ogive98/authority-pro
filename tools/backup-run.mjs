@@ -17,32 +17,53 @@ const evidenceDirectory = join(root, 'tmp', 'backup-run');
 const container = 'authority-pro-postgres';
 const admin = 'authority_pro_operator';
 const source = 'authority_pro';
+const demoSource = 'authority_pro_l07_ui_test';
 const target = 'authority_pro_restore_drill';
 const magic = Buffer.from('APBK1\n', 'ascii');
 const kdf = { algorithm: 'scrypt', N: 32768, r: 8, p: 1, keyBytes: 32, maxmem: 64 * 1024 * 1024 };
-const namePattern = /^authority_pro-v1-(\d{8}T\d{6}Z)-([0-9a-f]{8})\.dump\.apb$/;
+const sourceKinds = { main: 'main', demo: 'synthetic-demo' };
+const sourceNames = { main: source, demo: demoSource };
+const namePrefixes = { main: 'authority_pro-v1', demo: 'authority_pro-demo-v5' };
+const namePatterns = {
+  main: /^authority_pro-v1-(\d{8}T\d{6}Z)-([0-9a-f]{8})\.dump\.apb$/,
+  demo: /^authority_pro-demo-v5-(\d{8}T\d{6}Z)-([0-9a-f]{8})\.dump\.apb$/,
+};
 const maxDump = 64 * 1024 * 1024;
 const sha = value => createHash('sha256').update(value).digest('hex');
 
 export const RETAIN = 30;
 export const SOURCE = source;
+export const DEMO_SOURCE = demoSource;
 export const LITE = { rpoMs: 24 * 60 * 60 * 1000, rtoMs: 4 * 60 * 60 * 1000 };
+
+export function sourceKindOf(name) {
+  if (namePatterns.main.test(name)) return 'main';
+  if (namePatterns.demo.test(name)) return 'demo';
+  return undefined;
+}
 
 export function parseArguments(args) {
   assert.ok(Array.isArray(args) && (args[0] === 'create' || args[0] === 'verify'),
-    'The tool runs only as: create --destination <absolute-directory> | verify --archive <absolute-file>');
+    'The tool runs only as: create --destination <absolute-directory> [--source main|demo] '
+    + '| verify --archive <absolute-file>');
   const command = args[0];
-  const flag = command === 'create' ? '--destination' : '--archive';
-  const key = flag.slice(2);
-  let value;
+  const allowed = command === 'create' ? ['--destination', '--source'] : ['--archive'];
+  const parsed = { command };
   for (let index = 1; index < args.length; index += 2) {
-    assert.equal(args[index], flag, `Unexpected backup argument ${String(args[index]).slice(0, 40)}`);
-    assert.ok(value === undefined, `The ${key} is given once`);
-    value = args[index + 1];
-    assert.ok(value !== undefined, `The ${key} is required`);
+    const flag = args[index];
+    assert.ok(allowed.includes(flag), `Unexpected backup argument ${String(flag).slice(0, 40)}`);
+    const key = flag.slice(2);
+    assert.ok(parsed[key] === undefined, `The ${key} is given once`);
+    assert.ok(args[index + 1] !== undefined, `The ${key} is required`);
+    parsed[key] = args[index + 1];
   }
-  assert.ok(value !== undefined, `The ${key} is required`);
-  return { command, [key]: value };
+  const required = command === 'create' ? 'destination' : 'archive';
+  assert.ok(parsed[required] !== undefined, `The ${required} is required`);
+  if (command === 'create') {
+    parsed.source = parsed.source ?? 'main';
+    assert.ok(parsed.source === 'main' || parsed.source === 'demo', 'The source is main or demo');
+  }
+  return parsed;
 }
 
 function outsideRepository(resolved, repositoryRoot) {
@@ -72,10 +93,11 @@ export function validateArchive(value, repositoryRoot = root) {
   const stat = lstatSync(resolved);
   assert.ok(stat.isFile() && !stat.isSymbolicLink(), 'ARCHIVE_NOT_A_FILE');
   const name = basename(resolved);
-  assert.match(name, namePattern, 'ARCHIVE_NAME_INVALID');
+  const kind = sourceKindOf(name);
+  assert.ok(kind, 'ARCHIVE_NAME_INVALID');
   const manifestPath = `${resolved}.json`;
   assert.ok(existsSync(manifestPath), 'ARCHIVE_MANIFEST_MISSING');
-  return { path: resolved, name, manifestPath };
+  return { path: resolved, name, manifestPath, kind };
 }
 
 export function passphrasePolicy(value) {
@@ -87,25 +109,34 @@ export function passphrasePolicy(value) {
 
 const compact = date => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 
-export function archiveName(date, id) {
+export function archiveName(date, id, kind = 'main') {
   assert.ok(date instanceof Date && !Number.isNaN(date.getTime()), 'ARCHIVE_DATE_INVALID');
   assert.match(id, /^[0-9a-f]{8}$/, 'ARCHIVE_ID_INVALID');
-  const name = `authority_pro-v1-${compact(date)}-${id}.dump.apb`;
-  assert.match(name, namePattern, 'ARCHIVE_NAME_INVALID');
+  const prefix = namePrefixes[kind];
+  assert.ok(prefix, 'ARCHIVE_KIND_INVALID');
+  const name = `${prefix}-${compact(date)}-${id}.dump.apb`;
+  assert.ok(sourceKindOf(name) === kind, 'ARCHIVE_NAME_INVALID');
   return name;
 }
 
-export function retentionPlan(names, keep = RETAIN) {
+export function retentionPlan(names, keep = RETAIN, kind = 'main') {
+  assert.ok(namePatterns[kind] !== undefined, 'RETENTION_KIND_INVALID');
   assert.ok(Array.isArray(names), 'RETENTION_NAMES_INVALID');
   assert.ok(Number.isInteger(keep) && keep >= 1 && keep <= 365, 'RETENTION_INVALID');
-  const archives = names.filter(name => namePattern.test(name)).sort((left, right) => right.localeCompare(left));
+  const archives = names.filter(name => namePatterns[kind].test(name))
+    .sort((left, right) => right.localeCompare(left));
   return { kept: archives.slice(0, keep), removed: archives.slice(keep) };
 }
 
 export function validateManifest(manifest, name, archive) {
   assert.ok(manifest && typeof manifest === 'object', 'MANIFEST_INVALID');
-  assert.equal(manifest.version, 1, 'MANIFEST_VERSION');
+  assert.equal(manifest.version, 2, 'MANIFEST_VERSION');
   assert.equal(manifest.archive, name, 'MANIFEST_NAME');
+  const kind = sourceKindOf(name);
+  assert.ok(kind, 'MANIFEST_NAME');
+  assert.equal(manifest.sourceKind, sourceKinds[kind], 'MANIFEST_SOURCE_KIND');
+  assert.equal(manifest.source, sourceNames[kind], 'MANIFEST_SOURCE');
+  assert.equal(manifest.acceptanceEvidence, kind === 'main', 'MANIFEST_ACCEPTANCE');
   assert.equal(manifest.cipher, 'aes-256-gcm', 'MANIFEST_CIPHER');
   assert.ok(Number.isInteger(manifest.bytes) && manifest.bytes === archive.length, 'MANIFEST_BYTES');
   assert.equal(manifest.archiveSha256, sha(archive), 'MANIFEST_ARCHIVE_SHA256');
@@ -195,8 +226,10 @@ async function ensureRunning(environmentId) {
 const shellScript = 'unset PGPASSWORD PGSERVICE PGSERVICEFILE PGHOSTADDR; IFS= read -r PGPASSWORD; '
   + 'export PGPASSWORD; exec "$@"';
 
+const projectDatabases = [source, demoSource, target, 'postgres'];
+
 function psql(passwords, database, text, timeout = 30000) {
-  assert.ok([source, target, 'postgres'].includes(database), 'Unknown project database');
+  assert.ok(projectDatabases.includes(database), 'Unknown project database');
   const input = Buffer.concat([Buffer.from(`${passwords[admin]}\n`), Buffer.from(text)]);
   try {
     return docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
@@ -209,12 +242,13 @@ function psql(passwords, database, text, timeout = 30000) {
   }
 }
 
-function dump(passwords) {
+function dump(passwords, database) {
+  assert.ok(projectDatabases.includes(database), 'Unknown project database');
   const input = Buffer.from(`${passwords[admin]}\n`);
   try {
     return docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
       container, 'sh', '-c', shellScript, 'sh', 'pg_dump', '--no-password', '--host=127.0.0.1',
-      '--port=5432', `--username=${admin}`, `--dbname=${source}`, '--format=custom'], input);
+      '--port=5432', `--username=${admin}`, `--dbname=${database}`, '--format=custom'], input);
   } finally {
     input.fill(0);
   }
@@ -252,8 +286,8 @@ function removeArchive(destination, name) {
   }
 }
 
-function writeArchive(destination, passphrase, body, catalog, flyway) {
-  const name = archiveName(new Date(), randomBytes(4).toString('hex'));
+function writeArchive(destination, passphrase, body, catalog, flyway, kind) {
+  const name = archiveName(new Date(), randomBytes(4).toString('hex'), kind);
   const final = join(destination, name);
   const partial = join(destination, `.${name}.partial`);
   const archive = sealArchive(passphrase, body);
@@ -267,11 +301,15 @@ function writeArchive(destination, passphrase, body, catalog, flyway) {
     throw error;
   }
   const manifest = {
-    version: 1,
+    version: 2,
     archive: name,
     createdAt: new Date().toISOString(),
-    source,
-    sourceState: 'main database at V1; dump is read-only',
+    source: sourceNames[kind],
+    sourceKind: sourceKinds[kind],
+    sourceState: kind === 'main'
+      ? 'main database at V1; dump is read-only'
+      : 'disposable synthetic demo database at V5; dump is read-only',
+    acceptanceEvidence: kind === 'main',
     cipher: 'aes-256-gcm',
     kdf: { algorithm: kdf.algorithm, N: kdf.N, r: kdf.r, p: kdf.p, keyBytes: kdf.keyBytes },
     bytes: archive.length,
@@ -279,7 +317,9 @@ function writeArchive(destination, passphrase, body, catalog, flyway) {
     dumpSha256: sha(body),
     catalog,
     flyway,
-    scope: 'manual local test destination; not off-host; no RPO/RTO acceptance',
+    scope: kind === 'main'
+      ? 'manual local test destination; not off-host; no RPO/RTO acceptance'
+      : 'synthetic demo volume; not real data; not acceptance evidence; local test scope; not off-host',
   };
   writeFileSync(`${final}.json`, `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx' });
   return { name, archive, manifest };
@@ -331,18 +371,22 @@ function stopStarted(started) {
   }
 }
 
-async function executeCreate(destination, passphrase) {
+async function executeCreate(destination, passphrase, kind = 'main') {
   const { state, passwords } = accessLocalEnvironment();
   const record = {
     version: 1,
     id: randomUUID(),
     at: new Date().toISOString(),
-    source,
+    source: sourceNames[kind],
+    sourceKind: sourceKinds[kind],
+    acceptanceEvidence: kind === 'main',
     destination,
     result: 'failed',
     phase: 'preflight',
     startedByTool: false,
-    scope: 'manual local test destination; not off-host; no RPO/RTO acceptance',
+    scope: kind === 'main'
+      ? 'manual local test destination; not off-host; no RPO/RTO acceptance'
+      : 'synthetic demo volume; not real data; not acceptance evidence; local test scope; not off-host',
     retain: RETAIN,
   };
   let started = false;
@@ -351,31 +395,44 @@ async function executeCreate(destination, passphrase) {
   try {
     started = await ensureRunning(state.id);
     record.startedByTool = started;
+    record.phase = 'preflight';
+    const database = sourceNames[kind];
+    const present = psql(passwords, 'postgres',
+      `SELECT count(*) FROM pg_database WHERE datname = '${database}';`);
+    assert.equal(present, '1', kind === 'main'
+      ? 'The main database is missing'
+      : 'DEMO_SOURCE_NOT_PROVISIONED');
     record.phase = 'dump';
     let mark = Date.now();
-    const body = dump(passwords);
+    const body = dump(passwords, database);
     record.durationsMs = { dump: Date.now() - mark };
     assert.ok(Buffer.isBuffer(body) && body.length > 5 && body.length <= maxDump, 'DUMP_BOUNDS');
     assert.ok(dumpHeaderValid(body), 'The dump is not a bounded PostgreSQL custom archive');
     record.phase = 'fingerprint';
-    const catalogLines = psql(passwords, source, catalogSql).split('\n');
-    const flywayLines = psql(passwords, source, flywaySql).split('\n').filter(Boolean);
-    assert.equal(flywayLines.length, 1, 'The source must record exactly one applied migration');
-    const [rank, version, script, success] = flywayLines[0].split('|');
-    assert.deepEqual([rank, version, success], ['1', '1', 'true'], 'The source migration history is not V1 success');
-    assert.match(script, /^V1__/, 'The source migration history is not V1');
+    const catalogLines = psql(passwords, database, catalogSql).split('\n');
+    const flywayLines = psql(passwords, database, flywaySql).split('\n').filter(Boolean);
+    const versions = kind === 'main' ? ['1'] : ['1', '2', '3', '4', '5'];
+    assert.equal(flywayLines.length, versions.length,
+      `The ${kind} source must record exactly ${versions.length} applied migration${versions.length === 1 ? '' : 's'}`);
+    flywayLines.forEach((line, index) => {
+      const [rank, version, script, success] = line.split('|');
+      assert.equal(rank, String(index + 1), 'The source migration history is not ordered');
+      assert.equal(version, versions[index], 'The source migration history has an unexpected version');
+      assert.equal(success, 'true', 'A source migration is not recorded successful');
+      assert.match(script, new RegExp(`^V${version}__`), 'The source migration history has an unexpected script');
+    });
     const catalog = { sha256: fingerprintDigest(catalogLines), entries: catalogLines.length };
     const flyway = { rows: flywayLines.length, history: flywayLines };
     record.dump = { bytes: body.length, sha256: sha(body) };
     record.catalog = catalog;
     record.phase = 'seal';
     mark = Date.now();
-    const written = writeArchive(destination, passphrase, body, catalog, flyway);
+    const written = writeArchive(destination, passphrase, body, catalog, flyway, kind);
     body.fill(0);
     record.durationsMs.seal = Date.now() - mark;
     record.archive = { name: written.name, bytes: written.archive.length, sha256: sha(written.archive) };
     record.phase = 'retain';
-    const plan = retentionPlan(readdirSync(destination), RETAIN);
+    const plan = retentionPlan(readdirSync(destination), RETAIN, kind);
     for (const name of plan.removed) removeArchive(destination, name);
     record.retention = { kept: plan.kept.length, removed: plan.removed };
     record.result = 'passed';
@@ -396,8 +453,9 @@ async function executeCreate(destination, passphrase) {
       if (primary) process.stderr.write(`${String(primary.message).slice(0, 300)}\n`);
       process.exitCode = 1;
     } else {
-      process.stdout.write(`BACKUP_OK archive=${record.archive.name} bytes=${record.archive.bytes} `
-        + `retained=${record.retention.kept} evidence=${file}\n`);
+      const token = kind === 'main' ? 'BACKUP_OK' : 'BACKUP_DEMO_OK';
+      process.stdout.write(`${token} archive=${record.archive.name} bytes=${record.archive.bytes} `
+        + `retained=${record.retention.kept} acceptance=${record.acceptanceEvidence} evidence=${file}\n`);
     }
   }
 }
@@ -414,14 +472,19 @@ async function executeVerify(archiveInfo, passphrase) {
     version: 1,
     id: randomUUID(),
     at: new Date().toISOString(),
-    source,
+    source: manifest.source,
+    sourceKind: manifest.sourceKind,
+    acceptanceEvidence: manifest.sourceKind === 'main',
     archive: { name: archiveInfo.name, bytes: archiveBytes.length, sha256: manifest.archiveSha256 },
     archiveCreatedAt: manifest.createdAt,
     result: 'failed',
     phase: 'preflight',
     startedByTool: false,
-    scope: 'timed restore of a sealed archive into the disposable drill database; local test scope; '
-      + 'not off-host; no RPO/RTO acceptance',
+    scope: manifest.sourceKind === 'main'
+      ? 'timed restore of a sealed archive into the disposable drill database; local test scope; '
+        + 'not off-host; no RPO/RTO acceptance'
+      : 'timed restore of a synthetic demo archive; not real data; not acceptance evidence; '
+        + 'local test scope; not off-host',
   };
   let started = false;
   let created = false;
@@ -480,8 +543,10 @@ async function executeVerify(archiveInfo, passphrase) {
       if (primary) process.stderr.write(`${String(primary.message).slice(0, 300)}\n`);
       process.exitCode = 1;
     } else {
-      process.stdout.write(`BACKUP_VERIFY_OK restoreMs=${record.durationsMs.restore} `
-        + `withinRto=${record.withinLiteRto} withinRpo=${record.windows.withinRpo} evidence=${file}\n`);
+      const token = manifest.sourceKind === 'main' ? 'BACKUP_VERIFY_OK' : 'BACKUP_VERIFY_DEMO_OK';
+      process.stdout.write(`${token} restoreMs=${record.durationsMs.restore} `
+        + `withinRto=${record.withinLiteRto} withinRpo=${record.windows.withinRpo} `
+        + `acceptance=${record.acceptanceEvidence} evidence=${file}\n`);
     }
   }
 }
@@ -498,7 +563,7 @@ if (invokedDirectly) {
       if (parsed.command === 'create') {
         const destination = validateDestination(parsed.destination);
         const passphrase = await readConfirmedPassphrase();
-        await executeCreate(destination, passphrase);
+        await executeCreate(destination, passphrase, parsed.source);
       } else {
         const archiveInfo = validateArchive(parsed.archive);
         const passphrase = passphrasePolicy(await readHidden('Archive passphrase: '));

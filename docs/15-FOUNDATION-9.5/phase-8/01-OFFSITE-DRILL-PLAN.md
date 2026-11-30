@@ -36,13 +36,28 @@ A destination that fails any row stops the drill before any container contact.
 
 ## 3. Synthetic volume (DÉMO)
 
-- A dedicated disposable database, never `authority_pro` and never a production
-  database. The creation of the database, roles and migrations remains gated.
-- Every text field carries a DÉMO marker; identifiers use a reserved synthetic
-  namespace so a row can never be mistaken for real data.
-- The generation method is finalized at go. Preference: a guarded tool that
-  accepts only the fixed disposable database and a bounded row count; ad-hoc SQL
-  against any other database is refused. No seeding script is committed now.
+- The single demo source is the disposable `authority_pro_l07_ui_test` database
+  already designated by [ADR-0015](../../adr/ADR-0015-main-database-level.md) as
+  the only authorized alternative to the main database. It does not exist yet;
+  its creation and migration stay inside a separate authorized L07 package.
+- `npm run backup:run -- --source demo` accepts that database only. The tool
+  refuses before any dump when it is absent (`DEMO_SOURCE_NOT_PROVISIONED`), when
+  its Flyway history is not exactly V1–V5 successful, or when the dump leaves
+  its 64 MiB bound. `authority_pro` and any other database name are refused by
+  construction.
+- A demo archive is named `authority_pro-demo-v5-<stamp>-<hash>.dump.apb`, and
+  its manifest records `sourceKind: synthetic-demo` with
+  `acceptanceEvidence: false`. A demo archive can never be validated as main
+  evidence: the manifest check refuses a mismatched kind, source or acceptance
+  flag, and main/demo retention never prune each other's files.
+- Success is printed as `BACKUP_DEMO_OK ... acceptance=false` (and
+  `BACKUP_VERIFY_DEMO_OK` after a demo restore), so a demo run is never mistaken
+  for an acceptance-grade backup.
+- Seeding belongs to the authorized L07 provisioning package that creates the
+  database through the application, not to this backup tool; no ad-hoc SQL writes
+  are added here. Every seeded text field must carry a DÉMO marker with a
+  reserved synthetic identifier namespace so a row cannot be mistaken for real
+  data.
 - Indicative targets, to be confirmed before running: small (100,000 audit rows),
   medium (1,000,000 audit rows); the target must be stated in the evidence.
 
@@ -54,17 +69,22 @@ data.
 ## 4. Command sequence (templates only)
 
 ```
-# 1. Create and seal an archive into the off-host destination
-npm run backup:run -- --destination "<ABSOLUTE_OFFHOST_DIRECTORY>"
+# 0. Once the authorized L07 package has created and seeded the demo database
+# 1. Create and seal a demo archive into the off-host destination
+npm run backup:run -- --destination "<ABSOLUTE_OFFHOST_DIRECTORY>" --source demo
 
-# 2. Expect BACKUP_OK archive=... bytes=... retained=... evidence=tmp/backup-run/<uuid>.json
+# 2. Expect BACKUP_DEMO_OK archive=... bytes=... retained=... acceptance=false
 #    Confirm the archive and its .json manifest exist in the destination.
 
 # 3. Verify by timed restore (the tool targets authority_pro_restore_drill)
-npm run backup:verify -- --archive "<ABSOLUTE_OFFHOST_DIRECTORY>/authority_pro-v1-<stamp>-<hash>.dump.apb"
+npm run backup:verify -- --archive "<ABSOLUTE_OFFHOST_DIRECTORY>/authority_pro-demo-v5-<stamp>-<hash>.dump.apb"
 
-# 4. Expect BACKUP_VERIFY_OK restoreMs=... withinRto=... withinRpo=... evidence=tmp/backup-run/<uuid>.json
+# 4. Expect BACKUP_VERIFY_DEMO_OK restoreMs=... withinRto=... withinRpo=... acceptance=false
 ```
+
+The main-database templates remain `npm run backup:run -- --destination ...`
+(no `--source`) with `BACKUP_OK` / `BACKUP_VERIFY_OK`; they require an archive
+of the main database and stay subject to the V1 read-only scope.
 
 The passphrase is typed at the masked prompt and never stored. Refusals exit 2
 with `BACKUP_REFUSED <CATEGORY>` before container or database contact.
@@ -106,7 +126,9 @@ must stay in the off-host destination for the retention window.
 ## 8. Not proven
 
 - No timing, no archive, no off-host copy and no key escrow exist.
-- The synthetic volume has no generation procedure in the repository yet.
+- The demo database does not exist, no seeding was written or run, and the tool
+  refuses `--source demo` with `DEMO_SOURCE_NOT_PROVISIONED` until the authorized
+  L07 package creates it. No demo archive has ever been produced or restored.
 - Nothing here authorizes migrating or backing up the main database; it stays at
   V1 under [ADR-0015](../../adr/ADR-0015-main-database-level.md).
 

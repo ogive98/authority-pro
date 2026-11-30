@@ -45,7 +45,9 @@ Not covered:
   No scheduler exists; scheduling is a separate owner decision.
 - The tool keeps the 30 newest archives matching
   `authority_pro-v1-<UTC>-<hex>.dump.apb` and deletes only its own archive and
-  manifest files. Foreign files are never deleted.
+  manifest files. Foreign files are never deleted. Demo archives
+  (`authority_pro-demo-v5-...`) form a separate series with their own 30-archive
+  retention; main and demo runs never prune each other's files.
 - The manifest (`<archive>.json`) travels with its archive and must be copied with
   it. An archive without its manifest is refused by `verify`.
 
@@ -78,6 +80,13 @@ present; no other backup command is running.
 Refusals exit with code 2 and print `BACKUP_REFUSED <category>` before any
 container or database contact.
 
+Demo source: adding `--source demo` archives the disposable
+`authority_pro_l07_ui_test` database only and prints `BACKUP_DEMO_OK ...
+acceptance=false`. The tool refuses with `DEMO_SOURCE_NOT_PROVISIONED` while that
+database does not exist, and its manifest can never validate as main acceptance
+evidence. The demo series is for the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md)
+only.
+
 ## 6. Procedure B — verify by timed restore
 
 1. Run `npm run backup:verify -- --archive "<archive-path>"`.
@@ -86,7 +95,8 @@ container or database contact.
    catalog and Flyway fingerprints with the manifest, records the archive age
    against the RPO and the restore duration against the RTO, then drops the target
    and stops a container it started.
-4. Expect `BACKUP_VERIFY_OK restoreMs=... withinRto=... withinRpo=... evidence=...`.
+4. Expect `BACKUP_VERIFY_OK restoreMs=... withinRto=... withinRpo=... evidence=...`;
+   a demo archive prints `BACKUP_VERIFY_DEMO_OK` with `acceptance=false` instead.
 5. A failure prints `BACKUP_VERIFY_FAILED phase=...`; inspect the evidence before
    any retry. A retained target or container must be examined by the owner, not
    deleted blindly.
@@ -97,7 +107,7 @@ container or database contact.
 |---|---|
 | Failure model, cadence, retention and restore procedure recorded | This runbook; cadence is manual |
 | Timed drill inside the RTO with an archive younger than the RPO | Not executed; checklist in the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md) |
-| Off-host copy and real-volume data | Destination undecided; synthetic DÉMO volume planned and not real data |
+| Off-host copy and real-volume data | Destination undecided; synthetic DÉMO volume planned — the guarded demo source exists but its database does not, and synthetic data is not real data |
 | Evidence at the required level | Tool tests only; no drill evidence yet |
 
 Acceptance also requires key escrow and a repeated drill on a schedule; both are

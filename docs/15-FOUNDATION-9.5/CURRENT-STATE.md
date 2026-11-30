@@ -46,8 +46,8 @@ the same package, with its evidence link and date.
   string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
-- Documentation checks pass with 0 errors: 78 documents, 971 links, 12 diagrams, plus
-  93 tool tests.
+- Documentation checks pass with 0 errors: 78 documents, 973 links, 12 diagrams, plus
+  95 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
   remains pending.
@@ -105,15 +105,22 @@ the same package, with its evidence link and date.
   no target is verified. The X-01 revisit trigger is met; reopening the migration
   decision remains an owner choice.
 - A guarded manual backup tool exists (`tools/backup-run.mjs`, npm scripts
-  `backup:run` and `backup:verify`, nine tool tests): `create` accepts only an
+  `backup:run` and `backup:verify`, eleven tool tests): `create` accepts only an
   absolute destination outside the repository, dumps `authority_pro` read-only,
   records catalog and Flyway fingerprints, seals the archive with AES-256-GCM
   under an owner passphrase typed at each run and never stored, writes a SHA-256
   manifest, keeps the 30 newest matching archives and deletes only its own file
   pattern; `verify` restores a sealed archive into the disposable
   `authority_pro_restore_drill` database, times the restore, compares catalog and
-  Flyway fingerprints with the manifest and drops the target. Neither command has
-  ever been executed. The owner's first destination is a local test folder, which
+  Flyway fingerprints with the manifest and drops the target. A second, guarded
+  demo source (`create --source demo`) accepts only the disposable
+  `authority_pro_l07_ui_test` database, names its archives
+  `authority_pro-demo-v5-...`, keeps a separate retention series and marks the
+  manifest `sourceKind: synthetic-demo` with `acceptanceEvidence: false`; the
+  manifest check refuses a demo archive as main evidence, and creation refuses
+  with `DEMO_SOURCE_NOT_PROVISIONED` while that database does not exist (it has
+  not been created). Neither command has ever been executed. The owner's first
+  destination is a local test folder, which
   is not off-host, so the ADR-0016 acceptance condition is not met; no archive,
   RPO or RTO is claimed. The
   [backup and restore runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md) records the

@@ -46,7 +46,7 @@ speculative work, and adds six missing controls identified during Phase 0.
 | 2 | Blueprint: C4, ownership matrix, contracts, OpenAPI, DB map, events, threat model, ADRs | G2 | 12–18 days |
 | 3 | Security qualification: RLS concurrency, session cap, throttle, cookies/TLS, headers, audit redaction | G3 | 5–8 days |
 | 9 (early) | CI: frontend, gitleaks, Trivy, SBOM and disposable V1–V5 migration jobs delivered under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)), five jobs green at `a25c42a` | G9a | 1–2 days |
-| 8 (early) | Restore drill on disposable data (passed 2026-11-30); [off-site drill plan](../15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md) prepared, destination deferred and no timing yet | G8a | 1–2 days |
+| 8 (early) | Restore drill on disposable data (passed 2026-11-30); guarded demo backup source delivered and unit-tested, its database not created; [off-site drill plan](../15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md) prepared, destination deferred and no timing yet | G8a | 1–2 days |
 | 10 (baseline) | Workload model, p50/p95/p99, memory, soak; SLOs set after measurement | G10a | 2–3 days |
 | 4–7 | Only when a consumer exists | G4–G7 | Deferred |
 
