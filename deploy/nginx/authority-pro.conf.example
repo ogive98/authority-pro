@@ -1,0 +1,42 @@
+# Template only. Replace the host, paths and certificate locations before use.
+# Generate the Content-Security-Policy line for the deployed build with:
+#   node tools/csp-hashes.mjs frontend/dist/frontend/browser/index.html
+# The printed hash must replace the sha256 placeholder below; the policy must never
+# allow script 'unsafe-inline'.
+
+server {
+    listen 80;
+    server_name authority.example;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name authority.example;
+
+    ssl_certificate     /etc/authority-pro/tls/fullchain.pem;
+    ssl_certificate_key /etc/authority-pro/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    root /srv/authority-pro/frontend/browser;
+    index index.html;
+
+    add_header Strict-Transport-Security "max-age=15768000" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=(), usb=()" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-REPLACE_WITH_BUILD_HASH'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'" always;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

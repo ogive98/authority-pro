@@ -14,9 +14,11 @@
   is implemented and tested at unit/slice level: startup is refused without an HTTPS
   public URL, a proxy allow-list, a Secure cookie and a `__Host-` session name; HSTS is
   emitted only when an allow-listed proxy declares the request HTTPS; the CSRF cookie is
-  Secure. The launcher mode, the datasource path (X-01), a real TLS/proxy rehearsal and
-  the Angular-document CSP remain open. See
-  [Phase 3 headers gate](../15-FOUNDATION-9.5/phase-3/00-SECURITY-HEADERS-GATE.md).
+  Secure. The document CSP is delivered as a deployment asset: `tools/csp-hashes.mjs`
+  prints the policy with the build's inline-script hash and
+  `deploy/nginx/authority-pro.conf.example` embeds it. The launcher mode, the datasource
+  path (X-01), a real TLS/proxy rehearsal and a browser load under the CSP remain open.
+  See [Phase 3 headers gate](../15-FOUNDATION-9.5/phase-3/00-SECURITY-HEADERS-GATE.md).
 - **Scope:** HTTP transport, cookie flags, security headers and proxy trust for a
   production deployment. Local development behaviour is unchanged.
 - **Risk addressed:** R-007 (cookie not Secure), X-07 (security headers absent).
@@ -93,9 +95,10 @@ source of auth bypass; the allow-list is mandatory. No header may echo request d
 | Every boundary classifies the configured session name | `SessionCookieNameTest`, 3 tests |
 | Local profile unchanged (HSTS absent, existing flags) | `HttpBoundaryTest`, clean verify 200 tests |
 | Packaged integration suite | 7 tests, clean verify 2026-11-30 |
+| Document CSP generation | `tools/csp-hashes.mjs`: one inline script, `script-src 'self' 'sha256-…'`, `style-src 'self' 'unsafe-inline'`; `csp-hashes.test.mjs`, 4 tests |
 
-Not proven: items 5 (Angular CSP under a browser), launcher activation, and any real
-TLS/proxy deployment rehearsal.
+Not proven: items 5 (browser load of the bundle under the CSP), launcher activation, and
+any real TLS/proxy deployment rehearsal. The template has not been parsed by nginx.
 
 ## Migration implications
 

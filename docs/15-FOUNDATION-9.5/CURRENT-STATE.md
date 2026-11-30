@@ -42,13 +42,13 @@ the same package, with its evidence link and date.
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
 - Documentation checks pass with 0 errors: 73 documents, 904 links, 12 diagrams, plus
-  74 tool tests.
+  78 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
   remains pending.
 - Phase 3 increment 1 is implemented and tested: every application response carries
-  framing, `nosniff`, referrer and permissions headers; HSTS, script CSP, Secure
-  cookies and all database-dependent scenarios remain open
+  framing, `nosniff`, referrer and permissions headers; increments 2 and 3 add the
+  production profile and the deployment-side Angular CSP
   ([headers gate](phase-3/00-SECURITY-HEADERS-GATE.md)).
 - Phase 3 increment 2 implements the application side of the production profile
   (ADR-0013, owner-decided 2026-11-30): the `production` profile refuses to start
@@ -57,7 +57,13 @@ the same package, with its evidence link and date.
   declares the request HTTPS, and forwarded headers from an unlisted peer are ignored;
   the session cookie becomes `__Host-authority_pro_session` and the CSRF cookie is
   `Secure`. No launcher activation, datasource path, real TLS/proxy rehearsal or
-  Angular-document CSP exists yet.
+  browser load exists yet.
+- Phase 3 increment 3 delivers the deployment side of the Angular document policy:
+  `tools/csp-hashes.mjs` prints `script-src 'self'` plus the sha256 hash of the inline
+  beasties script of a given build, and the template
+  `deploy/nginx/authority-pro.conf.example` carries the resulting CSP alongside HSTS,
+  TLS, same-origin `/api` proxying and forwarded headers. The hash is per build, moves
+  with the artefact, and no browser load under this policy has been observed.
 - The isolated qualifications were rerun on 2026-11-28 against disposable databases:
   L04 audit 36 checks, L06 inventory 19 checks at `606104f`; L05 identity/sessions
   47 checks at `131eb81`, including pool-reuse context clearing, rollback clearing,

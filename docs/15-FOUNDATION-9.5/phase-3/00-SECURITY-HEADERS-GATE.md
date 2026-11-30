@@ -1,11 +1,12 @@
 # Phase 3 — Security headers qualification (increment 1)
 
 **Decision status:** Increment 1 implements previously unspecified hardening; increment 2
-implements ADR-0013 (owner-accepted 2026-11-30) at application level.
+implements ADR-0013 (owner-accepted 2026-11-30) at application level; increment 3
+delivers the deployment-side Angular CSP generator and proxy template.
 **Delivery status:** IMPLEMENTED for the local profile and for the production profile at
-application level; no deployable production runtime.
-**Verification status:** TESTED at unit/slice level on 2026-11-28 and 2026-11-30; no
-database used, no packaged integration rerun in increment 2.
+application level; deployment assets exist as templates; no deployable production runtime.
+**Verification status:** TESTED at unit/slice level and with tooling tests on 2026-11-28
+and 2026-11-30; no database used, no packaged integration rerun in increments 2–3.
 **Document validation status:** DRAFT.
 
 ## 1. Scope of this increment
@@ -56,7 +57,9 @@ integration suite (7 tests) was not rerun in this increment.
 ## 6. Not proven
 
 - HSTS emission under TLS and trusted proxy headers (ADR-0013).
-- A CSP for the Angular document served by the frontend host; the API policy above does not protect it.
+- A CSP for the Angular document served by the frontend host; the API policy above does
+  not protect it. Increment 3 generates the policy as a deployment asset, but no
+  document has been served under it.
 - `Secure` session/CSRF cookies in a production profile.
 - Runtime scenarios requiring PostgreSQL: distributed throttling. Revocation, nested
   transactions, RLS under pooling and the atomic session cap are proven on a disposable
@@ -66,7 +69,7 @@ integration suite (7 tests) was not rerun in this increment.
 ## 7. Next qualification increments
 
 1. Launcher activation of the production profile and a disposable TLS/proxy rehearsal.
-2. Full CSP tuned against the built Angular bundle, verified in a browser.
+2. Browser load of the built Angular bundle under the generated CSP (item 5 of the ADR).
 3. PostgreSQL-dependent scenarios from the threat model, on disposable databases,
    under an explicit environment authorization.
 
@@ -90,6 +93,26 @@ integration tests, 0 failures. No database was used.
 
 Not proven: launcher activation, a real TLS/proxy deployment, the Angular-document CSP
 and hashes, and any browser load under the CSP.
+
+## 9. Increment 3 — Angular document CSP generator (2026-11-30)
+
+The proxy that serves the bundle applies the document policy; the hash must come from
+the deployed build, not a constant.
+
+| Asset | Purpose |
+|---|---|
+| `tools/csp-hashes.mjs` | Prints the sha256 hashes of the inline `<script>` bodies of a build and the full directive: `default-src 'self'; script-src 'self' 'sha256-…'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'` |
+| `deploy/nginx/authority-pro.conf.example` | Template: TLS, six-month HSTS, the five fixed headers, the CSP placeholder, same-origin `/api` proxy with `X-Forwarded-For`/`X-Forwarded-Proto` |
+| `tools/csp-hashes.test.mjs` | 4 tests: sha256 of the inline body, external scripts ignored and duplicates collapsed, strict script source with inline styles, external-only document keeps `script-src 'self'` |
+
+Observed on the existing build: one inline script, hash
+`sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM=`; the value changes with the
+build and is not committed as a valid hash. Tooling suite: 78 tests, 0 failures.
+
+Not proven: no deployment applies this policy, no browser has loaded the bundle under
+it, and the template has not been parsed by nginx. A build that adds another inline
+script or style requires regenerating the hash; the policy must never grow
+`script 'unsafe-inline'`.
 
 ## Related documents
 

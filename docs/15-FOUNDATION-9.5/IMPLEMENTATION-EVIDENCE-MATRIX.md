@@ -40,14 +40,14 @@ highest level actually observed on 2026-11-28.
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 100 unit tests at this revision | E3 | Authenticated journeys never observed in a real browser (E0) |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID and structured JSON access logs | Source inspection, unit coverage | E2/E3 | No metrics endpoint or alerting |
-| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters and backend test-count agreement validated | `validate-docs`, 74/74 tool tests, 0 errors | E4 local | Does not detect stale status claims |
+| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters and backend test-count agreement validated | `validate-docs`, 78/78 tool tests, 0 errors | E4 local | Does not detect stale status claims |
 | CI | Documentation, frontend and backend jobs defined, and all three green remotely | `Foundation checks` run at `841914b`, 2026-11-28 | E4 remote | No security scans, SBOM or migration qualification |
 | Backend quality gates | Compiler, ArchUnit, unit and packaged tests | Clean verify | E4 local | No lint, format, coverage or mutation threshold |
 | Frontend quality gates | TypeScript build and Vitest | `ng build`, `ng test` (CI frontend job at `841914b`) | E3/E4 | No lint, coverage threshold or E2E |
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions and weekly Dependabot updates | Manifest inspection, `dependabot.yml` | E2 | No SBOM, vulnerability, secret or license scan |
 | Backup / restore | Declared requirement | Documentation only | E1 | Never drilled |
 | Performance | Bundle budgets only | `angular.json` | E2 | No latency, throughput, memory or soak measurement |
-| Production deployment | Application profile fails closed and hardens transport; no deployable runtime | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest` | E3 | No launcher mode, datasource path, TLS/proxy rehearsal or Angular CSP |
+| Production deployment | Application profile fails closed and hardens transport; a proxy template and a CSP generator exist | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest`, `csp-hashes` tool tests | E3 | No launcher mode, datasource path, TLS/proxy rehearsal or browser load under the CSP |
 
 ## 3. Test counts at the observed revision
 
@@ -56,7 +56,7 @@ highest level actually observed on 2026-11-28.
 | Backend unit/architecture/contract | 200 passing, 0 failures (local clean verify 2026-11-30; 182 at `131eb81` and in CI at `841914b`) | `mvnw test` |
 | Backend packaged integration | 7 passing (clean verify locally at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
-| Documentation tooling | 74 passing | `npm test` |
+| Documentation tooling | 78 passing | `npm test` |
 | Documentation validation | 0 errors, 73 documents, 904 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 
