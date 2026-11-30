@@ -71,7 +71,9 @@ Errors follow a bounded problem model with `no-store` and `nosniff` headers.
 This gap is risk X-01 in the [open risks](OPEN-RISKS-AND-UNKNOWNs.md). The application
 code already expects V2–V5 whenever it runs with a data-capable mode. X-01 is decided
 ([ADR-0015](../adr/ADR-0015-main-database-level.md), option B): the main database stays
-at V1 and those modes refuse it until a restore drill reopens the decision.
+at V1 and those modes refuse it. The restore drill that triggers a revisit passed on
+2026-11-30; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the preconditions and
+options, and only an owner decision can reopen the level.
 
 Database roles: `authority_pro_owner` (migration target via `SET ROLE`),
 `authority_pro_migrator` (no runtime use), `authority_pro_runtime` (no DDL),

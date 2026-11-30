@@ -46,7 +46,7 @@ the same package, with its evidence link and date.
   string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
-- Documentation checks pass with 0 errors: 79 documents, 986 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 79 documents, 987 links, 12 diagrams, plus
   95 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
