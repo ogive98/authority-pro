@@ -58,6 +58,52 @@ jobs:
           java-version: '21.0.13+9.0.LTS'
       - run: npm run check:backend
 
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-disposable
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21.0.13+9.0.LTS'
+      - name: Create disposable roles and database
+        env:
+          PGPASSWORD: ci-disposable
+        run: |
+          owner_password="$(openssl rand -hex 24)"
+          echo "CI_MIGRATION_PASSWORD=${owner_password}" >> "$GITHUB_ENV"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -v owner_password="$owner_password" <<'SQL'
+          CREATE ROLE authority_pro_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD :'owner_password';
+          CREATE ROLE authority_pro_runtime NOLOGIN;
+          CREATE ROLE authority_pro_provisioner NOLOGIN;
+          CREATE DATABASE authority_pro_ci OWNER authority_pro_owner;
+          SQL
+      - name: Apply and validate V1-V5 on the disposable database
+        working-directory: backend
+        env:
+          CI_MIGRATION_URL: jdbc:postgresql://127.0.0.1:5432/authority_pro_ci
+          CI_MIGRATION_USER: authority_pro_owner
+        run: |
+          ./mvnw --batch-mode --no-transfer-progress --settings .mvn/settings.xml \
+            -Dtest=CiMigrationQualification test
+
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 15
