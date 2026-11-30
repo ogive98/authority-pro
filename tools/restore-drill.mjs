@@ -63,7 +63,7 @@ SELECT kind || '|' || name || '|' || detail FROM (
     FROM pg_namespace n WHERE n.nspname IN ('tenancy', 'audit', 'identity', 'access')
   UNION ALL
   SELECT 'relation', n.nspname || '.' || c.relname,
-    c.relkind || '|' || pg_get_userbyid(c.relowner) || '|' || c.relrowsecurity::text
+    c.relkind::text || '|' || pg_get_userbyid(c.relowner) || '|' || c.relrowsecurity::text
       || c.relforcerowsecurity::text || '|' || COALESCE(c.relacl::text, '')
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE c.relkind IN ('r', 'S', 'p')
@@ -142,7 +142,8 @@ function dump(passwords) {
   const input = Buffer.from(`${passwords[admin]}\n`);
   try {
     return docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
-      container, 'sh', '-c', shellScript, 'sh', 'pg_dump', `--dbname=${SOURCE}`, '--format=custom'], input);
+      container, 'sh', '-c', shellScript, 'sh', 'pg_dump', '--no-password', '--host=127.0.0.1',
+      '--port=5432', `--username=${admin}`, `--dbname=${SOURCE}`, '--format=custom'], input);
   } finally {
     input.fill(0);
   }
@@ -152,7 +153,8 @@ function restore(passwords, body) {
   const input = Buffer.concat([Buffer.from(`${passwords[admin]}\n`), body]);
   try {
     docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
-      container, 'sh', '-c', shellScript, 'sh', 'pg_restore', `--dbname=${TARGET}`,
+      container, 'sh', '-c', shellScript, 'sh', 'pg_restore', '--no-password', '--host=127.0.0.1',
+      '--port=5432', `--username=${admin}`, `--dbname=${TARGET}`,
       '--single-transaction', '--exit-on-error'], input);
   } finally {
     input.fill(0);
@@ -205,7 +207,7 @@ async function execute() {
     const sourceFlyway = psql(passwords, SOURCE, flywaySql).split('\n').filter(Boolean);
     assert.equal(sourceFlyway.length, 1, 'The source must record exactly one applied migration');
     const [rank, version, script, success] = sourceFlyway[0].split('|');
-    assert.deepEqual([rank, version, success], ['1', '1', 't'], 'The source migration history is not V1 success');
+    assert.deepEqual([rank, version, success], ['1', '1', 'true'], 'The source migration history is not V1 success');
     assert.match(script, /^V1__/, 'The source migration history is not V1');
     record.phase = 'dump';
     let mark = Date.now();

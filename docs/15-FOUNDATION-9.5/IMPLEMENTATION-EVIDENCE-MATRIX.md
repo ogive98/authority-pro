@@ -45,7 +45,7 @@ highest level actually observed on 2026-11-28.
 | Backend quality gates | Compiler, ArchUnit, unit and packaged tests | Clean verify | E4 local | No lint, format, coverage or mutation threshold |
 | Frontend quality gates | TypeScript build and Vitest | `ng build`, `ng test` (CI frontend job at `841914b`) | E3/E4 | No lint, coverage threshold or E2E |
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions and weekly Dependabot updates | Manifest inspection, `dependabot.yml` | E2 | No SBOM, vulnerability, secret or license scan |
-| Backup / restore | Guarded single-cluster V1 drill tool with fingerprints; not disaster recovery or PITR | `restore-drill.mjs` refusal tests; no execution | E2 | Never executed; no RPO/RTO target |
+| Backup / restore | Same-cluster V1 drill passed: dump and restore with equal catalog and Flyway fingerprints | `restore:drill` evidence `tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json` (ignored), tool tests | E4 local | No off-host copy, PITR, real-volume timing or RPO/RTO target |
 | Performance | Bundle budgets only | `angular.json` | E2 | No latency, throughput, memory or soak measurement |
 | Production deployment | Application profile fails closed and hardens transport; a proxy template and a CSP generator exist | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest`, `csp-hashes` tool tests | E3 | X-01 decided B (`ADR-0015`): no launcher mode, datasource path, TLS/proxy rehearsal or browser load until the restore drill |
 
@@ -71,7 +71,8 @@ in some documents; the drift is recorded in the
 - Production cookie flags and HTTPS enforcement are proven only at slice level; there
   is no launcher mode, TLS/proxy rehearsal or Angular-document CSP.
 - Audit retention, redaction and tamper evidence.
-- Backup restore, point-in-time recovery and RPO/RTO.
+- Backup restore beyond the same-cluster V1 drill: no off-host copy, point-in-time
+  recovery, real-volume timing or RPO/RTO target.
 - Any performance characteristic beyond bundle size.
 - Any authenticated browser journey.
 

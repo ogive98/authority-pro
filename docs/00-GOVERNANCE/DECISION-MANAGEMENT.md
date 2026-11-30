@@ -402,3 +402,18 @@ for health, refuses an existing target, dumps, restores with
 JSON under `tmp/restore-drill/`, drops the target and stops the container it started.
 This does not set RPO/RTO targets (DEC-006 stays open) and does not reopen X-01 by
 itself.
+
+### P4 restore drill executed — 2026-11-30
+
+Under the owner's explicit go, `npm run restore:drill` started
+`authority-pro-postgres` (it was stopped), waited for health, dumped
+`authority_pro` read-only (16,223 bytes, SHA-256 `db25d382…12b8c`, 282 ms),
+created `authority_pro_restore_drill`, restored it with
+`--single-transaction --exit-on-error` (199 ms), compared 18 catalog entries and
+the Flyway history (one V1 row, success) — all equal — then dropped the target
+and stopped the container. Evidence:
+`tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json` (ignored, no
+secret). Scope: same cluster and instance, empty V1 dataset; not an off-host
+copy, PITR, rollback rehearsal, performance baseline or RPO/RTO acceptance.
+RPO/RTO targets remain open under DEC-006; the X-01 revisit trigger is met and
+reopening the migration decision stays an explicit owner choice.

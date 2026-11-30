@@ -83,15 +83,17 @@ the same package, with its evidence link and date.
   stays at V1, `data-local`, `migrate-local` and `provision-local` refuse to start with
   `MAIN_DATABASE_NOT_QUALIFIED` unless `AUTHORITY_PRO_DATABASE` selects the disposable
   database, and the decision is revisited after a successful restore drill (P4).
-- No production profile, TLS termination, backup drill, performance measurement or
-  authenticated browser evidence exists. The production HTTP profile is implemented at
-  application level but cannot be launched as a deployment yet.
-- Restore-drill tooling is ready but not executed: `tools/restore-drill.mjs execute`
-  (npm script `restore:drill`) refuses every other command, fixes the source/target
-  pair, requires the verified environment, dumps `authority_pro` read-only, restores
-  into `authority_pro_restore_drill`, compares catalog and Flyway fingerprints, records
-  durations and digests, then drops the database and stops the container it started;
-  6 tool tests. No container was started and no database was created in this revision.
+- No production deployment, TLS termination, performance measurement or
+  authenticated browser evidence exists. The production HTTP profile and the proxy
+  template are implemented but cannot be launched as a deployment yet.
+- The restore drill passed on 2026-11-30: `authority_pro` (V1) was dumped read-only
+  (16,223 bytes, 282 ms), restored into `authority_pro_restore_drill` (199 ms), and the
+  18 catalog entries and the Flyway history compared equal; the target database was
+  dropped and the container the tool started was stopped
+  (`tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json`, ignored). Scope is a
+  same-cluster V1 drill with an empty dataset: no off-host copy, PITR, real-volume
+  timing or RPO/RTO target, and DEC-006 stays open. The X-01 revisit trigger is met;
+  reopening the migration decision remains an owner choice.
 
 ## 4. What is not true, despite older documents
 

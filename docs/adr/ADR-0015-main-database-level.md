@@ -57,7 +57,9 @@ Adopt option B and enforce it in the launcher:
 ## Revisit triggers
 
 1. A successful restore drill of the current database (P4) reopens the decision
-   with backup and timing evidence.
+   with backup and timing evidence. The drill passed on 2026-11-30 (dump 282 ms,
+   restore 199 ms, identical catalog and Flyway fingerprints); reopening the
+   migration decision remains an explicit owner choice and is not implied.
 2. Any deployment decision makes the migration a stated precondition; it is
    never implied by a configuration change.
 
@@ -80,14 +82,16 @@ Adopt option B and enforce it in the launcher:
 | Packaged launcher refusal and exit code 2 | `PackagedSkeletonIT`, three modes |
 | Malformed stdin still refused before any connection, with the disposable selection | `PackagedSkeletonIT` |
 | Full backend | clean verify, 200 unit/architecture/contract tests and 7 packaged integration tests, 0 failures |
+| Restore drill (P4) | `restore:drill`, passed 2026-11-30: 16,223-byte dump, 282 ms dump, 199 ms restore, 18 catalog entries and Flyway history equal, target dropped, container stopped |
 
 ## Not proven
 
-- No restore drill, backup or rollback rehearsal has been executed.
-- The guard is tested at unit and packaged level only; no live main database is
-  contacted, by design.
-- The main database contents remain the documented empty V1 state; this ADR does
-  not re-verify them.
+- No rollback rehearsal, off-host backup copy, point-in-time recovery or
+  real-volume timing has been executed; RPO/RTO targets remain DEC-006.
+- The guard is tested at unit and packaged level; the drill is the only run that
+  reads the main database, and it only issues reads.
+- The main database contents are the documented empty V1 state as observed by the
+  drill fingerprint; no application data is claimed.
 
 ## Migration implications
 
