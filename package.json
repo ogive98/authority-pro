@@ -17,6 +17,7 @@
     "test:environment": "node --test tools/local-environment.test.mjs",
     "restore:drill": "node tools/restore-drill.mjs execute",
     "backup:run": "node tools/backup-run.mjs create",
+    "backup:demo": "node tools/backup-run.mjs create --source demo",
     "backup:verify": "node tools/backup-run.mjs verify",
     "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs tools/backup-run.test.mjs"
   },

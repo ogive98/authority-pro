@@ -80,7 +80,8 @@ present; no other backup command is running.
 Refusals exit with code 2 and print `BACKUP_REFUSED <category>` before any
 container or database contact.
 
-Demo source: adding `--source demo` archives the disposable
+Demo source: `npm run backup:demo -- --destination "<absolute-directory>"` archives the
+disposable
 `authority_pro_l07_ui_test` database only and prints `BACKUP_DEMO_OK ...
 acceptance=false`. The tool refuses with `DEMO_SOURCE_NOT_PROVISIONED` while that
 database does not exist, and its manifest can never validate as main acceptance

@@ -44,6 +44,8 @@ test('the tool runs only through an explicit create or verify command', () => {
     { command: 'create', destination: 'D:\\authority-backups', source: 'main' });
   assert.deepEqual(parseArguments(['create', '--destination', 'D:\\authority-backups', '--source', 'demo']),
     { command: 'create', destination: 'D:\\authority-backups', source: 'demo' });
+  assert.deepEqual(parseArguments(['create', '--source', 'demo', '--destination', 'D:\\authority-backups']),
+    { command: 'create', destination: 'D:\\authority-backups', source: 'demo' });
   assert.deepEqual(parseArguments(['verify', '--archive', 'D:\\backups\\a.dump.apb']),
     { command: 'verify', archive: 'D:\\backups\\a.dump.apb' });
   assert.throws(() => parseArguments([]), /create --destination/);

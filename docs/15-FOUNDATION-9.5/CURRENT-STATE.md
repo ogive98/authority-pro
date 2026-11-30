@@ -105,7 +105,7 @@ the same package, with its evidence link and date.
   no target is verified. The X-01 revisit trigger is met; reopening the migration
   decision remains an owner choice.
 - A guarded manual backup tool exists (`tools/backup-run.mjs`, npm scripts
-  `backup:run` and `backup:verify`, eleven tool tests): `create` accepts only an
+  `backup:run`, `backup:demo` and `backup:verify`, eleven tool tests): `create` accepts only an
   absolute destination outside the repository, dumps `authority_pro` read-only,
   records catalog and Flyway fingerprints, seals the archive with AES-256-GCM
   under an owner passphrase typed at each run and never stored, writes a SHA-256

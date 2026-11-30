@@ -40,8 +40,9 @@ A destination that fails any row stops the drill before any container contact.
   already designated by [ADR-0015](../../adr/ADR-0015-main-database-level.md) as
   the only authorized alternative to the main database. It does not exist yet;
   its creation and migration stay inside a separate authorized L07 package.
-- `npm run backup:run -- --source demo` accepts that database only. The tool
-  refuses before any dump when it is absent (`DEMO_SOURCE_NOT_PROVISIONED`), when
+- `npm run backup:demo -- --destination <absolute-directory>` accepts that
+  database only. The tool refuses before any dump when it is absent
+  (`DEMO_SOURCE_NOT_PROVISIONED`), when
   its Flyway history is not exactly V1–V5 successful, or when the dump leaves
   its 64 MiB bound. `authority_pro` and any other database name are refused by
   construction.
@@ -71,7 +72,7 @@ data.
 ```
 # 0. Once the authorized L07 package has created and seeded the demo database
 # 1. Create and seal a demo archive into the off-host destination
-npm run backup:run -- --destination "<ABSOLUTE_OFFHOST_DIRECTORY>" --source demo
+npm run backup:demo -- --destination "<ABSOLUTE_OFFHOST_DIRECTORY>"
 
 # 2. Expect BACKUP_DEMO_OK archive=... bytes=... retained=... acceptance=false
 #    Confirm the archive and its .json manifest exist in the destination.
