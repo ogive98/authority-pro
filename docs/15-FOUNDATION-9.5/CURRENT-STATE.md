@@ -42,7 +42,7 @@ the same package, with its evidence link and date.
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
 - Documentation checks pass with 0 errors: 74 documents, 918 links, 12 diagrams, plus
-  78 tool tests.
+  84 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
   remains pending.
@@ -86,6 +86,12 @@ the same package, with its evidence link and date.
 - No production profile, TLS termination, backup drill, performance measurement or
   authenticated browser evidence exists. The production HTTP profile is implemented at
   application level but cannot be launched as a deployment yet.
+- Restore-drill tooling is ready but not executed: `tools/restore-drill.mjs execute`
+  (npm script `restore:drill`) refuses every other command, fixes the source/target
+  pair, requires the verified environment, dumps `authority_pro` read-only, restores
+  into `authority_pro_restore_drill`, compares catalog and Flyway fingerprints, records
+  durations and digests, then drops the database and stops the container it started;
+  6 tool tests. No container was started and no database was created in this revision.
 
 ## 4. What is not true, despite older documents
 

@@ -15,7 +15,8 @@
     "identity:l05": "node tools/l05-identity.mjs qualify",
     "inventory:l06": "node tools/l06-inventory.mjs qualify",
     "test:environment": "node --test tools/local-environment.test.mjs",
-    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs"
+    "restore:drill": "node tools/restore-drill.mjs execute",
+    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",

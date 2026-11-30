@@ -23,7 +23,7 @@ DOCUMENTED CLAIM ONLY, INFERRED — VERIFY, UNKNOWN, NOT VERIFIED.
 | R-008 | Audit retention, redaction and integrity unproven | High | Atomicity tested in isolation only | DOCUMENTED CLAIM ONLY | Retention policy, redaction tests, tamper evidence |
 | R-009 | Runtime described beyond implementation | High | Outbox ADR is PROPOSED; no worker code | CONFIRMED FROM SOURCE | Code-to-contract status map; defer implementation |
 | R-010 | No frontend CI job | High | CLOSED 2026-11-28: frontend job added (`841914b`); 100 Vitest tests and the production build are green remotely | CONFIRMED BY TEST EVIDENCE (closed) | No E2E or authenticated browser job |
-| R-011 | Backup and restore never proven | Critical | No drill evidence | UNKNOWN | Disposable restore drill with RPO/RTO |
+| R-011 | Backup and restore never proven | Critical | Guarded drill tooling exists (2026-11-30): fixed source/target, refusal tests, bounded dump check, catalog and Flyway fingerprint comparison, evidence JSON; not executed | CONFIRMED FROM SOURCE (tooling only) | Run `npm run restore:drill` under explicit authorization; set RPO/RTO (DEC-006) |
 | R-012 | No performance evidence | High | Only bundle budgets configured | CONFIRMED FROM SOURCE | Workload model and measured baseline |
 | R-013 | Supply-chain policy incomplete | High | Actions pinned and weekly Dependabot updates configured at `841914b`; no SBOM, vulnerability, secret or license scanning | PARTIALLY CLOSED | Vulnerability and secret scans, SBOM, license policy |
 | R-014 | Scope could over-engineer the foundation | High | Eleven-phase programme against a small dedicated instance | INFERRED — VERIFY | Phase gates and deferral policy |
@@ -49,7 +49,7 @@ DOCUMENTED CLAIM ONLY, INFERRED — VERIFY, UNKNOWN, NOT VERIFIED.
 |---|---|---|---|
 | U-01 | Actual behavior of RLS under a reused pooled connection across tenants | RESOLVED (2026-11-28, L05 `checks=44`): single-connection reuse and four simultaneous tenant-scoped transactions show no leakage; parallel cross-tenant write refused | Closed |
 | U-02 | Maximum concurrent sessions under parallel logins | RESOLVED (2026-11-28, L05 `checks=42`): four parallel fresh sessions leave exactly three; timeout and rotation covered at `dfaf1f8` | Closed |
-| U-03 | Restore duration and integrity for the real data volume | UNKNOWN | Isolated restore drill |
+| U-03 | Restore duration and integrity for the real data volume | UNKNOWN | Execute the guarded drill (P4) under explicit authorization |
 | U-04 | Audit retention needs and legal constraints | UNKNOWN | Owner decision, then policy |
 | U-05 | Production topology and RPO/RTO | UNKNOWN | Owner decision (DEC-006) |
 | U-06 | Remote CI results at HEAD | RESOLVED (2026-11-28, `841914b`): documentation, frontend and backend jobs green, backend clean verify included; earlier runs failed before the backend step on an unavailable Java version string | Closed |

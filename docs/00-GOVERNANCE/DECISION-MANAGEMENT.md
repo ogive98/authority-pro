@@ -386,3 +386,19 @@ and a new explicit approval. The full record is
 and `PackagedSkeletonIT` (three modes refused, exit code 2), clean verify 200
 unit/architecture/contract tests and 7 packaged integration tests on 2026-11-30. No
 backup, restore drill, migration or container action was performed.
+
+### P4 restore drill scope approved — 2026-11-30
+
+The owner scoped the first restore drill: source is the main `authority_pro`
+database at V1, dumped read-only; restoration targets a dedicated
+`authority_pro_restore_drill` database that is dropped afterwards; evidence covers
+dump and restore durations, catalog and Flyway fingerprints and migration digests.
+The tool is built now (`tools/restore-drill.mjs`, npm script `restore:drill`, six
+refusal tests in `npm test`), but nothing is executed in this revision: no container
+start, no database creation. Execution requires an explicit owner go on the exact
+command; the tool then starts `authority-pro-postgres` only if it is stopped, waits
+for health, refuses an existing target, dumps, restores with
+`--single-transaction --exit-on-error`, compares fingerprints, writes a non-secret
+JSON under `tmp/restore-drill/`, drops the target and stops the container it started.
+This does not set RPO/RTO targets (DEC-006 stays open) and does not reopen X-01 by
+itself.
