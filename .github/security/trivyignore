@@ -1,0 +1,7 @@
+# Trivy ignore list (dependency vulnerabilities).
+#
+# One finding ID per line. A comment line above each entry records the review
+# date and expiry; delete the entry at expiry. Only false positives or accepted
+# risks with no available fix belong here, never a silent suppression.
+#
+# reviewed 2026-11-30: no entries
