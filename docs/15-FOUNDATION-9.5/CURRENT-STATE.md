@@ -46,7 +46,7 @@ the same package, with its evidence link and date.
   string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
-- Documentation checks pass with 0 errors: 78 documents, 973 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 79 documents, 986 links, 12 diagrams, plus
   95 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
@@ -146,7 +146,7 @@ Detailed contradictions and their corrections are in the
 
 | Decision | Question | Impact if unresolved |
 |---|---|---|
-| X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`, revisit after the restore drill (P4) |
+| X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`. The P4 trigger is met; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the five preconditions and options, and option B remains in force |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
 | DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered 2026-11-30 (ADR-0017): gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and disposable V1–V5 qualification, all green at `a25c42a`; the main database stays at V1 under ADR-0015 and no upgrade path is proven |

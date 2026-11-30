@@ -78,6 +78,7 @@ are not runtime tests; the integrated foundation and deployment gates remain ope
 - [Dependency and boundary map](15-FOUNDATION-9.5/DEPENDENCY-AND-BOUNDARY-MAP.md)
 - [Open risks and unknowns](15-FOUNDATION-9.5/OPEN-RISKS-AND-UNKNOWNs.md)
 - [Adapted Foundation 9.5 plan](15-FOUNDATION-9.5/FOUNDATION-9.5-ADAPTED-PLAN.md)
+- [X-01 revisit brief — main database level](15-FOUNDATION-9.5/X-01-REVISIT-BRIEF.md)
 
 These documents record the read-only Phase 0 audit at revision `27e9b14`. The drift
 report is preserved as written; Phase 1 corrections were applied additively with

@@ -59,7 +59,9 @@ Adopt option B and enforce it in the launcher:
 1. A successful restore drill of the current database (P4) reopens the decision
    with backup and timing evidence. The drill passed on 2026-11-30 (dump 282 ms,
    restore 199 ms, identical catalog and Flyway fingerprints); reopening the
-   migration decision remains an explicit owner choice and is not implied.
+   migration decision remains an explicit owner choice and is not implied. The
+   [X-01 revisit brief](../15-FOUNDATION-9.5/X-01-REVISIT-BRIEF.md) records the
+   precondition mapping and options; it takes no decision.
 2. Any deployment decision makes the migration a stated precondition; it is
    never implied by a configuration change.
 
