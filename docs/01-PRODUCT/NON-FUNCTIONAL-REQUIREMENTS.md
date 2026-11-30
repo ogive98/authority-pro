@@ -54,16 +54,19 @@ capacity together rather than weakening hashing to assert a 500 ms promise.
 
 ## 3. Availability and recovery
 
-| Deployment vision | PROPOSED availability target | PROPOSED RPO | PROPOSED RTO |
-|---|---|---|---|
-| Local (Lite) | Best effort, single node | 24 h | 4 h |
-| Hosted (Standard) | 99.5% monthly | 15 min, subject to WAL/PITR design | 1 h |
-| Hybrid | To define per installation and offline scope | 24 h candidate | 4 h candidate |
+| Deployment vision | Availability target | RPO target | RTO target | Status |
+|---|---|---|---|---|
+| Local (Lite) | Best effort, single node | 24 h | 4 h | APPROVED 2026-11-30 (ADR-0016) |
+| Hosted (Standard) | 99.5% monthly | 15 min, subject to WAL/PITR design | 1 h | APPROVED, conditional on the WAL/PITR design and hosting decision |
+| Hybrid | To define per installation and offline scope | 24 h candidate | 4 h candidate | NOT DECIDED |
 
-None is approved, measured or backed by implemented backup automation. Define the
-failure model, dataset, backup cadence, retention, restore procedure and timed
-restore drill before accepting a target. A backup is not reliable until restoration
-has been tested; no successful drill is asserted here.
+The Lite and Standard targets are approved as policy by
+[ADR-0016](../adr/ADR-0016-backup-recovery-targets.md); none is measured or
+verified. Acceptance requires the failure model, dataset, backup cadence,
+retention, restore procedure and a timed off-host restore drill on real-volume
+data that lands inside the RTO with a backup no older than the RPO. The
+same-cluster empty V1 drill of 2026-11-30 does not meet that bar. A backup is not
+reliable until restoration has been tested at that scope.
 
 ## 4. Security
 

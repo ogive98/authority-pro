@@ -87,7 +87,8 @@ Adopt option B and enforce it in the launcher:
 ## Not proven
 
 - No rollback rehearsal, off-host backup copy, point-in-time recovery or
-  real-volume timing has been executed; RPO/RTO targets remain DEC-006.
+  real-volume timing has been executed; RPO/RTO targets are decided by
+  [ADR-0016](ADR-0016-backup-recovery-targets.md) but no target is proven.
 - The guard is tested at unit and packaged level; the drill is the only run that
   reads the main database, and it only issues reads.
 - The main database contents are the documented empty V1 state as observed by the

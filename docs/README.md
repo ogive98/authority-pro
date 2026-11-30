@@ -130,6 +130,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0013 — Accepted production HTTP profile](adr/ADR-0013-production-http-profile.md)
 - [0014 — Proposed named exports and module edges](adr/ADR-0014-named-module-exports.md)
 - [0015 — Accepted main-database level (X-01)](adr/ADR-0015-main-database-level.md)
+- [0016 — Accepted backup and recovery targets (DEC-006)](adr/ADR-0016-backup-recovery-targets.md)
 
 ## Reference
 

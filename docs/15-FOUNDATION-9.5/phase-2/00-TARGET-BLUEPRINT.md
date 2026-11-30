@@ -89,7 +89,7 @@ named export (ADR-0014).
 |---|---|---|
 | `skeleton-local` (no database) | OBSERVED | Loopback 127.0.0.1:8080, probes only, everything else denied |
 | `data-local` (dedicated database) | OBSERVED | Loopback HTTP, non-secure cookie, local TLS absent |
-| `production` | PROPOSED | TLS termination, secure cookie, CSP/HSTS, operator-owned secrets, RPO/RTO decided (DEC-006) |
+| `production` | PROPOSED | TLS termination, secure cookie, CSP/HSTS, operator-owned secrets, RPO/RTO decided ([ADR-0016](../../adr/ADR-0016-backup-recovery-targets.md)) |
 
 Never run the main database in a production-like claim without closing X-01 (schema
 level) and ADR-0013 (HTTP profile).

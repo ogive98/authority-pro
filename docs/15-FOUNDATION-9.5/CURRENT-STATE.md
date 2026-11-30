@@ -25,7 +25,7 @@ the same package, with its evidence link and date.
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (200 tests, 2026-11-30); no deployment | ADR-0013, phase 3 gate |
 | CI hardening | PARTIAL under DEC-007: frontend job, pinned actions and Dependabot delivered (`841914b`); security scans, SBOM and migration qualification pending | PARTIAL | Frontend 100 tests and build green remotely; no scans | `foundation.yml`, `dependabot.yml` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
-| Backup / restore | Required by programme | NOT IMPLEMENTED | NOT VERIFIED | No drill evidence |
+| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | NOT IMPLEMENTED as automation | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; restore drill evidence |
 | Performance baseline | Not set | NOT IMPLEMENTED | NOT VERIFIED | Bundle budgets only |
 
 ## 3. What is true at this revision
@@ -41,7 +41,7 @@ the same package, with its evidence link and date.
   (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support.
-- Documentation checks pass with 0 errors: 74 documents, 918 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 75 documents, 935 links, 12 diagrams, plus
   84 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
@@ -92,8 +92,13 @@ the same package, with its evidence link and date.
   dropped and the container the tool started was stopped
   (`tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json`, ignored). Scope is a
   same-cluster V1 drill with an empty dataset: no off-host copy, PITR, real-volume
-  timing or RPO/RTO target, and DEC-006 stays open. The X-01 revisit trigger is met;
-  reopening the migration decision remains an owner choice.
+  timing or measured objective. DEC-006 is decided
+  ([ADR-0016](../adr/ADR-0016-backup-recovery-targets.md)): Lite RPO 24 h / RTO 4 h
+  and Standard RPO 15 min / RTO 1 h, the latter conditional on a WAL/PITR design and
+  a hosting decision, with acceptance conditioned on a timed off-host drill on
+  real-volume data; no backup automation, retention policy or timed drill exists and
+  no target is verified. The X-01 revisit trigger is met; reopening the migration
+  decision remains an owner choice.
 
 ## 4. What is not true, despite older documents
 
@@ -111,7 +116,7 @@ Detailed contradictions and their corrections are in the
 |---|---|---|
 | X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`, revisit after the restore drill (P4) |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
-| DEC-006 | RPO/RTO targets | Restore design cannot be accepted |
+| DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
 | DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Quality claims stay local only |
 | U-04 | Audit retention policy | Audit cannot be released |
 

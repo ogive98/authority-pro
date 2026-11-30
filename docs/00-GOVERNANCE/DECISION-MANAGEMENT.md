@@ -415,5 +415,21 @@ and stopped the container. Evidence:
 `tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json` (ignored, no
 secret). Scope: same cluster and instance, empty V1 dataset; not an off-host
 copy, PITR, rollback rehearsal, performance baseline or RPO/RTO acceptance.
-RPO/RTO targets remain open under DEC-006; the X-01 revisit trigger is met and
-reopening the migration decision stays an explicit owner choice.
+RPO/RTO targets were still open under DEC-006 at that point; the X-01 revisit
+trigger is met and reopening the migration decision stays an explicit owner
+choice.
+
+### DEC-006 backup and recovery targets decided — 2026-11-30
+
+The owner decided DEC-006 as two tiers. **Lite** (dedicated single node): RPO
+24 h, RTO 4 h, best-effort availability. **Standard** (hosted): RPO 15 min
+subject to a WAL/PITR design, RTO 1 h, 99.5% monthly availability; effective only
+once the WAL/PITR design and the hosting topology are decided. Acceptance is
+conditional for both tiers: failure model, backup cadence, retention and restore
+procedure recorded, then a timed off-host drill on real-volume data that lands
+inside the RTO with a backup no older than the RPO. The same-cluster empty V1
+drill of 2026-11-30 does not satisfy it. No backup automation, off-host copy,
+PITR, retention policy or timed drill exists; DEC-006 is closed as "targets
+decided", not as "objectives achieved", and no target is verified. The full
+record is [ADR-0016](../adr/ADR-0016-backup-recovery-targets.md). No database,
+container or deployment action was performed.
