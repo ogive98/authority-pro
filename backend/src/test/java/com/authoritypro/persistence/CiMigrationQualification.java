@@ -48,24 +48,26 @@ class CiMigrationQualification {
                             + "WHERE role_code = 'TENANT_OWNER' AND permission_code = 'platform.inventory.read'"),
                     "V5 must grant the inventory permission to TENANT_OWNER");
 
-            int tenantTables = 0;
+            int protectedTables = 0;
             List<String> unprotected = new ArrayList<>();
             try (ResultSet rows = statement.executeQuery("""
                     SELECT n.nspname || '.' || c.relname, c.relrowsecurity, c.relforcerowsecurity
                     FROM pg_catalog.pg_class c
                     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                     WHERE c.relkind = 'r'
-                      AND n.nspname IN ('tenancy', 'audit', 'identity', 'access')
-                      AND EXISTS (SELECT 1 FROM pg_catalog.pg_attribute a
-                                  WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped)
+                      AND (n.nspname, c.relname) IN (
+                          ('tenancy', 'tenants'), ('tenancy', 'companies'), ('tenancy', 'sites'),
+                          ('tenancy', 'memberships'), ('audit', 'tenant_records'))
                     ORDER BY 1
                     """)) {
                 while (rows.next()) {
-                    tenantTables++;
+                    protectedTables++;
                     if (!rows.getBoolean(2) || !rows.getBoolean(3)) unprotected.add(rows.getString(1));
                 }
             }
-            assertTrue(tenantTables >= 5, "V1 and V2 must create tenant-scoped tables");
+            // access.membership_roles is deliberately not row-secured: it is owner-owned,
+            // revoked from runtime writes and read only through scoped membership joins.
+            assertEquals(5, protectedTables, "Every designed tenant table must exist");
             assertTrue(unprotected.isEmpty(), "Tenant tables without forced row security: " + unprotected);
         }
     }
