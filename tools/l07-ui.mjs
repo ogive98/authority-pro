@@ -11,6 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { accessLocalEnvironment, ensureProvisioner, protectedContainerSnapshot } from './local-environment.mjs';
 import { sanitizedEnvironment, validateMemory } from './local-data.mjs';
+import { documentCsp } from './csp-hashes.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const directory = join(root, 'tmp/l07-ui');
@@ -444,6 +445,8 @@ async function waitFor(url, child, timeoutMs, label) {
 
 function startFrontend(port) {
   const base = resolve(dist);
+  // The document policy comes from the deployed build, exactly as the proxy template expects.
+  const policy = documentCsp(readFileSync(join(base, 'index.html'), 'utf8'));
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8', '.ico': 'image/x-icon', '.json': 'application/json',
     '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
@@ -464,8 +467,10 @@ function startFrontend(port) {
     const direct = inside && existsSync(candidate) && statSync(candidate).isFile();
     const file = direct ? candidate : join(base, 'index.html');
     const body = readFileSync(file);
-    response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream',
-      'Cache-Control': 'no-store' });
+    const type = types[extname(file)] ?? 'application/octet-stream';
+    const headers = { 'Content-Type': type, 'Cache-Control': 'no-store' };
+    if (type.startsWith('text/html')) headers['Content-Security-Policy'] = policy;
+    response.writeHead(200, headers);
     response.end(body);
   });
   return new Promise((resolvePromise, reject) => {
@@ -543,10 +548,12 @@ async function run(passwords) {
     assert.deepEqual(await identities(passwords), beforeIdentities, 'Database identities changed during browser journeys');
     assert.deepEqual(protectedContainerSnapshot(), containers, 'Concurrent container lifecycle changes observed');
     const playwrightVersion = JSON.parse(readFileSync(playwrightPackage, 'utf8')).version;
+    const documentPolicy = documentCsp(readFileSync(join(dist, 'index.html'), 'utf8'));
     writeFileSync(join(directory, `journey-${runId}.json`), `${JSON.stringify({
       version: 1, runId, database: databaseName, marker: markerText, operatorLogin,
       journeys, playwright: playwrightVersion, browser: 'chromium', baseUrl: 'http://127.0.0.1:4200',
       checkedAt: new Date().toISOString(), jar: sha(readFileSync(jar)), dist: sha(readFileSync(join(dist, 'index.html'))),
+      documentPolicy: sha(documentPolicy),
       mainDatabaseUnchanged: true, otherDatabasesUnchanged: true, protectedContainersUnchanged: true },
     null, 2)}\n`, { flag: 'wx', mode: 0o600 });
     console.log(`L07_UI_JOURNEYS_OK journeys=${journeys} database=${databaseName}`);

@@ -58,8 +58,9 @@ integration suite (7 tests) was not rerun in this increment.
 
 - HSTS emission under TLS and trusted proxy headers (ADR-0013).
 - A CSP for the Angular document served by the frontend host; the API policy above does
-  not protect it. Increment 3 generates the policy as a deployment asset, but no
-  document has been served under it.
+  not protect it. Increment 3 generates the policy as a deployment asset; a local
+  Chromium load under it passed on 2026-12-01 (§10), but no nginx or deployment serves
+  it yet.
 - `Secure` session/CSRF cookies in a production profile.
 - Runtime scenarios requiring PostgreSQL: distributed throttling. Revocation, nested
   transactions, RLS under pooling and the atomic session cap are proven on a disposable
@@ -68,8 +69,11 @@ integration suite (7 tests) was not rerun in this increment.
 
 ## 7. Next qualification increments
 
-1. Launcher activation of the production profile and a disposable TLS/proxy rehearsal.
-2. Browser load of the built Angular bundle under the generated CSP (item 5 of the ADR).
+1. Launcher activation of the production profile and a disposable TLS/proxy rehearsal
+   (blocked by [ADR-0015](../../adr/ADR-0015-main-database-level.md) until the owner
+   reopens X-01; not executed).
+2. ~~Browser load of the built Angular bundle under the generated CSP (item 5 of the
+   ADR).~~ Executed locally on 2026-12-01 (§10).
 3. PostgreSQL-dependent scenarios from the threat model, on disposable databases,
    under an explicit environment authorization.
 
@@ -111,10 +115,26 @@ Observed on the existing build: one inline script, hash
 `sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM=`; the value changes with the
 build and is not committed as a valid hash. Tooling suite: 78 tests, 0 failures.
 
-Not proven: no deployment applies this policy, no browser has loaded the bundle under
-it, and the template has not been parsed by nginx. A build that adds another inline
+Not proven: no deployment applies this policy and the template has not been parsed by nginx. A local Chromium load under the policy passed on 2026-12-01 (§10). A build that adds another inline
 script or style requires regenerating the hash; the policy must never grow
 `script 'unsafe-inline'`.
+
+## 10. Increment 4 — local browser load under the document policy (2026-12-01)
+
+The guarded L07 tool now serves the built bundle with the generated document policy:
+the e2e static server computes `documentCsp(index.html)` from the artefact it serves,
+adds it as `Content-Security-Policy` on HTML responses, and proxies `/api` unchanged.
+
+| Check | Result |
+|---|---|
+| Header on the document | `default-src 'self'; script-src 'self' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; …; object-src 'none'` observed on the navigation response |
+| Anonymous screen | login screen renders, redirect from `/app/overview` unchanged |
+| Authenticated journeys | two Chromium journeys (login, company scope, overview, inventory, audit, preferences, FR/EN/IT/AR + RTL) completed with zero `securitypolicyviolation`/CSP console messages, enforced by a per-test assertion |
+| Evidence | `tmp/l07-ui/journey-4c137052-db84-407d-91c5-0c4f9e5676fe.json` (mode 0600): `dist` sha256 `4b7dac28…` and `documentPolicy` sha256 `aa510c48…` |
+
+Limits: the policy was served by the local test server over plain HTTP, not by nginx,
+not over TLS and not through the production profile. The proxy template is still
+unparsed and the production launcher remains blocked by ADR-0015.
 
 ## Related documents
 

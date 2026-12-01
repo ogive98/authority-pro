@@ -61,7 +61,7 @@ the same package, with its evidence link and date.
   databases unchanged, protected containers unchanged and non-secret evidence at mode
   0600. Journeys are local-only: no E2E job exists in CI and nothing ran against a
   main or production-like database.
-- Documentation checks pass with 0 errors: 82 documents, 1015 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 82 documents, 1016 links, 12 diagrams, plus
   117 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -110,8 +110,10 @@ the same package, with its evidence link and date.
   `tools/csp-hashes.mjs` prints `script-src 'self'` plus the sha256 hash of the inline
   beasties script of a given build, and the template
   `deploy/nginx/authority-pro.conf.example` carries the resulting CSP alongside HSTS,
-  TLS, same-origin `/api` proxying and forwarded headers. The hash is per build, moves
-  with the artefact, and no browser load under this policy has been observed.
+  TLS, same-origin `/api` proxying and forwarded headers. The hash is per build and
+  moves with the artefact; the guarded L07 tool served the built bundle under this
+  policy to Chromium on 2026-12-01 (both journeys, zero CSP violations), still on the
+  local test server rather than nginx or TLS.
 - The isolated qualifications were rerun on 2026-11-28 against disposable databases:
   L04 audit 36 checks, L06 inventory 19 checks at `606104f`; L05 identity/sessions
   47 checks at `131eb81`, including pool-reuse context clearing, rollback clearing,

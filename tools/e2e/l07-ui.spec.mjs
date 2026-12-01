@@ -4,8 +4,21 @@ import { readFileSync } from 'node:fs';
 const operatorLogin = process.env.L07_OPERATOR_LOGIN;
 const secretFile = process.env.L07_SECRET_FILE;
 
+test.beforeEach(async ({ page }, testInfo) => {
+  testInfo.cspViolations = [];
+  page.on('console', message => {
+    if (/content security policy/i.test(message.text())) testInfo.cspViolations.push(message.text());
+  });
+});
+
+test.afterEach(({}, testInfo) => {
+  expect(testInfo.cspViolations, 'CSP violations observed in the document').toEqual([]);
+});
+
 test('anonymous access redirects to the login page', async ({ page }) => {
-  await page.goto('/app/overview');
+  const response = await page.goto('/app/overview');
+  expect(response.headers()['content-security-policy']).toContain("script-src 'self'");
+  expect(response.headers()['content-security-policy']).toContain("object-src 'none'");
   await expect(page).toHaveURL(/\/login/);
   await expect(page.locator('#login-title')).toBeVisible();
 });
