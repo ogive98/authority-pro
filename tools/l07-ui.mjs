@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync, createWriteStream } from 'node:fs';
 import http from 'node:http';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { extname, join, normalize, resolve, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { freemem } from 'node:os';
@@ -404,23 +404,42 @@ async function prepare(passwords) {
 
 function startBackend(password) {
   const environment = packagedEnvironment('data-local');
+  const log = join(directory, `l07-ui-backend-${randomUUID()}.log`);
+  const sink = createWriteStream(log, { flags: 'w', mode: 0o600 });
   const child = spawn(join(jdk, 'bin/java.exe'), packagedArguments(), { cwd: directory, windowsHide: true, env: environment });
+  child.stdout.pipe(sink);
+  child.stderr.pipe(sink);
   const input = Buffer.from(`${password}\n`);
   child.stdin.end(input, () => input.fill(0));
+  child.backendLog = log;
   return child;
 }
 
 async function waitFor(url, child, timeoutMs, label) {
   const deadline = Date.now() + timeoutMs;
+  let last = 'none';
+  let body = '';
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error(`${label}_STOPPED before readiness`);
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      const challenge = response.headers.get('www-authenticate');
+      last = `HTTP ${response.status}${challenge ? ` www=${challenge}` : ''}`;
       if (response.ok) return;
-    } catch { /* not ready */ }
+      if (!body) body = (await response.text()).slice(0, 200);
+    } catch (error) {
+      last = error && error.name === 'TimeoutError' ? 'request timeout' : 'connection refused';
+    }
     await delay(200);
   }
-  throw new Error(`${label}_TIMEOUT`);
+  const port = new URL(url).port;
+  const listening = await new Promise(resolvePromise => {
+    const socket = connect({ host: '127.0.0.1', port: Number(port) }, () => { socket.destroy(); resolvePromise('listening'); });
+    socket.once('error', () => resolvePromise('closed'));
+    socket.setTimeout(2000, () => { socket.destroy(); resolvePromise('closed'); });
+  });
+  throw new Error(`${label}_TIMEOUT last=${last} body=${redactSecrets(body || 'none')} port=${listening}`
+    + `${child.backendLog ? ` log=${child.backendLog.replace(root, '.')}` : ''}`);
 }
 
 function startFrontend(port) {
@@ -469,15 +488,16 @@ async function stop(child, label) {
 }
 
 async function run(passwords) {
-  guardMemory(freemem(), 1024 * 1024 * 1024);
+  guardMemory(freemem());
   const playwrightPackage = join(root, 'node_modules/@playwright/test/package.json');
   if (!existsSync(playwrightPackage)) throw new Error('PLAYWRIGHT_NOT_INSTALLED install the pinned @playwright/test runner first');
   const rows = await targetRows(passwords);
   classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
   classifyCluster((await identities(passwords)).map(row => row.datname));
   await destination(passwords);
-  requireFreshArtifact(statSync(jar).mtimeMs,
-    newestSource([join(backend, 'src/main'), join(backend, 'src/test'), join(backend, 'pom.xml')]), 'backend jar');
+  // The boot jar is reproducible (pinned outputTimestamp); the compiled class carries the real build time.
+  requireFreshArtifact(statSync(join(backend, 'target/classes/com/authoritypro/platform/AuthorityProApplication.class')).mtimeMs,
+    newestSource([join(backend, 'src/main'), join(backend, 'src/test'), join(backend, 'pom.xml')]), 'backend build');
   requireFreshArtifact(statSync(join(dist, 'index.html')).mtimeMs,
     newestSource([join(frontend, 'src'), join(frontend, 'angular.json'), join(frontend, 'package.json')]), 'frontend dist');
   await assertPortFree(8080);
@@ -497,7 +517,7 @@ async function run(passwords) {
   let frontendServer;
   try {
     backendChild = startBackend(passwords[runtime]);
-    await waitFor('http://127.0.0.1:8080/actuator/health/liveness', backendChild, 60000, 'BACKEND');
+    await waitFor('http://127.0.0.1:8080/actuator/health/liveness', backendChild, 90000, 'BACKEND');
     frontendServer = await startFrontend(4200);
     await waitFor('http://127.0.0.1:4200/', { exitCode: null }, 30000, 'FRONTEND');
     const cli = join(root, 'node_modules/@playwright/test/cli.js');

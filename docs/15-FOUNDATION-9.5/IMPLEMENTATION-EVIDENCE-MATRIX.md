@@ -38,7 +38,7 @@ highest level actually observed on 2026-12-01.
 | Audit engine | Atomic audit with protected state, attempt stream | L04 isolated qualification, 36 checks, rerun 2026-11-28 at `606104f` | E5 isolated | Retention, integrity and redaction not proven |
 | Identity and access | JDBC sessions, CSRF, operator-only provisioning, scoped grants, atomic session cap, parallel RLS isolation, nested transaction isolation, revocation cuts authorization and ends the session at the profile read | L05 isolated qualification, `checks=47`, rerun 2026-11-28 at `131eb81` | E5 isolated | Throttle distribution, cookie profile untested; no session-store purge on revocation |
 | Protected inventory | Compiled descriptors, permissioned read | L06 isolated qualification, 19 checks, rerun 2026-11-28 at `606104f` | E5 isolated | Dynamic lifecycle deferred |
-| Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 100 unit tests at this revision | E3 | Authenticated journeys never observed in a real browser (E0) |
+| Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 100 unit tests at this revision; two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database on 2026-12-01 (`L07_UI_JOURNEYS_OK journeys=2`) | E3/E4 local | Journeys are owner-gated, local-only, run on a dedicated disposable database and never run in CI |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID, structured JSON access logs, bounded request counter; a Prometheus scrape exposed read-only and reachable only by a direct loopback GET without forwarding headers; six alert rules that may reference only families the scrape emits | Source inspection, unit coverage, `HttpBoundaryTest` scrape tests (loopback 200, other peer/method/header 403, rules consistency), [observability gate](phase-3/01-OBSERVABILITY-GATE.md) | E3 local | No Prometheus server, Alertmanager, delivery channel or latency baseline; pool rule verified structurally only |
 | Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 117/117 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
@@ -60,6 +60,7 @@ highest level actually observed on 2026-12-01.
 | Documentation tooling | 117 passing | `npm test` |
 | Documentation validation | 0 errors, 82 documents, 1015 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
+| Authenticated browser journeys | 2 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
 
 The backend numbers replace earlier counts of 65/4 (L02) and 151/7 (L06) still present
 in some documents; the drift is recorded in the
@@ -76,7 +77,9 @@ in some documents; the drift is recorded in the
   recovery, real-volume timing or RPO/RTO target.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
-- Any authenticated browser journey.
+- Authenticated browser journeys in CI, or against a main or production-like
+  database: the 2026-12-01 run used the disposable `authority_pro_l07_ui_test`
+  database through a local, owner-gated tool.
 
 ## Related documents
 

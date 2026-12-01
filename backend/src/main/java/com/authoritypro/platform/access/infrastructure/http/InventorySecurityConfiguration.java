@@ -2,10 +2,12 @@ package com.authoritypro.platform.access.infrastructure.http;
 
 import com.authoritypro.platform.access.application.InventoryAccessPolicy;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcInventoryAccessPolicy;
+import jakarta.servlet.Filter;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -47,6 +49,14 @@ public class InventorySecurityConfiguration {
     InventoryAuthorizationFilter inventoryAuthorizationFilter(InventoryAccessPolicy policy,
             InventoryProblems problems) {
         return new InventoryAuthorizationFilter(policy, problems);
+    }
+
+    /** Chain-only filter: a disabled registration keeps it off every other path, including probes. */
+    @Bean
+    FilterRegistrationBean<Filter> inventoryAuthorizationFilterRegistration(InventoryAuthorizationFilter filter) {
+        var registration = new FilterRegistrationBean<Filter>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

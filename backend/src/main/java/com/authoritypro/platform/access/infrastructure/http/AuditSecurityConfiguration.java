@@ -2,8 +2,10 @@ package com.authoritypro.platform.access.infrastructure.http;
 
 import com.authoritypro.platform.access.application.AuditAccessPolicy;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcAuditAccessPolicy;
+import jakarta.servlet.Filter;
 import javax.sql.DataSource;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -29,6 +31,14 @@ public class AuditSecurityConfiguration {
     @Bean
     AuditAuthorizationFilter auditAuthorizationFilter(AuditAccessPolicy policy, AccessProblems problems) {
         return new AuditAuthorizationFilter(policy, problems);
+    }
+
+    /** Chain-only filter: a disabled registration keeps it off every other path, including probes. */
+    @Bean
+    FilterRegistrationBean<Filter> auditAuthorizationFilterRegistration(AuditAuthorizationFilter filter) {
+        var registration = new FilterRegistrationBean<Filter>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

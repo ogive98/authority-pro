@@ -19,7 +19,8 @@ test('authenticated journey covers scope, navigation and four languages', async 
   await page.locator('button[type="submit"]').click();
   await page.waitForURL('**/app/tenants');
 
-  await page.locator('.tenant .choices button').first().click();
+  // Roles are seeded at company level; a tenant-only selection intentionally resolves no role.
+  await page.locator('.tenant .choices button').nth(1).click();
   await page.waitForURL('**/app/overview');
   await expect(page.locator('#overview-title')).toBeVisible();
   await expect(page.locator('.chip', { hasText: 'TENANT_OWNER' }).first()).toBeVisible();
