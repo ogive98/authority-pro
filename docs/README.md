@@ -43,6 +43,7 @@ are not runtime tests; the integrated foundation and deployment gates remain ope
 ## Architecture
 
 - [Target](02-ARCHITECTURE/TARGET-ARCHITECTURE.md)
+- [Socle catalogue and reinforcement additions](02-ARCHITECTURE/TARGET-SOCLE-CATALOGUE.md)
 - [System context](02-ARCHITECTURE/SYSTEM-CONTEXT.md)
 - [Backend](02-ARCHITECTURE/BACKEND-ARCHITECTURE.md)
 - [Frontend](02-ARCHITECTURE/FRONTEND-ARCHITECTURE.md)

@@ -36,6 +36,8 @@ speculative work, and adds six missing controls identified during Phase 0.
 | Configuration hierarchy (Phase 7) | Production profile first; tenant/user scopes deferred | Only platform scope exists |
 | Full performance programme (Phase 10) | Baseline measurement early, thresholds after measurement | No workload model yet |
 
+Deferred items keep their target placement and status in the [socle catalogue and reinforcement additions](../02-ARCHITECTURE/TARGET-SOCLE-CATALOGUE.md); deferral removes nothing from the target and authorizes no work.
+
 ## 4. Phase map
 
 | Phase | Adapted scope | Gate | Indicative effort |

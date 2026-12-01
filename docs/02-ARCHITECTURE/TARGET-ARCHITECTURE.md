@@ -151,6 +151,7 @@ A fresh build must discover the expected internal platform modules, reject prohi
 
 ## Related
 
+- [Socle catalogue and reinforcement additions](TARGET-SOCLE-CATALOGUE.md)
 - [Backend architecture](BACKEND-ARCHITECTURE.md)
 - [Multi-tenancy](MULTI-TENANCY-ARCHITECTURE.md)
 - [System context](SYSTEM-CONTEXT.md)
