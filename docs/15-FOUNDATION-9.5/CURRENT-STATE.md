@@ -1,7 +1,8 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-01. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `a95f96a` by green run 46599970742 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-01 with 203 tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
+**Delivery status:** Authoritative status snapshot dated 2026-12-01. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `a95f96a` by green run 46599970742 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-01 with 203 unit and 8
+packaged tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
 ## 1. Purpose
@@ -27,11 +28,11 @@ the same package, with its evidence link and date.
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `a95f96a` (run 46599970742) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
 | Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | TOOLING ONLY (manual backup tool, never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence |
-| Performance baseline | Not set | NOT IMPLEMENTED | NOT VERIFIED | Bundle budgets only |
+| Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 203 unit/architecture/contract tests plus 7 packaged
+- The backend builds and passes 203 unit/architecture/contract tests plus 8 packaged
   integration tests (local clean verify 2026-12-01; 200 on 2026-11-30, and before
   that 182 at `131eb81` and in CI at `841914b`), with five closed Modulith roots and
   zero inter-module edges. The clean verify also enforces JaCoCo line and branch
@@ -51,7 +52,7 @@ the same package, with its evidence link and date.
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
   87.93% / 82.11% / 89.65% / 91.1% on 2026-12-01).
-- Documentation checks pass with 0 errors: 80 documents, 992 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 81 documents, 998 links, 12 diagrams, plus
   108 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -62,6 +63,14 @@ the same package, with its evidence link and date.
   rules and a scrape template, and the integration test rejects any rule that
   references a family the scrape does not emit. No Prometheus server, delivery
   channel or latency baseline exists.
+- A skeleton-scope performance smoke measures the packaged artifact without a
+  database (2026-12-01, T3): 20 warm-up then 200 requests each on liveness,
+  readiness and a denied path, ceilinged at 1 s p95 / 2 s p99, cross-checked
+  against the bounded request counter, with evidence written to
+  `backend/target/perf-baseline.json`. Local p95 is 4.6–7.2 ms and heap use
+  44.9 MB under `-Xmx256m`; database-backed journeys, query-count assertions,
+  soak, concurrency and SLOs remain unmeasured
+  ([baseline](phase-10/00-PERFORMANCE-BASELINE.md)).
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
   remains pending.

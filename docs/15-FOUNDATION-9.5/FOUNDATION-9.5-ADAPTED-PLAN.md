@@ -47,7 +47,7 @@ speculative work, and adds six missing controls identified during Phase 0.
 | 3 | Security qualification: RLS concurrency, session cap, throttle, cookies/TLS, headers, audit redaction | G3 | 5–8 days |
 | 9 (early) | CI: frontend, gitleaks, Trivy, SBOM and disposable V1–V5 migration jobs delivered under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)), five jobs green at `a25c42a` | G9a | 1–2 days |
 | 8 (early) | Restore drill on disposable data (passed 2026-11-30); guarded demo backup source delivered and unit-tested, its database not created; [off-site drill plan](../15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md) prepared, destination deferred and no timing yet | G8a | 1–2 days |
-| 10 (baseline) | Workload model, p50/p95/p99, memory, soak; SLOs set after measurement | G10a | 2–3 days |
+| 10 (baseline) | Skeleton-scope three-scenario smoke delivered 2026-12-01 (T3, `PerformanceBaselineIT`, [baseline](phase-10/00-PERFORMANCE-BASELINE.md)); database-backed workload, query counts, soak and SLOs deferred until an authorized disposable database exists | G10a | 2–3 days |
 | 4–7 | Only when a consumer exists | G4–G7 | Deferred |
 
 ## 5. Additions to the pack
@@ -58,7 +58,7 @@ speculative work, and adds six missing controls identified during Phase 0.
 | A2 | Validator extension: required status metadata, index coverage, stale-count detection | Phase 1 | A deliberately stale count fails the check |
 | A3 | Lint, formatting and coverage ratchets: ESLint/Prettier/coverage (frontend) and JaCoCo (backend) delivered 2026-12-01; Java formatting and mutation remain | Quality package | CI blocks on violation |
 | A4 | Security headers: CSP, HSTS under TLS, frame-ancestors, Referrer-Policy, Permissions-Policy | Phase 2 design, Phase 3 tests | Header assertions in integration tests |
-| A5 | Query-count assertions per endpoint and a three-scenario performance smoke | Phase 2/10 | N+1 regression fails a test |
+| A5 | Query-count assertions per endpoint and a three-scenario performance smoke | Phase 2/10 | Smoke delivered 2026-12-01 (T3); query counts and N+1 regression wait for an authorized database slice |
 | A6 | Supply-chain and maintenance policy: pinned action SHAs, gitleaks, Trivy (osv-scanner not adopted), CycloneDX SBOM, grouped dependency updates; delivered under DEC-007 at `8160d1e` | CI package | Reports produced on every run |
 | A7 | Protected metrics and alert rules for one instance: read-only Prometheus scrape reachable only by a direct loopback GET, six alert rules bound to emitted families; delivered 2026-12-01 (T2) | Quality package | Non-loopback and forwarded scrapes refused; rule-to-scrape consistency tested |
 

@@ -46,7 +46,7 @@ highest level actually observed on 2026-12-01.
 | Frontend quality gates | TypeScript build, Vitest, ESLint, Prettier and coverage thresholds (87/80/88/90; measured 87.93/82.11/89.65/91.1) | `ng build`, `npm run test:coverage`, `npm run lint`, `npm run format:check` in the CI frontend job | E3/E4 | No E2E or Angular template linting |
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions, weekly Dependabot; gitleaks and Trivy scans, license report and CycloneDX SBOM in CI ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)) | Manifest inspection, `dependabot.yml`, `security` job green at `8160d1e` | E4 remote | Ignore list untested against a real finding; SBOM unsigned and 90-day retention |
 | Backup / restore | Same-cluster V1 drill passed: dump and restore with equal catalog and Flyway fingerprints; targets decided by [ADR-0016](../adr/ADR-0016-backup-recovery-targets.md) (Lite 24 h / 4 h; Standard 15 min / 1 h conditional); runbook records failure model, cadence, retention and procedures; guarded backup `create` and `verify` delivered but never executed; a guarded demo source (`--source demo`, disposable `authority_pro_l07_ui_test`, separate series, `acceptanceEvidence: false`, refused as main evidence) delivered and unit-tested but its database does not exist; [off-site drill plan](phase-8/01-OFFSITE-DRILL-PLAN.md) prepared with a deferred destination and a synthetic DÉMO volume | [Runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md), [drill plan](phase-8/01-OFFSITE-DRILL-PLAN.md), `restore:drill` evidence `tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json` (ignored), `backup-run` tool tests | E4 local (drill); E2 (backup tooling and plan) | No archive produced; no demo database, off-host destination, seeded volume or timing; no PITR, key escrow or timed drill |
-| Performance | Bundle budgets only | `angular.json` | E2 | No latency, throughput, memory or soak measurement |
+| Performance | Skeleton-scope smoke on the packaged artifact: three scenarios, 200 measured requests each, 1 s p95 / 2 s p99 ceilings, counter cross-check, evidence JSON; local p95 4.6–7.2 ms, heap 44.9 MB under `-Xmx256m` | `PerformanceBaselineIT`, [baseline](phase-10/00-PERFORMANCE-BASELINE.md) | E3/E4 local | No database-backed, authenticated, multi-client or soak measurement; no SLO; bundle budgets only for the frontend |
 | Production deployment | Application profile fails closed and hardens transport; a proxy template and a CSP generator exist | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest`, `csp-hashes` tool tests | E3 | X-01 decided B (`ADR-0015`): no launcher mode, datasource path, TLS/proxy rehearsal or browser load until the restore drill |
 
 ## 3. Test counts at the observed revision
@@ -54,10 +54,10 @@ highest level actually observed on 2026-12-01.
 | Suite | Result | Command |
 |---|---|---|
 | Backend unit/architecture/contract | 203 passing, 0 failures (local clean verify 2026-12-01; 200 on 2026-11-30, 182 at `131eb81` and in CI at `841914b`) | `mvnw test` |
-| Backend packaged integration | 7 passing (clean verify locally at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
+| Backend packaged integration | 8 passing (clean verify locally 2026-12-01; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 108 passing | `npm test` |
-| Documentation validation | 0 errors, 80 documents, 992 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 81 documents, 998 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 
 The backend numbers replace earlier counts of 65/4 (L02) and 151/7 (L06) still present
@@ -73,7 +73,8 @@ in some documents; the drift is recorded in the
 - Audit retention, redaction and tamper evidence.
 - Backup restore beyond the same-cluster V1 drill: no off-host copy, point-in-time
   recovery, real-volume timing or RPO/RTO target.
-- Any performance characteristic beyond bundle size.
+- Any representative, database-backed or authenticated performance characteristic;
+  the skeleton smoke covers probes and denials only.
 - Any authenticated browser journey.
 
 ## Related documents

@@ -110,6 +110,10 @@ Nothing in Phase 2 is implemented or approved: it describes the observed contrac
 - [Backup and restore runbook (draft)](15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md)
 - [Off-site timed drill plan (prepared only)](15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md)
 
+### Phase 10 — performance baseline
+
+- [Skeleton-scope performance baseline (measured)](15-FOUNDATION-9.5/phase-10/00-PERFORMANCE-BASELINE.md)
+
 ## Templates and fixtures
 
 - [ADR template](14-TEMPLATES/ADR-TEMPLATE.md)
