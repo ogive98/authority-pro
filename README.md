@@ -7,7 +7,7 @@ modular monolith, DDD, hexagonal architecture and Plugin-Based Components.
 identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (V1→V5 for L06).
-The backend verifies 203 unit/architecture/contract tests and 8 packaged
+The backend verifies 204 unit/architecture/contract tests and 8 packaged
 integration tests locally (2026-12-01) and in the GitHub Foundation checks
 (2026-11-28 at `841914b`); the Angular application passes 100 unit tests, also run
 in those checks. Authenticated browser journeys remain unverified.
@@ -72,7 +72,7 @@ earlier Angular 21 fallback remains the historical L01 finding.
 [Execution evidence](docs/PACK-INVENTORY.md#l02-execution-evidence--2026-11-18) records
 65 unit/HTTP/architecture/contract tests and four packaged-JAR integration tests,
 all passing both a clean build and an offline clean repeat with the same JAR hash.
-These are the historical L02 counts; the current backend verifies 203 unit tests and
+These are the historical L02 counts; the current backend verifies 204 unit tests and
 8 packaged integration tests in the same clean verify locally (2026-12-01) and in the
 Foundation checks run of 2026-11-28 at `841914b`. This is a closed technical
 skeleton, not a usable tenant application.

@@ -6,6 +6,10 @@ info:
     Observed contract of the implemented /api/v1 surface at revision 27e9b14,
     documented as a proposal for the Foundation 9.5 Phase 2 blueprint. This file
     describes what the code does today, not a target for new capabilities.
+    Paths and HTTP methods are compared at build time with a document regenerated
+    from the controllers by OpenApiContractDriftTest; adding, moving or removing an
+    operation on either side fails the backend job. Status codes, payload schemas
+    and descriptions remain hand-curated and are not compared.
   license:
     name: Proprietary
 servers:

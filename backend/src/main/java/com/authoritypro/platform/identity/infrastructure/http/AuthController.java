@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -54,6 +55,7 @@ public final class AuthController {
     private final Clock clock;
 
     public AuthController(AuthenticationService authentication, OwnProfileReader profiles, SessionLimiter sessions,
+            @Qualifier("authSecurityContextRepository")
             HttpSessionSecurityContextRepository contextRepository, CookieCsrfTokenRepository csrfTokens,
             AuthProblems problems, Clock clock) {
         this.authentication = authentication;

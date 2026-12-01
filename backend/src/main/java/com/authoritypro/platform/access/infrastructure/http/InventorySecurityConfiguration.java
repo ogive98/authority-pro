@@ -3,6 +3,7 @@ package com.authoritypro.platform.access.infrastructure.http;
 import com.authoritypro.platform.access.application.InventoryAccessPolicy;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcInventoryAccessPolicy;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
@@ -51,7 +52,7 @@ public class InventorySecurityConfiguration {
     @Bean
     @Order(2)
     SecurityFilterChain inventoryHttpBoundary(HttpSecurity http, InventoryProblems problems,
-            HttpSessionSecurityContextRepository contextRepository,
+            @Qualifier("inventorySecurityContextRepository") HttpSessionSecurityContextRepository contextRepository,
             InventoryAuthorizationFilter authorizationFilter) throws Exception {
         http.securityMatcher("/api/v1/platform/inventory")
                 .authorizeHttpRequests(authorize -> authorize

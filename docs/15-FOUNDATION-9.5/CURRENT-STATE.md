@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-01. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `b2f0179` by green run 46616083673 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-01 with 203 unit and 8
+**Delivery status:** Authoritative status snapshot dated 2026-12-01. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `b2f0179` by green run 46616083673 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-01 with 204 unit and 8
 packaged tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
@@ -23,8 +23,9 @@ the same package, with its evidence link and date.
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-11-28) | Pack Inventory L06 section |
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 100 unit tests (E3); public screens checked in a browser (E4 local); authenticated journeys NOT VERIFIED | Frontend tree, this revision |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
-| Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (203 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
-| Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (203 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
+| Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
+| Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
+| API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (7 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `b2f0179` (run 46616083673) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
 | Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | TOOLING ONLY (manual backup tool, never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence |
@@ -32,11 +33,11 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 203 unit/architecture/contract tests plus 8 packaged
+- The backend builds and passes 204 unit/architecture/contract tests plus 8 packaged
   integration tests (local clean verify 2026-12-01; 200 on 2026-11-30, and before
   that 182 at `131eb81` and in CI at `841914b`), with five closed Modulith roots and
   zero inter-module edges. The clean verify also enforces JaCoCo line and branch
-  coverage (55% / 53%; measured 56.54% / 55.73% on 2026-12-01).
+  coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
 - All five Foundation checks jobs are green in GitHub Actions at `b2f0179`
   (2026-12-01): documentation, frontend (100 Vitest tests, ESLint, Prettier,
   coverage thresholds and the production build), backend, including the 7 packaged
@@ -71,6 +72,17 @@ the same package, with its evidence link and date.
   44.9 MB under `-Xmx256m`; database-backed journeys, query-count assertions,
   soak, concurrency and SLOs remain unmeasured
   ([baseline](phase-10/00-PERFORMANCE-BASELINE.md)).
+- The committed `/api/v1` contract is guarded mechanically (2026-12-01, T10): a
+  test regenerates the document from the controllers with springdoc — using a
+  refused-connection datasource stub, so no database is contacted — writes
+  `backend/target/openapi-generated.json` and fails when its path/method set
+  differs from the checked-in contract. The seven operations match today. Status
+  codes, payload schemas and descriptions remain hand-curated and are not compared.
+  This test is also the first to start the complete identity and inventory
+  composition; it exposed and now covers the ambiguous injection of two
+  same-type session-context repositories, resolved with explicit qualifiers.
+  Exercising that composition raised measured coverage to 63.49% line and 56.16%
+  branch.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
   remains pending.

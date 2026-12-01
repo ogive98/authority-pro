@@ -8,6 +8,7 @@ import com.authoritypro.platform.identity.infrastructure.persistence.JdbcIdentit
 import com.authoritypro.platform.identity.infrastructure.security.SpringPasswordVerifier;
 import java.time.Clock;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
@@ -71,7 +72,8 @@ public class AuthSecurityConfiguration {
     @Bean
     @Order(1)
     SecurityFilterChain authenticatedHttpBoundary(HttpSecurity http, AuthProblems authProblems,
-            CookieCsrfTokenRepository repository, HttpSessionSecurityContextRepository contextRepository)
+            CookieCsrfTokenRepository repository,
+            @Qualifier("authSecurityContextRepository") HttpSessionSecurityContextRepository contextRepository)
             throws Exception {
         http.securityMatcher("/api/v1/auth/**")
                 .authorizeHttpRequests(authorize -> authorize

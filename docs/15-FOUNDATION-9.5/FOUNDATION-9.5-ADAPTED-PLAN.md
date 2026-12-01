@@ -43,7 +43,7 @@ speculative work, and adds six missing controls identified during Phase 0.
 | 0 | Read-only baseline (this package) | G0 | Done |
 | 1 | Documentation truth: drift D-01…D-11, current state, validator extension | G1 | 1 day |
 | Decision | X-01 main-database level (ADR-0015, decided); X-02 production topology (ADR-0013, decided); DEC-006 RPO/RTO (ADR-0016, targets decided); DEC-007 CI scans, SBOM and disposable migrations (ADR-0017, delivered) | Owner | Decision meeting |
-| 2 | Blueprint: C4, ownership matrix, contracts, OpenAPI, DB map, events, threat model, ADRs | G2 | 12–18 days |
+| 2 | Blueprint: C4, ownership matrix, contracts, OpenAPI, DB map, events, threat model, ADRs; the committed OpenAPI contract now has a mechanical path/method drift gate delivered 2026-12-01 (T10) | G2 | 12–18 days |
 | 3 | Security qualification: RLS concurrency, session cap, throttle, cookies/TLS, headers, audit redaction | G3 | 5–8 days |
 | 9 (early) | CI: frontend, gitleaks, Trivy, SBOM and disposable V1–V5 migration jobs delivered under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)), five jobs green at `a25c42a` | G9a | 1–2 days |
 | 8 (early) | Restore drill on disposable data (passed 2026-11-30); guarded demo backup source delivered and unit-tested, its database not created; [off-site drill plan](../15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md) prepared, destination deferred and no timing yet | G8a | 1–2 days |
@@ -61,6 +61,7 @@ speculative work, and adds six missing controls identified during Phase 0.
 | A5 | Query-count assertions per endpoint and a three-scenario performance smoke | Phase 2/10 | Smoke delivered 2026-12-01 (T3); query counts and N+1 regression wait for an authorized database slice |
 | A6 | Supply-chain and maintenance policy: pinned action SHAs, gitleaks, Trivy (osv-scanner not adopted), CycloneDX SBOM, grouped dependency updates; delivered under DEC-007 at `8160d1e` | CI package | Reports produced on every run |
 | A7 | Protected metrics and alert rules for one instance: read-only Prometheus scrape reachable only by a direct loopback GET, six alert rules bound to emitted families; delivered 2026-12-01 (T2) | Quality package | Non-loopback and forwarded scrapes refused; rule-to-scrape consistency tested |
+| A8 | OpenAPI contract drift gate: the committed /api/v1 file is compared at build time with a document regenerated from the controllers, path and method sets included; delivered 2026-12-01 (T10) | Phase 2/quality package | Added, moved or removed operation on either side fails the backend job; no database contacted |
 
 ## 6. Security acceptance scenarios (Phase 3)
 
