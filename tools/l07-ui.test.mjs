@@ -46,10 +46,13 @@ test('target classification refuses foreign, unproven or duplicated drafts', () 
   assert.throws(() => classifyTarget([{ db_owner: owner, marker }, { db_owner: owner, marker }], true), /DATABASE_MARKER_INVALID/);
 });
 
-test('cluster classification refuses unrelated databases and a missing main', () => {
+test('cluster classification accepts retained evidence databases and refuses unknown ones', () => {
   assert.equal(classifyCluster(['postgres', 'template0', 'template1', 'authority_pro']), 'clean');
   assert.equal(classifyCluster(['postgres', 'authority_pro', 'authority_pro_l07_ui_test']), 'clean');
-  assert.throws(() => classifyCluster(['postgres', 'authority_pro', 'authority_pro_l05_identity_test']), /DATABASE_COLLISION/);
+  assert.equal(classifyCluster(['postgres', 'authority_pro', 'authority_pro_l03_app_test', 'authority_pro_l03_app_restore',
+    'authority_pro_l03_probe', 'authority_pro_l03_restore', 'authority_pro_l04_audit_test',
+    'authority_pro_l05_identity_test', 'authority_pro_l06_inventory_test']), 'clean');
+  assert.throws(() => classifyCluster(['postgres', 'authority_pro', 'authority_pro_rogue']), /DATABASE_COLLISION/);
   assert.throws(() => classifyCluster(['postgres', 'authority_pro_l07_ui_test']), /MAIN_DATABASE_MISSING/);
 });
 
@@ -63,6 +66,10 @@ test('secret material is redacted from failure output', () => {
   assert.doesNotMatch(redactSecrets(`failed for ${secret}`), new RegExp(secret));
   assert.match(redactSecrets(`failed for ${secret}`), /<redacted>/);
   assert.equal(redactSecrets('failed for short-token'), 'failed for short-token');
+  assert.equal(redactSecrets('database authority_pro_l07_ui_test exists'), 'database authority_pro_l07_ui_test exists');
+  assert.equal(redactSecrets('PACKAGED_MIGRATE_LOCAL_UNEXPECTED'), 'PACKAGED_MIGRATE_LOCAL_UNEXPECTED');
+  assert.equal(redactSecrets(`marker ${marker}`), `marker ${marker}`);
+  assert.match(redactSecrets(`${marker} ${secret}`), /^l07-ui-\S+ <redacted>$/);
 });
 
 test('stale or missing artifacts are refused', () => {

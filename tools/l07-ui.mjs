@@ -29,6 +29,9 @@ const provisioner = 'authority_pro_provisioner';
 const operatorLogin = 'l07-ui-operator';
 const marker = /^l07-ui-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const systemDatabases = ['postgres', 'template0', 'template1'];
+const retainedDatabases = ['authority_pro_l03_app_test', 'authority_pro_l03_app_restore', 'authority_pro_l03_probe',
+  'authority_pro_l03_restore', 'authority_pro_l04_audit_test', 'authority_pro_l05_identity_test',
+  'authority_pro_l06_inventory_test'];
 const tenant = '00000000-0000-4000-8000-000000000101';
 const company = '00000000-0000-4000-8000-000000000102';
 const site = '00000000-0000-4000-8000-000000000103';
@@ -76,8 +79,9 @@ export function classifyTarget(rows, evidenceExists) {
 export function classifyCluster(names) {
   assert.ok(Array.isArray(names));
   if (!names.includes(mainDatabase)) throw new Error('MAIN_DATABASE_MISSING authority_pro is absent');
-  const foreign = names.filter(name => ![mainDatabase, databaseName, ...systemDatabases].includes(name));
-  if (foreign.length) throw new Error(`DATABASE_COLLISION unrelated databases present: ${foreign.sort().join(', ')}`);
+  const known = [mainDatabase, databaseName, ...systemDatabases, ...retainedDatabases];
+  const unknown = names.filter(name => !known.includes(name));
+  if (unknown.length) throw new Error(`DATABASE_COLLISION unknown databases present: ${unknown.sort().join(', ')}`);
   return 'clean';
 }
 
@@ -88,7 +92,9 @@ export function forbiddenEnvironmentKeys(environment) {
 }
 
 export function redactSecrets(text) {
-  return String(text).replace(/[A-Za-z0-9_-]{32,256}/g, '<redacted>');
+  return String(text).replace(/[A-Za-z0-9_-]{32,256}/g, token =>
+    token.startsWith('authority_pro_') || token.startsWith('l07-ui-') || /^[A-Z][A-Z0-9_]*$/.test(token)
+      ? token : '<redacted>');
 }
 
 export function requireFreshArtifact(artifactMs, newestMs, label) {
@@ -144,6 +150,12 @@ async function fingerprint(passwords) {
 
 async function cluster(passwords) {
   return (await query(passwords, 'postgres', 'SELECT datname FROM pg_database ORDER BY datname')).map(row => row.datname);
+}
+
+async function identities(passwords) {
+  return query(passwords, 'postgres',
+    "SELECT datname, pg_get_userbyid(datdba) AS db_owner, shobj_description(oid, 'pg_database') AS marker, "
+    + 'datallowconn, datconnlimit, datacl::text FROM pg_database ORDER BY datname');
 }
 
 async function targetRows(passwords) {
@@ -206,10 +218,14 @@ function packaged(lines, mode, pattern) {
     const result = spawnSync(join(jdk, 'bin/java.exe'), packagedArguments(), {
       cwd: directory, windowsHide: true, timeout: 120000, maxBuffer: 8 * 1024 * 1024,
       env: packagedEnvironment(mode), input });
+    const label = `PACKAGED_${mode.toUpperCase().replaceAll('-', '_')}`;
     const stdout = result.stdout.toString('utf8');
-    if (result.error || result.status !== 0) throw new Error(`PACKAGED_${mode.toUpperCase().replaceAll('-', '_')}_FAILED status=${result.status ?? 'none'}`);
-    const match = stdout.match(pattern);
-    if (!match) throw new Error(`PACKAGED_${mode.toUpperCase().replaceAll('-', '_')}_UNEXPECTED`);
+    const stderrLine = redactSecrets(String(result.stderr ?? '').trim().split(/\r?\n/)[0] ?? '').slice(0, 160);
+    if (result.error || result.status !== 0) {
+      throw new Error(`${label}_FAILED status=${result.status ?? 'none'}${stderrLine ? ` stderr=${stderrLine}` : ''}`);
+    }
+    const match = stdout.split(/\r?\n/).map(line => line.match(pattern)).find(Boolean);
+    if (!match) throw new Error(`${label}_UNEXPECTED lines=${stdout.split(/\r?\n/).filter(Boolean).length}`);
     return match;
   } finally {
     input.fill(0);
@@ -260,6 +276,20 @@ async function operatorId(passwords) {
   }
 }
 
+async function guardCount(passwords) {
+  const connection = client(passwords, databaseName, migrator, false);
+  await connection.connect();
+  try {
+    await connection.query('SET ROLE authority_pro_owner');
+    const table = await connection.query("SELECT to_regclass('identity.provisioning_guard') AS name");
+    if (!table.rows[0].name) return 0;
+    const rows = await connection.query('SELECT count(*)::int AS n FROM identity.provisioning_guard');
+    return rows.rows[0].n;
+  } finally {
+    await connection.end();
+  }
+}
+
 function tree(path) {
   const stat = lstatSync(path);
   assert.ok(stat.isDirectory() && !stat.isSymbolicLink());
@@ -285,61 +315,89 @@ function assertPortFree(port, host = '127.0.0.1') {
   });
 }
 
+async function stage(label, work) {
+  try {
+    return await work();
+  } catch (error) {
+    const detail = redactSecrets(String(error && error.message ? error.message : error).split(/\r?\n/)[0]).slice(0, 200);
+    throw new Error(`${label}_FAILED ${detail}`);
+  }
+}
+
+async function provisionOperator(passwords) {
+  const operatorPassword = randomBytes(32).toString('base64url');
+  packaged([passwords[provisioner], operatorLogin, operatorPassword], 'provision-local', /^OPERATOR_PROVISIONED$/);
+  writeFileSync(join(directory, 'operator.dpapi'), protect(Buffer.from(operatorPassword)), { flag: 'wx', mode: 0o600 });
+}
+
 async function prepare(passwords) {
   guardMemory(freemem());
   const containers = protectedContainerSnapshot();
   const beforeMain = await fingerprint(passwords);
-  classifyCluster(await cluster(passwords));
+  const beforeIdentities = (await identities(passwords)).filter(row => row.datname !== databaseName);
+  classifyCluster(beforeIdentities.map(row => row.datname));
   const rows = await targetRows(passwords);
   const state = classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
   mkdirSync(directory, { recursive: true });
   const runId = randomUUID();
+  const credentialPath = join(directory, 'operator.dpapi');
   let markerText;
   let migrations;
-  let operatorPassword;
   let fixtures;
   if (state === 'absent') {
     markerText = `l07-ui-${runId}`;
     writeFileSync(join(directory, `provision-${runId}.json`),
       `${JSON.stringify({ version: 1, runId, marker: markerText, createdAt: new Date().toISOString() }, null, 2)}\n`,
       { flag: 'wx', mode: 0o600 });
-    await query(passwords, 'postgres',
-      `CREATE DATABASE ${databaseName} OWNER ${owner} TEMPLATE template0 ALLOW_CONNECTIONS false CONNECTION LIMIT 8`, [], true);
-    await query(passwords, 'postgres', `REVOKE ALL ON DATABASE ${databaseName} FROM PUBLIC`, [], true);
-    await query(passwords, 'postgres', `GRANT CONNECT ON DATABASE ${databaseName} TO ${migrator}, ${runtime}, ${provisioner}`, [], true);
-    await query(passwords, 'postgres', `COMMENT ON DATABASE ${databaseName} IS '${markerText}'`, [], true);
-    await query(passwords, 'postgres', `ALTER DATABASE ${databaseName} ALLOW_CONNECTIONS true`, [], true);
-    await query(passwords, databaseName,
-      `ALTER SCHEMA public OWNER TO ${owner}; REVOKE ALL ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO ${migrator}, ${runtime}`, [], true);
-    migrations = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
-    if (migrations !== 5) throw new Error(`MIGRATION_COUNT_UNEXPECTED expected 5, observed ${migrations}`);
-    operatorPassword = randomBytes(32).toString('base64url');
-    packaged([passwords[provisioner], operatorLogin, operatorPassword], 'provision-local', /^OPERATOR_PROVISIONED$/);
-    writeFileSync(join(directory, 'operator.dpapi'), protect(Buffer.from(operatorPassword)), { flag: 'wx', mode: 0o600 });
-    fixtures = await seedFixtures(passwords);
-  } else {
+    await stage('DATABASE_PROVISION', async () => {
+      await query(passwords, 'postgres',
+        `CREATE DATABASE ${databaseName} OWNER ${owner} TEMPLATE template0 ALLOW_CONNECTIONS false CONNECTION LIMIT 8`, [], true);
+      await query(passwords, 'postgres', `REVOKE ALL ON DATABASE ${databaseName} FROM PUBLIC`, [], true);
+      await query(passwords, 'postgres', `GRANT CONNECT ON DATABASE ${databaseName} TO ${migrator}, ${runtime}, ${provisioner}`, [], true);
+      await query(passwords, 'postgres', `COMMENT ON DATABASE ${databaseName} IS '${markerText}'`, [], true);
+      await query(passwords, 'postgres', `ALTER DATABASE ${databaseName} ALLOW_CONNECTIONS true`, [], true);
+      await query(passwords, databaseName,
+        `ALTER SCHEMA public OWNER TO ${owner}; REVOKE ALL ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO ${migrator}, ${runtime}`, [], true);
+    });
+    migrations = await stage('MIGRATION', async () => {
+      const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
+      if (count !== 5) throw new Error(`MIGRATION_COUNT_UNEXPECTED expected 5, observed ${count}`);
+      return count;
+    });
+    await stage('OPERATOR_PROVISIONING', () => provisionOperator(passwords));
+  } else if (existsSync(credentialPath)) {
     markerText = rows[0].marker;
-    const credentialPath = join(directory, 'operator.dpapi');
-    if (!existsSync(credentialPath)) throw new Error('OPERATOR_CREDENTIALS_MISSING the retained draft has no operator store');
-    operatorPassword = protect(readFileSync(credentialPath), true).toString('utf8');
-    if (!/^[A-Za-z0-9_-]{32,256}$/.test(operatorPassword)) throw new Error('SECRET_STRENGTH_INVALID');
-    migrations = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
-    assert.equal(migrations, 0, 'A retained draft must already carry every migration');
+    migrations = await stage('MIGRATION', async () => {
+      const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
+      assert.equal(count, 0, 'A retained draft must already carry every migration');
+      return count;
+    });
     if (!(await operatorId(passwords))) throw new Error('OPERATOR_NOT_FOUND the retained draft lost its operator');
-    fixtures = await seedFixtures(passwords);
+  } else {
+    // Incomplete draft: finish it in place; no drop, no recreation.
+    markerText = rows[0].marker;
+    if ((await guardCount(passwords)) !== 0) {
+      throw new Error('OPERATOR_CREDENTIALS_MISSING the retained draft was provisioned but lost its store');
+    }
+    migrations = await stage('MIGRATION', async () =>
+      Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]));
+    await stage('OPERATOR_PROVISIONING', () => provisionOperator(passwords));
   }
-  await destination(passwords);
-  const afterMain = await fingerprint(passwords);
-  const afterCluster = await cluster(passwords);
-  assert.equal(afterMain, beforeMain, 'Main database changed during preparation');
-  classifyCluster(afterCluster);
-  assert.deepEqual(protectedContainerSnapshot(), containers, 'Concurrent container lifecycle changes observed');
+  fixtures = await stage('FIXTURES', () => seedFixtures(passwords));
+  await stage('DESTINATION', () => destination(passwords));
+  await stage('VERIFICATION', async () => {
+    const afterMain = await fingerprint(passwords);
+    const afterIdentities = (await identities(passwords)).filter(row => row.datname !== databaseName);
+    assert.equal(afterMain, beforeMain, 'Main database changed during preparation');
+    assert.deepEqual(afterIdentities, beforeIdentities, 'Other database identities changed during preparation');
+    classifyCluster(afterIdentities.map(row => row.datname));
+    assert.deepEqual(protectedContainerSnapshot(), containers, 'Concurrent container lifecycle changes observed');
+  });
   writeFileSync(join(directory, `run-${runId}.json`), `${JSON.stringify({
     version: 1, runId, database: databaseName, marker: markerText, state, migrations, operatorLogin,
     fixtures, createdAt: new Date().toISOString(), jar: sha(readFileSync(jar)),
     mainDatabaseUnchanged: true, otherDatabasesUnchanged: true, protectedContainersUnchanged: true,
     databaseRetained: true }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-  operatorPassword = null;
   console.log(`L07_UI_PREPARE_OK state=${state} marker=${markerText} migrations=${migrations}`);
   console.log(`L07_EVIDENCE tmp/l07-ui/run-${runId}.json`);
 }
@@ -416,6 +474,7 @@ async function run(passwords) {
   if (!existsSync(playwrightPackage)) throw new Error('PLAYWRIGHT_NOT_INSTALLED install the pinned @playwright/test runner first');
   const rows = await targetRows(passwords);
   classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
+  classifyCluster((await identities(passwords)).map(row => row.datname));
   await destination(passwords);
   requireFreshArtifact(statSync(jar).mtimeMs,
     newestSource([join(backend, 'src/main'), join(backend, 'src/test'), join(backend, 'pom.xml')]), 'backend jar');
@@ -425,7 +484,7 @@ async function run(passwords) {
   await assertPortFree(4200);
   const containers = protectedContainerSnapshot();
   const beforeMain = await fingerprint(passwords);
-  const beforeCluster = await cluster(passwords);
+  const beforeIdentities = await identities(passwords);
   const runId = randomUUID();
   const markerText = rows[0].marker;
   const credentialPath = join(directory, 'operator.dpapi');
@@ -461,7 +520,7 @@ async function run(passwords) {
     await destination(passwords);
     const afterMain = await fingerprint(passwords);
     assert.equal(afterMain, beforeMain, 'Main database changed during browser journeys');
-    assert.deepEqual(await cluster(passwords), beforeCluster, 'Database inventory changed during browser journeys');
+    assert.deepEqual(await identities(passwords), beforeIdentities, 'Database identities changed during browser journeys');
     assert.deepEqual(protectedContainerSnapshot(), containers, 'Concurrent container lifecycle changes observed');
     const playwrightVersion = JSON.parse(readFileSync(playwrightPackage, 'utf8')).version;
     writeFileSync(join(directory, `journey-${runId}.json`), `${JSON.stringify({
