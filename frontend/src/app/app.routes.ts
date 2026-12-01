@@ -17,19 +17,22 @@ export const routes: Routes = [
       {
         path: 'tenants',
         data: { titleKey: 'titles.tenants' },
-        loadComponent: () => import('./features/tenants/tenants').then((module) => module.TenantsPage),
+        loadComponent: () =>
+          import('./features/tenants/tenants').then((module) => module.TenantsPage),
       },
       {
         path: 'overview',
         canActivate: [scopeGuard],
         data: { titleKey: 'titles.overview' },
-        loadComponent: () => import('./features/overview/overview').then((module) => module.OverviewPage),
+        loadComponent: () =>
+          import('./features/overview/overview').then((module) => module.OverviewPage),
       },
       {
         path: 'inventory',
         canActivate: [scopeGuard],
         data: { titleKey: 'titles.inventory' },
-        loadComponent: () => import('./features/inventory/inventory').then((module) => module.InventoryPage),
+        loadComponent: () =>
+          import('./features/inventory/inventory').then((module) => module.InventoryPage),
       },
       {
         path: 'audit',
@@ -49,6 +52,7 @@ export const routes: Routes = [
   {
     path: '**',
     data: { titleKey: 'titles.notFound' },
-    loadComponent: () => import('./features/not-found/not-found').then((module) => module.NotFoundPage),
+    loadComponent: () =>
+      import('./features/not-found/not-found').then((module) => module.NotFoundPage),
   },
 ];

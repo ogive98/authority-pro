@@ -101,13 +101,11 @@ export const fr = {
   },
   inventory: {
     title: 'Inventaire',
-    lead:
-      'Modules réellement compilés pour la portée active. Aucun chiffre n’est affiché sans inventaire chargé.',
+    lead: 'Modules réellement compilés pour la portée active. Aucun chiffre n’est affiché sans inventaire chargé.',
     permissionDeniedBefore: 'Inventaire non autorisé : la permission',
     permissionDeniedAfter: 'n’est pas accordée à cette portée.',
     loading: 'Chargement de l’inventaire…',
-    denied:
-      'Le service a refusé l’inventaire pour cette portée. Aucune donnée n’est affichée.',
+    denied: 'Le service a refusé l’inventaire pour cette portée. Aucune donnée n’est affichée.',
     unavailable: 'Inventaire indisponible. Réessayez dès son rétablissement.',
     loadError: 'L’inventaire n’a pas pu être chargé.',
     buildRevision: 'Révision de build',
@@ -152,8 +150,7 @@ export const fr = {
   },
   audit: {
     title: 'Audit',
-    lead:
-      'Journal de la portée active, du plus récent au plus ancien. Aucun enregistrement n’est affiché sans lecture autorisée.',
+    lead: 'Journal de la portée active, du plus récent au plus ancien. Aucun enregistrement n’est affiché sans lecture autorisée.',
     permissionDeniedBefore: 'Audit non autorisé : la permission',
     permissionDeniedAfter: 'n’est pas accordée à cette portée. Aucune requête n’est émise.',
     loading: 'Chargement du journal…',
@@ -185,8 +182,7 @@ export const fr = {
   },
   preferences: {
     title: 'Préférences',
-    lead:
-      'Réglages d’affichage conservés sur cet appareil. Ils ne modifient aucune permission et ne confèrent aucun droit.',
+    lead: 'Réglages d’affichage conservés sur cet appareil. Ils ne modifient aucune permission et ne confèrent aucun droit.',
     theme: 'Thème',
     themeDark: 'Sombre',
     themeDarkHint: 'Fond sombre, texte clair.',

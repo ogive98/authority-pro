@@ -75,14 +75,18 @@ describe('TenantsPage', () => {
 
   it('selects a tenant scope without a company header', async () => {
     const { fixture, select } = setup();
-    const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'button',
+    ) as NodeListOf<HTMLButtonElement>;
     buttons[0].click();
     expect(select).toHaveBeenCalledWith({ tenantId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
   });
 
   it('selects a company scope', async () => {
     const { fixture, select } = setup();
-    const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'button',
+    ) as NodeListOf<HTMLButtonElement>;
     buttons[1].click();
     expect(select).toHaveBeenCalledWith({
       tenantId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -106,7 +110,9 @@ describe('TenantsPage', () => {
   it('disables choices while validating', async () => {
     const { fixture } = setup(profile, 'loading');
     await fixture.whenStable();
-    const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'button',
+    ) as NodeListOf<HTMLButtonElement>;
     expect(buttons.length).toBeGreaterThan(0);
     expect(buttons[0].disabled).toBe(true);
   });

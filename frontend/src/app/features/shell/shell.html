@@ -14,10 +14,14 @@
 <div class="layout">
   <nav class="nav" [attr.aria-label]="'common.navigation' | translate">
     <a routerLink="/app/overview" routerLinkActive="active">{{ 'titles.overview' | translate }}</a>
-    <a routerLink="/app/inventory" routerLinkActive="active">{{ 'titles.inventory' | translate }}</a>
+    <a routerLink="/app/inventory" routerLinkActive="active">{{
+      'titles.inventory' | translate
+    }}</a>
     <a routerLink="/app/audit" routerLinkActive="active">{{ 'titles.audit' | translate }}</a>
     <a routerLink="/app/tenants" routerLinkActive="active">{{ 'titles.tenants' | translate }}</a>
-    <a routerLink="/app/preferences" routerLinkActive="active">{{ 'titles.preferences' | translate }}</a>
+    <a routerLink="/app/preferences" routerLinkActive="active">{{
+      'titles.preferences' | translate
+    }}</a>
   </nav>
   <main id="main" class="content" tabindex="-1">
     <router-outlet />

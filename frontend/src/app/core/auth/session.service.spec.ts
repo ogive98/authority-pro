@@ -95,7 +95,10 @@ describe('SessionService', () => {
     await tick();
     http
       .expectOne('/api/v1/auth/login')
-      .flush({ code: 'AUTHENTICATION_THROTTLED' }, { status: 429, statusText: 'Too Many Requests' });
+      .flush(
+        { code: 'AUTHENTICATION_THROTTLED' },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
     const value = await result;
     expect(value.ok).toBe(false);
     if (!value.ok) expect(value.failure.kind).toBe('throttled');

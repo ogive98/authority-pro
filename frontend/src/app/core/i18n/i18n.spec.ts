@@ -5,7 +5,6 @@ import { ar } from './catalogs/ar';
 import { en } from './catalogs/en';
 import { fr } from './catalogs/fr';
 import { it as itCatalog } from './catalogs/it';
-import { I18nService } from './i18n.service';
 import { LANGUAGES } from './languages';
 import { initI18nTesting, provideI18nTesting } from './i18n.testing';
 
@@ -46,19 +45,22 @@ describe('Translation catalogues', () => {
     ['en', en],
     ['it', itCatalog],
     ['ar', ar],
-  ] as const)('%s keeps every interpolation and never ships an empty string', (_code, catalogue) => {
-    const translated = flatten(catalogue as unknown as Catalogue);
-    for (const [key, text] of translated) {
-      expect(text.trim(), key).not.toBe('');
-      expect(placeholders(text), key).toEqual(placeholders(source.get(key) ?? ''));
-    }
-  });
+  ] as const)(
+    '%s keeps every interpolation and never ships an empty string',
+    (_code, catalogue) => {
+      const translated = flatten(catalogue as unknown as Catalogue);
+      for (const [key, text] of translated) {
+        expect(text.trim(), key).not.toBe('');
+        expect(placeholders(text), key).toEqual(placeholders(source.get(key) ?? ''));
+      }
+    },
+  );
 
   it('declares exactly the four supported languages', () => {
     expect(LANGUAGES.map((option) => option.code)).toEqual(['fr', 'en', 'it', 'ar']);
-    expect(LANGUAGES.filter((option) => option.dir === 'rtl').map((option) => option.code)).toEqual([
-      'ar',
-    ]);
+    expect(LANGUAGES.filter((option) => option.dir === 'rtl').map((option) => option.code)).toEqual(
+      ['ar'],
+    );
   });
 });
 

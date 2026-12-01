@@ -10,14 +10,7 @@ export const AUDIT_PERMISSION = 'audit.read.tenant';
 export const AUDIT_PAGE_SIZE = 25;
 
 export type AuditStatus =
-  | 'idle'
-  | 'loading'
-  | 'ready'
-  | 'authentication'
-  | 'denied'
-  | 'invalid'
-  | 'unavailable'
-  | 'error';
+  'idle' | 'loading' | 'ready' | 'authentication' | 'denied' | 'invalid' | 'unavailable' | 'error';
 
 export interface AuditCursor {
   occurredAt: string;
@@ -53,7 +46,9 @@ export class AuditService {
     private readonly http: HttpClient,
     private readonly scope: ScopeService,
   ) {
-    this.requests.pipe(switchMap((request) => this.run(request))).subscribe((result) => this.apply(result));
+    this.requests
+      .pipe(switchMap((request) => this.run(request)))
+      .subscribe((result) => this.apply(result));
   }
 
   load(): void {
@@ -64,11 +59,7 @@ export class AuditService {
     this.moreFailureSignal.set(null);
     this.loadingMoreSignal.set(false);
     this.statusSignal.set(
-      !active
-        ? 'idle'
-        : active.permissions.includes(AUDIT_PERMISSION)
-          ? 'loading'
-          : 'denied',
+      !active ? 'idle' : active.permissions.includes(AUDIT_PERMISSION) ? 'loading' : 'denied',
     );
     this.requests.next({ kind: 'first' });
   }

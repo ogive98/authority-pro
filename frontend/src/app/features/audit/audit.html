@@ -34,7 +34,9 @@
       }
       @case ('unavailable') {
         <p class="state" role="status">{{ 'audit.unavailable' | translate }}</p>
-        <button type="button" class="ghost" (click)="refresh()">{{ 'common.retry' | translate }}</button>
+        <button type="button" class="ghost" (click)="refresh()">
+          {{ 'common.retry' | translate }}
+        </button>
       }
       @case ('authentication') {
         <p class="state error" role="alert">
@@ -49,7 +51,9 @@
             <span class="trace">{{ 'common.reference' | translate: { trace } }}</span>
           }
         </p>
-        <button type="button" class="ghost" (click)="refresh()">{{ 'common.retry' | translate }}</button>
+        <button type="button" class="ghost" (click)="refresh()">
+          {{ 'common.retry' | translate }}
+        </button>
       }
       @case ('ready') {
         @if (records().length === 0) {
@@ -79,7 +83,11 @@
               [attr.aria-busy]="loadingMore()"
             >
               <table>
-                <caption>{{ 'audit.caption' | translate }}</caption>
+                <caption>
+                  {{
+                    'audit.caption' | translate
+                  }}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">{{ 'audit.columns.timestamp' | translate }}</th>
@@ -96,15 +104,21 @@
                     <tr>
                       <td class="nowrap">{{ formatDate(record.occurredAt) }}</td>
                       <td dir="ltr">{{ record.actionCode.split('.')[0] }}</td>
-                      <td><code dir="ltr">{{ record.actionCode }}</code></td>
+                      <td>
+                        <code dir="ltr">{{ record.actionCode }}</code>
+                      </td>
                       <td>
                         <span class="kind" dir="ltr">{{ record.actorKind }}</span>
-                        <span class="mono" dir="ltr" [title]="record.actorId">{{ shortId(record.actorId) }}</span>
+                        <span class="mono" dir="ltr" [title]="record.actorId">{{
+                          shortId(record.actorId)
+                        }}</span>
                       </td>
                       <td>
                         @if (record.targetType) {
                           <span class="kind" dir="ltr">{{ record.targetType }}</span>
-                          <span class="mono" dir="ltr" [title]="record.targetId ?? ''">{{ shortId(record.targetId) }}</span>
+                          <span class="mono" dir="ltr" [title]="record.targetId ?? ''">{{
+                            shortId(record.targetId)
+                          }}</span>
                         } @else {
                           <span class="muted">—</span>
                         }
@@ -131,12 +145,7 @@
 
           @if (next()) {
             <div class="pager">
-              <button
-                type="button"
-                class="ghost"
-                (click)="loadMore()"
-                [disabled]="loadingMore()"
-              >
+              <button type="button" class="ghost" (click)="loadMore()" [disabled]="loadingMore()">
                 {{ (loadingMore() ? 'audit.loadingMore' : 'audit.loadMore') | translate }}
               </button>
             </div>

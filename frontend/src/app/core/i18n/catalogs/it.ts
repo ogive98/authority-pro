@@ -37,7 +37,8 @@ export const it = {
     title: 'Accesso',
     checking: 'Verifica della sessione…',
     unavailable: 'Il servizio non è disponibile. Riprova quando sarà ripristinato.',
-    denied: 'Il servizio ha rifiutato questa sessione. Contatta l’amministratore se il problema persiste.',
+    denied:
+      'Il servizio ha rifiutato questa sessione. Contatta l’amministratore se il problema persiste.',
     loginLabel: 'Identificativo',
     loginRequired: 'Inserisci il tuo identificativo.',
     passwordLabel: 'Password',
@@ -101,8 +102,7 @@ export const it = {
   },
   inventory: {
     title: 'Inventario',
-    lead:
-      'Moduli realmente compilati per l’ambito attivo. Nessun dato è mostrato senza inventario caricato.',
+    lead: 'Moduli realmente compilati per l’ambito attivo. Nessun dato è mostrato senza inventario caricato.',
     permissionDeniedBefore: 'Inventario non autorizzato: il permesso',
     permissionDeniedAfter: 'non è concesso per questo ambito.',
     loading: 'Caricamento dell’inventario…',
@@ -151,12 +151,12 @@ export const it = {
   },
   audit: {
     title: 'Audit',
-    lead:
-      'Registro dell’ambito attivo, dal più recente al più vecchio. Nessun record è mostrato senza lettura autorizzata.',
+    lead: 'Registro dell’ambito attivo, dal più recente al più vecchio. Nessun record è mostrato senza lettura autorizzata.',
     permissionDeniedBefore: 'Audit non autorizzato: il permesso',
     permissionDeniedAfter: 'non è concesso per questo ambito. Nessuna richiesta viene inviata.',
     loading: 'Caricamento del registro…',
-    denied: 'Il servizio ha rifiutato la lettura di audit per questo ambito. Nessun record è mostrato.',
+    denied:
+      'Il servizio ha rifiutato la lettura di audit per questo ambito. Nessun record è mostrato.',
     invalid: 'La richiesta di audit è stata rifiutata come non valida.',
     unavailable: 'Registro di audit non disponibile. Riprova quando sarà ripristinato.',
     loadError: 'Impossibile caricare il registro.',
@@ -183,8 +183,7 @@ export const it = {
   },
   preferences: {
     title: 'Preferenze',
-    lead:
-      'Impostazioni di visualizzazione conservate su questo dispositivo. Non modificano alcun permesso e non conferiscono alcun diritto.',
+    lead: 'Impostazioni di visualizzazione conservate su questo dispositivo. Non modificano alcun permesso e non conferiscono alcun diritto.',
     theme: 'Tema',
     themeDark: 'Scuro',
     themeDarkHint: 'Sfondo scuro, testo chiaro.',

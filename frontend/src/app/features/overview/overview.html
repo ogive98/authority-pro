@@ -43,7 +43,12 @@
       <div class="inventory-head">
         <h2 id="inventory-title">{{ 'overview.inventoryTitle' | translate }}</h2>
         @if (canReadInventory()) {
-          <button type="button" class="ghost" (click)="refreshInventory()" [disabled]="inventoryStatus() === 'loading'">
+          <button
+            type="button"
+            class="ghost"
+            (click)="refreshInventory()"
+            [disabled]="inventoryStatus() === 'loading'"
+          >
             {{ 'common.refresh' | translate }}
           </button>
         }
@@ -51,7 +56,8 @@
 
       @if (!canReadInventory()) {
         <p class="state" role="status">
-          {{ 'overview.inventoryDeniedBefore' | translate }} <code dir="ltr">{{ inventoryPermission }}</code>
+          {{ 'overview.inventoryDeniedBefore' | translate }}
+          <code dir="ltr">{{ inventoryPermission }}</code>
           {{ 'overview.inventoryDeniedAfter' | translate }}
         </p>
       } @else {
@@ -92,7 +98,8 @@
           @case ('ready') {
             @if (totals(); as totals) {
               <p class="build">
-                {{ 'overview.buildRevision' | translate }} <code dir="ltr">{{ inventory()?.buildRevision }}</code>
+                {{ 'overview.buildRevision' | translate }}
+                <code dir="ltr">{{ inventory()?.buildRevision }}</code>
               </p>
               <div class="metrics">
                 <article class="metric">

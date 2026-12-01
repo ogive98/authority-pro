@@ -9,13 +9,7 @@ import { scopeHeaders } from '../scope/scope.headers';
 export const INVENTORY_PERMISSION = 'platform.inventory.read';
 
 export type InventoryStatus =
-  | 'idle'
-  | 'loading'
-  | 'ready'
-  | 'authentication'
-  | 'denied'
-  | 'unavailable'
-  | 'error';
+  'idle' | 'loading' | 'ready' | 'authentication' | 'denied' | 'unavailable' | 'error';
 
 type Result =
   | { kind: 'cleared' }
@@ -43,7 +37,8 @@ export class InventoryService {
         switchMap(() => {
           const active = this.scope.scope();
           if (!active) return of<Result>({ kind: 'cleared' });
-          if (!active.permissions.includes(INVENTORY_PERMISSION)) return of<Result>({ kind: 'denied' });
+          if (!active.permissions.includes(INVENTORY_PERMISSION))
+            return of<Result>({ kind: 'denied' });
           return this.http
             .get<InventoryView>('/api/v1/platform/inventory', { headers: scopeHeaders(active) })
             .pipe(
@@ -60,11 +55,7 @@ export class InventoryService {
     this.inventorySignal.set(null);
     this.failureSignal.set(null);
     this.statusSignal.set(
-      !active
-        ? 'idle'
-        : active.permissions.includes(INVENTORY_PERMISSION)
-          ? 'loading'
-          : 'denied',
+      !active ? 'idle' : active.permissions.includes(INVENTORY_PERMISSION) ? 'loading' : 'denied',
     );
     this.loads.next();
   }

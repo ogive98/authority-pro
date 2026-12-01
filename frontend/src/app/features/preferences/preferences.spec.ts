@@ -51,7 +51,9 @@ describe('PreferencesPage', () => {
     expect(document.documentElement.dataset['theme']).toBe('light');
     expect(TestBed.inject(PreferencesService).theme()).toBe('light');
     expect(element.textContent).toContain('Thème clair, densité confortable');
-    expect(globalThis.localStorage.getItem('authority.pro.preferences')).toContain('"theme":"light"');
+    expect(globalThis.localStorage.getItem('authority.pro.preferences')).toContain(
+      '"theme":"light"',
+    );
   });
 
   it('applies the compact density immediately', () => {
@@ -77,7 +79,9 @@ describe('PreferencesPage', () => {
     expect(document.documentElement.lang).toBe('ar');
     expect(document.documentElement.dir).toBe('rtl');
     expect(element.textContent).toContain('التفضيلات');
-    expect(globalThis.localStorage.getItem('authority.pro.preferences')).toContain('"language":"ar"');
+    expect(globalThis.localStorage.getItem('authority.pro.preferences')).toContain(
+      '"language":"ar"',
+    );
   });
 
   it('returns to a left-to-right layout when switching back to French', () => {

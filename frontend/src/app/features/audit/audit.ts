@@ -27,9 +27,7 @@ export class AuditPage {
   readonly permission = AUDIT_PERMISSION;
 
   readonly family = signal('all');
-  readonly canRead = computed(
-    () => this.access()?.permissions.includes(AUDIT_PERMISSION) ?? false,
-  );
+  readonly canRead = computed(() => this.access()?.permissions.includes(AUDIT_PERMISSION) ?? false);
   readonly families = computed(() => {
     const locale = this.i18n.locale();
     return [...new Set(this.records().map((record) => record.actionCode.split('.')[0]))].sort(

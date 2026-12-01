@@ -1,13 +1,7 @@
 import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { DICTIONARIES, TranslationKey } from './catalog';
-import {
-  DEFAULT_LANGUAGE,
-  Direction,
-  Language,
-  LanguageOption,
-  languageOption,
-} from './languages';
+import { DEFAULT_LANGUAGE, Direction, Language, LanguageOption, languageOption } from './languages';
 
 @Injectable({ providedIn: 'root' })
 export class I18nService {

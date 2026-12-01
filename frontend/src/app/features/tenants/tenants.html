@@ -43,7 +43,12 @@
               }
             </p>
             <div class="choices">
-              <button type="button" class="secondary" (click)="choose(membership.tenantId)" [disabled]="busy()">
+              <button
+                type="button"
+                class="secondary"
+                (click)="choose(membership.tenantId)"
+                [disabled]="busy()"
+              >
                 {{ 'tenants.tenantScope' | translate }}
               </button>
               @for (company of membership.companies; track company.companyId) {

@@ -15,7 +15,11 @@ const scopeA: ScopedAccess = {
   permissions: ['audit.read.tenant'],
 };
 
-const scopeB: ScopedAccess = { ...scopeA, tenantId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', tenantName: 'Tenant B' };
+const scopeB: ScopedAccess = {
+  ...scopeA,
+  tenantId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  tenantName: 'Tenant B',
+};
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -46,9 +50,14 @@ describe('ScopeService', () => {
   });
 
   it('sends the company header only when a company is selected', async () => {
-    service.select({ tenantId: scopeA.tenantId, companyId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' });
+    service.select({
+      tenantId: scopeA.tenantId,
+      companyId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    });
     const request = http.expectOne('/api/v1/access/bootstrap');
-    expect(request.request.headers.get('X-Authority-Company')).toBe('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+    expect(request.request.headers.get('X-Authority-Company')).toBe(
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    );
     request.flush(scopeA);
     await tick();
   });

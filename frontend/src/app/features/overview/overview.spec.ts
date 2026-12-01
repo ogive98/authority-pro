@@ -2,7 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { INVENTORY_PERMISSION, InventoryService, InventoryStatus } from '../../core/inventory/inventory.service';
+import {
+  INVENTORY_PERMISSION,
+  InventoryService,
+  InventoryStatus,
+} from '../../core/inventory/inventory.service';
 import { ApiFailure } from '../../core/api/problem';
 import { initI18nTesting, provideI18nTesting } from '../../core/i18n/i18n.testing';
 import { InventoryView, ScopedAccess } from '../../core/models';
@@ -165,8 +169,8 @@ describe('OverviewPage', () => {
   it('links to the audit screen from the overview', () => {
     const { fixture } = render(access, { status: 'denied' });
     expect(fixture.nativeElement.textContent).toContain('Journal d’audit');
-    const link = Array.from(fixture.nativeElement.querySelectorAll('a')).find(
-      (candidate) => (candidate as HTMLElement).textContent?.includes('consulter les enregistrements'),
+    const link = Array.from(fixture.nativeElement.querySelectorAll('a')).find((candidate) =>
+      (candidate as HTMLElement).textContent?.includes('consulter les enregistrements'),
     ) as HTMLAnchorElement | undefined;
     expect(link?.getAttribute('href')).toBe('/app/audit');
   });

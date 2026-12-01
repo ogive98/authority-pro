@@ -24,9 +24,12 @@ export class PreferencesPage {
   readonly density = this.preferences.density;
   readonly language = this.preferences.language;
   readonly summary = computed(() => {
-    const theme = this.theme() === 'light' ? 'preferences.themeNames.light' : 'preferences.themeNames.dark';
+    const theme =
+      this.theme() === 'light' ? 'preferences.themeNames.light' : 'preferences.themeNames.dark';
     const density =
-      this.density() === 'compact' ? 'preferences.densityNames.compact' : 'preferences.densityNames.comfortable';
+      this.density() === 'compact'
+        ? 'preferences.densityNames.compact'
+        : 'preferences.densityNames.comfortable';
     const language = `preferences.languageNames.${this.language()}` as TranslationKey;
     return this.i18n.instant('preferences.summary', {
       theme: this.i18n.instant(theme),

@@ -2,13 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ProblemDetail } from '../models';
 
 export type FailureKind =
-  | 'authentication'
-  | 'throttled'
-  | 'unavailable'
-  | 'denied'
-  | 'invalid'
-  | 'network'
-  | 'unknown';
+  'authentication' | 'throttled' | 'unavailable' | 'denied' | 'invalid' | 'network' | 'unknown';
 
 export interface ApiFailure {
   kind: FailureKind;

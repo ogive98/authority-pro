@@ -4,7 +4,11 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiFailure } from '../../core/api/problem';
 import { initI18nTesting, provideI18nTesting } from '../../core/i18n/i18n.testing';
-import { INVENTORY_PERMISSION, InventoryService, InventoryStatus } from '../../core/inventory/inventory.service';
+import {
+  INVENTORY_PERMISSION,
+  InventoryService,
+  InventoryStatus,
+} from '../../core/inventory/inventory.service';
 import { InventoryView, ModuleView, ScopedAccess } from '../../core/models';
 import { ScopeService } from '../../core/scope/scope.service';
 import { InventoryPage } from './inventory';

@@ -20,7 +20,11 @@ async function render(login: (login: string, password: string) => Promise<LoginR
   const session = sessionStub(login);
   await TestBed.configureTestingModule({
     imports: [LoginPage],
-    providers: [provideRouter([]), ...provideI18nTesting(), { provide: SessionService, useValue: session }],
+    providers: [
+      provideRouter([]),
+      ...provideI18nTesting(),
+      { provide: SessionService, useValue: session },
+    ],
   }).compileComponents();
   initI18nTesting();
   const fixture = TestBed.createComponent(LoginPage);
@@ -108,7 +112,10 @@ describe('LoginPage', () => {
     component.submit();
     component.submit();
     expect(session.login).toHaveBeenCalledTimes(1);
-    settle({ ok: false, failure: { kind: 'unavailable', status: 503, code: null, traceId: null, message: 'x' } });
+    settle({
+      ok: false,
+      failure: { kind: 'unavailable', status: 503, code: null, traceId: null, message: 'x' },
+    });
     await Promise.resolve();
   });
 

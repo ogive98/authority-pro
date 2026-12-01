@@ -60,7 +60,12 @@ describe('Shell', () => {
   it('renders the active scope label', () => {
     const session = {
       state: signal('authenticated'),
-      profile: signal({ userId: 'u', displayName: 'Opérateur', login: 'operator', memberships: [] }),
+      profile: signal({
+        userId: 'u',
+        displayName: 'Opérateur',
+        login: 'operator',
+        memberships: [],
+      }),
       login: vi.fn(),
       logout: vi.fn(),
       restore: vi.fn(),
@@ -100,7 +105,12 @@ describe('Shell', () => {
   function mount(options: { language?: 'fr' | 'en' | 'ar'; logout?: () => Promise<void> } = {}) {
     const session = {
       state: signal('authenticated'),
-      profile: signal({ userId: 'u', displayName: 'Opérateur', login: 'operator', memberships: [] }),
+      profile: signal({
+        userId: 'u',
+        displayName: 'Opérateur',
+        login: 'operator',
+        memberships: [],
+      }),
       login: vi.fn(),
       logout: vi.fn(options.logout ?? (async () => undefined)),
       restore: vi.fn(),

@@ -31,7 +31,9 @@
       }
       @case ('unavailable') {
         <p class="state" role="status">{{ 'inventory.unavailable' | translate }}</p>
-        <button type="button" class="ghost" (click)="refresh()">{{ 'common.retry' | translate }}</button>
+        <button type="button" class="ghost" (click)="refresh()">
+          {{ 'common.retry' | translate }}
+        </button>
       }
       @case ('authentication') {
         <p class="state error" role="alert">
@@ -46,11 +48,14 @@
             <span class="trace">{{ 'common.reference' | translate: { trace } }}</span>
           }
         </p>
-        <button type="button" class="ghost" (click)="refresh()">{{ 'common.retry' | translate }}</button>
+        <button type="button" class="ghost" (click)="refresh()">
+          {{ 'common.retry' | translate }}
+        </button>
       }
       @case ('ready') {
         <p class="build">
-          {{ 'inventory.buildRevision' | translate }} <code dir="ltr">{{ inventory()?.buildRevision }}</code>
+          {{ 'inventory.buildRevision' | translate }}
+          <code dir="ltr">{{ inventory()?.buildRevision }}</code>
         </p>
 
         @if (modules().length === 0) {
@@ -70,7 +75,11 @@
             </div>
             <div class="field">
               <label for="inventory-lifecycle">{{ 'inventory.lifecycleLabel' | translate }}</label>
-              <select id="inventory-lifecycle" [value]="lifecycle()" (change)="setLifecycle($event)">
+              <select
+                id="inventory-lifecycle"
+                [value]="lifecycle()"
+                (change)="setLifecycle($event)"
+              >
                 <option value="all">{{ 'inventory.all' | translate }}</option>
                 @for (item of lifecycles(); track item) {
                   <option [value]="item">{{ item }}</option>
@@ -96,28 +105,42 @@
               (keydown.escape)="closeDetail()"
             >
               <table>
-                <caption>{{ caption() }}</caption>
+                <caption>
+                  {{
+                    caption()
+                  }}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col" [attr.aria-sort]="ariaSort('id')">
-                      <button type="button" (click)="sortBy('id')">{{ 'inventory.columns.module' | translate }}</button>
+                      <button type="button" (click)="sortBy('id')">
+                        {{ 'inventory.columns.module' | translate }}
+                      </button>
                     </th>
                     <th scope="col" [attr.aria-sort]="ariaSort('version')">
-                      <button type="button" (click)="sortBy('version')">{{ 'inventory.columns.version' | translate }}</button>
+                      <button type="button" (click)="sortBy('version')">
+                        {{ 'inventory.columns.version' | translate }}
+                      </button>
                     </th>
                     <th scope="col" [attr.aria-sort]="ariaSort('lifecycle')">
-                      <button type="button" (click)="sortBy('lifecycle')">{{ 'inventory.columns.lifecycle' | translate }}</button>
+                      <button type="button" (click)="sortBy('lifecycle')">
+                        {{ 'inventory.columns.lifecycle' | translate }}
+                      </button>
                     </th>
                     <th scope="col">{{ 'inventory.columns.dependencies' | translate }}</th>
                     <th scope="col">{{ 'inventory.columns.permissions' | translate }}</th>
                     <th scope="col">{{ 'inventory.columns.resources' | translate }}</th>
-                    <th scope="col"><span class="sr-only">{{ 'inventory.columns.actions' | translate }}</span></th>
+                    <th scope="col">
+                      <span class="sr-only">{{ 'inventory.columns.actions' | translate }}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (module of visible(); track module.id) {
                     <tr>
-                      <th scope="row"><span class="id" dir="ltr">{{ module.id }}</span></th>
+                      <th scope="row">
+                        <span class="id" dir="ltr">{{ module.id }}</span>
+                      </th>
                       <td dir="ltr">{{ module.version }}</td>
                       <td>{{ module.lifecycle }}</td>
                       <td>{{ module.dependencies.length }}</td>
@@ -131,7 +154,10 @@
                           [attr.aria-controls]="'module-detail-' + module.id"
                           (click)="toggle(module)"
                         >
-                          {{ (expandedId() === module.id ? 'inventory.close' : 'inventory.detail') | translate }}
+                          {{
+                            (expandedId() === module.id ? 'inventory.close' : 'inventory.detail')
+                              | translate
+                          }}
                         </button>
                       </td>
                     </tr>
@@ -143,7 +169,11 @@
                               <dt>{{ 'inventory.digest' | translate }}</dt>
                               <dd>
                                 <code dir="ltr">{{ module.digest }}</code>
-                                <button type="button" class="ghost small" (click)="copyDigest(module)">
+                                <button
+                                  type="button"
+                                  class="ghost small"
+                                  (click)="copyDigest(module)"
+                                >
                                   {{ 'inventory.copyDigest' | translate }}
                                 </button>
                               </dd>
@@ -152,7 +182,9 @@
                               <dt>{{ 'inventory.columns.dependencies' | translate }}</dt>
                               <dd>
                                 @for (dependency of module.dependencies; track dependency.id) {
-                                  <span class="chip" dir="ltr">{{ dependency.id }} {{ dependency.version }}</span>
+                                  <span class="chip" dir="ltr"
+                                    >{{ dependency.id }} {{ dependency.version }}</span
+                                  >
                                 } @empty {
                                   <span class="muted">{{ 'inventory.none' | translate }}</span>
                                 }
@@ -171,7 +203,9 @@
                               <dt>{{ 'inventory.columns.permissions' | translate }}</dt>
                               <dd>
                                 @for (item of module.permissions; track item.id) {
-                                  <span class="chip" dir="ltr">{{ item.id }} · {{ item.scope }}</span>
+                                  <span class="chip" dir="ltr"
+                                    >{{ item.id }} · {{ item.scope }}</span
+                                  >
                                 } @empty {
                                   <span class="muted">{{ 'inventory.none' | translate }}</span>
                                 }
@@ -179,7 +213,9 @@
                               <dt>{{ 'inventory.ownedResources' | translate }}</dt>
                               <dd>
                                 @for (resource of module.dataOwnership; track resource.name) {
-                                  <span class="chip" dir="ltr">{{ resource.name }} · {{ resource.scope }}</span>
+                                  <span class="chip" dir="ltr"
+                                    >{{ resource.name }} · {{ resource.scope }}</span
+                                  >
                                 } @empty {
                                   <span class="muted">{{ 'inventory.none' | translate }}</span>
                                 }
@@ -214,7 +250,9 @@
                 >
                   {{ 'inventory.previous' | translate }}
                 </button>
-                <span aria-live="polite">{{ 'inventory.page' | translate: { page: currentPage() + 1, pages: pageCount() } }}</span>
+                <span aria-live="polite">{{
+                  'inventory.page' | translate: { page: currentPage() + 1, pages: pageCount() }
+                }}</span>
                 <button
                   type="button"
                   class="ghost small"

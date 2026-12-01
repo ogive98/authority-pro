@@ -150,8 +150,7 @@ export const en = {
   },
   audit: {
     title: 'Audit',
-    lead:
-      'Log of the active scope, newest first. No record is shown without an authorised read.',
+    lead: 'Log of the active scope, newest first. No record is shown without an authorised read.',
     permissionDeniedBefore: 'Audit not authorised: the permission',
     permissionDeniedAfter: 'is not granted at this scope. No request is sent.',
     loading: 'Loading the log…',
@@ -182,8 +181,7 @@ export const en = {
   },
   preferences: {
     title: 'Preferences',
-    lead:
-      'Display settings kept on this device. They change no permission and grant no right.',
+    lead: 'Display settings kept on this device. They change no permission and grant no right.',
     theme: 'Theme',
     themeDark: 'Dark',
     themeDarkHint: 'Dark background, light text.',

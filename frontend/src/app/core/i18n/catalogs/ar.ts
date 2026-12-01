@@ -101,8 +101,7 @@ export const ar = {
   },
   inventory: {
     title: 'الجرد',
-    lead:
-      'وحدات مترجمة فعليًا للنطاق النشط. لا يُعرض أي رقم دون تحميل الجرد.',
+    lead: 'وحدات مترجمة فعليًا للنطاق النشط. لا يُعرض أي رقم دون تحميل الجرد.',
     permissionDeniedBefore: 'الجرد غير مسموح: الإذن',
     permissionDeniedAfter: 'غير ممنوح في هذا النطاق.',
     loading: 'جارٍ تحميل الجرد…',
@@ -151,8 +150,7 @@ export const ar = {
   },
   audit: {
     title: 'التدقيق',
-    lead:
-      'سجل النطاق النشط، من الأحدث إلى الأقدم. لا يُعرض أي سجل دون قراءة مسموح بها.',
+    lead: 'سجل النطاق النشط، من الأحدث إلى الأقدم. لا يُعرض أي سجل دون قراءة مسموح بها.',
     permissionDeniedBefore: 'التدقيق غير مسموح: الإذن',
     permissionDeniedAfter: 'غير ممنوح في هذا النطاق. لا يُرسل أي طلب.',
     loading: 'جارٍ تحميل السجل…',
@@ -183,8 +181,7 @@ export const ar = {
   },
   preferences: {
     title: 'التفضيلات',
-    lead:
-      'إعدادات العرض محفوظة على هذا الجهاز. لا تغيّر أي إذن ولا تمنح أي حق.',
+    lead: 'إعدادات العرض محفوظة على هذا الجهاز. لا تغيّر أي إذن ولا تمنح أي حق.',
     theme: 'السمة',
     themeDark: 'داكنة',
     themeDarkHint: 'خلفية داكنة ونص فاتح.',
@@ -197,8 +194,7 @@ export const ar = {
     densityCompactHint: 'صفوف أكثر ظاهرة في اللوحة نفسها.',
     language: 'اللغة',
     languageHint: 'تغيّر لغة الواجهة واتجاه القراءة فورًا.',
-    summary:
-      'السمة {{theme}}، الكثافة {{density}}، اللغة {{language}}. محفوظة على هذا الجهاز.',
+    summary: 'السمة {{theme}}، الكثافة {{density}}، اللغة {{language}}. محفوظة على هذا الجهاز.',
     themeNames: { dark: 'داكنة', light: 'فاتحة' },
     densityNames: { comfortable: 'مريحة', compact: 'مضغوطة' },
     languageNames: {
