@@ -1,0 +1,53 @@
+# Alert rules for a single Authority Pro instance scraped as job="authority-pro".
+# Thresholds marked provisional are revisited after the Phase 10 baseline (T3).
+groups:
+  - name: authority-pro
+    rules:
+      - alert: AuthorityProInstanceDown
+        expr: up{job="authority-pro"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: The Authority Pro scrape target has been unreachable for 2 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProServerErrorRate
+        expr: sum(rate(authority_http_requests_total{status="5xx"}[5m])) / clamp_min(sum(rate(authority_http_requests_total[5m])), 0.001) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 5 percent of requests answered 5xx over 10 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProLatencyP95High
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le)) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: p95 latency above one second over 10 minutes (provisional threshold).
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProHeapSaturated
+        expr: sum(jvm_memory_used_bytes{area="heap"}) / clamp_min(sum(jvm_memory_max_bytes{area="heap"}), 1) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Heap usage above 90 percent of the configured maximum for 10 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProGcOverhead
+        expr: max(jvm_gc_overhead) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than half of the JVM time is spent in garbage collection for 10 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProPoolPending
+        expr: max(hikaricp_connections{state="pending"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: A request has waited for a database connection for 5 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md

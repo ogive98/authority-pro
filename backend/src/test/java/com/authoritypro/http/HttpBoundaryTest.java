@@ -80,6 +80,7 @@ class HttpBoundaryTest {
 
     private static final List<String> PROBES = List.of(
             "/actuator/health/liveness", "/actuator/health/readiness");
+    private static final String PROMETHEUS = "/actuator/prometheus";
     private static final String LEAK = "secret-password SELECT * FROM credentials";
     private static final String CLIENT_TRACE = "11111111111111111111111111111111";
     private static final TypeReference<Map<String, Object>> OBJECT = new TypeReference<>() { };
@@ -289,16 +290,89 @@ class HttpBoundaryTest {
     @Test
     void filterChainNeverCreatesSessionsForAllowedOrDeniedRequests() throws Exception {
         FilterChainProxy proxy = context.getBean("springSecurityFilterChain", FilterChainProxy.class);
-        for (String path : List.of(PROBES.get(0), PROBES.get(1), "/api/v1/auth/login", "/csrf")) {
+        for (String path : List.of(PROBES.get(0), PROBES.get(1), PROMETHEUS, "/api/v1/auth/login", "/csrf")) {
             for (String method : List.of("GET", "POST", "HEAD", "OPTIONS")) {
                 var request = new MockHttpServletRequest(method, path);
                 var response = new MockHttpServletResponse();
                 var reachedHandler = new java.util.concurrent.atomic.AtomicBoolean();
                 proxy.doFilter(request, response, (incoming, outgoing) -> reachedHandler.set(true));
                 assertNull(request.getSession(false), method + " " + path);
-                assertEquals(method.equals("GET") && PROBES.contains(path), reachedHandler.get());
+                assertEquals(method.equals("GET") && (PROBES.contains(path) || PROMETHEUS.equals(path)),
+                        reachedHandler.get(), method + " " + path);
             }
         }
+    }
+
+    @Test
+    void prometheusScrapeIsReadOnlyForDirectLoopbackGet() throws Exception {
+        HttpResponse<String> scrape = send("GET", PROMETHEUS);
+        assertEquals(200, scrape.statusCode());
+        assertTrue(scrape.headers().firstValue("Content-Type").orElse("").startsWith("text/plain"));
+        assertTrue(scrape.headers().allValues("Set-Cookie").isEmpty());
+        assertClosedHeaders(scrape);
+        String body = scrape.body();
+        List<String> missing = List.of("authority_http_requests_total", "http_server_requests_seconds_bucket",
+                        "jvm_memory_used_bytes", "jvm_memory_max_bytes", "process_cpu_usage",
+                        "jvm_gc_overhead").stream()
+                .filter((family) -> !body.contains(family)).toList();
+        assertTrue(missing.isEmpty(), "Missing metric families: " + missing + "; emitted: "
+                + body.lines().map((line) -> line.split("[{ ]")[0]).distinct().toList());
+        assertEquals(403, send("HEAD", PROMETHEUS).statusCode());
+        assertEquals(403, send("POST", PROMETHEUS).statusCode());
+        assertProblem(send("GET", "/actuator/metrics"), 403, "ACCESS_DENIED");
+        assertProblem(send("GET", "/actuator/health"), 403, "ACCESS_DENIED");
+    }
+
+    @Test
+    void proxiedOrRemotePeersCannotScrapeMetrics() throws Exception {
+        FilterChainProxy proxy = context.getBean("springSecurityFilterChain", FilterChainProxy.class);
+        assertTrue(reachesHandler(proxy, scrapeFrom("127.0.0.1")));
+        assertTrue(reachesHandler(proxy, scrapeFrom("::1")));
+        assertFalse(reachesHandler(proxy, scrapeFrom("203.0.113.9")));
+        assertFalse(reachesHandler(proxy, scrapeFrom("")));
+        for (String[] header : List.of(new String[] {"X-Forwarded-For", "203.0.113.9"},
+                new String[] {"X-Real-IP", "203.0.113.9"}, new String[] {"Forwarded", "for=203.0.113.9"})) {
+            MockHttpServletRequest request = scrapeFrom("127.0.0.1");
+            request.addHeader(header[0], header[1]);
+            assertFalse(reachesHandler(proxy, request), header[0]);
+        }
+        for (String method : List.of("POST", "HEAD", "OPTIONS")) {
+            MockHttpServletRequest request = new MockHttpServletRequest(method, PROMETHEUS);
+            request.setRemoteAddr("127.0.0.1");
+            assertFalse(reachesHandler(proxy, request), method);
+        }
+    }
+
+    @Test
+    void alertRulesReferenceEmittedMetricFamilies() throws Exception {
+        String body = send("GET", PROMETHEUS).body();
+        String rules = java.nio.file.Files.readString(
+                java.nio.file.Path.of("..", "deploy", "observability", "prometheus-rules.yml"));
+        var family = java.util.regex.Pattern.compile(
+                "\\b(?:authority_[a-z0-9_]+|http_server_[a-z0-9_]+|jvm_[a-z0-9_]+|process_[a-z0-9_]+"
+                        + "|tomcat_[a-z0-9_]+|hikaricp_[a-z0-9_]+)\\b");
+        var referenced = new java.util.TreeSet<String>();
+        for (String line : rules.lines().filter((entry) -> entry.strip().startsWith("expr:")).toList()) {
+            var matcher = family.matcher(line);
+            while (matcher.find()) referenced.add(matcher.group());
+        }
+        assertFalse(referenced.isEmpty(), "No metric family referenced by the alert rules");
+        List<String> missing = referenced.stream()
+                .filter((name) -> !name.startsWith("hikaricp_") && !body.contains(name)).toList();
+        assertTrue(missing.isEmpty(), "Rules reference families absent from the scrape: " + missing);
+    }
+
+    private static MockHttpServletRequest scrapeFrom(String remoteAddress) {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", PROMETHEUS);
+        request.setRemoteAddr(remoteAddress);
+        return request;
+    }
+
+    private static boolean reachesHandler(FilterChainProxy proxy, MockHttpServletRequest request)
+            throws Exception {
+        var reached = new java.util.concurrent.atomic.AtomicBoolean();
+        proxy.doFilter(request, new MockHttpServletResponse(), (incoming, outgoing) -> reached.set(true));
+        return reached.get();
     }
 
     @Test

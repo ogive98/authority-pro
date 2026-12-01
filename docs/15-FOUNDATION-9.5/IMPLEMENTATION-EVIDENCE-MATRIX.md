@@ -23,7 +23,7 @@ transaction checks to `131eb81`, and the green three-job CI run to `841914b`.
 | E6 | Production-like operational drill and owner acceptance |
 
 A capability is never upgraded because a document asserts it. This matrix records the
-highest level actually observed on 2026-11-28.
+highest level actually observed on 2026-12-01.
 
 ## 2. Capability matrix
 
@@ -39,10 +39,10 @@ highest level actually observed on 2026-11-28.
 | Protected inventory | Compiled descriptors, permissioned read | L06 isolated qualification, 19 checks, rerun 2026-11-28 at `606104f` | E5 isolated | Dynamic lifecycle deferred |
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 100 unit tests at this revision | E3 | Authenticated journeys never observed in a real browser (E0) |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
-| Observability | Correlation ID and structured JSON access logs | Source inspection, unit coverage | E2/E3 | No metrics endpoint or alerting |
-| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 102/102 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
+| Observability | Correlation ID, structured JSON access logs, bounded request counter; a Prometheus scrape exposed read-only and reachable only by a direct loopback GET without forwarding headers; six alert rules that may reference only families the scrape emits | Source inspection, unit coverage, `HttpBoundaryTest` scrape tests (loopback 200, other peer/method/header 403, rules consistency), [observability gate](phase-3/01-OBSERVABILITY-GATE.md) | E3 local | No Prometheus server, Alertmanager, delivery channel or latency baseline; pool rule verified structurally only |
+| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 108/108 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
 | CI | Documentation, frontend, backend, security and migrations jobs defined, and all five green remotely | `Foundation checks` run 46592799271 at `39f6272`, 2026-12-01 | E4 remote | No required-check branch policy |
-| Backend quality gates | Compiler, ArchUnit, unit and packaged tests; JaCoCo gate at 55% line / 53% branch (measured 56.38% / 55.23%) | Clean verify | E4 local | No Java formatting or mutation threshold |
+| Backend quality gates | Compiler, ArchUnit, unit and packaged tests; JaCoCo gate at 55% line / 53% branch (measured 56.54% / 55.73%) | Clean verify | E4 local | No Java formatting or mutation threshold |
 | Frontend quality gates | TypeScript build, Vitest, ESLint, Prettier and coverage thresholds (87/80/88/90; measured 87.93/82.11/89.65/91.1) | `ng build`, `npm run test:coverage`, `npm run lint`, `npm run format:check` in the CI frontend job | E3/E4 | No E2E or Angular template linting |
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions, weekly Dependabot; gitleaks and Trivy scans, license report and CycloneDX SBOM in CI ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)) | Manifest inspection, `dependabot.yml`, `security` job green at `8160d1e` | E4 remote | Ignore list untested against a real finding; SBOM unsigned and 90-day retention |
 | Backup / restore | Same-cluster V1 drill passed: dump and restore with equal catalog and Flyway fingerprints; targets decided by [ADR-0016](../adr/ADR-0016-backup-recovery-targets.md) (Lite 24 h / 4 h; Standard 15 min / 1 h conditional); runbook records failure model, cadence, retention and procedures; guarded backup `create` and `verify` delivered but never executed; a guarded demo source (`--source demo`, disposable `authority_pro_l07_ui_test`, separate series, `acceptanceEvidence: false`, refused as main evidence) delivered and unit-tested but its database does not exist; [off-site drill plan](phase-8/01-OFFSITE-DRILL-PLAN.md) prepared with a deferred destination and a synthetic DÉMO volume | [Runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md), [drill plan](phase-8/01-OFFSITE-DRILL-PLAN.md), `restore:drill` evidence `tmp/restore-drill/b9ebe6b3-5a92-4154-a3f9-591afb291757.json` (ignored), `backup-run` tool tests | E4 local (drill); E2 (backup tooling and plan) | No archive produced; no demo database, off-host destination, seeded volume or timing; no PITR, key escrow or timed drill |
@@ -53,11 +53,11 @@ highest level actually observed on 2026-11-28.
 
 | Suite | Result | Command |
 |---|---|---|
-| Backend unit/architecture/contract | 200 passing, 0 failures (local clean verify 2026-11-30; 182 at `131eb81` and in CI at `841914b`) | `mvnw test` |
+| Backend unit/architecture/contract | 203 passing, 0 failures (local clean verify 2026-12-01; 200 on 2026-11-30, 182 at `131eb81` and in CI at `841914b`) | `mvnw test` |
 | Backend packaged integration | 7 passing (clean verify locally at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
-| Documentation tooling | 102 passing | `npm test` |
-| Documentation validation | 0 errors, 79 documents, 987 links, 12 diagrams | `npm run check:docs` |
+| Documentation tooling | 108 passing | `npm test` |
+| Documentation validation | 0 errors, 80 documents, 993 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 
 The backend numbers replace earlier counts of 65/4 (L02) and 151/7 (L06) still present

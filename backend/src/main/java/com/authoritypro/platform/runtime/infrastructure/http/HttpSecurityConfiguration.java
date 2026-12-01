@@ -54,9 +54,17 @@ public class HttpSecurityConfiguration {
                 && request.getContextPath().isEmpty()
                 && ("/actuator/health/liveness".equals(request.getRequestURI())
                     || "/actuator/health/readiness".equals(request.getRequestURI()));
+        // The scrape target is a direct local peer; a proxied request rewrites the peer or
+        // carries forwarding headers, so both cases stay closed.
+        RequestMatcher directScrapeGet = request -> request.getDispatcherType() == DispatcherType.REQUEST
+                && "GET".equals(request.getMethod())
+                && request.getContextPath().isEmpty()
+                && "/actuator/prometheus".equals(request.getRequestURI())
+                && directLoopback(request);
 
         http.authorizeHttpRequests(authorize -> authorize
                     .requestMatchers(exactProbeGet).permitAll()
+                    .requestMatchers(directScrapeGet).permitAll()
                     .anyRequest().denyAll())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -77,6 +85,20 @@ public class HttpSecurityConfiguration {
                     .accessDeniedHandler(problems))
                 .addFilterBefore(new HttpProblemBoundaryFilter(problems), DisableEncodeUrlFilter.class);
         return http.build();
+    }
+
+    private static boolean directLoopback(jakarta.servlet.http.HttpServletRequest request) {
+        if (request.getHeader("X-Forwarded-For") != null || request.getHeader("X-Real-IP") != null
+                || request.getHeader("Forwarded") != null) {
+            return false;
+        }
+        String remote = request.getRemoteAddr();
+        if (remote == null || remote.isBlank()) return false;
+        try {
+            return java.net.InetAddress.getByName(remote).isLoopbackAddress();
+        } catch (java.net.UnknownHostException invalidAddress) {
+            return false;
+        }
     }
 
     @Bean

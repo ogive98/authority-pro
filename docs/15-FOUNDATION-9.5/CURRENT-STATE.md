@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-01. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `39f6272` by green run 46592799271 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-11-30 with 200 tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
+**Delivery status:** Authoritative status snapshot dated 2026-12-01. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `39f6272` by green run 46592799271 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-01 with 203 tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
 ## 1. Purpose
@@ -22,7 +22,8 @@ the same package, with its evidence link and date.
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-11-28) | Pack Inventory L06 section |
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 100 unit tests (E3); public screens checked in a browser (E4 local); authenticated journeys NOT VERIFIED | Frontend tree, this revision |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
-| Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (200 tests, 2026-11-30); no deployment | ADR-0013, phase 3 gate |
+| Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (203 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
+| Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (203 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `39f6272` (run 46592799271) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
 | Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | TOOLING ONLY (manual backup tool, never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence |
@@ -30,11 +31,11 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 200 unit/architecture/contract tests plus 7 packaged
-  integration tests (local clean verify 2026-11-30; before this revision, 182 at
-  `131eb81` and in CI at `841914b`), with five closed Modulith roots and zero
-  inter-module edges. The clean verify also enforces JaCoCo line and branch
-  coverage (55% / 53%; measured 56.38% / 55.23% on 2026-12-01).
+- The backend builds and passes 203 unit/architecture/contract tests plus 7 packaged
+  integration tests (local clean verify 2026-12-01; 200 on 2026-11-30, and before
+  that 182 at `131eb81` and in CI at `841914b`), with five closed Modulith roots and
+  zero inter-module edges. The clean verify also enforces JaCoCo line and branch
+  coverage (55% / 53%; measured 56.54% / 55.73% on 2026-12-01).
 - All five Foundation checks jobs are green in GitHub Actions at `39f6272`
   (2026-12-01): documentation, frontend (100 Vitest tests, ESLint, Prettier,
   coverage thresholds and the production build), backend, including the 7 packaged
@@ -50,8 +51,17 @@ the same package, with its evidence link and date.
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
   87.93% / 82.11% / 89.65% / 91.1% on 2026-12-01).
-- Documentation checks pass with 0 errors: 79 documents, 987 links, 12 diagrams, plus
-  102 tool tests.
+- Documentation checks pass with 0 errors: 80 documents, 993 links, 12 diagrams, plus
+  108 tool tests.
+- Observability exposure is decided and tested (2026-12-01, tranche T2): the
+  Prometheus endpoint is exposed read-only behind the closed chain and readable only
+  by a direct loopback GET without forwarding headers; every other peer, method and
+  endpoint stays 403, and `/actuator/metrics` and `/actuator/health` remain refused.
+  The scrape carries the bounded request counter, MVC timings with histograms, JVM
+  memory, GC and process metrics; `deploy/observability` ships six Prometheus alert
+  rules and a scrape template, and the integration test rejects any rule that
+  references a family the scrape does not emit. No Prometheus server, delivery
+  channel or latency baseline exists.
 - The Phase 2 blueprint exists as DESIGN ONLY in
   [phase-2](phase-2/00-TARGET-BLUEPRINT.md); nothing in it is approved, and Gate G2
   remains pending.

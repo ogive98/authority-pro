@@ -54,7 +54,7 @@ DOCUMENTED CLAIM ONLY, INFERRED — VERIFY, UNKNOWN, NOT VERIFIED.
 | U-05 | Production topology and RPO/RTO | PARTIALLY RESOLVED (2026-11-30): RPO/RTO decided by [ADR-0016](../adr/ADR-0016-backup-recovery-targets.md) (Lite 24 h / 4 h; Standard 15 min / 1 h conditional); guarded backup tool delivered but never executed and its local test destination is not off-host; hosting topology still unknown | Hosting decision at deployment; timed off-host drill before any target is verified |
 | U-06 | Remote CI results at HEAD | RESOLVED (2026-11-28, `841914b`): documentation, frontend and backend jobs green, backend clean verify included; earlier runs failed before the backend step on an unavailable Java version string | Closed |
 | U-07 | Angular advisory status at the pinned versions | NOT VERIFIED | Dependency scan in the CI security package |
-| U-08 | API latency, throughput and memory under representative load | UNKNOWN | Phase 10 baseline |
+| U-08 | API latency, throughput and memory under representative load | UNKNOWN — the instrumentation now exists (T2, 2026-12-01: loopback-protected scrape, HTTP histograms, JVM metrics), no baseline is measured | Phase 10 baseline (T3) |
 | U-09 | Whether the disposable `authority_pro_l07_ui_test` database exists | NOT VERIFIED | No creation evidence exists; the backup tool refuses `--source demo` with `DEMO_SOURCE_NOT_PROVISIONED` until it does (2026-11-30) | Checked only inside an authorized L07 package |
 | U-10 | Whether any container or database is running | NOT VERIFIED | Phase 0 prohibits access; verify before any later run |
 | U-11 | Dependency update cadence and owner availability for upgrades | UNKNOWN | Maintenance policy in the adapted plan |

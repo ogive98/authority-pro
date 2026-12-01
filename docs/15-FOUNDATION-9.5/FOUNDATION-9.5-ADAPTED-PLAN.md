@@ -60,6 +60,7 @@ speculative work, and adds six missing controls identified during Phase 0.
 | A4 | Security headers: CSP, HSTS under TLS, frame-ancestors, Referrer-Policy, Permissions-Policy | Phase 2 design, Phase 3 tests | Header assertions in integration tests |
 | A5 | Query-count assertions per endpoint and a three-scenario performance smoke | Phase 2/10 | N+1 regression fails a test |
 | A6 | Supply-chain and maintenance policy: pinned action SHAs, gitleaks, Trivy (osv-scanner not adopted), CycloneDX SBOM, grouped dependency updates; delivered under DEC-007 at `8160d1e` | CI package | Reports produced on every run |
+| A7 | Protected metrics and alert rules for one instance: read-only Prometheus scrape reachable only by a direct loopback GET, six alert rules bound to emitted families; delivered 2026-12-01 (T2) | Quality package | Non-loopback and forwarded scrapes refused; rule-to-scrape consistency tested |
 
 ## 6. Security acceptance scenarios (Phase 3)
 

@@ -1,0 +1,15 @@
+# Template only. Run Prometheus on the same host as the backend so the scrape
+# arrives as a direct loopback GET; /actuator/prometheus refuses every other peer
+# and every request that carries forwarding headers.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - prometheus-rules.yml
+
+scrape_configs:
+  - job_name: authority-pro
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["127.0.0.1:8080"]
