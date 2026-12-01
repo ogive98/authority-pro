@@ -98,6 +98,56 @@ export function backendCountErrors(documents) {
   return errors;
 }
 
+export function toolingCountErrors(documents) {
+  const errors = [];
+  const claims = [];
+  for (const [label, text] of documents) {
+    const values = [
+      ...[...text.matchAll(/(\d+)\s+tool tests/g)].map((match) => Number(match[1])),
+      ...[...text.matchAll(/Documentation tooling\s*\|\s*(\d+)\s+passing/g)].map((match) => Number(match[1])),
+      ...[...text.matchAll(/(\d+)\s*\/\s*(\d+)\s+tool tests/g)].map((match) => Number(match[1])),
+    ];
+    if (!values.length) errors.push(`${label}: missing tooling test count`);
+    if (new Set(values).size > 1) errors.push(`${label}: inconsistent tooling test counts`);
+    claims.push([label, values]);
+  }
+  const values = claims.flatMap(([, claimed]) => claimed);
+  const complete = claims.every(([, claimed]) => claimed.length > 0);
+  if (complete && new Set(values).size > 1) {
+    errors.push(`tooling test counts disagree: ${claims
+      .map(([label, claimed]) => `${label} ${claimed.join('/')}`).join(', ')}`);
+  }
+  return errors;
+}
+
+export function ciAnchorErrors(documents) {
+  const errors = [];
+  const latest = [];
+  const anchors = [];
+  for (const [label, text] of documents) {
+    for (const match of text.matchAll(/latest green CI run is\s*`([0-9a-f]{7,40})`/gi)) {
+      latest.push([label, match[1]]);
+    }
+    text.split('\n').forEach((line, index) => {
+      if (!/(?:jobs (?:are )?green|all (?:five )?green|five jobs green)/i.test(line)) return;
+      for (const match of line.matchAll(/`([0-9a-f]{7,40})`/g)) anchors.push([label, index + 1, match[1]]);
+    });
+  }
+  if (!latest.length) errors.push('missing latest green CI revision');
+  const revisions = new Set(latest.map(([, revision]) => revision));
+  if (revisions.size > 1) {
+    errors.push(`latest green CI revisions disagree: ${latest
+      .map(([label, revision]) => `${label} ${revision}`).join(', ')}`);
+  }
+  if (latest.length) {
+    const [reference] = revisions;
+    for (const [label, line, revision] of anchors) {
+      if (revision !== reference) errors.push(`${label}:${line}: CI anchor ${revision} disagrees with latest green CI ${reference}`);
+    }
+  }
+  return errors;
+}
+
 function filesIn(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = resolve(directory, entry.name);
@@ -132,15 +182,21 @@ export async function checkDocuments() {
     if (!index.includes(`](${path})`)) errors.push(`Unindexed document: ${path}`);
   }
   const counts = { documents: files.length, links, diagrams };
-  for (const name of ['CURRENT-STATE.md', 'IMPLEMENTATION-EVIDENCE-MATRIX.md']) {
-    const text = readFileSync(resolve(docs, '15-FOUNDATION-9.5', name), 'utf8');
-    errors.push(...counterErrors(text, counts).map((error) => `15-FOUNDATION-9.5/${name}: ${error}`));
+  const statusDocuments = [
+    ['15-FOUNDATION-9.5/CURRENT-STATE.md',
+      readFileSync(resolve(docs, '15-FOUNDATION-9.5', 'CURRENT-STATE.md'), 'utf8')],
+    ['15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md',
+      readFileSync(resolve(docs, '15-FOUNDATION-9.5', 'IMPLEMENTATION-EVIDENCE-MATRIX.md'), 'utf8')],
+  ];
+  for (const [label, text] of statusDocuments) {
+    errors.push(...counterErrors(text, counts).map((error) => `${label}: ${error}`));
   }
   errors.push(...backendCountErrors([
     ['README.md', readFileSync(resolve(root, 'README.md'), 'utf8')],
-    ['15-FOUNDATION-9.5/CURRENT-STATE.md',
-      readFileSync(resolve(docs, '15-FOUNDATION-9.5', 'CURRENT-STATE.md'), 'utf8')],
+    ['15-FOUNDATION-9.5/CURRENT-STATE.md', statusDocuments[0][1]],
   ]));
+  errors.push(...toolingCountErrors(statusDocuments));
+  errors.push(...ciAnchorErrors(statusDocuments));
   return { errors, documents: files.length, markdown: markdown.length, links, diagrams };
 }
 

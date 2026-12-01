@@ -82,6 +82,20 @@ residual limits are the unproven upgrade path from existing data and the absent
 branch-protection policy.
 
 
+### Dated note — 2026-12-01
+
+T0 re-audited the two status documents at `755c680` and found two stale claims, now
+corrected without deleting history:
+
+| ID | Drift | Correction |
+|---|---|---|
+| D-13 | `CURRENT-STATE.md` declared `a25c42a` as the latest green CI run while the five jobs also pass at `755c680` (run 46431010295) | Latest-run anchors updated in `CURRENT-STATE.md` and `IMPLEMENTATION-EVIDENCE-MATRIX.md`; historical delivery notes kept |
+| D-14 | `IMPLEMENTATION-EVIDENCE-MATRIX.md` recorded 93 tooling tests while the same document recorded 95 | Both status documents now record the observed 102; the frozen baseline count of 67 stays as history |
+
+`tools/validate-docs.mjs` now rejects disagreeing tooling test counts across the two
+status documents and a CI anchor that contradicts the declared latest green run. It
+still cannot prove remote greenness; that remains a `gh run` step.
+
 ## Related documents
 
 - [Current state](CURRENT-STATE.md)

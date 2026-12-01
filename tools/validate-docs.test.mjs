@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { root, readJson, manifestErrors, markdownAnchors, linkErrors, counterErrors, backendCountErrors } from './validate-docs.mjs';
+import { root, readJson, manifestErrors, markdownAnchors, linkErrors, counterErrors, backendCountErrors, toolingCountErrors, ciAnchorErrors } from './validate-docs.mjs';
 
 const valid = () => readJson('MODULE-MANIFEST-TEMPLATE.json');
 
@@ -88,4 +88,53 @@ test('missing backend test counts are rejected', () => {
   ]);
   assert.ok(errors.some((error) => error.includes('README.md: missing backend unit test count')));
   assert.ok(errors.some((error) => error.includes('README.md: missing packaged integration count')));
+});
+test('agreeing tooling test counts pass across files', () => {
+  assert.deepEqual(toolingCountErrors([
+    ['CURRENT-STATE.md', '0 errors: 79 documents, 987 links, 12 diagrams, plus 102 tool tests.'],
+    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '`validate-docs`, 102/102 tool tests, 0 errors\n| Documentation tooling | 102 passing | `npm test` |'],
+  ]), []);
+});
+test('diverging tooling test counts are rejected with both claims', () => {
+  const errors = toolingCountErrors([
+    ['CURRENT-STATE.md', 'plus 102 tool tests'],
+    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '`validate-docs`, 95/95 tool tests'],
+  ]);
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0].includes('CURRENT-STATE.md 102'));
+  assert.ok(errors[0].includes('IMPLEMENTATION-EVIDENCE-MATRIX.md 95/95'));
+});
+test('inconsistent tooling counts inside one document are rejected', () => {
+  const errors = toolingCountErrors([
+    ['CURRENT-STATE.md', 'plus 102 tool tests and again 95 tool tests'],
+    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '102/102 tool tests'],
+  ]);
+  assert.ok(errors.some((error) => error.includes('inconsistent tooling test counts')));
+});
+test('missing tooling test count is rejected', () => {
+  const errors = toolingCountErrors([
+    ['CURRENT-STATE.md', 'No tooling claims'],
+    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '102/102 tool tests'],
+  ]);
+  assert.ok(errors.some((error) => error.includes('CURRENT-STATE.md: missing tooling test count')));
+});
+test('agreeing CI anchors pass against the declared latest green run', () => {
+  assert.deepEqual(ciAnchorErrors([
+    ['CURRENT-STATE.md', 'latest green CI run is `755c680`\n- All five jobs are green at `755c680`\n| x | all green at `755c680` |'],
+    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '| CI | all five green remotely | run 46431010295 at `755c680` |'],
+  ]), []);
+});
+test('diverging CI anchors are rejected with both revisions', () => {
+  const errors = ciAnchorErrors([
+    ['CURRENT-STATE.md', 'latest green CI run is `755c680`\n- All five jobs are green at `a25c42a`'],
+    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '| CI | all five green remotely | `755c680` |'],
+  ]);
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0].includes('CI anchor a25c42a disagrees with latest green CI 755c680'));
+});
+test('missing latest green CI revision is rejected', () => {
+  const errors = ciAnchorErrors([
+    ['CURRENT-STATE.md', 'All five jobs are green at `755c680`'],
+  ]);
+  assert.ok(errors.some((error) => error.includes('missing latest green CI revision')));
 });

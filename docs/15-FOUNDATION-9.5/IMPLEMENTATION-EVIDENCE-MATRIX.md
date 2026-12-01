@@ -33,15 +33,15 @@ highest level actually observed on 2026-11-28.
 | Configuration guard | Refuses Java/command-line/security overrides; loopback-only port; fixed properties | `SkeletonSettingsTest`, `PackagedSkeletonIT` | E4 | Production launcher mode absent |
 | HTTP probes | Only liveness/readiness exposed, readiness 503 until complete | Packaged integration tests | E4 | None observed |
 | Database environment | Dedicated PostgreSQL 16.15 container, distinct roles and DPAPI secret | `tools/local-environment.mjs`, README evidence sections | E4 local | Restore drill not run |
-| Data model | V1–V5 migrations, RLS FORCE, tenant context checks; V1–V5 apply and validate in CI on a disposable pinned database | Isolated qualification scripts L03–L06; `migrations` job green at `a25c42a` | E4/E5 isolated; E4 remote for the apply | Main stays V1 (X-01 decided B, `ADR-0015`); database modes refuse it; no upgrade-from-existing-data path |
+| Data model | V1–V5 migrations, RLS FORCE, tenant context checks; V1–V5 apply and validate in CI on a disposable pinned database | Isolated qualification scripts L03–L06; `migrations` job green at `755c680` | E4/E5 isolated; E4 remote for the apply | Main stays V1 (X-01 decided B, `ADR-0015`); database modes refuse it; no upgrade-from-existing-data path |
 | Audit engine | Atomic audit with protected state, attempt stream | L04 isolated qualification, 36 checks, rerun 2026-11-28 at `606104f` | E5 isolated | Retention, integrity and redaction not proven |
 | Identity and access | JDBC sessions, CSRF, operator-only provisioning, scoped grants, atomic session cap, parallel RLS isolation, nested transaction isolation, revocation cuts authorization and ends the session at the profile read | L05 isolated qualification, `checks=47`, rerun 2026-11-28 at `131eb81` | E5 isolated | Throttle distribution, cookie profile untested; no session-store purge on revocation |
 | Protected inventory | Compiled descriptors, permissioned read | L06 isolated qualification, 19 checks, rerun 2026-11-28 at `606104f` | E5 isolated | Dynamic lifecycle deferred |
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 100 unit tests at this revision | E3 | Authenticated journeys never observed in a real browser (E0) |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID and structured JSON access logs | Source inspection, unit coverage | E2/E3 | No metrics endpoint or alerting |
-| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters and backend test-count agreement validated | `validate-docs`, 95/95 tool tests, 0 errors | E4 local | Does not detect stale status claims |
-| CI | Documentation, frontend, backend, security and migrations jobs defined, and all five green remotely | `Foundation checks` run 46406852281 at `a25c42a`, 2026-11-30 | E4 remote | No required-check branch policy |
+| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 102/102 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency, not remote greenness |
+| CI | Documentation, frontend, backend, security and migrations jobs defined, and all five green remotely | `Foundation checks` run 46431010295 at `755c680`, 2026-11-30 | E4 remote | No required-check branch policy |
 | Backend quality gates | Compiler, ArchUnit, unit and packaged tests | Clean verify | E4 local | No lint, format, coverage or mutation threshold |
 | Frontend quality gates | TypeScript build and Vitest | `ng build`, `ng test` (CI frontend job at `8160d1e`) | E3/E4 | No lint, coverage threshold or E2E |
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions, weekly Dependabot; gitleaks and Trivy scans, license report and CycloneDX SBOM in CI ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)) | Manifest inspection, `dependabot.yml`, `security` job green at `8160d1e` | E4 remote | Ignore list untested against a real finding; SBOM unsigned and 90-day retention |
@@ -56,7 +56,7 @@ highest level actually observed on 2026-11-28.
 | Backend unit/architecture/contract | 200 passing, 0 failures (local clean verify 2026-11-30; 182 at `131eb81` and in CI at `841914b`) | `mvnw test` |
 | Backend packaged integration | 7 passing (clean verify locally at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
-| Documentation tooling | 93 passing | `npm test` |
+| Documentation tooling | 102 passing | `npm test` |
 | Documentation validation | 0 errors, 79 documents, 987 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 
