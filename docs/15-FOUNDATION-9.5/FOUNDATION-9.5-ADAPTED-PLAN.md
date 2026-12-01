@@ -56,7 +56,7 @@ speculative work, and adds six missing controls identified during Phase 0.
 |---|---|---|---|
 | A1 | Single-source status (`CURRENT-STATE.md`) plus a machine-readable evidence ledger | Phase 1 | Every normative claim links to dated evidence |
 | A2 | Validator extension: required status metadata, index coverage, stale-count detection | Phase 1 | A deliberately stale count fails the check |
-| A3 | Lint, formatting and coverage ratchets: ESLint/Prettier (frontend), Spotless or Checkstyle plus JaCoCo (backend) | Quality package | CI blocks on violation |
+| A3 | Lint, formatting and coverage ratchets: ESLint/Prettier/coverage (frontend) and JaCoCo (backend) delivered 2026-12-01; Java formatting and mutation remain | Quality package | CI blocks on violation |
 | A4 | Security headers: CSP, HSTS under TLS, frame-ancestors, Referrer-Policy, Permissions-Policy | Phase 2 design, Phase 3 tests | Header assertions in integration tests |
 | A5 | Query-count assertions per endpoint and a three-scenario performance smoke | Phase 2/10 | N+1 regression fails a test |
 | A6 | Supply-chain and maintenance policy: pinned action SHAs, gitleaks, Trivy (osv-scanner not adopted), CycloneDX SBOM, grouped dependency updates; delivered under DEC-007 at `8160d1e` | CI package | Reports produced on every run |
@@ -77,7 +77,8 @@ speculative work, and adds six missing controls identified during Phase 0.
 2. Zero documentation drift detected by the extended validator in CI.
 3. CI covers documentation, backend, frontend, security scans and disposable migrations.
 4. Six security scenarios at E5; restore drill at E5; performance baseline published.
-5. Lint, format and coverage gates enforced; supply-chain reports on every run.
+5. Lint, format and coverage gates enforced where delivered; Java formatting and
+   mutation remain pending; supply-chain reports on every run.
 
 ## 8. Explicit non-authorizations
 

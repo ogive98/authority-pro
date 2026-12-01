@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-01. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `58dac9b` by green run 46584192039 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-11-30 with 200 tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
+**Delivery status:** Authoritative status snapshot dated 2026-12-01. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `39f6272` by green run 46592799271 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-11-30 with 200 tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
 ## 1. Purpose
@@ -23,7 +23,7 @@ the same package, with its evidence link and date.
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 100 unit tests (E3); public screens checked in a browser (E4 local); authenticated journeys NOT VERIFIED | Frontend tree, this revision |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (200 tests, 2026-11-30); no deployment | ADR-0013, phase 3 gate |
-| CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `58dac9b` (run 46584192039) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
+| CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `39f6272` (run 46592799271) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
 | Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | TOOLING ONLY (manual backup tool, never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence |
 | Performance baseline | Not set | NOT IMPLEMENTED | NOT VERIFIED | Bundle budgets only |
@@ -33,10 +33,12 @@ the same package, with its evidence link and date.
 - The backend builds and passes 200 unit/architecture/contract tests plus 7 packaged
   integration tests (local clean verify 2026-11-30; before this revision, 182 at
   `131eb81` and in CI at `841914b`), with five closed Modulith roots and zero
-  inter-module edges.
-- All five Foundation checks jobs are green in GitHub Actions at `58dac9b`
-  (2026-11-30): documentation, frontend (100 Vitest tests and the production
-  build), backend, including the 7 packaged tests, `security` (gitleaks, Trivy
+  inter-module edges. The clean verify also enforces JaCoCo line and branch
+  coverage (55% / 53%; measured 56.38% / 55.23% on 2026-12-01).
+- All five Foundation checks jobs are green in GitHub Actions at `39f6272`
+  (2026-12-01): documentation, frontend (100 Vitest tests, ESLint, Prettier,
+  coverage thresholds and the production build), backend, including the 7 packaged
+  tests and the JaCoCo gate, `security` (gitleaks, Trivy
   dependency scan blocking on fixable HIGH and CRITICAL, a non-blocking license
   report and a CycloneDX SBOM kept 90 days) and `migrations` (V1–V5 applied to
   an empty disposable PostgreSQL 16.15 pinned by digest, checksums validated, a
@@ -45,7 +47,9 @@ the same package, with its evidence link and date.
   the programme failed before the backend step on an unavailable Java version
   string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
-  RTL support.
+  RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
+  of 87% statements, 80% branches, 88% functions and 90% lines (measured
+  87.93% / 82.11% / 89.65% / 91.1% on 2026-12-01).
 - Documentation checks pass with 0 errors: 79 documents, 987 links, 12 diagrams, plus
   102 tool tests.
 - The Phase 2 blueprint exists as DESIGN ONLY in
@@ -149,7 +153,7 @@ Detailed contradictions and their corrections are in the
 | X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`. The P4 trigger is met; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the five preconditions and options, and option B remains in force |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
-| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered 2026-11-30 (ADR-0017): gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and disposable V1–V5 qualification, all green at `58dac9b`; the main database stays at V1 under ADR-0015 and no upgrade path is proven |
+| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered 2026-11-30 (ADR-0017): gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and disposable V1–V5 qualification, all green at `39f6272`; the main database stays at V1 under ADR-0015 and no upgrade path is proven |
 | U-04 | Audit retention policy | Audit cannot be released |
 
 ## 6. Update rule
