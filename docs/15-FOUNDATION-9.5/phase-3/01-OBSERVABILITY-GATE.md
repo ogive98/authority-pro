@@ -9,8 +9,8 @@ scrape target or alert delivery channel is deployed or configured.
 
 ## 1. Purpose
 
-[The H2 spike](../../../tmp/h2-observability/H2-OBSERVABILITY.md) already ships
-correlation identifiers, structured access logs and the bounded
+The H2 spike (`tmp/h2-observability/H2-OBSERVABILITY.md`, ignored local evidence)
+already ships correlation identifiers, structured access logs and the bounded
 `authority.http.requests` counter, and deliberately defers metric exposure as a
 "separate decision". This gate takes that decision and adds the alert side.
 

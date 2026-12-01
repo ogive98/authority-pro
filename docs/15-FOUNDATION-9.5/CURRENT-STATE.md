@@ -51,7 +51,7 @@ the same package, with its evidence link and date.
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
   87.93% / 82.11% / 89.65% / 91.1% on 2026-12-01).
-- Documentation checks pass with 0 errors: 80 documents, 993 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 80 documents, 992 links, 12 diagrams, plus
   108 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
