@@ -540,6 +540,7 @@ Documentation-only step; no file, code, service, database, container or browser 
 - Earlier local browser checks covered the public login and not-found screens: responsive widths, keyboard focus, contrast, RTL and error states. They did not authenticate and cannot prove scoped data isolation in the UI.
 - The latest backend change (`27e9b14`) only adds the gated `AUTHORITY_PRO_DATABASE` selection restricted to the disposable `authority_pro_l07_ui_test` database; the database itself was not created.
 - Remaining scope: authenticated real-browser acceptance, late-response tenant switching against a live server, frontend CI job, E2E suite and any main-database dependency.
+- 2026-12-01: guarded tooling `tools/l07-ui.mjs` (prepare, run, verify) with refusal tests now exists: database allowlist restricted to `authority_pro_l07_ui_test`, cluster must contain no unrelated database, retained drafts require matching evidence, 640 MiB memory floor, sanitized environment, redacted failures and non-secret evidence at mode 0600. The pinned Playwright runner, the database and the browser journeys remain NOT EXECUTED and NOT VERIFIED; running them is owner-gated.
 
 ## Verification boundaries
 

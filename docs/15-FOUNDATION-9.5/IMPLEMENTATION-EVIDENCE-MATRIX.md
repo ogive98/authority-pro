@@ -41,7 +41,7 @@ highest level actually observed on 2026-12-01.
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 100 unit tests at this revision | E3 | Authenticated journeys never observed in a real browser (E0) |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID, structured JSON access logs, bounded request counter; a Prometheus scrape exposed read-only and reachable only by a direct loopback GET without forwarding headers; six alert rules that may reference only families the scrape emits | Source inspection, unit coverage, `HttpBoundaryTest` scrape tests (loopback 200, other peer/method/header 403, rules consistency), [observability gate](phase-3/01-OBSERVABILITY-GATE.md) | E3 local | No Prometheus server, Alertmanager, delivery channel or latency baseline; pool rule verified structurally only |
-| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 108/108 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
+| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 117/117 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
 | CI | Documentation, frontend, backend, security and migrations jobs defined, and all five green remotely | `Foundation checks` run 46627491601 at `2ca960c`, 2026-12-01 | E4 remote | No required-check branch policy |
 | Backend quality gates | Compiler, ArchUnit, unit and packaged tests; JaCoCo gate at 55% line / 53% branch (measured 63.49% / 56.16%) | Clean verify | E4 local | No Java formatting or mutation threshold |
 | Frontend quality gates | TypeScript build, Vitest, ESLint, Prettier and coverage thresholds (87/80/88/90; measured 87.93/82.11/89.65/91.1) | `ng build`, `npm run test:coverage`, `npm run lint`, `npm run format:check` in the CI frontend job | E3/E4 | No E2E or Angular template linting |
@@ -57,7 +57,7 @@ highest level actually observed on 2026-12-01.
 | Backend unit/architecture/contract | 204 passing, 0 failures (local clean verify 2026-12-01; 200 on 2026-11-30, 182 at `131eb81` and in CI at `841914b`) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-01; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
-| Documentation tooling | 108 passing | `npm test` |
+| Documentation tooling | 117 passing | `npm test` |
 | Documentation validation | 0 errors, 82 documents, 1015 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 

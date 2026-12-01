@@ -19,7 +19,10 @@
     "backup:run": "node tools/backup-run.mjs create",
     "backup:demo": "node tools/backup-run.mjs create --source demo",
     "backup:verify": "node tools/backup-run.mjs verify",
-    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs tools/backup-run.test.mjs tools/observability.test.mjs"
+    "ui:l07:prepare": "node tools/l07-ui.mjs prepare",
+    "ui:l07:run": "node tools/l07-ui.mjs run",
+    "ui:l07:verify": "node tools/l07-ui.mjs verify",
+    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs tools/backup-run.test.mjs tools/observability.test.mjs tools/l07-ui.test.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",
