@@ -125,7 +125,7 @@ export function ciAnchorErrors(documents) {
   const latest = [];
   const anchors = [];
   for (const [label, text] of documents) {
-    for (const match of text.matchAll(/latest green CI run is\s*`([0-9a-f]{7,40})`/gi)) {
+    for (const match of text.matchAll(/snapshot is qualified at\s*`([0-9a-f]{7,40})`/gi)) {
       latest.push([label, match[1]]);
     }
     text.split('\n').forEach((line, index) => {
@@ -133,16 +133,16 @@ export function ciAnchorErrors(documents) {
       for (const match of line.matchAll(/`([0-9a-f]{7,40})`/g)) anchors.push([label, index + 1, match[1]]);
     });
   }
-  if (!latest.length) errors.push('missing latest green CI revision');
+  if (!latest.length) errors.push('missing qualified status revision');
   const revisions = new Set(latest.map(([, revision]) => revision));
   if (revisions.size > 1) {
-    errors.push(`latest green CI revisions disagree: ${latest
+    errors.push(`qualified status revisions disagree: ${latest
       .map(([label, revision]) => `${label} ${revision}`).join(', ')}`);
   }
   if (latest.length) {
     const [reference] = revisions;
     for (const [label, line, revision] of anchors) {
-      if (revision !== reference) errors.push(`${label}:${line}: CI anchor ${revision} disagrees with latest green CI ${reference}`);
+      if (revision !== reference) errors.push(`${label}:${line}: CI anchor ${revision} disagrees with qualified status revision ${reference}`);
     }
   }
   return errors;

@@ -118,23 +118,23 @@ test('missing tooling test count is rejected', () => {
   ]);
   assert.ok(errors.some((error) => error.includes('CURRENT-STATE.md: missing tooling test count')));
 });
-test('agreeing CI anchors pass against the declared latest green run', () => {
+test('agreeing CI anchors pass against the declared qualified snapshot', () => {
   assert.deepEqual(ciAnchorErrors([
-    ['CURRENT-STATE.md', 'latest green CI run is `755c680`\n- All five jobs are green at `755c680`\n| x | all green at `755c680` |'],
-    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '| CI | all five green remotely | run 46431010295 at `755c680` |'],
+    ['CURRENT-STATE.md', 'the snapshot is qualified at `58dac9b`\n- All five jobs are green at `58dac9b`\n| x | all green at `58dac9b` |'],
+    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '| CI | all five green remotely | run 46584192039 at `58dac9b` |'],
   ]), []);
 });
 test('diverging CI anchors are rejected with both revisions', () => {
   const errors = ciAnchorErrors([
-    ['CURRENT-STATE.md', 'latest green CI run is `755c680`\n- All five jobs are green at `a25c42a`'],
-    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '| CI | all five green remotely | `755c680` |'],
+    ['CURRENT-STATE.md', 'the snapshot is qualified at `58dac9b`\n- All five jobs are green at `a25c42a`'],
+    ['IMPLEMENTATION-EVIDENCE-MATRIX.md', '| CI | all five green remotely | `58dac9b` |'],
   ]);
   assert.equal(errors.length, 1);
-  assert.ok(errors[0].includes('CI anchor a25c42a disagrees with latest green CI 755c680'));
+  assert.ok(errors[0].includes('CI anchor a25c42a disagrees with qualified status revision 58dac9b'));
 });
-test('missing latest green CI revision is rejected', () => {
+test('missing qualified status revision is rejected', () => {
   const errors = ciAnchorErrors([
-    ['CURRENT-STATE.md', 'All five jobs are green at `755c680`'],
+    ['CURRENT-STATE.md', 'All five jobs are green at `58dac9b`'],
   ]);
-  assert.ok(errors.some((error) => error.includes('missing latest green CI revision')));
+  assert.ok(errors.some((error) => error.includes('missing qualified status revision')));
 });
