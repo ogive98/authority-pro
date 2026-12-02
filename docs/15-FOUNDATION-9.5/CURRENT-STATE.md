@@ -23,7 +23,7 @@ the same package, with its evidence link and date.
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-11-28) | Pack Inventory L06 section |
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 100 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
-| Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); remote CI run of V1–V6 pending | V6, `JdbcLoginThrottleQualification`, migrations job |
+| Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (7 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
@@ -47,7 +47,8 @@ the same package, with its evidence link and date.
   report and a CycloneDX SBOM kept 90 days) and `migrations` (V1–V6 applied to
   an empty disposable PostgreSQL 16.15 pinned by digest, checksums validated, a
   second run proven to be a no-op, forced row security asserted on the five
-  designed tables). The main database was not contacted. Every earlier run in
+  designed tables). The same five jobs succeeded with V1–V6 at `d00b7df`
+  (run 46832991435, 2026-12-02). The main database was not contacted. Every earlier run in
   the programme failed before the backend step on an unavailable Java version
   string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
@@ -70,7 +71,8 @@ the same package, with its evidence link and date.
   failures fail closed. The packaged app applied V6 to the disposable
   `authority_pro_l07_ui_test` database, both browser journeys passed through the
   JDBC throttle, and the CI migrations job now asserts V1–V6 plus two-instance
-  durability. The V6 change is local only until the remote workflow runs.
+  durability. The V6 change is green remotely: five Foundation jobs succeeded at
+  `d00b7df` (run 46832991435).
 - Documentation checks pass with 0 errors: 82 documents, 1016 links, 12 diagrams, plus
   118 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
@@ -204,7 +206,7 @@ Detailed contradictions and their corrections are in the
 | X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`. The P4 trigger is met; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the five preconditions and options, and option B remains in force |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
-| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered 2026-11-30 (ADR-0017): gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and disposable V1–V6 qualification, verified green remotely on V1–V5 at `2ca960c`; the V6 extension awaits a remote run. The main database stays at V1 under ADR-0015 and no upgrade path is proven |
+| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered 2026-11-30 (ADR-0017): gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and disposable V1–V6 qualification; all five jobs succeeded remotely at `d00b7df` (run 46832991435). The main database stays at V1 under ADR-0015 and no upgrade path is proven |
 | U-04 | Audit retention policy | Audit cannot be released |
 
 ## 6. Update rule
