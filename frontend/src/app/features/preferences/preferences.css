@@ -79,6 +79,30 @@ legend {
   color: var(--text-tertiary);
 }
 
+.action {
+  margin: 12px 8px 0;
+  padding: 8px 14px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface-panel-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+  border-color: var(--state-active);
+}
+
+.action:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.state-error {
+  color: var(--state-danger, var(--text-secondary));
+}
+
 .state {
   margin: 20px 0 0;
   font-size: 13px;

@@ -49,6 +49,7 @@ edge today requires an approved ADR and a deliberate test change.
 | `/api/v1/auth/csrf` | GET | identity | Anonymous, emits CSRF token |
 | `/api/v1/auth/login` | POST | identity | 204/401/429 |
 | `/api/v1/auth/logout` | POST | identity | Authenticated |
+| `/api/v1/auth/sessions/revoke-others` | POST | identity | Authenticated; revokes other sessions |
 | `/api/v1/auth/me` | GET | identity | Profile and memberships |
 | `/api/v1/access/bootstrap` | GET | access | Requires `X-Authority-Tenant` and `X-Authority-Company`; 401/403/422 |
 | `/api/v1/platform/inventory` | GET | inventory | Requires `platform.inventory.read` |

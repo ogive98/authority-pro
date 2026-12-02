@@ -12,6 +12,7 @@ import com.authoritypro.platform.identity.application.IdentityAccessException;
 import com.authoritypro.platform.identity.application.OwnProfile;
 import com.authoritypro.platform.identity.application.OwnProfileReader;
 import com.authoritypro.platform.identity.application.SessionLimiter;
+import com.authoritypro.platform.identity.application.SessionRevocation;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -49,18 +50,20 @@ public final class AuthController {
     private final AuthenticationService authentication;
     private final OwnProfileReader profiles;
     private final SessionLimiter sessions;
+    private final SessionRevocation revocations;
     private final HttpSessionSecurityContextRepository contextRepository;
     private final CookieCsrfTokenRepository csrfTokens;
     private final AuthProblems problems;
     private final Clock clock;
 
     public AuthController(AuthenticationService authentication, OwnProfileReader profiles, SessionLimiter sessions,
-            @Qualifier("authSecurityContextRepository")
+            SessionRevocation revocations, @Qualifier("authSecurityContextRepository")
             HttpSessionSecurityContextRepository contextRepository, CookieCsrfTokenRepository csrfTokens,
             AuthProblems problems, Clock clock) {
         this.authentication = authentication;
         this.profiles = profiles;
         this.sessions = sessions;
+        this.revocations = revocations;
         this.contextRepository = contextRepository;
         this.csrfTokens = csrfTokens;
         this.problems = problems;
@@ -102,6 +105,23 @@ public final class AuthController {
         if (session != null) session.invalidate();
         SecurityContextHolder.clearContext();
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/sessions/revoke-others")
+    ResponseEntity<?> revokeOtherSessions(HttpServletRequest request) {
+        UUID userId = currentUserId();
+        HttpSession session = request.getSession(false);
+        if (userId == null || session == null) return problems.response(AuthProblems.Code.AUTHENTICATION_REQUIRED);
+        try {
+            int revoked = revocations.revokeOthers(userId.toString(), session.getId());
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .body(new RevokedSessions(revoked));
+        } catch (IdentityAccessException refusal) {
+            return problems.response(switch (refusal.kind()) {
+                case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code.AUTHENTICATION_REQUIRED;
+                case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
+            });
+        }
     }
 
     @GetMapping("/me")
@@ -155,4 +175,6 @@ public final class AuthController {
     }
 
     record LoginRequest(@NotBlank @Size(max = 200) String login, @NotBlank @Size(max = 256) String password) { }
+
+    public record RevokedSessions(int revoked) { }
 }

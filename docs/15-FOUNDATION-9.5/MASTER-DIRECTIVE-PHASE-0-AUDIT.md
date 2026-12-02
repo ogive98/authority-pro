@@ -19,7 +19,7 @@
 | Data | PostgreSQL 16.15, V1–V6 on disposable databases only; forced RLS on five tenant tables; roles operator/owner/migrator/runtime/provisioner | IMPLEMENTED (disposable scope) |
 | Identity | Login, CSRF, Spring Session JDBC, atomic session cap, scoped permissions, durable per-source throttle, plan-mode refusal on main | IMPLEMENTED (bounded) |
 | Audit | Atomic tenant/control-plane/attempt records, read API, 90-day retention policy with a disabled guarded tool (ADR-0018) | IMPLEMENTED (bounded) |
-| Module catalogue | Compiled first-party manifests, digests, dependencies, capabilities, permissions, data ownership; protected inventory endpoint | IMPLEMENTED (read-only) |
+| Module catalogue | Compiled first-party manifests, digests, dependencies, permissions and data ownership; protected inventory endpoint; all five descriptors declare zero provided capabilities | IMPLEMENTED (read-only) |
 | Frontend | Angular application, 100 unit tests, login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
 | Operability | Loopback metrics, six alert rules, liveness/readiness, guarded environment, backup tool with DÉMO source, same-cluster restore drill | PARTIALLY IMPLEMENTED |
 | CI | Documentation, frontend, backend, security, migrations; V1–V6 qualified on a disposable pinned database | IMPLEMENTED |
@@ -100,7 +100,7 @@ parts of six and none of five.
 
 | Mechanism | Classification | Evidence / gap |
 |---|---|---|
-| Capability Registry | PARTIAL | `ModuleManifest.capabilities` is compiled per module; there is no status, contract version or public capability endpoint |
+| Capability Registry | ABSENT (structure only) | `ModuleManifest.capabilities` exists in the frozen `0.1.0` dialect but every descriptor declares empty lists; adding status or content needs a schema decision under the versioning rules |
 | Module Registry | PARTIAL | `ModuleCatalogue` with digests; read-only, compiled first-party only |
 | Feature Registry | ABSENT | No feature flags or feature contracts |
 | Dependency Resolver | PARTIAL | Dependencies are declared and displayed; nothing resolves, orders or blocks activation |
@@ -143,7 +143,7 @@ first and keeps the main database at V1 until an explicit owner authorization.
 
 | Increment | Scope | Directive phase | Gate |
 |---|---|---|---|
-| G1 Capability registry | Machine-readable capability status per module, compatibility metadata, contract tests, inventory exposure | Phase 2 | Backend + docs; no schema |
+| G1 Capability registry | Machine-readable capability status per module, compatibility metadata, contract tests, inventory exposure | Phase 2 | Owner approval of a `0.2.0` dialect or of a separate registry; `0.1.0` stays frozen until then |
 | G2 Identity lifecycle (T11) | Invitations, enable/disable, password reset, global session revocation, audit of each transition | Phase 1/Phase 2 | Disposable migration, negative tests |
 | G3 Execution foundation (T13) | Outbox, inbox, idempotency keys, durable jobs with bounded retries and dead letters | Phase 3 | Migration + worker tests |
 | G4 API platform (T15) | Error envelope, pagination, filtering, versioning policy, API rate limiting | Phase 4 | Contract gate extended |
@@ -159,10 +159,11 @@ first and keeps the main database at V1 until an explicit owner authorization.
 
 ## 6. Recommended first increment
 
-G1 (capability registry) is the safest next step: it changes no schema, has a
-real consumer (the inventory screen and future AI Configurator discovery), and
-implements the directive's rule that only real capabilities are registered. G2
-then delivers the highest security value before G3 introduces durable workers.
+G1 (capability registry) needs an owner decision on the manifest dialect, so the
+first executable slices come from G2, which uses ordinary API and data contracts
+and needs no manifest change. G2 starts with self-service revocation of the
+other sessions: it removes standing access without adding a permission, then
+administrative enable/disable follows once its permission contract is reviewed.
 
 ## 7. Explicit non-goals at this revision
 

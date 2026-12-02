@@ -8,6 +8,8 @@ export type SessionState = 'unknown' | 'anonymous' | 'authenticated' | 'denied' 
 
 export type LoginResult = { ok: true } | { ok: false; failure: ApiFailure };
 
+export type RevocationResult = { ok: true; revoked: number } | { ok: false; failure: ApiFailure };
+
 type ProfileRead = { ok: true; profile: OwnProfile } | { ok: false; failure: ApiFailure };
 
 @Injectable({ providedIn: 'root' })
@@ -91,6 +93,18 @@ export class SessionService {
       // The local session is cleared even when the store cannot confirm the invalidation.
     } finally {
       this.clear();
+    }
+  }
+
+  async revokeOtherSessions(): Promise<RevocationResult> {
+    try {
+      await this.ensureCsrf();
+      const result = await firstValueFrom(
+        this.http.post<{ revoked: number }>('/api/v1/auth/sessions/revoke-others', null),
+      );
+      return { ok: true, revoked: result.revoked };
+    } catch (error) {
+      return { ok: false, failure: toFailure(error) };
     }
   }
 

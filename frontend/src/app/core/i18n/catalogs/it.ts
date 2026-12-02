@@ -196,6 +196,14 @@ export const it = {
     densityCompactHint: 'Più righe visibili nello stesso pannello.',
     language: 'Lingua',
     languageHint: 'Cambia subito la lingua e la direzione di lettura dell’interfaccia.',
+    sessions: 'Sessioni attive',
+    sessionsHint:
+      'Chiude tutte le altre sessioni aperte con il tuo account. La sessione corrente resta attiva.',
+    revokeOthers: 'Disconnetti le altre sessioni',
+    revoking: 'Chiusura in corso…',
+    revoked: 'Sessioni chiuse: {{count}}.',
+    revokeNone: 'Nessun’altra sessione era aperta.',
+    revokeFailed: 'Revoca non disponibile al momento. Nessuna sessione è stata chiusa.',
     summary:
       'Tema {{theme}}, densità {{density}}, lingua {{language}}. Salvato su questo dispositivo.',
     themeNames: { dark: 'scuro', light: 'chiaro' },

@@ -1,6 +1,5 @@
 package com.authoritypro.platform.identity.infrastructure.session;
 
-import com.authoritypro.platform.identity.application.SessionLimiter;
 import com.authoritypro.platform.identity.infrastructure.http.AuthProblems;
 import com.authoritypro.platform.identity.infrastructure.http.SessionStoreFailureFilter;
 import jakarta.servlet.Filter;
@@ -40,7 +39,7 @@ public class SpringSessionConfiguration {
     }
 
     @Bean
-    SessionLimiter sessionLimiter(JdbcIndexedSessionRepository sessionRepository) {
+    JdbcSessionLimiter sessionLimiter(JdbcIndexedSessionRepository sessionRepository) {
         return new JdbcSessionLimiter(sessionRepository);
     }
 

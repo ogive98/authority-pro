@@ -2,9 +2,11 @@ package com.authoritypro.http;
 
 import com.authoritypro.platform.identity.application.AuthenticationService;
 import com.authoritypro.platform.identity.application.CredentialReader;
+import com.authoritypro.platform.identity.application.IdentityAccessException;
 import com.authoritypro.platform.identity.application.OwnProfile;
 import com.authoritypro.platform.identity.application.OwnProfileReader;
 import com.authoritypro.platform.identity.application.SessionLimiter;
+import com.authoritypro.platform.identity.application.SessionRevocation;
 import com.authoritypro.platform.identity.domain.InMemoryLoginThrottle;
 import com.authoritypro.platform.identity.domain.LoginThrottle;
 import com.authoritypro.platform.identity.domain.PasswordVerifier;import com.authoritypro.platform.identity.infrastructure.http.AuthController;
@@ -78,6 +80,10 @@ class AuthControllerTest {
     }
 
     private MockMvc mvc(OwnProfileReader profiles) {
+        return mvc(profiles, (userId, currentSessionId) -> 0);
+    }
+
+    private MockMvc mvc(OwnProfileReader profiles, SessionRevocation revocations) {
         CredentialReader credentials = login -> "operator".equals(login)
                 ? Optional.of(new CredentialReader.Credential(USER, "Operator", true, "stored-hash", "bcrypt"))
                 : Optional.empty();
@@ -85,7 +91,7 @@ class AuthControllerTest {
         AuthController controller = new AuthController(
                 new AuthenticationService(credentials, verifier, new InMemoryLoginThrottle(),
                         Clock.fixed(NOW, ZoneOffset.UTC)),
-                profiles, sessions, contextRepository, csrfRepository, problems,
+                profiles, sessions, revocations, contextRepository, csrfRepository, problems,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         return MockMvcBuilders.standaloneSetup(controller)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(MAPPER))
@@ -184,6 +190,46 @@ class AuthControllerTest {
         MockHttpSession session = new MockHttpSession();
         mvc().perform(post("/api/v1/auth/logout").session(session)).andExpect(status().isNoContent());
         assertTrue(session.isInvalid());
+    }
+
+    @Test
+    void revokingOtherSessionsKeepsTheCallerSession() throws Exception {
+        authenticate();
+        MockHttpSession session = new MockHttpSession();
+        List<String> calls = new java.util.ArrayList<>();
+        MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> {
+            calls.add(userId + "/" + currentSessionId);
+            return 2;
+        }).perform(post("/api/v1/auth/sessions/revoke-others").session(session))
+                .andExpect(status().isOk()).andReturn();
+        assertEquals(List.of(USER + "/" + session.getId()), calls);
+        assertTrue(result.getResponse().getContentAsString().contains("\"revoked\":2"));
+        assertFalse(session.isInvalid());
+    }
+
+    @Test
+    void revokingOtherSessionsRequiresAuthentication() throws Exception {
+        MvcResult result = mvc().perform(post("/api/v1/auth/sessions/revoke-others"))
+                .andExpect(status().isUnauthorized()).andReturn();
+        assertProblem(result, "AUTHENTICATION_REQUIRED");
+    }
+
+    @Test
+    void revokingOtherSessionsRequiresTheCallerSession() throws Exception {
+        authenticate();
+        MvcResult result = mvc().perform(post("/api/v1/auth/sessions/revoke-others"))
+                .andExpect(status().isUnauthorized()).andReturn();
+        assertProblem(result, "AUTHENTICATION_REQUIRED");
+    }
+
+    @Test
+    void revokingOtherSessionsFailsClosedWhenTheStoreIsUnavailable() throws Exception {
+        authenticate();
+        MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> {
+            throw IdentityAccessException.storeUnavailable(new IllegalStateException("store down"));
+        }).perform(post("/api/v1/auth/sessions/revoke-others").session(new MockHttpSession()))
+                .andExpect(status().isServiceUnavailable()).andReturn();
+        assertProblem(result, "SESSION_STORE_UNAVAILABLE");
     }
 
     private static void authenticate() {

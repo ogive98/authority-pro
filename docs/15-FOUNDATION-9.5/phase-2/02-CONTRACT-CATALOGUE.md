@@ -40,6 +40,7 @@ inconsistency to resolve in Phase 3, not a documented target.
 | GET `/api/v1/auth/csrf` | none | none | 204 | none observed |
 | POST `/api/v1/auth/login` | none | none | 204 | 400, 401, 403 CSRF, 429, 503 |
 | POST `/api/v1/auth/logout` | session | none | 204 | 401, 403 CSRF |
+| POST `/api/v1/auth/sessions/revoke-others` | session | none | 200 `{revoked}` | 401, 403 CSRF, 503 |
 | GET `/api/v1/auth/me` | session | none | 200 profile | 401, 503 |
 | GET `/api/v1/access/bootstrap` | session | tenant required; company optional; site rejected | 200 bootstrap | 400, 401, 403, 503 |
 | GET `/api/v1/platform/inventory` | session | none | 200 inventory | 401, 403, 503 |

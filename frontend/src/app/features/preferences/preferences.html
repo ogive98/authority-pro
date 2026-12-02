@@ -81,6 +81,35 @@
       }
       <p class="hint">{{ 'preferences.languageHint' | translate }}</p>
     </fieldset>
+
+    <fieldset class="card">
+      <legend>{{ 'preferences.sessions' | translate }}</legend>
+      <p class="hint">{{ 'preferences.sessionsHint' | translate }}</p>
+      <button
+        type="button"
+        class="action"
+        [disabled]="revocation() === 'working'"
+        (click)="revokeOtherSessions()"
+      >
+        {{
+          (revocation() === 'working' ? 'preferences.revoking' : 'preferences.revokeOthers')
+            | translate
+        }}
+      </button>
+      @switch (revocation()) {
+        @case ('done') {
+          <p class="state" role="status">
+            {{ 'preferences.revoked' | translate: { count: revokedCount() } }}
+          </p>
+        }
+        @case ('none') {
+          <p class="state" role="status">{{ 'preferences.revokeNone' | translate }}</p>
+        }
+        @case ('failed') {
+          <p class="state state-error" role="alert">{{ 'preferences.revokeFailed' | translate }}</p>
+        }
+      }
+    </fieldset>
   </div>
 
   <p class="state" role="status">{{ summary() }}</p>

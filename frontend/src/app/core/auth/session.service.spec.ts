@@ -115,4 +115,25 @@ describe('SessionService', () => {
     await logout;
     expect(service.state()).toBe('anonymous');
   });
+
+  it('revokes the other sessions and returns the count', async () => {
+    const revocation = service.revokeOtherSessions();
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http.expectOne('/api/v1/auth/sessions/revoke-others').flush({ revoked: 2 });
+    await expect(revocation).resolves.toEqual({ ok: true, revoked: 2 });
+  });
+
+  it('reports a revocation failure without touching the local session', async () => {
+    const revocation = service.revokeOtherSessions();
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http
+      .expectOne('/api/v1/auth/sessions/revoke-others')
+      .flush({ code: 'SESSION_STORE_UNAVAILABLE' }, { status: 503, statusText: 'Unavailable' });
+    const value = await revocation;
+    expect(value.ok).toBe(false);
+    if (!value.ok) expect(value.failure.status).toBe(503);
+    expect(service.state()).toBe('unknown');
+  });
 });

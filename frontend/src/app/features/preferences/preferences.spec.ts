@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { initI18nTesting, provideI18nTesting } from '../../core/i18n/i18n.testing';
@@ -8,13 +10,20 @@ import { PreferencesPage } from './preferences';
 function render() {
   TestBed.configureTestingModule({
     imports: [PreferencesPage],
-    providers: [provideRouter([]), ...provideI18nTesting()],
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      ...provideI18nTesting(),
+    ],
   });
   initI18nTesting();
   const fixture = TestBed.createComponent(PreferencesPage);
   fixture.detectChanges();
   return fixture;
 }
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function radio(element: HTMLElement, name: string, value: string): HTMLInputElement {
   return element.querySelector(`input[name="${name}"][value="${value}"]`) as HTMLInputElement;
@@ -99,5 +108,50 @@ describe('PreferencesPage', () => {
     expect(document.documentElement.lang).toBe('fr');
     expect(document.documentElement.dir).toBe('ltr');
     expect(element.textContent).toContain('Préférences');
+  });
+
+  it('revokes the other sessions and reports the count', async () => {
+    const fixture = render();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    const button = element.querySelector('button.action') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http.expectOne('/api/v1/auth/sessions/revoke-others').flush({ revoked: 2 });
+    await tick();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Sessions fermées : 2');
+  });
+
+  it('reports when no other session was open', async () => {
+    const fixture = render();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('button.action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http.expectOne('/api/v1/auth/sessions/revoke-others').flush({ revoked: 0 });
+    await tick();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Aucune autre session n’était ouverte');
+  });
+
+  it('reports a revocation failure', async () => {
+    const fixture = render();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('button.action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http
+      .expectOne('/api/v1/auth/sessions/revoke-others')
+      .flush({ code: 'SESSION_STORE_UNAVAILABLE' }, { status: 503, statusText: 'Unavailable' });
+    await tick();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Révocation impossible');
   });
 });
