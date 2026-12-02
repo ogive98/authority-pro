@@ -24,6 +24,7 @@ the same package, with its evidence link and date.
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 100 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
+| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled | IMPLEMENTED (tool, no scheduler) | TESTED locally 2026-12-02 (7 refusal and statement tests; dry run only) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (7 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
@@ -73,8 +74,17 @@ the same package, with its evidence link and date.
   JDBC throttle, and the CI migrations job now asserts V1–V6 plus two-instance
   durability. The V6 change is green remotely: five Foundation jobs succeeded at
   `d00b7df` (run 46832991435).
-- Documentation checks pass with 0 errors: 82 documents, 1016 links, 12 diagrams, plus
-  118 tool tests.
+- Audit retention is decided and guarded (2026-12-02, tranche T6, `ADR-0018`):
+  the owner fixed a 90-day window, and `tools/audit-retention.mjs` only counts
+  eligible rows unless `--execute` and `AUTHORITY_PRO_AUDIT_RETENTION=execute`
+  are both provided. It refuses the main database by name and every database
+  outside the four qualification targets, purges `tenant_records` one tenant at
+  a time under the forced row-security context, and writes non-secret evidence.
+  No scheduler exists and nothing was deleted. Seven tests cover refusal of
+  arguments, databases, activation and unsafe statements; rows of tenants absent
+  from `tenancy.tenants`, redaction and tamper evidence remain open.
+- Documentation checks pass with 0 errors: 83 documents, 1017 links, 12 diagrams, plus
+  125 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and

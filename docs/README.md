@@ -146,6 +146,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0015 — Accepted main-database level (X-01)](adr/ADR-0015-main-database-level.md)
 - [0016 — Accepted backup and recovery targets (DEC-006)](adr/ADR-0016-backup-recovery-targets.md)
 - [0017 — Accepted CI security gates and SBOM (DEC-007)](adr/ADR-0017-ci-security-gates.md)
+- [0018 — Accepted audit retention and guarded purge (T6)](adr/ADR-0018-audit-retention.md)
 
 ## Reference
 
