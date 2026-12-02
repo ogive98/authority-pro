@@ -4,8 +4,9 @@
 - **Baseline:** `3d945f1` (T6), five Foundation jobs green in run 46841513686.
 - **Method:** the directive's Phase 0. Evidence comes from the repository, not
   from documents alone: migrations V1–V6, the five closed Modulith roots,
-  `check:backend` (204 unit, 8 packaged), 125 tool tests, the guarded
-  environment, qualification scripts L03–L06, the L07 browser harness and CI.
+  `check:backend` (208 unit, 8 packaged after G2a; 204/8 at the T6 baseline), 125
+  tool tests, the guarded environment, qualification scripts L03–L06, the L07
+  browser harness and CI.
 - **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is
   PARTIALLY IMPLEMENTED when a bounded slice is proven; DOCUMENTED ONLY when a
   document describes it; ABSENT when nothing exists; OWNER DECISION when the
@@ -20,7 +21,7 @@
 | Identity | Login, CSRF, Spring Session JDBC, atomic session cap, scoped permissions, durable per-source throttle, plan-mode refusal on main | IMPLEMENTED (bounded) |
 | Audit | Atomic tenant/control-plane/attempt records, read API, 90-day retention policy with a disabled guarded tool (ADR-0018) | IMPLEMENTED (bounded) |
 | Module catalogue | Compiled first-party manifests, digests, dependencies, permissions and data ownership; protected inventory endpoint; all five descriptors declare zero provided capabilities | IMPLEMENTED (read-only) |
-| Frontend | Angular application, 100 unit tests, login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
+| Frontend | Angular application, 105 unit tests after G2a (100 at the T6 baseline), login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
 | Operability | Loopback metrics, six alert rules, liveness/readiness, guarded environment, backup tool with DÉMO source, same-cluster restore drill | PARTIALLY IMPLEMENTED |
 | CI | Documentation, frontend, backend, security, migrations; V1–V6 qualified on a disposable pinned database | IMPLEMENTED |
 | Delivery | No deployment, installer, Runtime Manager or cloud environment exists | ABSENT |
@@ -35,7 +36,7 @@
 | User identity, sessions, CSRF, scoped authorization | IMPLEMENTED | L05, `checks=47` |
 | Login throttling | IMPLEMENTED | V6, JDBC store, two-instance test |
 | Audit foundation | IMPLEMENTED | L04, `checks=36` |
-| Identity lifecycle: invitations, enable/disable, password reset, MFA, session revocation endpoint, devices | PARTIAL / ABSENT | Only disabled-account behaviour is tested; the rest is absent |
+| Identity lifecycle: invitations, enable/disable, password reset, MFA, session revocation endpoint, devices | PARTIAL / ABSENT | Self-service revocation of the other sessions is delivered (G2a); administrative enable/disable, invitations, reset, MFA and devices are absent |
 | Application identity and principals | ABSENT | No registry, scopes or grants |
 | Installation identity, device identity | ABSENT | No installer or device registry |
 | Permission contracts and policy model | IMPLEMENTED (bounded) | `access` module, database catalogue |
@@ -74,7 +75,7 @@
 
 | Capability | Classification | Gap |
 |---|---|---|
-| API contract | IMPLEMENTED (7 operations) | Drift gate compares paths and methods only |
+| API contract | IMPLEMENTED (7 operations at audit time, 8 after G2a) | Drift gate compares paths and methods only |
 | API governance | PARTIAL | No pagination, error envelope, deprecation, N/N-1 policy or quotas |
 | Application registry, CONNECT agent, webhooks, SDK | ABSENT | — |
 | Licensing and entitlements | DOCUMENTED ONLY | No evaluation code |
@@ -95,8 +96,8 @@ describes them; the repository contains no implementation.
 
 ## 2.5 Transversal mechanisms
 
-The constitution asks for eleven shared mechanisms. The repository implements
-parts of six and none of five.
+The constitution asks for eleven shared mechanisms. Four are partially
+implemented, two are documented only and five are absent.
 
 | Mechanism | Classification | Evidence / gap |
 |---|---|---|
@@ -165,7 +166,39 @@ and needs no manifest change. G2 starts with self-service revocation of the
 other sessions: it removes standing access without adding a permission, then
 administrative enable/disable follows once its permission contract is reviewed.
 
-## 7. Explicit non-goals at this revision
+## 7. Traceability of the final-socle vision
+
+Every element supplied by the owner is mapped here so nothing is silently
+dropped.
+
+| Owner element | Where it is handled | State |
+|---|---|---|
+| "Universal engine, not a business ERP" | Introduction, §2.5 boundary, §8 | Respected; no domain rule in the five roots |
+| N0–N7 layers | §2 and §3 | Classified capability by capability |
+| Eleven transversal mechanisms | §2.5 | Four partial, two documented only, five absent |
+| Cloud, Local, Hybrid modes | §3, G5–G7 | Local partial; Cloud and Hybrid absent |
+| Shared sessions and horizontal readiness | N0/N1, G13 | Sessions are JDBC-shared; horizontal topology and load evidence absent |
+| Local install, Runtime Manager, services, update/rollback | G5 | Absent; owner packaging decisions listed in §4 |
+| CONNECT, installation identity, pairing, outbound agent | G6 | Absent; owner decision listed in §4 |
+| Bidirectional sync, conflicts, resume, tombstones | G7 | Absent; depends on G3 and G6 |
+| Offline operation where possible | G11 | Deferred per published feature; no blanket claim |
+| Growth to hundreds of thousands of accounts without premature guarantee | G13 | Only measured increments, no capacity promise |
+| AI Configurator steps 1–5 (activity, country/tax, currency/languages, visual identity, organisation) | G9 onboarding profile | Absent; needs G8 |
+| AI Configurator steps 6–8 (modules needed, available features, dependencies) | G1 + G9 | Absent; the capability registry is the prerequisite |
+| AI Configurator steps 9–11 (prepare, present for validation, apply authorized configuration) | G9 plan/preview/apply/versioning | Absent; no silent application |
+| AI Configurator step 12 (continue assistance) and Studio proposal for missing features | G8, G9, G10 | Absent |
+| Studio contracts, permissions, lifecycle, compatibility, security | G10; §4 decisions 5, 8 | Absent |
+| Marketplace discovery, purchase, install, update, distribution | G12; §4 decisions 7, 8 | Absent |
+| What must not live in the Core: national accounting, HR rules, stock, production, commercial management, sector rules, client-specific workflows, business integrations | §2.5 boundary and §8 | Correctly absent; these belong to future modules or adapters |
+| Final layers: stable Foundation, Universal Engines, Intelligence, Creation and Ecosystem, Deployment, Business Modules | §1–§3 and G1–G13 grouping | Foundation is the only implemented layer |
+| Compact, robust Core with contracts and an extensible ecosystem | §2.5, §8, G1–G3 | Direction fixed; contracts await the schema decision |
+
+The audit deliberately does not duplicate the existing system and dependency
+map, evidence matrix or per-phase packs; it references their facts and records
+only the gaps. Implementation reports are produced as each increment completes,
+not pre-written as if the work existed.
+
+## 8. Explicit non-goals at this revision
 
 No second backend, database, authentication system or frontend; no microservice
 split, Kafka, Kubernetes or Redis without measured need; no main-database
