@@ -51,6 +51,8 @@ highest level actually observed on 2026-12-01.
 | Performance | Skeleton-scope smoke on the packaged artifact: three scenarios, 200 measured requests each, 1 s p95 / 2 s p99 ceilings, counter cross-check, evidence JSON; local p95 4.6–7.2 ms, heap 44.9 MB under `-Xmx256m` | `PerformanceBaselineIT`, [baseline](phase-10/00-PERFORMANCE-BASELINE.md) | E3/E4 local | No database-backed, authenticated, multi-client or soak measurement; no SLO; bundle budgets only for the frontend |
 | Production deployment | Application profile fails closed and hardens transport; a proxy template and a CSP generator exist, and the built bundle loaded in Chromium under the generated document policy on 2026-12-01 | `authority-skeleton-production.properties`, `ProductionHttpProfileTest`, `ProductionHttpContextTest`, `UntrustedForwardedHeadersTest`, `csp-hashes` tool tests, L07 journey evidence `4c137052` | E3/E4 local | X-01 decided B (`ADR-0015`): no launcher mode, datasource path or TLS/proxy rehearsal; the CSP load used the local test server, not nginx or TLS |
 
+| Master directive Phase 0 audit | Capability classification against the final-socle vision: five roots, eleven transversal mechanisms, three deployment modes, owner decisions and increments G1–G13 | [Phase 0 audit](MASTER-DIRECTIVE-PHASE-0-AUDIT.md) | E1 (documented audit) | No implementation was started; G1 is the next reversible increment |
+
 ## 3. Test counts at the observed revision
 
 | Suite | Result | Command |
@@ -59,7 +61,7 @@ highest level actually observed on 2026-12-01.
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-01; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 100 passing across 16 files (local and CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 125 passing | `npm test` |
-| Documentation validation | 0 errors, 83 documents, 1017 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 84 documents, 1020 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 | Authenticated browser journeys | 2 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
 

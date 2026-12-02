@@ -25,6 +25,7 @@ the same package, with its evidence link and date.
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
 | Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled | IMPLEMENTED (tool, no scheduler) | TESTED locally 2026-12-02 (7 refusal and statement tests; dry run only) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
+| Master directive Phase 0 audit (T7) | PRODUCED 2026-12-02 against the owner's final-socle vision | AUDIT COMPLETE, implementation gated | REVIEWED against source, tools, tests and CI; classification uses IMPLEMENTED / PARTIAL / DOCUMENTED ONLY / ABSENT / OWNER DECISION | [Phase 0 audit and roadmap](MASTER-DIRECTIVE-PHASE-0-AUDIT.md); increments G1–G13 proposed |
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (7 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
@@ -83,7 +84,15 @@ the same package, with its evidence link and date.
   No scheduler exists and nothing was deleted. Seven tests cover refusal of
   arguments, databases, activation and unsafe statements; rows of tenants absent
   from `tenancy.tenants`, redaction and tamper evidence remain open.
-- Documentation checks pass with 0 errors: 83 documents, 1017 links, 12 diagrams, plus
+- The master directive Phase 0 audit is complete (2026-12-02, tranche T7): it
+  compares the real repository with the owner's final-socle vision (N0–N7 plus
+  eleven transversal mechanisms) and classifies each capability with evidence.
+  The Core/métier boundary holds: no accounting, HR, stock or commercial rule
+  exists in the five roots, so business modules are correctly absent. The
+  proposed increments G1–G13 are ordered by risk and dependency; nothing beyond
+  documentation changed, and the owner decisions listed in the audit still gate
+  G5 and above.
+- Documentation checks pass with 0 errors: 84 documents, 1020 links, 12 diagrams, plus
   125 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only

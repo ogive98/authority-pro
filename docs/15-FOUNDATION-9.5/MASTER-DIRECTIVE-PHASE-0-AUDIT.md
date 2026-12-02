@@ -1,0 +1,172 @@
+# Phase 0 audit and progressive roadmap (master directive v1.0)
+
+- **Date:** 2026-12-02.
+- **Baseline:** `3d945f1` (T6), five Foundation jobs green in run 46841513686.
+- **Method:** the directive's Phase 0. Evidence comes from the repository, not
+  from documents alone: migrations V1–V6, the five closed Modulith roots,
+  `check:backend` (204 unit, 8 packaged), 125 tool tests, the guarded
+  environment, qualification scripts L03–L06, the L07 browser harness and CI.
+- **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is
+  PARTIALLY IMPLEMENTED when a bounded slice is proven; DOCUMENTED ONLY when a
+  document describes it; ABSENT when nothing exists; OWNER DECISION when the
+  next step needs a product, legal or operational choice.
+
+## 1. What the repository really contains
+
+| Area | Evidence | Status |
+|---|---|---|
+| Backend | Spring Boot 4.1.2, Java 21, five Modulith roots (`access`, `audit`, `identity`, `runtime`, `tenancy`) with zero inter-module edges (`PlatformArchitectureTest`) | IMPLEMENTED |
+| Data | PostgreSQL 16.15, V1–V6 on disposable databases only; forced RLS on five tenant tables; roles operator/owner/migrator/runtime/provisioner | IMPLEMENTED (disposable scope) |
+| Identity | Login, CSRF, Spring Session JDBC, atomic session cap, scoped permissions, durable per-source throttle, plan-mode refusal on main | IMPLEMENTED (bounded) |
+| Audit | Atomic tenant/control-plane/attempt records, read API, 90-day retention policy with a disabled guarded tool (ADR-0018) | IMPLEMENTED (bounded) |
+| Module catalogue | Compiled first-party manifests, digests, dependencies, capabilities, permissions, data ownership; protected inventory endpoint | IMPLEMENTED (read-only) |
+| Frontend | Angular application, 100 unit tests, login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
+| Operability | Loopback metrics, six alert rules, liveness/readiness, guarded environment, backup tool with DÉMO source, same-cluster restore drill | PARTIALLY IMPLEMENTED |
+| CI | Documentation, frontend, backend, security, migrations; V1–V6 qualified on a disposable pinned database | IMPLEMENTED |
+| Delivery | No deployment, installer, Runtime Manager or cloud environment exists | ABSENT |
+
+## 2. Layer classification (N0–N7)
+
+### N0 — Core foundation
+
+| Capability | Classification | Evidence / gap |
+|---|---|---|
+| Tenant, company, site identity and isolation | IMPLEMENTED | V1, forced RLS, L03/L05 qualification |
+| User identity, sessions, CSRF, scoped authorization | IMPLEMENTED | L05, `checks=47` |
+| Login throttling | IMPLEMENTED | V6, JDBC store, two-instance test |
+| Audit foundation | IMPLEMENTED | L04, `checks=36` |
+| Identity lifecycle: invitations, enable/disable, password reset, MFA, session revocation endpoint, devices | PARTIAL / ABSENT | Only disabled-account behaviour is tested; the rest is absent |
+| Application identity and principals | ABSENT | No registry, scopes or grants |
+| Installation identity, device identity | ABSENT | No installer or device registry |
+| Permission contracts and policy model | IMPLEMENTED (bounded) | `access` module, database catalogue |
+
+### N1 — Platform services
+
+| Capability | Classification | Gap |
+|---|---|---|
+| Observability | PARTIAL | Metrics, rules and probes; no traces, no worker/outbox/backup-state signals |
+| Durable events, outbox/inbox, idempotency | DOCUMENTED ONLY | ADR proposed, no tables or worker |
+| Background jobs, retries, dead letters | ABSENT | No job model |
+| Configuration and secret management | PARTIAL | Local DPAPI credentials and sanitized environment; no provider abstraction, rotation or revocation |
+| Storage abstraction | ABSENT | No port or adapter |
+| Backup and recovery | PARTIAL | Guarded tool, DÉMO archive, same-cluster drill; no sealed main archive, off-site copy or PITR |
+| Rate limiting | PARTIAL | Authentication throttle only; no API-wide limiter |
+| Notifications, resilience policies | ABSENT | — |
+
+### N2 — Runtime and lifecycle
+
+| Capability | Classification | Gap |
+|---|---|---|
+| Module descriptors and catalogue | IMPLEMENTED (read-only) | `ModuleManifest`, `ModuleCatalogue`, inventory API |
+| Module install, activate, deactivate, upgrade, rollback | ABSENT | Lifecycle strings are static (`REGISTERED`) |
+| Compatibility and dependency resolution | PARTIAL | Dependencies are declared, not resolved against a running set |
+| Runtime registration and extension lifecycle | ABSENT | — |
+
+### N3 — Data platform
+
+| Capability | Classification | Gap |
+|---|---|---|
+| Migration governance and qualification | IMPLEMENTED (disposable) | V1–V6, CI job, refusal of main |
+| Retention | PARTIAL | Audit only, disabled tool |
+| Metadata engine, data contracts, sync journals, change cursors, conflict policies, export/import | ABSENT | — |
+
+### N4 — Integration platform
+
+| Capability | Classification | Gap |
+|---|---|---|
+| API contract | IMPLEMENTED (7 operations) | Drift gate compares paths and methods only |
+| API governance | PARTIAL | No pagination, error envelope, deprecation, N/N-1 policy or quotas |
+| Application registry, CONNECT agent, webhooks, SDK | ABSENT | — |
+| Licensing and entitlements | DOCUMENTED ONLY | No evaluation code |
+
+### N5 — Experience platform
+
+| Capability | Classification | Gap |
+|---|---|---|
+| Web application foundation, localization, accessibility, dark/light direction | IMPLEMENTED (bounded) | L07 shell and 100 tests |
+| Command palette, global search, favourites, notifications | PARTIAL / ABSENT | Preferences exist; palette and search absent |
+| Website builder, CMS, portals, PWA builder, theme engine, publishing | ABSENT | — |
+
+### N6 — Intelligence platform, N7 — Ecosystem
+
+Everything in N6 (provider abstraction, orchestrator, quotas, AI audit) and N7
+(Studio, Marketplace, signing, developer console) is **ABSENT**. The directive
+describes them; the repository contains no implementation.
+
+## 2.5 Transversal mechanisms
+
+The constitution asks for eleven shared mechanisms. The repository implements
+parts of six and none of five.
+
+| Mechanism | Classification | Evidence / gap |
+|---|---|---|
+| Capability Registry | PARTIAL | `ModuleManifest.capabilities` is compiled per module; there is no status, contract version or public capability endpoint |
+| Module Registry | PARTIAL | `ModuleCatalogue` with digests; read-only, compiled first-party only |
+| Feature Registry | ABSENT | No feature flags or feature contracts |
+| Dependency Resolver | PARTIAL | Dependencies are declared and displayed; nothing resolves, orders or blocks activation |
+| Configuration Engine | PARTIAL | Spring profiles, sanitized environment, validated options; no versioned configuration with plan/preview/apply |
+| Policy Engine | PARTIAL | Permission checks, access filters and RLS; no general policy model shared by modules |
+| Entitlement Engine | DOCUMENTED ONLY | Licensing is described; no evaluation code |
+| Workflow Engine | ABSENT | No workflow model or execution |
+| Event Engine | DOCUMENTED ONLY | Outbox ADR proposed; no tables, publisher or consumer |
+| Metadata Engine | ABSENT | No custom attributes or metadata model |
+| Extension Engine | ABSENT | Closed Modulith roots; no extension loading model |
+
+The Core/métier boundary is respected today: the five roots contain no
+accounting, HR, stock, production or commercial rule. Business modules are
+therefore correctly absent, not missing.
+
+## 3. Deployment modes
+
+| Mode | Classification | Gap |
+|---|---|---|
+| Local | PARTIAL | Backend runs independently and tools are guarded; no installer, Runtime Manager, service management, update/rollback or uninstall |
+| Cloud | ABSENT | No hosting, stateless multi-instance deployment, load tests or capacity evidence |
+| Hybrid / CONNECT | ABSENT | No installation registration, pairing, outbound agent or synchronization |
+
+## 4. Owner decisions still required
+
+1. Main database level and migration authorization (X-01/ADR-0015) — unchanged.
+2. Production TLS, secure cookies, HSTS and proxy activation (ADR-0013).
+3. Audit retention activation and main-database scope (ADR-0018).
+4. Off-site backup destination and PITR expectations (ADR-0016).
+5. Scope and priority of T11–T18; every label is an owner decision.
+6. AI providers, models, cost ceilings and data-processing constraints.
+7. Licensing, payment provider and Marketplace trust model.
+8. Studio execution sandbox and third-party extension trust model.
+9. Cloud hosting provider and capacity targets.
+
+## 5. Progressive roadmap
+
+Each increment is reversible, uses disposable databases, adds negative tests
+first and keeps the main database at V1 until an explicit owner authorization.
+
+| Increment | Scope | Directive phase | Gate |
+|---|---|---|---|
+| G1 Capability registry | Machine-readable capability status per module, compatibility metadata, contract tests, inventory exposure | Phase 2 | Backend + docs; no schema |
+| G2 Identity lifecycle (T11) | Invitations, enable/disable, password reset, global session revocation, audit of each transition | Phase 1/Phase 2 | Disposable migration, negative tests |
+| G3 Execution foundation (T13) | Outbox, inbox, idempotency keys, durable jobs with bounded retries and dead letters | Phase 3 | Migration + worker tests |
+| G4 API platform (T15) | Error envelope, pagination, filtering, versioning policy, API rate limiting | Phase 4 | Contract gate extended |
+| G5 Local readiness | Installer design, Runtime Manager, service lifecycle, update/rollback, repair | Phase 5 | Owner decisions on packaging |
+| G6 Installation identity and CONNECT | Registration, device credentials, pairing, revocation, outbound-only transport | Phase 6 | Owner decision on cloud endpoint |
+| G7 Sync engine | Entity ownership matrix, cursors, idempotency, conflict policies, resume | Phase 6 | Needs G3 and G6 |
+| G8 AI foundation | Provider abstraction, orchestrator, tool governance, quotas, AI audit | Phase 7 | Owner decision on providers |
+| G9 AI Configurator | Onboarding state machine, business profile, capability discovery from G1, plan/preview/apply/versioning | Phase 8 | Needs G1, G2, G8 |
+| G10 Studio | Workflow model, validation, sandbox, approval, publication | Phase 9 | Needs G8; sandbox decision |
+| G11 Website, CMS, portals, PWA | Publishing model, application registration from G6, offline policy per feature | Phase 10 | Needs G4, G6 |
+| G12 Marketplace, licensing, payments | Developer identity, signing, compatibility, entitlements, payment adapters | Phase 11 | Owner decisions |
+| G13 Scale | Read replicas, partitioning, caching, load tests | Phase 12 | Only with measurements |
+
+## 6. Recommended first increment
+
+G1 (capability registry) is the safest next step: it changes no schema, has a
+real consumer (the inventory screen and future AI Configurator discovery), and
+implements the directive's rule that only real capabilities are registered. G2
+then delivers the highest security value before G3 introduces durable workers.
+
+## 7. Explicit non-goals at this revision
+
+No second backend, database, authentication system or frontend; no microservice
+split, Kafka, Kubernetes or Redis without measured need; no main-database
+migration; no cloud deployment; no placeholder business modules without real
+implementation or an explicit development status.
