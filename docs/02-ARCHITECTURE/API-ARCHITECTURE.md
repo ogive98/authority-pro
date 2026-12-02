@@ -22,6 +22,8 @@ The [canonical L02 approval](../00-GOVERNANCE/DECISION-MANAGEMENT.md#l02-skeleto
 | GET | `/api/v1/auth/csrf` | Obtain CSRF token; no sensitive user data |
 | POST | `/api/v1/auth/login` | Framework authentication, CSRF, throttling; session rotation |
 | POST | `/api/v1/auth/logout` | CSRF; revoke/invalidate current session |
+| GET | `/api/v1/auth/sessions` | Authenticated; list the caller's sessions with an opaque derived reference, creation/last-access times and a current marker |
+| POST | `/api/v1/auth/sessions/revoke` | CSRF; authenticated; revoke one session of the caller by opaque reference; 404 when it is not part of the account, 409 for the current session |
 | POST | `/api/v1/auth/sessions/revoke-others` | CSRF; authenticated; delete every other session of the caller and keep the current one |
 | GET | `/api/v1/auth/me` | Authenticated user and own authorized scopes only |
 | GET | `/api/v1/platform/info` | Authenticated minimal platform version and real component state |

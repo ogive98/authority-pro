@@ -94,6 +94,68 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '503':
           $ref: '#/components/responses/SessionStoreUnavailable'
+  /api/v1/auth/sessions:
+    get:
+      tags: [auth]
+      summary: List the caller's active sessions
+      operationId: listSessions
+      responses:
+        '200':
+          description: Sessions of the authenticated account, newest first; identifiers stay server-side
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInventory'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '503':
+          $ref: '#/components/responses/SessionStoreUnavailable'
+  /api/v1/auth/sessions/revoke:
+    post:
+      tags: [auth]
+      summary: Revoke one session of the caller by opaque reference
+      operationId: revokeSession
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeSessionRequest'
+      responses:
+        '200':
+          description: The referenced session was removed
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevokedSessions'
+        '400':
+          description: Missing or oversized reference
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfRejected'
+        '404':
+          description: The reference does not belong to this account
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The reference designates the current session
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          $ref: '#/components/responses/SessionStoreUnavailable'
   /api/v1/auth/sessions/revoke-others:
     post:
       tags: [auth]
@@ -328,6 +390,8 @@ components:
             - AUTHENTICATION_THROTTLED
             - SCOPE_INVALID
             - SESSION_STORE_UNAVAILABLE
+            - SESSION_NOT_FOUND
+            - SESSION_CURRENT
             - ACCESS_UNAVAILABLE
             - INVENTORY_UNAVAILABLE
             - AUDIT_QUERY_INVALID
@@ -344,6 +408,30 @@ components:
       required: [revoked]
       properties:
         revoked: { type: integer, minimum: 0 }
+    SessionInventory:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+    SessionSummary:
+      type: object
+      required: [reference, created, lastAccessed, current]
+      properties:
+        reference:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: Derived label; the session identifier never leaves the server
+        created: { type: string, format: date-time }
+        lastAccessed: { type: string, format: date-time }
+        current: { type: boolean }
+    RevokeSessionRequest:
+      type: object
+      required: [reference]
+      properties:
+        reference: { type: string, minLength: 1, maxLength: 128 }
     OwnProfile:
       type: object
       required: [userId, displayName, login, memberships]

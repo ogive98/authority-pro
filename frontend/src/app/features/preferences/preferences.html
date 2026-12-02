@@ -85,6 +85,83 @@
     <fieldset class="card">
       <legend>{{ 'preferences.sessions' | translate }}</legend>
       <p class="hint">{{ 'preferences.sessionsHint' | translate }}</p>
+      @switch (sessionListState()) {
+        @case ('loading') {
+          <p class="hint">{{ 'preferences.sessionsLoading' | translate }}</p>
+        }
+        @case ('failed') {
+          <p class="state state-error" role="alert">
+            {{ 'preferences.sessionsUnavailable' | translate }}
+          </p>
+          <button type="button" class="action" (click)="loadSessions()">
+            {{ 'common.retry' | translate }}
+          </button>
+        }
+        @case ('ready') {
+          @if (activeSessions().length === 0) {
+            <p class="hint">{{ 'preferences.sessionsEmpty' | translate }}</p>
+          } @else {
+            <ul class="session-list">
+              @for (item of activeSessions(); track item.reference) {
+                <li class="session">
+                  <div class="session-meta">
+                    <strong>
+                      {{
+                        (item.current ? 'preferences.sessionCurrent' : 'preferences.sessionOther')
+                          | translate
+                      }}
+                    </strong>
+                    <small>
+                      {{
+                        'preferences.sessionStarted' | translate: { date: formatDate(item.created) }
+                      }}
+                    </small>
+                    <small>
+                      {{
+                        'preferences.sessionLastSeen'
+                          | translate: { date: formatDate(item.lastAccessed) }
+                      }}
+                    </small>
+                  </div>
+                  @if (!item.current) {
+                    <button
+                      type="button"
+                      class="action session-action"
+                      [disabled]="revokingSession() !== null"
+                      (click)="revokeSession(item.reference)"
+                    >
+                      {{
+                        (revokingSession() === item.reference
+                          ? 'preferences.sessionRevoking'
+                          : 'preferences.revokeSession'
+                        ) | translate
+                      }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+      @switch (sessionFeedback()) {
+        @case ('revoked') {
+          <p class="state" role="status">{{ 'preferences.sessionRevoked' | translate }}</p>
+        }
+        @case ('current') {
+          <p class="state state-error" role="alert">
+            {{ 'preferences.sessionRevokeCurrent' | translate }}
+          </p>
+        }
+        @case ('missing') {
+          <p class="state" role="status">{{ 'preferences.sessionRevokeMissing' | translate }}</p>
+        }
+        @case ('failed') {
+          <p class="state state-error" role="alert">
+            {{ 'preferences.sessionRevokeFailed' | translate }}
+          </p>
+        }
+      }
       <button
         type="button"
         class="action"

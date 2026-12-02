@@ -29,7 +29,9 @@ public final class AuthProblems implements AuthenticationEntryPoint, AccessDenie
         CSRF_REJECTED(HttpStatus.FORBIDDEN, "csrf-rejected", "The request could not be verified."),
         AUTHENTICATION_THROTTLED(HttpStatus.TOO_MANY_REQUESTS, "authentication-throttled", "Too many authentication attempts."),
         SCOPE_INVALID(HttpStatus.FORBIDDEN, "scope-invalid", "The requested scope is not available."),
-        SESSION_STORE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "session-store-unavailable", "The session service is unavailable.");
+        SESSION_STORE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "session-store-unavailable", "The session service is unavailable."),
+        SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "session-not-found", "The session is not part of this account."),
+        SESSION_CURRENT(HttpStatus.CONFLICT, "session-current", "The current session cannot be revoked here.");
 
         private final HttpStatus status;
         private final String type;

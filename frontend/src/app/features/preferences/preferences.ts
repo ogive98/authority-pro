@@ -1,9 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TranslationKey } from '../../core/i18n/catalog';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANGUAGES, Language } from '../../core/i18n/languages';
-import { SessionService } from '../../core/auth/session.service';
+import { SessionService, SessionSummary } from '../../core/auth/session.service';
 import {
   DensityPreference,
   PreferencesService,
@@ -11,6 +11,8 @@ import {
 } from '../../core/preferences/preferences.service';
 
 type RevocationState = 'idle' | 'working' | 'done' | 'none' | 'failed';
+type SessionListState = 'loading' | 'ready' | 'failed';
+type SessionFeedback = 'revoked' | 'current' | 'missing' | 'failed' | null;
 
 @Component({
   selector: 'app-preferences-page',
@@ -18,7 +20,7 @@ type RevocationState = 'idle' | 'working' | 'done' | 'none' | 'failed';
   templateUrl: './preferences.html',
   styleUrl: './preferences.css',
 })
-export class PreferencesPage {
+export class PreferencesPage implements OnInit {
   private readonly preferences = inject(PreferencesService);
   private readonly i18n = inject(I18nService);
   private readonly sessions = inject(SessionService);
@@ -29,6 +31,10 @@ export class PreferencesPage {
   readonly language = this.preferences.language;
   readonly revocation = signal<RevocationState>('idle');
   readonly revokedCount = signal(0);
+  readonly sessionListState = signal<SessionListState>('loading');
+  readonly activeSessions = signal<SessionSummary[]>([]);
+  readonly revokingSession = signal<string | null>(null);
+  readonly sessionFeedback = signal<SessionFeedback>(null);
   readonly summary = computed(() => {
     const theme =
       this.theme() === 'light' ? 'preferences.themeNames.light' : 'preferences.themeNames.dark';
@@ -43,6 +49,51 @@ export class PreferencesPage {
       language: this.i18n.instant(language),
     });
   });
+
+  ngOnInit(): void {
+    void this.loadSessions();
+  }
+
+  async loadSessions(): Promise<void> {
+    this.sessionListState.set('loading');
+    const result = await this.sessions.listSessions();
+    if (!result.ok) {
+      this.sessionListState.set('failed');
+      return;
+    }
+    this.activeSessions.set(result.sessions);
+    this.sessionListState.set('ready');
+  }
+
+  async revokeSession(reference: string): Promise<void> {
+    if (this.revokingSession() !== null) return;
+    this.revokingSession.set(reference);
+    this.sessionFeedback.set(null);
+    const result = await this.sessions.revokeSession(reference);
+    this.revokingSession.set(null);
+    if (result.ok) {
+      this.sessionFeedback.set('revoked');
+      await this.loadSessions();
+      return;
+    }
+    if (result.reason === 'current') {
+      this.sessionFeedback.set('current');
+      return;
+    }
+    if (result.reason === 'missing') {
+      this.sessionFeedback.set('missing');
+      await this.loadSessions();
+      return;
+    }
+    this.sessionFeedback.set('failed');
+  }
+
+  formatDate(value: string): string {
+    return new Intl.DateTimeFormat(this.i18n.locale(), {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(new Date(value));
+  }
 
   setTheme(theme: ThemePreference): void {
     this.preferences.setTheme(theme);
@@ -66,5 +117,6 @@ export class PreferencesPage {
     }
     this.revokedCount.set(result.revoked);
     this.revocation.set(result.revoked > 0 ? 'done' : 'none');
+    await this.loadSessions();
   }
 }

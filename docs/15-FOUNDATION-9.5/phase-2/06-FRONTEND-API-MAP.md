@@ -14,7 +14,7 @@
 | Overview | bootstrap data, GET `/platform/inventory` | loading, empty, error | `platform.inventory.read` |
 | Inventory | GET `/platform/inventory` | loading, empty, filter/sort, error | `platform.inventory.read` |
 | Audit | GET `/audit/tenant-records` | loading, empty, cursor end, error | audit read permission |
-| Preferences | GET `/auth/csrf`, POST `/auth/sessions/revoke-others` | idle, working, done, none, failed | authenticated session only |
+| Preferences | GET `/auth/sessions`, GET `/auth/csrf`, POST `/auth/sessions/revoke`, POST `/auth/sessions/revoke-others` | loading, ready, empty, unavailable; idle, working, done, none, failed; session feedback revoked, current, missing, failed | authenticated session only |
 | Preferences | none (local state) | ready | none |
 | Not found | none | ready | none |
 

@@ -32,12 +32,12 @@ highest level actually observed on 2026-12-01.
 | Backend skeleton | Spring Boot application with five closed Modulith roots and zero inter-module edges | `PlatformArchitectureTest`, clean `check:backend` run | E4 | Non-null verification only |
 | Configuration guard | Refuses Java/command-line/security overrides; loopback-only port; fixed properties | `SkeletonSettingsTest`, `PackagedSkeletonIT` | E4 | Production launcher mode absent |
 | HTTP probes | Only liveness/readiness exposed, readiness 503 until complete | Packaged integration tests | E4 | None observed |
-| API contract | Eight committed /api/v1 operations; a document regenerated from the controllers has the same path/method set | `OpenApiContractDriftTest` (complete identity and inventory composition, refused-connection datasource stub) | E3 local | Status codes, payload schemas and descriptions stay hand-curated and are not compared; runtime authorization remains L05/L06 evidence |
+| API contract | Ten committed /api/v1 operations; a document regenerated from the controllers has the same path/method set | `OpenApiContractDriftTest` (complete identity and inventory composition, refused-connection datasource stub) | E3 local | Status codes, payload schemas and descriptions stay hand-curated and are not compared; runtime authorization remains L05/L06 evidence |
 | Database environment | Dedicated PostgreSQL 16.15 container, distinct roles and DPAPI secret | `tools/local-environment.mjs`, README evidence sections | E4 local | Restore drill not run |
 | Data model | V1–V6 migrations, RLS FORCE, tenant context checks; V1–V6 apply and validate in CI on a disposable pinned database | Isolated qualification scripts L03–L06; disposable draft and T4/T5 journeys; `migrations` job green at `d00b7df` (run 46832991435) | E4/E5 isolated; E4 remote | Main stays V1 (X-01 decided B, `ADR-0015`); database modes refuse it; no upgrade-from-existing-data path |
 | Login throttle durability | Five failures per source in fifteen minutes block authentication; rows persist in `identity.login_throttle` and are shared by every instance | V6 applied and validated locally and in CI; two browser journeys through the JDBC throttle; `CiMigrationQualification` asserts V1–V6 and two-instance durability; `JdbcLoginThrottleQualification` for window expiry, 1024 bound and refused inputs | E3/E4 local; E5 isolated | Account-level locking, distributed rate limits and load-level concurrency stay out of scope |
 | Audit engine | Atomic audit with protected state, attempt stream; a 90-day retention tool counts and, only when activated, purges qualification databases | L04 isolated qualification, 36 checks, rerun 2026-11-28 at `606104f`; `tools/audit-retention.mjs` with 7 refusal/statement tests | E5 isolated | Retention policy decided (ADR-0018) but the purge tool is disabled and refuses the main database; redaction, integrity and tenant-less rows remain open |
-| Identity and access | JDBC sessions, CSRF, operator-only provisioning, scoped grants, atomic session cap, parallel RLS isolation, nested transaction isolation, revocation cuts authorization and ends the session at the profile read, self-service revocation of every other session | L05 isolated qualification, `checks=47`, rerun 2026-11-28 at `131eb81`; G2a controller, service and component tests | E5 isolated | Throttle distribution and cookie profile untested; no session purge when an account is disabled |
+| Identity and access | JDBC sessions, CSRF, operator-only provisioning, scoped grants, atomic session cap, parallel RLS isolation, nested transaction isolation, revocation cuts authorization and ends the session at the profile read, session inventory with opaque references, targeted and bulk self-service revocation | L05 isolated qualification, `checks=47`, rerun 2026-11-28 at `131eb81`; G2a/G2b controller, adapter, service and component tests | E5 isolated | Throttle distribution and cookie profile untested; no session purge when an account is disabled; administrative enable/disable absent |
 | Protected inventory | Compiled descriptors, permissioned read | L06 isolated qualification, 19 checks, rerun 2026-11-28 at `606104f` | E5 isolated | Dynamic lifecycle deferred |
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 100 unit tests at this revision; two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database on 2026-12-01 (`L07_UI_JOURNEYS_OK journeys=2`) | E3/E4 local | Journeys are owner-gated, local-only, run on a dedicated disposable database and never run in CI |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
@@ -57,9 +57,9 @@ highest level actually observed on 2026-12-01.
 
 | Suite | Result | Command |
 |---|---|---|
-| Backend unit/architecture/contract | 208 passing, 0 failures (local clean verify 2026-12-02 with G2a; 204 on 2026-12-01) | `mvnw test` |
+| Backend unit/architecture/contract | 218 passing, 0 failures (local clean verify 2026-12-02 with G2b; 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-02; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
-| Frontend unit | 105 passing across 16 files (local 2026-12-02; 100 in CI at `841914b`) | `frontend: npm test` |
+| Frontend unit | 113 passing across 16 files (local 2026-12-02 with G2b; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 125 passing | `npm test` |
 | Documentation validation | 0 errors, 84 documents, 1020 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
@@ -73,7 +73,8 @@ in some documents; the drift is recorded in the
 
 - Login throttling across instances or restarts (in-memory, bounded at 1024 sources).
 - Session purge when an account is disabled: the session ends at the next profile
-  read, and self-service revocation only removes the caller's other sessions.
+  read, and self-service revocation only reaches the caller's own sessions; no
+  administrative lifecycle can force a purge today.
 - Production cookie flags and HTTPS enforcement are proven only at slice level; there
   is no launcher mode or TLS/proxy rehearsal, and the Angular-document CSP has been
   loaded only on the local test server (plain HTTP, 2026-12-01).

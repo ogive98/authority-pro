@@ -11,6 +11,7 @@ import com.authoritypro.platform.identity.application.AuthenticationService.Auth
 import com.authoritypro.platform.identity.application.IdentityAccessException;
 import com.authoritypro.platform.identity.application.OwnProfile;
 import com.authoritypro.platform.identity.application.OwnProfileReader;
+import com.authoritypro.platform.identity.application.SessionDirectory;
 import com.authoritypro.platform.identity.application.SessionLimiter;
 import com.authoritypro.platform.identity.application.SessionRevocation;
 import java.time.Clock;
@@ -51,19 +52,22 @@ public final class AuthController {
     private final OwnProfileReader profiles;
     private final SessionLimiter sessions;
     private final SessionRevocation revocations;
+    private final SessionDirectory directory;
     private final HttpSessionSecurityContextRepository contextRepository;
     private final CookieCsrfTokenRepository csrfTokens;
     private final AuthProblems problems;
     private final Clock clock;
 
     public AuthController(AuthenticationService authentication, OwnProfileReader profiles, SessionLimiter sessions,
-            SessionRevocation revocations, @Qualifier("authSecurityContextRepository")
+            SessionRevocation revocations, SessionDirectory directory,
+            @Qualifier("authSecurityContextRepository")
             HttpSessionSecurityContextRepository contextRepository, CookieCsrfTokenRepository csrfTokens,
             AuthProblems problems, Clock clock) {
         this.authentication = authentication;
         this.profiles = profiles;
         this.sessions = sessions;
         this.revocations = revocations;
+        this.directory = directory;
         this.contextRepository = contextRepository;
         this.csrfTokens = csrfTokens;
         this.problems = problems;
@@ -124,6 +128,42 @@ public final class AuthController {
         }
     }
 
+    @GetMapping("/sessions")
+    ResponseEntity<?> listSessions(HttpServletRequest request) {
+        UUID userId = currentUserId();
+        HttpSession session = request.getSession(false);
+        if (userId == null || session == null) return problems.response(AuthProblems.Code.AUTHENTICATION_REQUIRED);
+        try {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .body(directory.list(userId.toString(), session.getId()));
+        } catch (IdentityAccessException refusal) {
+            return problems.response(switch (refusal.kind()) {
+                case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code.AUTHENTICATION_REQUIRED;
+                case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
+            });
+        }
+    }
+
+    @PostMapping("/sessions/revoke")
+    ResponseEntity<?> revokeSession(@Valid @RequestBody RevokeSessionRequest body, HttpServletRequest request) {
+        UUID userId = currentUserId();
+        HttpSession session = request.getSession(false);
+        if (userId == null || session == null) return problems.response(AuthProblems.Code.AUTHENTICATION_REQUIRED);
+        try {
+            return switch (directory.revoke(userId.toString(), body.reference(), session.getId())) {
+                case REVOKED -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                        .body(new RevokedSessions(1));
+                case CURRENT -> problems.response(AuthProblems.Code.SESSION_CURRENT);
+                case UNKNOWN -> problems.response(AuthProblems.Code.SESSION_NOT_FOUND);
+            };
+        } catch (IdentityAccessException refusal) {
+            return problems.response(switch (refusal.kind()) {
+                case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code.SESSION_NOT_FOUND;
+                case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
+            });
+        }
+    }
+
     @GetMapping("/me")
     ResponseEntity<?> me(HttpServletRequest request) {
         UUID userId = currentUserId();
@@ -175,6 +215,8 @@ public final class AuthController {
     }
 
     record LoginRequest(@NotBlank @Size(max = 200) String login, @NotBlank @Size(max = 256) String password) { }
+
+    record RevokeSessionRequest(@NotBlank @Size(max = 128) String reference) { }
 
     public record RevokedSessions(int revoked) { }
 }

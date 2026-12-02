@@ -124,6 +124,62 @@ describe('SessionService', () => {
     await expect(revocation).resolves.toEqual({ ok: true, revoked: 2 });
   });
 
+  it('lists the sessions returned by the service', async () => {
+    const sessions = [
+      {
+        reference: 'a'.repeat(64),
+        created: '2026-11-23T10:00:00Z',
+        lastAccessed: '2026-11-23T10:30:00Z',
+        current: true,
+      },
+    ];
+    const listing = service.listSessions();
+    http.expectOne('/api/v1/auth/sessions').flush({ sessions });
+    await expect(listing).resolves.toEqual({ ok: true, sessions });
+  });
+
+  it('reports a session listing failure', async () => {
+    const listing = service.listSessions();
+    http
+      .expectOne('/api/v1/auth/sessions')
+      .flush({ code: 'SESSION_STORE_UNAVAILABLE' }, { status: 503, statusText: 'Unavailable' });
+    const value = await listing;
+    expect(value.ok).toBe(false);
+    if (!value.ok) expect(value.failure.status).toBe(503);
+  });
+
+  it('revokes one session by its opaque reference', async () => {
+    const revocation = service.revokeSession('a'.repeat(64));
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    const request = http.expectOne('/api/v1/auth/sessions/revoke');
+    expect(request.request.body).toEqual({ reference: 'a'.repeat(64) });
+    request.flush({ revoked: 1 });
+    await expect(revocation).resolves.toEqual({ ok: true });
+  });
+
+  it('distinguishes the current session from a missing one', async () => {
+    const current = service.revokeSession('a'.repeat(64));
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http
+      .expectOne('/api/v1/auth/sessions/revoke')
+      .flush({ code: 'SESSION_CURRENT' }, { status: 409, statusText: 'Conflict' });
+    const currentValue = await current;
+    expect(currentValue.ok).toBe(false);
+    if (!currentValue.ok) expect(currentValue.reason).toBe('current');
+
+    const missing = service.revokeSession('b'.repeat(64));
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http
+      .expectOne('/api/v1/auth/sessions/revoke')
+      .flush({ code: 'SESSION_NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
+    const missingValue = await missing;
+    expect(missingValue.ok).toBe(false);
+    if (!missingValue.ok) expect(missingValue.reason).toBe('missing');
+  });
+
   it('reports a revocation failure without touching the local session', async () => {
     const revocation = service.revokeOtherSessions();
     http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });

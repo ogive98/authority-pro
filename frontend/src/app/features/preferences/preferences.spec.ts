@@ -7,7 +7,7 @@ import { initI18nTesting, provideI18nTesting } from '../../core/i18n/i18n.testin
 import { PreferencesService } from '../../core/preferences/preferences.service';
 import { PreferencesPage } from './preferences';
 
-function render() {
+function render(sessions: unknown[] = []) {
   TestBed.configureTestingModule({
     imports: [PreferencesPage],
     providers: [
@@ -20,8 +20,23 @@ function render() {
   initI18nTesting();
   const fixture = TestBed.createComponent(PreferencesPage);
   fixture.detectChanges();
+  TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/sessions').flush({ sessions });
   return fixture;
 }
+
+const otherSession = {
+  reference: 'b'.repeat(64),
+  created: '2026-11-23T09:00:00Z',
+  lastAccessed: '2026-11-23T09:30:00Z',
+  current: false,
+};
+
+const currentSession = {
+  reference: 'a'.repeat(64),
+  created: '2026-11-23T10:00:00Z',
+  lastAccessed: '2026-11-23T10:30:00Z',
+  current: true,
+};
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -137,6 +152,76 @@ describe('PreferencesPage', () => {
     await tick();
     fixture.detectChanges();
     expect(element.textContent).toContain('Aucune autre session n’était ouverte');
+  });
+
+  it('lists the open sessions and marks the current one', async () => {
+    const fixture = render([currentSession, otherSession]);
+    await tick();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Session courante');
+    expect(element.textContent).toContain('Autre session');
+    const actions = element.querySelectorAll('button.session-action');
+    expect(actions).toHaveLength(1);
+  });
+
+  it('revokes one session and refreshes the list', async () => {
+    const fixture = render([currentSession, otherSession]);
+    await tick();
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('button.session-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    const revoke = http.expectOne('/api/v1/auth/sessions/revoke');
+    expect(revoke.request.body).toEqual({ reference: otherSession.reference });
+    revoke.flush({ revoked: 1 });
+    await tick();
+    http.expectOne('/api/v1/auth/sessions').flush({ sessions: [currentSession] });
+    await tick();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Session fermée.');
+    expect(element.textContent).not.toContain('Autre session');
+  });
+
+  it('explains that the current session cannot be closed from the list', async () => {
+    const fixture = render([currentSession, otherSession]);
+    await tick();
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('button.session-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http
+      .expectOne('/api/v1/auth/sessions/revoke')
+      .flush({ code: 'SESSION_CURRENT' }, { status: 409, statusText: 'Conflict' });
+    await tick();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('La session courante reste ouverte.');
+  });
+
+  it('reports a lost session and reloads the list', async () => {
+    const fixture = render([currentSession, otherSession]);
+    await tick();
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('button.session-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    await tick();
+    http
+      .expectOne('/api/v1/auth/sessions/revoke')
+      .flush({ code: 'SESSION_NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
+    await tick();
+    http.expectOne('/api/v1/auth/sessions').flush({ sessions: [currentSession] });
+    await tick();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Cette session n’existe plus.');
   });
 
   it('reports a revocation failure', async () => {

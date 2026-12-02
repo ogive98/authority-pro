@@ -4,7 +4,7 @@
 - **Baseline:** `3d945f1` (T6), five Foundation jobs green in run 46841513686.
 - **Method:** the directive's Phase 0. Evidence comes from the repository, not
   from documents alone: migrations V1–V6, the five closed Modulith roots,
-  `check:backend` (208 unit, 8 packaged after G2a; 204/8 at the T6 baseline), 125
+  `check:backend` (218 unit, 8 packaged after G2b; 204/8 at the T6 baseline), 125
   tool tests, the guarded environment, qualification scripts L03–L06, the L07
   browser harness and CI.
 - **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is
@@ -21,7 +21,7 @@
 | Identity | Login, CSRF, Spring Session JDBC, atomic session cap, scoped permissions, durable per-source throttle, plan-mode refusal on main | IMPLEMENTED (bounded) |
 | Audit | Atomic tenant/control-plane/attempt records, read API, 90-day retention policy with a disabled guarded tool (ADR-0018) | IMPLEMENTED (bounded) |
 | Module catalogue | Compiled first-party manifests, digests, dependencies, permissions and data ownership; protected inventory endpoint; all five descriptors declare zero provided capabilities | IMPLEMENTED (read-only) |
-| Frontend | Angular application, 105 unit tests after G2a (100 at the T6 baseline), login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
+| Frontend | Angular application, 113 unit tests after G2b (100 at the T6 baseline), login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
 | Operability | Loopback metrics, six alert rules, liveness/readiness, guarded environment, backup tool with DÉMO source, same-cluster restore drill | PARTIALLY IMPLEMENTED |
 | CI | Documentation, frontend, backend, security, migrations; V1–V6 qualified on a disposable pinned database | IMPLEMENTED |
 | Delivery | No deployment, installer, Runtime Manager or cloud environment exists | ABSENT |
@@ -75,7 +75,7 @@
 
 | Capability | Classification | Gap |
 |---|---|---|
-| API contract | IMPLEMENTED (7 operations at audit time, 8 after G2a) | Drift gate compares paths and methods only |
+| API contract | IMPLEMENTED (7 operations at audit time, 10 after G2b) | Drift gate compares paths and methods only |
 | API governance | PARTIAL | No pagination, error envelope, deprecation, N/N-1 policy or quotas |
 | Application registry, CONNECT agent, webhooks, SDK | ABSENT | — |
 | Licensing and entitlements | DOCUMENTED ONLY | No evaluation code |

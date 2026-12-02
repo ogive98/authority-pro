@@ -10,6 +10,19 @@ export type LoginResult = { ok: true } | { ok: false; failure: ApiFailure };
 
 export type RevocationResult = { ok: true; revoked: number } | { ok: false; failure: ApiFailure };
 
+export interface SessionSummary {
+  reference: string;
+  created: string;
+  lastAccessed: string;
+  current: boolean;
+}
+
+export type SessionListResult =
+  { ok: true; sessions: SessionSummary[] } | { ok: false; failure: ApiFailure };
+
+export type SessionRevokeResult =
+  { ok: true } | { ok: false; reason: 'current' | 'missing' | 'failed'; failure: ApiFailure };
+
 type ProfileRead = { ok: true; profile: OwnProfile } | { ok: false; failure: ApiFailure };
 
 @Injectable({ providedIn: 'root' })
@@ -105,6 +118,30 @@ export class SessionService {
       return { ok: true, revoked: result.revoked };
     } catch (error) {
       return { ok: false, failure: toFailure(error) };
+    }
+  }
+
+  async listSessions(): Promise<SessionListResult> {
+    try {
+      const result = await firstValueFrom(
+        this.http.get<{ sessions: SessionSummary[] }>('/api/v1/auth/sessions'),
+      );
+      return { ok: true, sessions: result.sessions };
+    } catch (error) {
+      return { ok: false, failure: toFailure(error) };
+    }
+  }
+
+  async revokeSession(reference: string): Promise<SessionRevokeResult> {
+    try {
+      await this.ensureCsrf();
+      await firstValueFrom(this.http.post<void>('/api/v1/auth/sessions/revoke', { reference }));
+      return { ok: true };
+    } catch (error) {
+      const failure = toFailure(error);
+      if (failure.status === 409) return { ok: false, reason: 'current', failure };
+      if (failure.status === 404) return { ok: false, reason: 'missing', failure };
+      return { ok: false, reason: 'failed', failure };
     }
   }
 

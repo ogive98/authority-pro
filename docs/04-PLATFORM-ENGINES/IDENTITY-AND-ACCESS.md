@@ -188,10 +188,12 @@ A dedicated packaged mode (proposed `provision-local`) replaces any HTTP bootstr
 | `GET /api/v1/auth/csrf` | 204 with CSRF cookie; never creates a session or returns user data |
 | `POST /api/v1/auth/login` | Framework authentication after CSRF; bounded body; rotates session; generic 401 on failure; 429 when throttled |
 | `POST /api/v1/auth/logout` | CSRF-protected; invalidates the session server-side; 204 |
+| `GET /api/v1/auth/sessions` | Authenticated; lists the caller's sessions newest first with a derived reference, timestamps and a current marker; the session identifier never leaves the server; 503 when the store is unavailable |
+| `POST /api/v1/auth/sessions/revoke` | CSRF-protected and authenticated; revokes exactly one session of the caller by derived reference; 404 `SESSION_NOT_FOUND` when it does not belong to the account, 409 `SESSION_CURRENT` for the caller's own session, 503 when the store is unavailable |
 | `POST /api/v1/auth/sessions/revoke-others` | CSRF-protected and authenticated; deletes every other session of the caller, keeps the current session, returns the bounded count; 503 when the store is unavailable |
 | `GET /api/v1/auth/me` | Authenticated user, opaque user id, display name, language/theme preferences, memberships with tenant/company identifiers and labels, effective roles/permissions for the selected scope only |
 
-Tenant-scoped routes accept an untrusted selector header (proposed `X-Authority-Tenant`, optional `X-Authority-Company`/`X-Authority-Site`) that is validated against a fresh membership and ancestry check; auth routes never accept it. Errors remain RFC 9457 with stable codes: `AUTHENTICATION_REQUIRED`, `SESSION_EXPIRED`, `AUTHORIZATION_DENIED`, `CSRF_REJECTED`, `AUTHENTICATION_THROTTLED`, `SCOPE_INVALID`, `SESSION_STORE_UNAVAILABLE`. No response reveals whether a login exists, which permission is missing or whether another tenant/company exists.
+Tenant-scoped routes accept an untrusted selector header (proposed `X-Authority-Tenant`, optional `X-Authority-Company`/`X-Authority-Site`) that is validated against a fresh membership and ancestry check; auth routes never accept it. Errors remain RFC 9457 with stable codes: `AUTHENTICATION_REQUIRED`, `SESSION_EXPIRED`, `AUTHORIZATION_DENIED`, `CSRF_REJECTED`, `AUTHENTICATION_THROTTLED`, `SCOPE_INVALID`, `SESSION_STORE_UNAVAILABLE`, `SESSION_NOT_FOUND`, `SESSION_CURRENT`. No response reveals whether a login exists, which permission is missing or whether another tenant/company exists.
 
 ### 10.6 Own-membership discovery and pre-selection labels
 

@@ -65,8 +65,9 @@ class OpenApiContractDriftTest {
             committed = committedOperations(new Yaml().load(reader));
         }
 
-        assertThat(committed).hasSize(8).contains("GET /api/v1/auth/csrf",
+        assertThat(committed).hasSize(10).contains("GET /api/v1/auth/csrf",
                 "POST /api/v1/auth/login", "POST /api/v1/auth/logout", "GET /api/v1/auth/me",
+                "GET /api/v1/auth/sessions", "POST /api/v1/auth/sessions/revoke",
                 "POST /api/v1/auth/sessions/revoke-others",
                 "GET /api/v1/access/bootstrap", "GET /api/v1/platform/inventory",
                 "GET /api/v1/audit/tenant-records");
