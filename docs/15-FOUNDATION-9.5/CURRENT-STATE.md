@@ -101,7 +101,8 @@ the same package, with its evidence link and date.
   Preferences screen exposes the action in all four languages; four controller,
   two service and three component tests cover success, zero, unauthenticated,
   missing-session and store-failure paths. Administrative enable/disable and
-  session purge when an account is disabled remain open.
+  session purge when an account is disabled remain open. The increment is green
+  remotely at `febf67e` (run 46861371057).
 - Documentation checks pass with 0 errors: 84 documents, 1020 links, 12 diagrams, plus
   125 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
