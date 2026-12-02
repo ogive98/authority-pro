@@ -330,9 +330,26 @@ async function prepare() {
   writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`);
 }
 
+async function start() {
+  if (!existsSync(statePath)) throw new Error('No project environment has been prepared');
+  const state = JSON.parse(readFileSync(statePath, 'utf8'));
+  if (state.phase !== 'verified') throw new Error('Partial provisioning exists; inspect it without deleting or reinitializing resources');
+  const containerId = checkOwnership(state);
+  const running = docker(['container', 'inspect', '--format', '{{.State.Running}}', containerId]);
+  if (running !== 'true') {
+    docker(['container', 'start', containerId]);
+    await waitHealthy(containerId);
+  }
+  await verify(state);
+  console.log(`ENVIRONMENT_STARTED container=${containerId}`);
+}
+
 export async function main(args) {
-  if (args.length !== 1 || !['prepare', 'verify'].includes(args[0])) throw new Error('Choose prepare or verify; no destructive operation is provided');
+  if (args.length !== 1 || !['prepare', 'verify', 'start'].includes(args[0])) {
+    throw new Error('Choose prepare, verify or start; no destructive operation is provided');
+  }
   if (args[0] === 'prepare') await prepare();
+  else if (args[0] === 'start') await start();
   else {
     if (!existsSync(statePath)) throw new Error('No project environment has been prepared');
     const state = JSON.parse(readFileSync(statePath, 'utf8'));

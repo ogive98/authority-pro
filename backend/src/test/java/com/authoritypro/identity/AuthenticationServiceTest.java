@@ -3,6 +3,7 @@ package com.authoritypro.identity;
 import com.authoritypro.platform.identity.application.AuthenticationService;
 import com.authoritypro.platform.identity.application.CredentialReader;
 import com.authoritypro.platform.identity.application.IdentityAccessException;
+import com.authoritypro.platform.identity.domain.InMemoryLoginThrottle;
 import com.authoritypro.platform.identity.domain.LoginThrottle;
 import com.authoritypro.platform.identity.domain.PasswordVerifier;
 import java.time.Clock;
@@ -24,7 +25,7 @@ class AuthenticationServiceTest {
             encoded != null && PASSWORD.equals(new String(raw));
 
     private AuthenticationService service(CredentialReader reader) {
-        return new AuthenticationService(reader, verifier, new LoginThrottle(),
+        return new AuthenticationService(reader, verifier, new InMemoryLoginThrottle(),
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

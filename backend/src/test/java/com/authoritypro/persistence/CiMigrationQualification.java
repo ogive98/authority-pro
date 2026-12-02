@@ -5,18 +5,20 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Qualifies V1–V5 against the empty disposable database supplied by the CI migrations
+ * Qualifies V1–V6 against the empty disposable database supplied by the CI migrations
  * job. Not discovered by default test runs; the job names it explicitly.
  */
 class CiMigrationQualification {
@@ -36,14 +38,21 @@ class CiMigrationQualification {
                 .load();
 
         MigrateResult first = flyway.migrate();
-        assertEquals(5, first.migrationsExecuted, "V1-V5 must apply on an empty database");
+        assertEquals(6, first.migrationsExecuted, "V1-V6 must apply on an empty database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A second migrate must be a no-op");
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
                 Statement statement = connection.createStatement()) {
-            assertEquals(List.of("1", "2", "3", "4", "5"), versions(statement),
+            assertEquals(List.of("1", "2", "3", "4", "5", "6"), versions(statement),
                     "Every migration must be recorded as successful");
+            assertEquals(4, count(statement, """
+                    SELECT count(*) FROM information_schema.role_table_grants
+                    WHERE table_schema = 'identity' AND table_name = 'login_throttle'
+                      AND grantee = 'authority_pro_runtime'
+                      AND privilege_type IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE')
+                    """), "The runtime must own the durable throttle rows");
+            assertThrottlePersists(url, user, password);
             assertEquals(1, count(statement, "SELECT count(*) FROM access.role_permissions "
                             + "WHERE role_code = 'TENANT_OWNER' AND permission_code = 'platform.inventory.read'"),
                     "V5 must grant the inventory permission to TENANT_OWNER");
@@ -69,6 +78,27 @@ class CiMigrationQualification {
             // revoked from runtime writes and read only through scoped membership joins.
             assertEquals(5, protectedTables, "Every designed tenant table must exist");
             assertTrue(unprotected.isEmpty(), "Tenant tables without forced row security: " + unprotected);
+        }
+    }
+
+    private static void assertThrottlePersists(String url, String user, String password) throws SQLException {
+        var publisher = new com.authoritypro.platform.identity.infrastructure.persistence.JdbcLoginThrottle(
+                new DriverManagerDataSource(url, user, password));
+        var reader = new com.authoritypro.platform.identity.infrastructure.persistence.JdbcLoginThrottle(
+                new DriverManagerDataSource(url, user, password));
+        Instant start = Instant.now();
+        try {
+            for (int attempt = 1; attempt <= com.authoritypro.platform.identity.domain.LoginThrottle.MAX_FAILURES;
+                    attempt++) {
+                assertFalse(publisher.blocked("ci-throttle-source", start));
+                publisher.failed("ci-throttle-source", start);
+            }
+            assertTrue(reader.blocked("ci-throttle-source", start.plusSeconds(1)),
+                    "A second instance must observe the durable counter");
+            publisher.succeeded("ci-throttle-source");
+            assertFalse(reader.blocked("ci-throttle-source", start.plusSeconds(2)));
+        } finally {
+            publisher.succeeded("ci-throttle-source");
         }
     }
 

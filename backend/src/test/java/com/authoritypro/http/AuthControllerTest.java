@@ -5,6 +5,7 @@ import com.authoritypro.platform.identity.application.CredentialReader;
 import com.authoritypro.platform.identity.application.OwnProfile;
 import com.authoritypro.platform.identity.application.OwnProfileReader;
 import com.authoritypro.platform.identity.application.SessionLimiter;
+import com.authoritypro.platform.identity.domain.InMemoryLoginThrottle;
 import com.authoritypro.platform.identity.domain.LoginThrottle;
 import com.authoritypro.platform.identity.domain.PasswordVerifier;import com.authoritypro.platform.identity.infrastructure.http.AuthController;
 import com.authoritypro.platform.identity.infrastructure.http.AuthProblems;
@@ -82,7 +83,7 @@ class AuthControllerTest {
                 : Optional.empty();
         SessionLimiter sessions = userId -> { };
         AuthController controller = new AuthController(
-                new AuthenticationService(credentials, verifier, new LoginThrottle(),
+                new AuthenticationService(credentials, verifier, new InMemoryLoginThrottle(),
                         Clock.fixed(NOW, ZoneOffset.UTC)),
                 profiles, sessions, contextRepository, csrfRepository, problems,
                 Clock.fixed(NOW, ZoneOffset.UTC));

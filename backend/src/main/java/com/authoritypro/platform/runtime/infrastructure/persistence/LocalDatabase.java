@@ -422,7 +422,7 @@ public final class LocalDatabase {
                 WHERE n.nspname IN ('public','tenancy','audit') AND c.relkind IN ('r','p','v','m','f','S')
                 """;
             case IDENTITY -> """
-                SELECT count(*) = 16 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
+                SELECT count(*) = 17 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                     AND bool_and(c.relkind = 'r' AND (
                         (n.nspname = 'public' AND c.relname = 'flyway_schema_history') OR
                         (n.nspname = 'tenancy' AND c.relname IN ('tenants','companies','sites','memberships')
@@ -431,7 +431,7 @@ public final class LocalDatabase {
                             AND ((c.relname = 'tenant_records' AND c.relrowsecurity AND c.relforcerowsecurity)
                                 OR (c.relname <> 'tenant_records' AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity))) OR
                         (n.nspname = 'identity' AND c.relname IN ('users','password_credentials','provisioning_guard',
-                            'spring_session','spring_session_attributes')
+                            'spring_session','spring_session_attributes','login_throttle')
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity) OR
                         (n.nspname = 'access' AND c.relname IN ('roles','role_permissions','membership_roles')
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity)))
@@ -452,13 +452,15 @@ public final class LocalDatabase {
                 FROM public.flyway_schema_history
                 """;
             case IDENTITY -> """
-                SELECT count(*) BETWEEN 4 AND 5 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
+                SELECT count(*) BETWEEN 4 AND 6 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
                     AND count(*) FILTER (WHERE version = '1' AND script LIKE 'V1\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '2' AND script LIKE 'V2\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '3' AND script LIKE 'V3\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '4' AND script LIKE 'V4\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '5' AND script LIKE 'V5\\_\\_%' ESCAPE '\\')
                         = count(*) FILTER (WHERE version = '5')
+                    AND count(*) FILTER (WHERE version = '6' AND script LIKE 'V6\\_\\_%' ESCAPE '\\')
+                        = count(*) FILTER (WHERE version = '6')
                 FROM public.flyway_schema_history
                 """;
         });
@@ -489,10 +491,11 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_namespace WHERE nspname IN ('identity', 'access')
                 """);
         require(connection, """
-                SELECT count(*) = 8 AND bool_and(columns = CASE relname
+                SELECT count(*) = 9 AND bool_and(columns = CASE relname
                     WHEN 'users' THEN 'authorization_revision,created_at,display_name,login_normalized,status,user_id'
                     WHEN 'password_credentials' THEN 'changed_at,password_hash,scheme,user_id'
                     WHEN 'provisioning_guard' THEN 'operator_user_id,provisioned_at,revision,singleton'
+                    WHEN 'login_throttle' THEN 'failures,source,updated_at,window_started_at'
                     WHEN 'spring_session' THEN
                         'creation_time,expiry_time,last_access_time,max_inactive_interval,primary_id,principal_name,session_id'
                     WHEN 'spring_session_attributes' THEN 'attribute_bytes,attribute_name,session_primary_id'
@@ -538,7 +541,7 @@ public final class LocalDatabase {
                 SELECT NOT has_table_privilege('authority_pro_runtime', 'identity.provisioning_guard', 'SELECT')
                 """);
         require(connection, """
-                SELECT count(*) = 2 AND bool_and(
+                SELECT count(*) = 3 AND bool_and(
                     has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'SELECT')
                     AND has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'INSERT')
                     AND has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'UPDATE')
@@ -548,7 +551,7 @@ public final class LocalDatabase {
                     AND NOT has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'TRIGGER'))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'identity' AND c.relkind = 'r'
-                    AND c.relname IN ('spring_session', 'spring_session_attributes')
+                    AND c.relname IN ('spring_session', 'spring_session_attributes', 'login_throttle')
                 """);
         require(connection, """
                 SELECT has_schema_privilege('authority_pro_provisioner', 'identity', 'USAGE')
@@ -574,7 +577,7 @@ public final class LocalDatabase {
                 WHERE n.nspname IN ('identity', 'access')
                     AND a.grantee = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'authority_pro_runtime')
                     AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')
-                    AND c.relname NOT IN ('spring_session', 'spring_session_attributes')
+                    AND c.relname NOT IN ('spring_session', 'spring_session_attributes', 'login_throttle')
                 """);
         require(connection, """
                 SELECT count(*) = 0

@@ -62,8 +62,8 @@ test('generates distinct salts for repeated inputs', () => {
   assert.notEqual(scramVerifier('test-fixture-only'), scramVerifier('test-fixture-only'));
 });
 
-for (const args of [[], ['drop'], ['reset'], ['stop'], ['prepare', '--force'], ['verify', '--ignore-errors']]) {
+for (const args of [[], ['drop'], ['reset'], ['stop'], ['start', '--force'], ['prepare', '--force'], ['verify', '--ignore-errors']]) {
   test(`rejects unsupported arguments ${JSON.stringify(args)} without Docker access`, async () => {
-    await assert.rejects(main(args), /Choose prepare or verify/);
+    await assert.rejects(main(args), /Choose prepare, verify or start/);
   });
 }

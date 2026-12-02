@@ -1,5 +1,6 @@
 package com.authoritypro.identity;
 
+import com.authoritypro.platform.identity.domain.InMemoryLoginThrottle;
 import com.authoritypro.platform.identity.domain.LoginThrottle;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,7 +15,7 @@ class LoginThrottleTest {
 
     @Test
     void fiveFailuresInsideTheWindowBlockTheSource() {
-        LoginThrottle throttle = new LoginThrottle();
+        LoginThrottle throttle = new InMemoryLoginThrottle();
         for (int attempt = 0; attempt < LoginThrottle.MAX_FAILURES - 1; attempt++) {
             throttle.failed("127.0.0.1", START.plusSeconds(attempt));
             assertFalse(throttle.blocked("127.0.0.1", START.plusSeconds(attempt)));
@@ -26,7 +27,7 @@ class LoginThrottleTest {
 
     @Test
     void theBlockLiftsOnceTheOldestFailureAgesOut() {
-        LoginThrottle throttle = new LoginThrottle();
+        LoginThrottle throttle = new InMemoryLoginThrottle();
         for (int attempt = 0; attempt < LoginThrottle.MAX_FAILURES; attempt++) {
             throttle.failed("source-a", START.plusSeconds(attempt));
         }
@@ -37,7 +38,7 @@ class LoginThrottleTest {
 
     @Test
     void successClearsTheFailureHistory() {
-        LoginThrottle throttle = new LoginThrottle();
+        LoginThrottle throttle = new InMemoryLoginThrottle();
         for (int attempt = 0; attempt < LoginThrottle.MAX_FAILURES; attempt++) {
             throttle.failed("source-b", START.plusSeconds(attempt));
         }
@@ -48,7 +49,7 @@ class LoginThrottleTest {
 
     @Test
     void windowBoundaryIsExclusiveOfExactlyFifteenMinutes() {
-        LoginThrottle throttle = new LoginThrottle();
+        LoginThrottle throttle = new InMemoryLoginThrottle();
         for (int attempt = 0; attempt < LoginThrottle.MAX_FAILURES; attempt++) {
             throttle.failed("source-c", START.plusSeconds(attempt));
         }
@@ -58,7 +59,7 @@ class LoginThrottleTest {
 
     @Test
     void rejectsMissingInput() {
-        LoginThrottle throttle = new LoginThrottle();
+        LoginThrottle throttle = new InMemoryLoginThrottle();
         assertThrows(IllegalArgumentException.class, () -> throttle.failed(null, START));
         assertThrows(IllegalArgumentException.class, () -> throttle.blocked("source", null));
     }

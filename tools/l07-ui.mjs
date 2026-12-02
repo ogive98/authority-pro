@@ -21,6 +21,7 @@ const dist = join(frontend, 'dist/frontend/browser');
 const jdk = join(root, 'tmp/l02/tooling/jdk-21.0.13+9');
 const jar = join(backend, 'target/authority-pro-backend-0.0.1-SNAPSHOT.jar');
 const databaseName = 'authority_pro_l07_ui_test';
+const EXPECTED_MIGRATIONS = 6;
 const mainDatabase = 'authority_pro';
 const admin = 'authority_pro_operator';
 const owner = 'authority_pro_owner';
@@ -362,7 +363,7 @@ async function prepare(passwords) {
     });
     migrations = await stage('MIGRATION', async () => {
       const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
-      if (count !== 5) throw new Error(`MIGRATION_COUNT_UNEXPECTED expected 5, observed ${count}`);
+      if (count !== EXPECTED_MIGRATIONS) throw new Error(`MIGRATION_COUNT_UNEXPECTED expected ${EXPECTED_MIGRATIONS}, observed ${count}`);
       return count;
     });
     await stage('OPERATOR_PROVISIONING', () => provisionOperator(passwords));
@@ -370,7 +371,10 @@ async function prepare(passwords) {
     markerText = rows[0].marker;
     migrations = await stage('MIGRATION', async () => {
       const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
-      assert.equal(count, 0, 'A retained draft must already carry every migration');
+      // A retained draft may legitimately receive migrations released after it was created.
+      const applied = Number((await query(passwords, databaseName,
+        'SELECT count(*) AS n FROM public.flyway_schema_history WHERE success'))[0].n);
+      assert.equal(applied, EXPECTED_MIGRATIONS, 'The retained draft must carry every released migration');
       return count;
     });
     if (!(await operatorId(passwords))) throw new Error('OPERATOR_NOT_FOUND the retained draft lost its operator');

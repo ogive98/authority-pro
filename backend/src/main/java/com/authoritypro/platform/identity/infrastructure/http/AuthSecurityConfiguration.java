@@ -5,6 +5,7 @@ import com.authoritypro.platform.identity.application.CredentialReader;
 import com.authoritypro.platform.identity.domain.LoginThrottle;
 import com.authoritypro.platform.identity.domain.PasswordVerifier;
 import com.authoritypro.platform.identity.infrastructure.persistence.JdbcIdentityGateway;
+import com.authoritypro.platform.identity.infrastructure.persistence.JdbcLoginThrottle;
 import com.authoritypro.platform.identity.infrastructure.security.SpringPasswordVerifier;
 import java.time.Clock;
 import javax.sql.DataSource;
@@ -49,8 +50,8 @@ public class AuthSecurityConfiguration {
     }
 
     @Bean
-    LoginThrottle loginThrottle() {
-        return new LoginThrottle();
+    LoginThrottle loginThrottle(DataSource dataSource) {
+        return new JdbcLoginThrottle(dataSource);
     }
 
     @Bean
