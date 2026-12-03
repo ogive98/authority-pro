@@ -23,7 +23,7 @@
 | Module catalogue | Compiled first-party manifests, digests, dependencies, permissions and data ownership; protected inventory endpoint; all five descriptors declare zero provided capabilities | IMPLEMENTED (read-only) |
 | Frontend | Angular application, 113 unit tests after G2b (100 at the T6 baseline), login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
 | Operability | Loopback metrics, six alert rules, liveness/readiness, guarded environment, backup tool with DÉMO source, same-cluster restore drill | PARTIALLY IMPLEMENTED |
-| CI | Documentation, frontend, backend, security, migrations; V1–V10 qualified locally, V1–V9 remotely on disposable pinned databases (run 47135086475 at `bc2b012`) | IMPLEMENTED |
+| CI | Documentation, frontend, backend, security, migrations; V1–V10 qualified locally and remotely on disposable pinned databases (run 47152078412 at `0c32181`) | IMPLEMENTED |
 | Delivery | No deployment, installer, Runtime Manager or cloud environment exists | ABSENT |
 
 ## 2. Layer classification (N0–N7)
