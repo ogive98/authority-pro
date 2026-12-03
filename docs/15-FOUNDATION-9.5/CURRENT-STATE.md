@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-02. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `c3be4b9` by green run 46880003252 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-02 with 218 unit and 8
+**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `c3be4b9` by green run 46880003252 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 226 unit and 8
 packaged tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
@@ -27,7 +27,8 @@ the same package, with its evidence link and date.
 | Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled | IMPLEMENTED (tool, no scheduler) | TESTED locally 2026-12-02 (7 refusal and statement tests; dry run only) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
 | Master directive Phase 0 audit (T7) | PRODUCED 2026-12-02 against the owner's final-socle vision | AUDIT COMPLETE, implementation gated | REVIEWED against source, tools, tests and CI; classification uses IMPLEMENTED / PARTIAL / DOCUMENTED ONLY / ABSENT / OWNER DECISION | [Phase 0 audit and roadmap](MASTER-DIRECTIVE-PHASE-0-AUDIT.md); increments G1–G13 proposed |
 | Self-service session revocation (G2a) | IMPLEMENTED 2026-12-02 without a new permission or schema | IMPLEMENTED | TESTED locally 2026-12-02 (4 controller tests, 2 service tests, 3 preferences tests; 208 unit and 8 packaged backend tests; 105 frontend tests) | `POST /api/v1/auth/sessions/revoke-others`; administrative enable/disable and purge on account disable remain open |
-| Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs green at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics; administrative lifecycle remains open |
+| Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs green at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics |
+| Administrative account lifecycle (G2b) | DECIDED 2026-12-03 (owner tranche, [ADR-0019](../adr/ADR-0019-guarded-account-lifecycle.md)): guarded operator command, no administrative HTTP API | IMPLEMENTED (V7, operator tool) | TESTED locally 2026-12-03 (8 lifecycle unit tests, 7 guarded-tool tests; 226 unit and 8 packaged backend tests; E2E disable/enable with forced session purge on the disposable `authority_pro_l07_ui_test` database); remote V1–V7 run NOT EXECUTED | `tools/identity-lifecycle.mjs`, `disable-local`/`enable-local`, action codes `identity.account.disabled`/`identity.account.enabled`; V7 adds only column-level provisioner grants |
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
@@ -38,11 +39,11 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 204 unit/architecture/contract tests plus 8 packaged
-  integration tests (local clean verify 2026-12-01; 200 on 2026-11-30, and before
-  that 182 at `131eb81` and in CI at `841914b`), with five closed Modulith roots and
-  zero inter-module edges. The clean verify also enforces JaCoCo line and branch
-  coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
+- The backend builds and passes 226 unit/architecture/contract tests plus 8 packaged
+  integration tests (local clean verify 2026-12-03; 218 on 2026-12-02, 204 on
+  2026-12-01, and before that 182 at `131eb81` and in CI at `841914b`), with five
+  closed Modulith roots and zero inter-module edges. The clean verify also enforces
+  JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
 - All five Foundation checks jobs are green in GitHub Actions at `c3be4b9`
   (2026-12-01): documentation, frontend (100 Vitest tests, ESLint, Prettier,
   coverage thresholds and the production build), backend, including the 7 packaged
@@ -52,7 +53,9 @@ the same package, with its evidence link and date.
   an empty disposable PostgreSQL 16.15 pinned by digest, checksums validated, a
   second run proven to be a no-op, forced row security asserted on the five
   designed tables). The same five jobs succeeded with V1–V6 at `d00b7df`
-  (run 46832991435, 2026-12-02). The main database was not contacted. Every earlier run in
+  (run 46832991435, 2026-12-02). The migrations job now expects V1–V7 locally; the
+  remote V1–V7 run has not been executed yet, so no remote revision is claimed for
+  V7. The main database was not contacted. Every earlier run in
   the programme failed before the backend step on an unavailable Java version
   string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
@@ -104,6 +107,22 @@ the same package, with its evidence link and date.
   missing-session and store-failure paths. Administrative enable/disable and
   session purge when an account is disabled remain open. The increment is green
   remotely at `febf67e` (run 46861371057).
+- Administrative account lifecycle is delivered behind a guard (2026-12-03, G2b):
+  no administrative HTTP endpoint exists. The packaged launcher gains the
+  `disable-local` and `enable-local` modes, which read a bounded two-line secret
+  stream, resolve one account by normalized login through the provisioner, apply a
+  compare-and-set status transition with an authorization-revision bump, purge
+  every stored session of that account, and append one `schema_version 2`
+  control-plane audit row inside the same transaction; a lost transition, a missing
+  provisioning guard or an audit failure rolls the whole change back. V7 grants
+  the provisioner only column-level `SELECT`/`UPDATE` on `identity.users` and
+  session deletion, never table-level reads. The guarded
+  `tools/identity-lifecycle.mjs` command refuses the main database and every
+  target outside the disposable qualification database, requires an explicit
+  activation variable, and writes non-secret evidence. Locally, disabling then
+  enabling `l07-ui-operator` ended with revision 11; a seeded session was purged
+  (`sessions=1`) and the audit chain shows both rows. The remote V1–V7 run is
+  still pending.
 - Session inventory and targeted revocation are delivered (2026-12-02, G2b):
   authenticated `GET /api/v1/auth/sessions` lists the caller's sessions newest
   first with creation and last-access times plus a current marker, and the
@@ -116,8 +135,8 @@ the same package, with its evidence link and date.
   closes an individual session in all four languages. No migration, permission
   or scheduler was added. Administrative enable/disable and the purge triggered
   by disabling an account remain open.
-- Documentation checks pass with 0 errors: 84 documents, 1020 links, 12 diagrams, plus
-  125 tool tests.
+- Documentation checks pass with 0 errors: 85 documents, 1022 links, 12 diagrams, plus
+  132 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and
@@ -182,7 +201,7 @@ the same package, with its evidence link and date.
   the public catalogue and the protected containers of other projects were unchanged.
   These runs do not cover throttling across instances, and revoked sessions are only
   ended at the next profile read, not purged from the store.
-- The main database remains at V1; V2–V5 exist only as migrations and in isolated
+- The main database remains at V1; V2–V7 exist only as migrations and in isolated
   qualification databases. X-01 is decided
   ([ADR-0015](../adr/ADR-0015-main-database-level.md), option B): the main database
   stays at V1, `data-local`, `migrate-local` and `provision-local` refuse to start with
@@ -249,7 +268,7 @@ Detailed contradictions and their corrections are in the
 | X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`. The P4 trigger is met; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the five preconditions and options, and option B remains in force |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
-| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered 2026-11-30 (ADR-0017): gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and disposable V1–V6 qualification; all five jobs succeeded remotely at `d00b7df` (run 46832991435). The main database stays at V1 under ADR-0015 and no upgrade path is proven |
+| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered 2026-11-30 (ADR-0017): gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and disposable V1–V7 qualification (V1–V6 green remotely at `d00b7df`, run 46832991435); all five jobs succeeded remotely at `d00b7df`. The main database stays at V1 under ADR-0015 and no upgrade path is proven |
 | U-04 | Audit retention policy | Audit cannot be released |
 
 ## 6. Update rule

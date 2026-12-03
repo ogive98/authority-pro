@@ -452,7 +452,7 @@ public final class LocalDatabase {
                 FROM public.flyway_schema_history
                 """;
             case IDENTITY -> """
-                SELECT count(*) BETWEEN 4 AND 6 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
+                SELECT count(*) BETWEEN 4 AND 7 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
                     AND count(*) FILTER (WHERE version = '1' AND script LIKE 'V1\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '2' AND script LIKE 'V2\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '3' AND script LIKE 'V3\\_\\_%' ESCAPE '\\') = 1
@@ -461,6 +461,8 @@ public final class LocalDatabase {
                         = count(*) FILTER (WHERE version = '5')
                     AND count(*) FILTER (WHERE version = '6' AND script LIKE 'V6\\_\\_%' ESCAPE '\\')
                         = count(*) FILTER (WHERE version = '6')
+                    AND count(*) FILTER (WHERE version = '7' AND script LIKE 'V7\\_\\_%' ESCAPE '\\')
+                        = count(*) FILTER (WHERE version = '7')
                 FROM public.flyway_schema_history
                 """;
         });
@@ -484,6 +486,8 @@ public final class LocalDatabase {
     }
 
     private static void verifyIdentityAccessSchema(Connection connection) throws SQLException {
+        boolean lifecycle = "true".equals(textValue(connection,
+                "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '7' AND success))::text"));
         require(connection, """
                 SELECT count(*) = 2 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner'
                     AND has_schema_privilege('authority_pro_runtime', nspname, 'USAGE')
@@ -570,6 +574,40 @@ public final class LocalDatabase {
                     AND NOT has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'SELECT')
                     AND NOT has_table_privilege('authority_pro_provisioner', 'audit.tenant_records', 'INSERT')
                 """);
+        if (lifecycle) {
+            require(connection, """
+                    SELECT has_column_privilege('authority_pro_provisioner', 'identity.users', 'user_id', 'SELECT')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.users',
+                            'login_normalized', 'SELECT')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.users', 'status', 'SELECT')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.users',
+                            'authorization_revision', 'SELECT')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.users', 'status', 'UPDATE')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.users',
+                            'authorization_revision', 'UPDATE')
+                        AND NOT has_column_privilege('authority_pro_provisioner', 'identity.users',
+                            'display_name', 'SELECT')
+                        AND NOT has_column_privilege('authority_pro_provisioner', 'identity.users',
+                            'login_normalized', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_provisioner', 'identity.users', 'UPDATE')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.spring_session',
+                            'principal_name', 'SELECT')
+                        AND NOT has_column_privilege('authority_pro_provisioner', 'identity.spring_session',
+                            'session_id', 'SELECT')
+                        AND NOT has_column_privilege('authority_pro_provisioner',
+                            'identity.spring_session_attributes', 'attribute_bytes', 'SELECT')
+                        AND has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'DELETE')
+                        AND has_table_privilege('authority_pro_provisioner',
+                            'identity.spring_session_attributes', 'DELETE')
+                        AND NOT has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'UPDATE')
+                    """);
+        } else {
+            require(connection, """
+                    SELECT NOT has_column_privilege('authority_pro_provisioner', 'identity.users', 'user_id', 'SELECT')
+                        AND NOT has_column_privilege('authority_pro_provisioner', 'identity.users', 'status', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'DELETE')
+                    """);
+        }
         require(connection, """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace

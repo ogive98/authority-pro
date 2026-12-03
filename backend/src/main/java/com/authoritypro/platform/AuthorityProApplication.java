@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.UUID;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
@@ -26,6 +27,7 @@ public class AuthorityProApplication {
         HikariDataSource runtime(InputStream input);
         int migrate(InputStream input);
         String[] provisionerSecrets(InputStream input);
+        String[] lifecycleSecrets(InputStream input);
         HikariDataSource provisioner(String password);
     }
 
@@ -34,12 +36,28 @@ public class AuthorityProApplication {
         void provision(Connection connection, String login, char[] password);
     }
 
+    /** Identity owns the administrative lifecycle; the entrypoint only supplies the transaction. */
+    public interface OperatorAccountLifecycle {
+        AccountChange setEnabled(Connection connection, String login, boolean enabled);
+    }
+
+    public record AccountChange(UUID userId, int revision, int sessionsRevoked) {
+        public AccountChange {
+            Objects.requireNonNull(userId);
+            if (revision < 1 || sessionsRevoked < 0) throw new IllegalArgumentException("ACCOUNT_CHANGE_INVALID");
+        }
+    }
+
     private static DatabaseBootstrap databaseBootstrap() {
         return singleService(DatabaseBootstrap.class, "DATABASE_STARTUP_REFUSED");
     }
 
     private static OperatorProvisioner operatorProvisioner() {
         return singleService(OperatorProvisioner.class, "PROVISIONING_REFUSED");
+    }
+
+    private static OperatorAccountLifecycle operatorAccountLifecycle() {
+        return singleService(OperatorAccountLifecycle.class, "LIFECYCLE_REFUSED");
     }
 
     private static <T> T singleService(Class<T> type, String refusal) {
@@ -59,7 +77,9 @@ public class AuthorityProApplication {
             Objects.requireNonNull(mode);
         }
 
-        public enum Mode { SKELETON_LOCAL, DATA_LOCAL, MIGRATE_LOCAL, PROVISION_LOCAL }
+        public enum Mode {
+            SKELETON_LOCAL, DATA_LOCAL, MIGRATE_LOCAL, PROVISION_LOCAL, DISABLE_LOCAL, ENABLE_LOCAL
+        }
 
         public static SkeletonSettings from(Map<String, String> environment, Properties system, String[] arguments) {
             if (arguments.length != 0) {
@@ -95,6 +115,8 @@ public class AuthorityProApplication {
                 case "data-local" -> Mode.DATA_LOCAL;
                 case "migrate-local" -> Mode.MIGRATE_LOCAL;
                 case "provision-local" -> Mode.PROVISION_LOCAL;
+                case "disable-local" -> Mode.DISABLE_LOCAL;
+                case "enable-local" -> Mode.ENABLE_LOCAL;
                 default -> throw new IllegalArgumentException("MODE_INVALID");
             };
             if (parsed != Mode.SKELETON_LOCAL && selection == null) {
@@ -123,14 +145,25 @@ public class AuthorityProApplication {
                 System.out.println("MIGRATION_OK count=" + count);
             } else if (settings.mode() == SkeletonSettings.Mode.PROVISION_LOCAL) {
                 provisionOperator();
+            } else if (settings.mode() == SkeletonSettings.Mode.DISABLE_LOCAL) {
+                lifecycleAccount(false);
+            } else if (settings.mode() == SkeletonSettings.Mode.ENABLE_LOCAL) {
+                lifecycleAccount(true);
             } else {
                 application(settings).run();
             }
         } catch (RuntimeException exception) {
-            System.err.println(settings.mode() == SkeletonSettings.Mode.PROVISION_LOCAL
-                    ? "PROVISIONING_REFUSED" : "DATABASE_STARTUP_REFUSED");
+            System.err.println(refusal(settings.mode()));
             System.exit(2);
         }
+    }
+
+    private static String refusal(SkeletonSettings.Mode mode) {
+        return switch (mode) {
+            case PROVISION_LOCAL -> "PROVISIONING_REFUSED";
+            case DISABLE_LOCAL, ENABLE_LOCAL -> "LIFECYCLE_REFUSED";
+            default -> "DATABASE_STARTUP_REFUSED";
+        };
     }
 
     /** Reads provisioner secret, operator login and password; one transaction creates the first operator. */
@@ -154,6 +187,27 @@ public class AuthorityProApplication {
             throw new IllegalStateException("PROVISIONING_REFUSED");
         }
         System.out.println("OPERATOR_PROVISIONED");
+    }
+
+    /** Reads provisioner secret and target login; one transaction flips status, purges sessions and audits. */
+    private static void lifecycleAccount(boolean enabled) {
+        DatabaseBootstrap bootstrap = databaseBootstrap();
+        String[] secrets = bootstrap.lifecycleSecrets(System.in);
+        try (HikariDataSource source = bootstrap.provisioner(secrets[0]);
+                Connection connection = source.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                AccountChange change = operatorAccountLifecycle().setEnabled(connection, secrets[1], enabled);
+                connection.commit();
+                System.out.println((enabled ? "ACCOUNT_ENABLED" : "ACCOUNT_DISABLED")
+                        + " sessions=" + change.sessionsRevoked() + " revision=" + change.revision());
+            } catch (RuntimeException | SQLException failure) {
+                connection.rollback();
+                throw new IllegalStateException("LIFECYCLE_REFUSED");
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("LIFECYCLE_REFUSED");
+        }
     }
 
     public static SpringApplication application(SkeletonSettings settings) {

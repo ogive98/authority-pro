@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Qualifies V1–V6 against the empty disposable database supplied by the CI migrations
+ * Qualifies V1–V7 against the empty disposable database supplied by the CI migrations
  * job. Not discovered by default test runs; the job names it explicitly.
  */
 class CiMigrationQualification {
@@ -38,13 +38,13 @@ class CiMigrationQualification {
                 .load();
 
         MigrateResult first = flyway.migrate();
-        assertEquals(6, first.migrationsExecuted, "V1-V6 must apply on an empty database");
+        assertEquals(7, first.migrationsExecuted, "V1-V7 must apply on an empty database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A second migrate must be a no-op");
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
                 Statement statement = connection.createStatement()) {
-            assertEquals(List.of("1", "2", "3", "4", "5", "6"), versions(statement),
+            assertEquals(List.of("1", "2", "3", "4", "5", "6", "7"), versions(statement),
                     "Every migration must be recorded as successful");
             assertEquals(4, count(statement, """
                     SELECT count(*) FROM information_schema.role_table_grants
@@ -56,6 +56,13 @@ class CiMigrationQualification {
             assertEquals(1, count(statement, "SELECT count(*) FROM access.role_permissions "
                             + "WHERE role_code = 'TENANT_OWNER' AND permission_code = 'platform.inventory.read'"),
                     "V5 must grant the inventory permission to TENANT_OWNER");
+            assertEquals(1, count(statement, """
+                    SELECT (has_column_privilege('authority_pro_provisioner', 'identity.users', 'status', 'UPDATE')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.users', 'user_id', 'SELECT')
+                        AND has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'DELETE')
+                        AND NOT has_table_privilege('authority_pro_provisioner', 'identity.users', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_provisioner', 'identity.users', 'UPDATE'))::int
+                    """), "V7 must grant only the closed lifecycle privileges");
 
             int protectedTables = 0;
             List<String> unprotected = new ArrayList<>();

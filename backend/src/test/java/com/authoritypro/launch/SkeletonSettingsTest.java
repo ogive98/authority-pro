@@ -14,7 +14,8 @@ class SkeletonSettingsTest {
     void acceptsTheSkeletonModeWithoutADatabaseAndRefusesTheDatabaseModesWithoutASelection() {
         assertThat(SkeletonSettings.from(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"),
                 new Properties(), new String[0]).mode()).isEqualTo(SkeletonSettings.Mode.SKELETON_LOCAL);
-        for (String mode : new String[]{"data-local", "migrate-local", "provision-local"}) {
+        for (String mode : new String[]{"data-local", "migrate-local", "provision-local",
+                "disable-local", "enable-local"}) {
             assertThatThrownBy(() -> SkeletonSettings.from(Map.of("AUTHORITY_PRO_MODE", mode),
                     new Properties(), new String[0])).hasMessage("MAIN_DATABASE_NOT_QUALIFIED");
         }
@@ -63,7 +64,9 @@ class SkeletonSettingsTest {
         for (var entry : Map.of("skeleton-local", SkeletonSettings.Mode.SKELETON_LOCAL,
                 "data-local", SkeletonSettings.Mode.DATA_LOCAL,
                 "migrate-local", SkeletonSettings.Mode.MIGRATE_LOCAL,
-                "provision-local", SkeletonSettings.Mode.PROVISION_LOCAL).entrySet()) {
+                "provision-local", SkeletonSettings.Mode.PROVISION_LOCAL,
+                "disable-local", SkeletonSettings.Mode.DISABLE_LOCAL,
+                "enable-local", SkeletonSettings.Mode.ENABLE_LOCAL).entrySet()) {
             var environment = new HashMap<>(Map.of("AUTHORITY_PRO_MODE", entry.getKey(),
                     "AUTHORITY_PRO_DATABASE", LocalDatabase.DISPOSABLE_TEST_DATABASE));
             assertThat(SkeletonSettings.from(environment, new Properties(), new String[0]).mode())

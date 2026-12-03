@@ -21,6 +21,11 @@ public final class LocalDatabaseBootstrap implements DatabaseBootstrap {
     }
 
     @Override
+    public String[] lifecycleSecrets(InputStream input) {
+        return LocalDatabase.readSecrets(input, 2);
+    }
+
+    @Override
     public HikariDataSource provisioner(String password) {
         return LocalDatabase.provisionerDataSource(LocalDatabase.selectedDatabase(), password);
     }

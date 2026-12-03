@@ -148,6 +148,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0016 — Accepted backup and recovery targets (DEC-006)](adr/ADR-0016-backup-recovery-targets.md)
 - [0017 — Accepted CI security gates and SBOM (DEC-007)](adr/ADR-0017-ci-security-gates.md)
 - [0018 — Accepted audit retention and guarded purge (T6)](adr/ADR-0018-audit-retention.md)
+- [0019 — Guarded operator account lifecycle (G2b)](adr/ADR-0019-guarded-account-lifecycle.md)
 
 ## Reference
 

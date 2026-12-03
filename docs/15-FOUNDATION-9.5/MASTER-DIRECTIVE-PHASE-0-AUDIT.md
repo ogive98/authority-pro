@@ -3,10 +3,10 @@
 - **Date:** 2026-12-02.
 - **Baseline:** `3d945f1` (T6), five Foundation jobs green in run 46841513686.
 - **Method:** the directive's Phase 0. Evidence comes from the repository, not
-  from documents alone: migrations V1–V6, the five closed Modulith roots,
-  `check:backend` (218 unit, 8 packaged after G2b; 204/8 at the T6 baseline), 125
-  tool tests, the guarded environment, qualification scripts L03–L06, the L07
-  browser harness and CI.
+  from documents alone: migrations V1–V7, the five closed Modulith roots,
+  `check:backend` (226 unit, 8 packaged after the administrative lifecycle; 204/8
+  at the T6 baseline), 132 tool tests, the guarded environment, qualification
+  scripts L03–L06, the L07 browser harness and CI.
 - **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is
   PARTIALLY IMPLEMENTED when a bounded slice is proven; DOCUMENTED ONLY when a
   document describes it; ABSENT when nothing exists; OWNER DECISION when the
@@ -17,13 +17,13 @@
 | Area | Evidence | Status |
 |---|---|---|
 | Backend | Spring Boot 4.1.2, Java 21, five Modulith roots (`access`, `audit`, `identity`, `runtime`, `tenancy`) with zero inter-module edges (`PlatformArchitectureTest`) | IMPLEMENTED |
-| Data | PostgreSQL 16.15, V1–V6 on disposable databases only; forced RLS on five tenant tables; roles operator/owner/migrator/runtime/provisioner | IMPLEMENTED (disposable scope) |
+| Data | PostgreSQL 16.15, V1–V7 on disposable databases only; forced RLS on five tenant tables; roles operator/owner/migrator/runtime/provisioner | IMPLEMENTED (disposable scope) |
 | Identity | Login, CSRF, Spring Session JDBC, atomic session cap, scoped permissions, durable per-source throttle, plan-mode refusal on main | IMPLEMENTED (bounded) |
 | Audit | Atomic tenant/control-plane/attempt records, read API, 90-day retention policy with a disabled guarded tool (ADR-0018) | IMPLEMENTED (bounded) |
 | Module catalogue | Compiled first-party manifests, digests, dependencies, permissions and data ownership; protected inventory endpoint; all five descriptors declare zero provided capabilities | IMPLEMENTED (read-only) |
 | Frontend | Angular application, 113 unit tests after G2b (100 at the T6 baseline), login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
 | Operability | Loopback metrics, six alert rules, liveness/readiness, guarded environment, backup tool with DÉMO source, same-cluster restore drill | PARTIALLY IMPLEMENTED |
-| CI | Documentation, frontend, backend, security, migrations; V1–V6 qualified on a disposable pinned database | IMPLEMENTED |
+| CI | Documentation, frontend, backend, security, migrations; V1–V7 qualified locally on disposable pinned databases (remote run pending; V1–V6 green remotely at `d00b7df`) | IMPLEMENTED |
 | Delivery | No deployment, installer, Runtime Manager or cloud environment exists | ABSENT |
 
 ## 2. Layer classification (N0–N7)
@@ -36,7 +36,7 @@
 | User identity, sessions, CSRF, scoped authorization | IMPLEMENTED | L05, `checks=47` |
 | Login throttling | IMPLEMENTED | V6, JDBC store, two-instance test |
 | Audit foundation | IMPLEMENTED | L04, `checks=36` |
-| Identity lifecycle: invitations, enable/disable, password reset, MFA, session revocation endpoint, devices | PARTIAL / ABSENT | Self-service revocation of the other sessions is delivered (G2a); administrative enable/disable, invitations, reset, MFA and devices are absent |
+| Identity lifecycle: invitations, enable/disable, password reset, MFA, session revocation endpoint, devices | PARTIAL / ABSENT | Self-service revocation of the other sessions is delivered (G2a); guarded operator disable/enable with forced purge and audit is delivered (2026-12-03, command only); invitations, reset, MFA, an administrative HTTP surface and devices are absent |
 | Application identity and principals | ABSENT | No registry, scopes or grants |
 | Installation identity, device identity | ABSENT | No installer or device registry |
 | Permission contracts and policy model | IMPLEMENTED (bounded) | `access` module, database catalogue |
@@ -162,9 +162,11 @@ first and keeps the main database at V1 until an explicit owner authorization.
 
 G1 (capability registry) needs an owner decision on the manifest dialect, so the
 first executable slices come from G2, which uses ordinary API and data contracts
-and needs no manifest change. G2 starts with self-service revocation of the
-other sessions: it removes standing access without adding a permission, then
-administrative enable/disable follows once its permission contract is reviewed.
+and needs no manifest change. G2 started with self-service revocation of the
+other sessions: it removes standing access without adding a permission. The
+guarded operator disable/enable command followed on 2026-12-03 (V7) as the
+command-only slice; the administrative HTTP surface still waits for its
+permission contract review.
 
 ## 7. Traceability of the final-socle vision
 
