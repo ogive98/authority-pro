@@ -9,8 +9,8 @@ application are locally implemented and tested.** Main V1 has four empty technic
 tables; L04–L06 run only against their isolated test databases (V1→V5 for L06).
 The backend verifies 244 unit/architecture/contract tests and 8 packaged
 integration tests locally (2026-12-03); the last green Foundation run verified
-244 and 8 at `89d56ac` (2026-12-03, run 47098466577). The Angular application
-passes 100 unit tests, also run in those checks. Authenticated browser journeys
+244 and 8 at `c24a555` (2026-12-03, run 47109411222). The Angular application
+passes 113 unit tests, also run in those checks. Authenticated browser journeys
 remain local-only.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
@@ -73,7 +73,7 @@ earlier Angular 21 fallback remains the historical L01 finding.
 [Execution evidence](docs/PACK-INVENTORY.md#l02-execution-evidence--2026-11-18) records
 65 unit/HTTP/architecture/contract tests and four packaged-JAR integration tests,
 all passing both a clean build and an offline clean repeat with the same JAR hash.
-These are the historical L02 counts; the current backend verifies 237 unit tests and
+These are the historical L02 counts; the current backend verifies 244 unit tests and
 8 packaged integration tests in the same clean verify locally (2026-12-03). This is
 a closed technical skeleton, not a usable tenant application.
 
