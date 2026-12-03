@@ -147,7 +147,7 @@ public final class LocalDatabase {
             throw refused();
         }
         try (HikariDataSource source = migrationDataSource(database, password)) {
-            // L05 evidence is frozen at V4; the L06 inventory database owns the V5 extension.
+            // L05 evidence is frozen at V4; the L06 inventory and L07 disposable databases carry the later extensions.
             Flyway migration = AUDIT_TEST_DATABASE.equals(database) ? flyway(source, "2")
                     : IDENTITY_TEST_DATABASE.equals(database) ? flyway(source, "4")
                     : flyway(source, null);
@@ -382,6 +382,8 @@ public final class LocalDatabase {
     private static void verifySchema(Connection connection, Profile profile) throws SQLException {
         boolean audit = profile != Profile.MAIN;
         boolean identity = profile == Profile.IDENTITY;
+        boolean durableThrottle = identity && exists(connection,
+                "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success)");
         require(connection, switch (profile) {
             case MAIN -> """
                 SELECT count(*) = 2 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner')
@@ -422,7 +424,7 @@ public final class LocalDatabase {
                 WHERE n.nspname IN ('public','tenancy','audit') AND c.relkind IN ('r','p','v','m','f','S')
                 """;
             case IDENTITY -> """
-                SELECT count(*) = 17 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
+                SELECT count(*) = %d AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                     AND bool_and(c.relkind = 'r' AND (
                         (n.nspname = 'public' AND c.relname = 'flyway_schema_history') OR
                         (n.nspname = 'tenancy' AND c.relname IN ('tenants','companies','sites','memberships')
@@ -437,7 +439,7 @@ public final class LocalDatabase {
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity)))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname IN ('public','tenancy','audit','identity','access') AND c.relkind IN ('r','p','v','m','f','S')
-                """;
+                """.formatted(durableThrottle ? 17 : 16);
         });
         require(connection, switch (profile) {
             case MAIN -> """
@@ -496,6 +498,8 @@ public final class LocalDatabase {
                 "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '8' AND success))::text"));
         boolean tenantEnumeration = "true".equals(textValue(connection,
                 "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '9' AND success))::text"));
+        boolean durableThrottle = exists(connection,
+                "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success)");
         require(connection, """
                 SELECT count(*) = 2 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner'
                     AND has_schema_privilege('authority_pro_runtime', nspname, 'USAGE')
@@ -503,7 +507,7 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_namespace WHERE nspname IN ('identity', 'access')
                 """);
         require(connection, """
-                SELECT count(*) = 9 AND bool_and(columns = CASE relname
+                SELECT count(*) = %d AND bool_and(columns = CASE relname
                     WHEN 'users' THEN 'authorization_revision,created_at,display_name,login_normalized,status,user_id'
                     WHEN 'password_credentials' THEN 'changed_at,password_hash,scheme,user_id'
                     WHEN 'provisioning_guard' THEN 'operator_user_id,provisioned_at,revision,singleton'
@@ -523,7 +527,7 @@ public final class LocalDatabase {
                         AND a.attnum > 0 AND NOT a.attisdropped
                     GROUP BY c.relname
                 ) expected
-                """);
+                """.formatted(durableThrottle ? 9 : 8));
         require(connection, """
                 SELECT count(*) = 3 AND bool_and(role_code IN ('TENANT_OWNER', 'TENANT_ADMIN', 'TENANT_AUDITOR'))
                 FROM access.roles
@@ -553,7 +557,7 @@ public final class LocalDatabase {
                 SELECT NOT has_table_privilege('authority_pro_runtime', 'identity.provisioning_guard', 'SELECT')
                 """);
         require(connection, """
-                SELECT count(*) = 3 AND bool_and(
+                SELECT count(*) = %d AND bool_and(
                     has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'SELECT')
                     AND has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'INSERT')
                     AND has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'UPDATE')
@@ -564,7 +568,7 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'identity' AND c.relkind = 'r'
                     AND c.relname IN ('spring_session', 'spring_session_attributes', 'login_throttle')
-                """);
+                """.formatted(durableThrottle ? 3 : 2));
         require(connection, """
                 SELECT has_schema_privilege('authority_pro_provisioner', 'identity', 'USAGE')
                     AND has_schema_privilege('authority_pro_provisioner', 'audit', 'USAGE')

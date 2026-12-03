@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `c24a555` by green run 47109411222 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 244 unit and 8
+**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `c24a555` by green run 47109411222 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 244 unit and 8
 packaged tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
@@ -18,9 +18,9 @@ the same package, with its evidence link and date.
 | L01 stack decisions | APPROVED (bounded) | n/a | n/a | ADR-0001, ADR-0010 |
 | L02 backend skeleton | APPROVED (bounded) | IMPLEMENTED | TESTED locally (E4) | Pack Inventory L02 section |
 | L03 dedicated PostgreSQL and data model | APPROVED (bounded) | IMPLEMENTED | TESTED locally; main database at V1 only | Pack Inventory L03 sections |
-| L04 audit | APPROVED (contract D1–D6) | IMPLEMENTED | TESTED in isolation (E5 isolated, 36 checks, rerun 2026-11-28) | Audit Engine §9.11 |
-| L05 identity and access | APPROVED (contract) | IMPLEMENTED | TESTED in isolation (E5 isolated, 47 checks, `131eb81`, 2026-11-28) | Identity and Access §10.13 |
-| L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-11-28) | Pack Inventory L06 section |
+| L04 audit | APPROVED (contract D1–D6) | IMPLEMENTED | TESTED in isolation (E5 isolated, 36 checks, rerun 2026-12-03) | Audit Engine §9.11 |
+| L05 identity and access | APPROVED (contract) | IMPLEMENTED | TESTED in isolation (E5 isolated, 47 checks, rerun 2026-12-03 after the version-aware schema fix) | Identity and Access §10.13 |
+| L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-12-03 on its retained V1–V9 database) | Pack Inventory L06 section |
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8 and V9 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json` and `tmp/l07-ui/journey-14ad8bcc-7259-4a14-b044-7cdcf351cef6.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
@@ -237,7 +237,17 @@ the same package, with its evidence link and date.
   moves with the artefact; the guarded L07 tool served the built bundle under this
   policy to Chromium on 2026-12-01 (both journeys, zero CSP violations), still on the
   local test server rather than nginx or TLS.
-- The isolated qualifications were rerun on 2026-11-28 against disposable databases:
+- The isolated qualifications were rerun on 2026-12-03 with L04 audit 36 checks,
+  L05 identity/sessions 47 checks and L06 inventory 19 checks green, plus the two
+  L07 journeys. That rerun exposed a latent guard defect: the identity profile
+  required 17 relations and three throttle tables unconditionally, so the L05
+  database frozen at V4 failed once V6 landed. The check now follows the applied
+  history (16 relations and two tables below V6, 17 and three from V6) and pins
+  the throttle columns; L06 now accepts its retained V1–V9 history while still
+  pinning its V5 script. Evidence: `tmp/l04-audit/run-9bec0d3d-...json`,
+  `tmp/l05-identity/run-c3c2cd83-...json`,
+  `tmp/l06-inventory/run-46deb14d-...json`,
+  `tmp/l07-ui/journey-c7cbdcc1-...json` (all ignored). The earlier runs were on 2026-11-28:
   L04 audit 36 checks, L06 inventory 19 checks at `606104f`; L05 identity/sessions
   47 checks at `131eb81`, including pool-reuse context clearing, rollback clearing,
   nested `REQUIRES_NEW` isolation with a refused joined scope switch, cross-tenant
