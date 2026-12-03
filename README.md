@@ -7,7 +7,7 @@ modular monolith, DDD, hexagonal architecture and Plugin-Based Components.
 identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (V1→V5 for L06).
-The backend verifies 237 unit/architecture/contract tests and 8 packaged
+The backend verifies 244 unit/architecture/contract tests and 8 packaged
 integration tests locally (2026-12-03); the last green Foundation run verified
 237 and 8 at `da8b02c` (2026-12-03, run 47089002369). The Angular application
 passes 100 unit tests, also run in those checks. Authenticated browser journeys

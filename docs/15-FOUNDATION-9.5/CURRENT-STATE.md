@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `da8b02c` by green run 47089002369 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 237 unit and 8
+**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `da8b02c` by green run 47089002369 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 244 unit and 8
 packaged tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
@@ -30,6 +30,7 @@ the same package, with its evidence link and date.
 | Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs succeeded at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics |
 | Administrative account lifecycle (G2b) | DECIDED 2026-12-03 (owner tranche, [ADR-0019](../adr/ADR-0019-guarded-account-lifecycle.md)): guarded operator command, no administrative HTTP API | IMPLEMENTED (V7, operator tool) | TESTED locally 2026-12-03 (8 lifecycle unit tests, 7 guarded-tool tests; 226 unit and 8 packaged backend tests; E2E disable/enable with forced session purge on the disposable `authority_pro_l07_ui_test` database); V1–V8 green remotely at `da8b02c` (run 47089002369) | `tools/identity-lifecycle.mjs`, `disable-local`/`enable-local`, action codes `identity.account.disabled`/`identity.account.enabled`; V7 adds only column-level provisioner grants |
 | Operator-assisted password reset (G2b) | DECIDED 2026-12-03 (owner tranche, [ADR-0020](../adr/ADR-0020-guarded-password-reset.md)): guarded stdin mode, no email and no HTTP API | IMPLEMENTED (V8, operator tool) | TESTED locally 2026-12-03 (11 reset unit tests, 8 guarded-tool tests; 237 unit and 8 packaged backend tests; E2E reset with hash rewrite, revision bump, forced session purge and audit row on the disposable `authority_pro_l07_ui_test` database); V1–V8 green remotely at `da8b02c` (run 47089002369) | `tools/password-reset.mjs`, `reset-local`, action code `identity.password.reset`; V8 adds only column-level hash-write grants plus `user_id` `SELECT` |
+| Operator-issued global session revocation (G2b) | DECIDED 2026-12-03 (owner tranche, [ADR-0021](../adr/ADR-0021-guarded-session-revocation.md)): guarded operator command, no administrative HTTP API | IMPLEMENTED (operator tool, no migration) | TESTED locally 2026-12-03 (7 revocation unit tests, 7 guarded-tool tests; 244 unit and 8 packaged backend tests; E2E login, revoke and forced re-authentication on the disposable `authority_pro_l07_ui_test` database with an `identity.sessions.revoked_all` audit row); V1–V8 green remotely at `da8b02c` (run 47089002369) | `tools/operator-sessions.mjs`, `revoke-sessions-local`, action code `identity.sessions.revoked_all`; reuses the V7 session-deletion grants |
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
@@ -40,15 +41,15 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 237 unit/architecture/contract tests plus 8 packaged
-  integration tests (local clean verify 2026-12-03; 218 on 2026-12-02, 204 on
+- The backend builds and passes 244 unit/architecture/contract tests plus 8 packaged
+  integration tests (local clean verify 2026-12-03; 237 earlier on 2026-12-03, 218 on 2026-12-02, 204 on
   2026-12-01, and before that 182 at `131eb81` and in CI at `841914b`), with five
   closed Modulith roots and zero inter-module edges. The clean verify also enforces
   JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
 - All five Foundation checks jobs are green in GitHub Actions at `da8b02c`
-  (run 47089002369, 2026-12-03): documentation (86 documents, 140 tool tests),
+  (run 47089002369, 2026-12-03): documentation (87 documents, 147 tool tests),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
-  build), backend (237 unit and 8 packaged tests, JaCoCo gate), `security`
+  build), backend (244 unit and 8 packaged tests, JaCoCo gate), `security`
   (gitleaks, Trivy dependency scan blocking on fixable HIGH and CRITICAL, a
   non-blocking license report and a CycloneDX SBOM kept 90 days) and `migrations`
   (V1–V8 applied to an empty disposable PostgreSQL 16.15 pinned by digest,
@@ -73,8 +74,9 @@ the same package, with its evidence link and date.
   and other databases unchanged, protected containers unchanged and non-secret
   evidence at mode 0600; the earlier post-V7 run wrote
   `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, and the post-V8
-  runs wrote `journey-ab835091`, `journey-25413c4a` (reset credential) and
-  `journey-0416c7f7` (restored credential), all ignored. Journeys are local-only:
+  runs wrote `journey-ab835091`, `journey-25413c4a` (reset credential),
+  `journey-0416c7f7` (restored credential) and `journey-68973893` (after global
+  session revocation), all ignored. Journeys are local-only:
   no E2E job exists in CI and nothing ran against a main or production-like
   database.
 - The login throttle is durable (2026-12-02, tranche T5): V6 stores per-source
@@ -156,8 +158,21 @@ the same package, with its evidence link and date.
   closes an individual session in all four languages. No migration, permission
   or scheduler was added. Administrative enable/disable and the purge triggered
   by disabling an account remain open.
-- Documentation checks pass with 0 errors: 86 documents, 1025 links, 12 diagrams, plus
-  140 tool tests.
+- Operator-issued global session revocation is delivered behind a guard (2026-12-03,
+  G2b extension, `ADR-0021`): no administrative HTTP endpoint exists. The packaged
+  `revoke-sessions-local` mode reads a bounded two-line stdin stream (operator
+  password, normalized login), resolves exactly one account through the
+  provisioning guard, deletes every stored session of that account and appends one
+  `schema_version 2` `identity.sessions.revoked_all` control-plane record in the
+  same transaction; status, credential and authorization revision are unchanged and
+  no migration is needed because V7 already grants session deletion. A missing
+  guard, unknown account, purge or audit failure rolls everything back with
+  `SESSIONS_REVOKE_REFUSED`; a zero count is a valid audited outcome. The guarded
+  `tools/operator-sessions.mjs` refuses the main database and every target outside
+  the disposable qualification database, requires
+  `AUTHORITY_PRO_SESSIONS_REVOKE=execute` and writes non-secret evidence.
+- Documentation checks pass with 0 errors: 87 documents, 1028 links, 12 diagrams, plus
+  147 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and

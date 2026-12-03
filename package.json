@@ -16,6 +16,7 @@
     "identity:l05": "node tools/l05-identity.mjs qualify",
     "identity:lifecycle": "node tools/identity-lifecycle.mjs",
     "identity:reset": "node tools/password-reset.mjs",
+    "identity:sessions": "node tools/operator-sessions.mjs",
     "inventory:l06": "node tools/l06-inventory.mjs qualify",
     "test:environment": "node --test tools/local-environment.test.mjs",
     "restore:drill": "node tools/restore-drill.mjs execute",
@@ -25,7 +26,7 @@
     "ui:l07:prepare": "node tools/l07-ui.mjs prepare",
     "ui:l07:run": "node tools/l07-ui.mjs run",
     "ui:l07:verify": "node tools/l07-ui.mjs verify",
-    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs tools/backup-run.test.mjs tools/observability.test.mjs tools/l07-ui.test.mjs tools/audit-retention.test.mjs tools/identity-lifecycle.test.mjs tools/password-reset.test.mjs"
+    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs tools/backup-run.test.mjs tools/observability.test.mjs tools/l07-ui.test.mjs tools/audit-retention.test.mjs tools/identity-lifecycle.test.mjs tools/password-reset.test.mjs tools/operator-sessions.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

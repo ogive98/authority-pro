@@ -538,3 +538,21 @@ The guarded `tools/password-reset.mjs` only accepts the disposable
 `AUTHORITY_PRO_PASSWORD_RESET=execute` and writes non-secret evidence. The main
 database stays at V1 under ADR-0015; self-service reset, MFA recovery and an
 administrative HTTP surface remain open T11 items.
+
+### Guarded operator global session revocation approved — 2026-12-03
+
+The owner extended the G2b lifecycle with a guarded operator global session
+revocation ([ADR-0021](../adr/ADR-0021-guarded-session-revocation.md)). No
+administrative HTTP route was authorized: the new `revoke-sessions-local`
+packaged mode reads the operator password and the target's normalized login as
+two bounded stdin lines, resolves exactly one account through the provisioning
+guard, deletes every stored session of that account and appends one
+`schema_version 2` `identity.sessions.revoked_all` control-plane record inside the
+same transaction. Status, credential and authorization revision are unchanged, so
+the command only forces re-authentication. No migration is needed: V7 already
+grants the provisioner `SELECT (principal_name)` and `DELETE` on the Spring
+Session tables. The guarded `tools/operator-sessions.mjs` only accepts the
+disposable `authority_pro_l07_ui_test` database, requires
+`AUTHORITY_PRO_SESSIONS_REVOKE=execute` and writes non-secret evidence. The main
+database stays at V1 under ADR-0015; tenant self-service bulk revocation, MFA and
+an administrative HTTP surface remain open T11 items.

@@ -93,7 +93,7 @@ class PackagedSkeletonIT {
         assertRefused(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"), List.of(),
                 List.of("--server.address=private-input"), "COMMAND_LINE_DISABLED");
         for (String mode : List.of("data-local", "migrate-local", "provision-local", "disable-local", "enable-local",
-                "reset-local")) {
+                "reset-local", "revoke-sessions-local")) {
             assertRefused(Map.of("AUTHORITY_PRO_MODE", mode), List.of(), List.of(),
                     "MAIN_DATABASE_NOT_QUALIFIED");
         }
@@ -102,7 +102,8 @@ class PackagedSkeletonIT {
     @Test
     @Order(3)
     void databaseModesRefuseTargetAndPasswordOverridesWithoutEchoingValues() throws Exception {
-        for (String mode : List.of("data-local", "migrate-local", "disable-local", "enable-local", "reset-local")) {
+        for (String mode : List.of("data-local", "migrate-local", "disable-local", "enable-local", "reset-local",
+                "revoke-sessions-local")) {
             for (String key : List.of("AUTHORITY_PRO_PASSWORD", "PGPASSWORD",
                     "PGHOST", "DATABASE_URL", "SPRING_DATASOURCE_URL", "FLYWAY_URL")) {
                 assertRefused(Map.of("AUTHORITY_PRO_MODE", mode, key, "private-input"),
@@ -140,9 +141,9 @@ class PackagedSkeletonIT {
                     }
                 }
             }
-            for (String mode : List.of("disable-local", "enable-local")) {
+            for (String mode : List.of("disable-local", "enable-local", "revoke-sessions-local")) {
                 for (String input : List.of("", "\n", "private-input", "x".repeat(257) + "\n",
-                        "private-input\rwrong\n", "private-input\nextra")) {
+                        "private-input\rwrong\n", "private-input\nextra", "private-input\nextra\nthird\n")) {
                     var run = start(Map.of("AUTHORITY_PRO_MODE", mode,
                             "AUTHORITY_PRO_DATABASE", LocalDatabase.DISPOSABLE_TEST_DATABASE),
                             List.of(), List.of(), false);
@@ -152,7 +153,8 @@ class PackagedSkeletonIT {
                         }
                         assertThat(run.process().waitFor(15, TimeUnit.SECONDS)).isTrue();
                         assertThat(run.process().exitValue()).isEqualTo(2);
-                        assertThat(Files.readString(run.log()).strip()).isEqualTo("LIFECYCLE_REFUSED");
+                        assertThat(Files.readString(run.log()).strip()).isEqualTo(
+                                mode.equals("revoke-sessions-local") ? "SESSIONS_REVOKE_REFUSED" : "LIFECYCLE_REFUSED");
                         assertThat(socket.isClosed()).isFalse();
                     } finally {
                         stop(run.process());

@@ -4,8 +4,8 @@
 - **Baseline:** `3d945f1` (T6), five Foundation jobs green in run 46841513686.
 - **Method:** the directive's Phase 0. Evidence comes from the repository, not
   from documents alone: migrations V1–V8, the five closed Modulith roots,
-  `check:backend` (237 unit, 8 packaged after the operator password reset; 204/8
-  at the T6 baseline), 140 tool tests, the guarded environment, qualification
+  `check:backend` (244 unit, 8 packaged after the operator global session
+  revocation; 204/8 at the T6 baseline), 147 tool tests, the guarded environment, qualification
   scripts L03–L06, the L07 browser harness and CI.
 - **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is
   PARTIALLY IMPLEMENTED when a bounded slice is proven; DOCUMENTED ONLY when a
@@ -36,7 +36,7 @@
 | User identity, sessions, CSRF, scoped authorization | IMPLEMENTED | L05, `checks=47` |
 | Login throttling | IMPLEMENTED | V6, JDBC store, two-instance test |
 | Audit foundation | IMPLEMENTED | L04, `checks=36` |
-| Identity lifecycle: invitations, enable/disable, password reset, MFA, session revocation endpoint, devices | PARTIAL / ABSENT | Self-service revocation of the other sessions is delivered (G2a); guarded operator disable/enable with forced purge and audit is delivered (2026-12-03, command only); invitations, reset, MFA, an administrative HTTP surface and devices are absent |
+| Identity lifecycle: invitations, enable/disable, password reset, MFA, session revocation endpoint, devices | PARTIAL / ABSENT | Self-service revocation of the other sessions is delivered (G2a); guarded operator disable/enable with forced purge and audit is delivered (2026-12-03, command only); guarded global session revocation is delivered (2026-12-03, command only); invitations, MFA, an administrative HTTP surface and devices are absent |
 | Application identity and principals | ABSENT | No registry, scopes or grants |
 | Installation identity, device identity | ABSENT | No installer or device registry |
 | Permission contracts and policy model | IMPLEMENTED (bounded) | `access` module, database catalogue |
@@ -166,8 +166,10 @@ and needs no manifest change. G2 started with self-service revocation of the
 other sessions: it removes standing access without adding a permission. The
 guarded operator disable/enable command followed on 2026-12-03 (V7) as the
 command-only slice; the guarded operator password reset (V8) closes the
-credential-recovery slice without email; the administrative HTTP surface still
-waits for its permission contract review.
+credential-recovery slice without email; the guarded operator global session
+revocation closes the remaining administrative session slice without a
+migration; the administrative HTTP surface still waits for its permission
+contract review.
 
 ## 7. Traceability of the final-socle vision
 

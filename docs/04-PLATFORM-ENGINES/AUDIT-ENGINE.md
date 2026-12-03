@@ -127,7 +127,7 @@ All codes are versioned (`actionVersion` starts at 1). Unknown code/version, wro
 | `identity.account.enabled` | Control-plane | `account` | `operatorRef`, `previousStatus`, `status`, `revision`, `sessionsRevoked` |
 | `identity.password.reset` | Control-plane | `account` | `operatorRef`, `credentialScheme`, `revision`, `sessionsRevoked` |
 | `identity.session.revoked` | Tenant or control-plane | `session` | `sessionRef`, `reasonCode` |
-| `identity.sessions.revoked_all` | Tenant | `subject` | `subjectRef` |
+| `identity.sessions.revoked_all` | Tenant or control-plane | `subject` | `subjectRef` (control-plane operator records add `operatorRef`, `sessionsRevoked`) |
 | `access.membership.created` | Tenant | `membership` | `membershipRef`, `companyRef`, `roleCode`, `revision` |
 | `access.membership.updated` | Tenant | `membership` | `membershipRef`, `changedFields`, `revision` |
 | `access.membership.revoked` | Tenant | `membership` | `membershipRef`, `revision` |

@@ -29,6 +29,7 @@ public class AuthorityProApplication {
         String[] provisionerSecrets(InputStream input);
         String[] lifecycleSecrets(InputStream input);
         String[] resetSecrets(InputStream input);
+        String[] sessionRevocationSecrets(InputStream input);
         HikariDataSource provisioner(String password);
     }
 
@@ -47,6 +48,11 @@ public class AuthorityProApplication {
         PasswordResetOutcome reset(Connection connection, String login, char[] newPassword, char[] confirmation);
     }
 
+    /** Identity owns operator-issued global session revocation; the entrypoint supplies the transaction. */
+    public interface OperatorSessionRevocation {
+        SessionRevocationOutcome revoke(Connection connection, String login);
+    }
+
     public record AccountChange(UUID userId, int revision, int sessionsRevoked) {
         public AccountChange {
             Objects.requireNonNull(userId);
@@ -58,6 +64,13 @@ public class AuthorityProApplication {
         public PasswordResetOutcome {
             Objects.requireNonNull(userId);
             if (revision < 1 || sessionsRevoked < 0) throw new IllegalArgumentException("PASSWORD_RESET_INVALID");
+        }
+    }
+
+    public record SessionRevocationOutcome(UUID userId, int sessionsRevoked) {
+        public SessionRevocationOutcome {
+            Objects.requireNonNull(userId);
+            if (sessionsRevoked < 0) throw new IllegalArgumentException("SESSION_REVOCATION_INVALID");
         }
     }
 
@@ -75,6 +88,10 @@ public class AuthorityProApplication {
 
     private static OperatorPasswordReset operatorPasswordReset() {
         return singleService(OperatorPasswordReset.class, "PASSWORD_RESET_REFUSED");
+    }
+
+    private static OperatorSessionRevocation operatorSessionRevocation() {
+        return singleService(OperatorSessionRevocation.class, "SESSIONS_REVOKE_REFUSED");
     }
 
     private static <T> T singleService(Class<T> type, String refusal) {
@@ -96,7 +113,7 @@ public class AuthorityProApplication {
 
         public enum Mode {
             SKELETON_LOCAL, DATA_LOCAL, MIGRATE_LOCAL, PROVISION_LOCAL, DISABLE_LOCAL, ENABLE_LOCAL,
-            RESET_LOCAL
+            RESET_LOCAL, REVOKE_SESSIONS_LOCAL
         }
 
         public static SkeletonSettings from(Map<String, String> environment, Properties system, String[] arguments) {
@@ -136,6 +153,7 @@ public class AuthorityProApplication {
                 case "disable-local" -> Mode.DISABLE_LOCAL;
                 case "enable-local" -> Mode.ENABLE_LOCAL;
                 case "reset-local" -> Mode.RESET_LOCAL;
+                case "revoke-sessions-local" -> Mode.REVOKE_SESSIONS_LOCAL;
                 default -> throw new IllegalArgumentException("MODE_INVALID");
             };
             if (parsed != Mode.SKELETON_LOCAL && selection == null) {
@@ -170,6 +188,8 @@ public class AuthorityProApplication {
                 lifecycleAccount(true);
             } else if (settings.mode() == SkeletonSettings.Mode.RESET_LOCAL) {
                 resetAccount();
+            } else if (settings.mode() == SkeletonSettings.Mode.REVOKE_SESSIONS_LOCAL) {
+                revokeSessions();
             } else {
                 application(settings).run();
             }
@@ -184,6 +204,7 @@ public class AuthorityProApplication {
             case PROVISION_LOCAL -> "PROVISIONING_REFUSED";
             case DISABLE_LOCAL, ENABLE_LOCAL -> "LIFECYCLE_REFUSED";
             case RESET_LOCAL -> "PASSWORD_RESET_REFUSED";
+            case REVOKE_SESSIONS_LOCAL -> "SESSIONS_REVOKE_REFUSED";
             default -> "DATABASE_STARTUP_REFUSED";
         };
     }
@@ -258,6 +279,26 @@ public class AuthorityProApplication {
         } finally {
             java.util.Arrays.fill(newPassword, '\0');
             java.util.Arrays.fill(confirmation, '\0');
+        }
+    }
+
+    /** Reads provisioner secret and target login; one transaction purges sessions and audits. */
+    private static void revokeSessions() {
+        DatabaseBootstrap bootstrap = databaseBootstrap();
+        String[] secrets = bootstrap.sessionRevocationSecrets(System.in);
+        try (HikariDataSource source = bootstrap.provisioner(secrets[0]);
+                Connection connection = source.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                SessionRevocationOutcome outcome = operatorSessionRevocation().revoke(connection, secrets[1]);
+                connection.commit();
+                System.out.println("SESSIONS_REVOKED sessions=" + outcome.sessionsRevoked());
+            } catch (RuntimeException | SQLException failure) {
+                connection.rollback();
+                throw new IllegalStateException("SESSIONS_REVOKE_REFUSED");
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("SESSIONS_REVOKE_REFUSED");
         }
     }
 
