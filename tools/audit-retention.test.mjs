@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ELIGIBLE_DATABASES, RETENTION_DAYS, countStatement, cutoffExpression, deleteGlobalStatement,
-  deleteStatement, enumerationStatement, globalCountStatement, parseArguments, requireActivation,
-  retentionEvidenceStatement,
+  deleteStatement, enumerationStatement, globalCountStatement, orphanCountStatement, parseArguments,
+  requireActivation, retentionEvidenceStatement,
 } from './audit-retention.mjs';
 
 test('the owner decision fixes retention at 90 days on qualification databases only', () => {
@@ -30,11 +30,16 @@ test('execution stays disabled until the owner activates it explicitly', () => {
   assert.equal(requireActivation(true, { AUTHORITY_PRO_AUDIT_RETENTION: 'execute' }), true);
 });
 
-test('tenant enumeration reads identifiers only and names no audit table', () => {
+test('tenant enumeration unions identifiers only and reveals no audit content', () => {
   const statement = enumerationStatement();
-  assert.equal(statement, 'SELECT tenant_id FROM tenancy.tenants ORDER BY tenant_id;');
+  assert.equal(statement, 'SELECT tenant_id FROM tenancy.tenants UNION '
+    + 'SELECT tenant_id FROM audit.tenant_records ORDER BY tenant_id;');
   assert.ok(!statement.includes('name'));
-  assert.ok(!statement.includes('audit.'));
+  assert.ok(!statement.includes('*'));
+  assert.ok(!statement.includes('action_code'));
+  assert.equal(orphanCountStatement(),
+    'SELECT count(*) FROM (SELECT tenant_id FROM audit.tenant_records '
+    + 'EXCEPT SELECT tenant_id FROM tenancy.tenants) orphan;');
 });
 
 test('the cutoff is a fixed SQL interval, not a caller-supplied value', () => {

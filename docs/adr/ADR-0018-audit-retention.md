@@ -53,7 +53,9 @@ The tool:
 - Nothing is deleted automatically; activation stays an explicit owner action.
 - Rows whose tenant no longer exists in `tenancy.tenants` are not reachable by
   this per-tenant loop. [ADR-0022](ADR-0022-maintenance-tenant-enumeration.md)
-  later adds the dedicated maintenance policy for tenant enumeration; the
-  orphan-row limit and the main-database restriction remain.
+  adds the dedicated maintenance policy for tenant enumeration and
+  [ADR-0023](ADR-0023-audit-orphan-tenant-enumeration.md) adds audit tenant
+  enumeration, closing the orphan gap under V10; the main-database restriction
+  remains.
 - Redaction of sensitive metadata and tamper evidence are separate R-008 items
   and are not solved by this ADR.

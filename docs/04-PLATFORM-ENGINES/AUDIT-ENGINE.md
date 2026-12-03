@@ -227,20 +227,26 @@ Retention durations are proposals (decision D2); no automatic purge is enabled b
 
 ### 9.7.1 Guarded retention execution — 2026-12-03
 
-[ADR-0018](../adr/ADR-0018-audit-retention.md) fixed the tool at a 90-day window
-and [ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md) added the
-maintenance grant needed to run it. V9 lets `authority_pro_migrator` read tenant
-identifiers only (`USAGE` on `tenancy`, `SELECT (tenant_id)` and one permissive
-`SELECT` policy; the label is not granted); every count and purge runs as
-`authority_pro_owner`, with the forced tenant context for family A. The tool
-refuses the main database, requires `AUTHORITY_PRO_AUDIT_RETENTION=execute` for
-deletion, preserves rows newer than the window, and appends one
-`audit.retention.executed` control-plane record (`policyRevision`, `windowStart`,
-`windowEnd`, `removedCount`) per activated run. It was executed on the disposable
-`authority_pro_l07_ui_test` database on 2026-12-03: 1/1/1 eligible rows observed
-and removed, newer rows preserved, repeat observed 0/0/0, record verified. Rows
-whose tenant no longer exists remain unreachable, and activation on any main
-database is still an owner decision.
+[ADR-0018](../adr/ADR-0018-audit-retention.md) fixed the tool at a 90-day window,
+[ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md) added the
+maintenance grant needed to enumerate tenants, and
+[ADR-0023](../adr/ADR-0023-audit-orphan-tenant-enumeration.md) (V10) added audit
+tenant enumeration so orphan rows are reachable. V9 lets
+`authority_pro_migrator` read tenant identifiers only (`USAGE` on `tenancy`,
+`SELECT (tenant_id)` and one permissive `SELECT` policy; the label is not
+granted); V10 grants the equivalent identifier-only access on
+`audit.tenant_records`. Every count and purge runs as `authority_pro_owner`, with
+the forced tenant context for family A. The tool refuses the main database,
+requires `AUTHORITY_PRO_AUDIT_RETENTION=execute` for deletion, preserves rows
+newer than the window, and appends one `audit.retention.executed` control-plane
+record (`policyRevision`, `windowStart`, `windowEnd`, `removedCount`) per
+activated run. It was executed on the disposable `authority_pro_l07_ui_test`
+database on 2026-12-03: 1/1/1 eligible rows observed and removed, newer rows
+preserved, repeat observed 0/0/0, record verified. The orphan proof seeded two
+rows for an absent tenant: the dry run reported `orphans=2`, the activated run
+removed both (record `6d7271de-f76c-45f5-9614-3a50419e3eb9`, `removedCount: 2`),
+the recent orphan row was preserved and repeats observed and deleted 0/0/0.
+Activation on any main database is still an owner decision.
 
 ### 9.8 HTTP and UI boundary
 

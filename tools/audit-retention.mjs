@@ -69,9 +69,17 @@ export function countStatement(table) {
 }
 
 // V9 grants the maintenance identity the tenant identifier column only, so enumeration
-// never reveals a tenant label and every purge still runs under the owner policy.
+// never reveals a tenant label and every purge still runs under the owner policy. V10
+// extends the same identifier-only enumeration to audit rows whose tenant was deleted;
+// without it those rows would never be counted or purged.
 export function enumerationStatement() {
-  return 'SELECT tenant_id FROM tenancy.tenants ORDER BY tenant_id;';
+  return 'SELECT tenant_id FROM tenancy.tenants UNION '
+    + 'SELECT tenant_id FROM audit.tenant_records ORDER BY tenant_id;';
+}
+
+export function orphanCountStatement() {
+  return 'SELECT count(*) FROM (SELECT tenant_id FROM audit.tenant_records '
+    + 'EXCEPT SELECT tenant_id FROM tenancy.tenants) orphan;';
 }
 
 export function deleteStatement(table, tenant) {
@@ -176,6 +184,7 @@ async function main(args) {
   const observed = { tenant_records: 0, control_plane_records: 0, security_attempts: 0 };
   const deleted = { tenant_records: 0, control_plane_records: 0, security_attempts: 0 };
   const tenantList = tenants(password, parsed.database);
+  const orphanTenants = lastNumber(psql(password, parsed.database, orphanCountStatement(), 30000));
   for (const table of AUDIT_TABLES) {
     if (table === 'tenant_records') {
       for (const tenant of tenantList) {
@@ -197,13 +206,13 @@ async function main(args) {
   mkdirSync(evidenceDirectory, { recursive: true, mode: 0o700 });
   const evidence = {
     version: 1, runId, database: parsed.database, retentionDays: RETENTION_DAYS,
-    executed: active, tenants: tenantList.length, observed, deleted, databaseRetained: true,
+    executed: active, tenants: tenantList.length, orphanTenants, observed, deleted, databaseRetained: true,
     auditRecord: active ? runId : null,
     createdAt: new Date().toISOString(),
   };
   writeFileSync(join(evidenceDirectory, `run-${runId}.json`),
     `${JSON.stringify(evidence, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-  const counts = `tenants=${tenantList.length} observed=${Object.values(observed).join('/')}`;
+  const counts = `tenants=${tenantList.length} orphans=${orphanTenants} observed=${Object.values(observed).join('/')}`;
   if (!active) {
     console.log(`AUDIT_RETENTION_DRY_RUN database=${parsed.database} days=${RETENTION_DAYS} ${counts}`);
   } else {

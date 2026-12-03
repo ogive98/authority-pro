@@ -578,3 +578,20 @@ and observed 1/1/1 eligible rows, an activated run deleted 1/1/1 while preservin
 newer rows, a repeat observed 0/0/0, and the evidence record was verified. The
 main database is still refused and retention stays disabled without
 `AUTHORITY_PRO_AUDIT_RETENTION=execute`; orphan-tenant rows remain unreachable.
+
+### Orphan-tenant audit retention — 2026-12-03
+
+ADR-0022 left rows whose tenant no longer exists invisible to the per-tenant
+loop and assumed the state unreachable. Seeding two such rows on the disposable
+database proved the opposite: they survived every run. The owner approved
+[ADR-0023](../adr/ADR-0023-audit-orphan-tenant-enumeration.md): V10 grants
+`authority_pro_migrator` `USAGE` on schema `audit`, `SELECT (tenant_id)` only on
+`audit.tenant_records`, and one permissive `SELECT` policy named
+`maintenance_audit_tenant_enumeration`; no data column is readable. The tool now
+walks the union of tenancy and audit tenant identifiers under the owner role,
+reports `orphans`, and purges orphan rows inside the same 90-day window. Verified
+on `authority_pro_l07_ui_test`: dry run `tenants=3 orphans=2 observed=2/0/0`,
+activated run deleted `2/0/0` (record `6d7271de-f76c-45f5-9614-3a50419e3eb9`,
+`removedCount: 2`), the recent orphan row was preserved and repeats observed
+and deleted `0/0/0`. Activation on a main database, metadata redaction and
+tamper evidence remain open under R-008.

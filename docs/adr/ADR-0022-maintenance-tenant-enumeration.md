@@ -65,8 +65,9 @@ and the policy alongside the existing V1–V8 checks.
 - `tenancy.tenants` stays protected by forced row security; the maintenance
   identity sees identifiers only.
 - Rows whose `tenant_id` no longer exists in `tenancy.tenants` remain invisible
-  to the per-tenant loop. No tenant deletion path exists today, so this is a
-  residual risk to record rather than a reachable state; a future tenant deletion
-  must run retention first or provide its own reviewed cleanup.
+  to the per-tenant loop. This was superseded on 2026-12-03 by
+  [ADR-0023](ADR-0023-audit-orphan-tenant-enumeration.md) (V10), which enumerates
+  audit tenants and purges orphan rows under the same window; a seeded orphan
+  set proved the state reachable and the purge effective.
 - Activation, main-database scope, metadata redaction and tamper evidence remain
   open under R-008.

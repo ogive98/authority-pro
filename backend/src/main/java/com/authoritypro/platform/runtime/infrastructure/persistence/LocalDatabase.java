@@ -454,7 +454,7 @@ public final class LocalDatabase {
                 FROM public.flyway_schema_history
                 """;
             case IDENTITY -> """
-                SELECT count(*) BETWEEN 4 AND 9 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
+                SELECT count(*) BETWEEN 4 AND 10 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
                     AND count(*) FILTER (WHERE version = '1' AND script LIKE 'V1\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '2' AND script LIKE 'V2\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '3' AND script LIKE 'V3\\_\\_%' ESCAPE '\\') = 1
@@ -469,6 +469,8 @@ public final class LocalDatabase {
                         = count(*) FILTER (WHERE version = '8')
                     AND count(*) FILTER (WHERE version = '9' AND script LIKE 'V9\\_\\_%' ESCAPE '\\')
                         = count(*) FILTER (WHERE version = '9')
+                    AND count(*) FILTER (WHERE version = '10' AND script LIKE 'V10\\_\\_%' ESCAPE '\\')
+                        = count(*) FILTER (WHERE version = '10')
                 FROM public.flyway_schema_history
                 """;
         });
@@ -498,6 +500,8 @@ public final class LocalDatabase {
                 "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '8' AND success))::text"));
         boolean tenantEnumeration = "true".equals(textValue(connection,
                 "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '9' AND success))::text"));
+        boolean auditTenantEnumeration = exists(connection,
+                "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '10' AND success)");
         boolean durableThrottle = exists(connection,
                 "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success)");
         require(connection, """
@@ -669,6 +673,25 @@ public final class LocalDatabase {
                             'tenant_id', 'SELECT')
                     """);
         }
+        if (auditTenantEnumeration) {
+            require(connection, """
+                    SELECT has_schema_privilege('authority_pro_migrator', 'audit', 'USAGE')
+                        AND has_column_privilege('authority_pro_migrator', 'audit.tenant_records',
+                            'tenant_id', 'SELECT')
+                        AND NOT has_column_privilege('authority_pro_migrator', 'audit.tenant_records',
+                            'action_code', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_migrator', 'audit.tenant_records', 'SELECT')
+                        AND EXISTS (SELECT 1 FROM pg_catalog.pg_policies
+                            WHERE schemaname = 'audit' AND policyname = 'maintenance_audit_tenant_enumeration'
+                              AND cmd = 'SELECT' AND permissive = 'PERMISSIVE')
+                    """);
+        } else {
+            require(connection, """
+                    SELECT NOT has_schema_privilege('authority_pro_migrator', 'audit', 'USAGE')
+                        AND NOT has_column_privilege('authority_pro_migrator', 'audit.tenant_records',
+                            'tenant_id', 'SELECT')
+                    """);
+        }
         require(connection, """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -787,8 +810,17 @@ public final class LocalDatabase {
                 SELECT count(*) = 1 AND bool_and(tablename = 'tenant_records' AND cmd = 'ALL'
                     AND qual LIKE '%app.tenant_id%' AND qual LIKE '%app.user_id%'
                     AND qual = with_check)
-                FROM pg_catalog.pg_policies WHERE schemaname = 'audit'
+                FROM pg_catalog.pg_policies WHERE schemaname = 'audit' AND policyname = 'tenant_scope'
                 """);
+        if (exists(connection,
+                "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '10' AND success)")) {
+            require(connection, """
+                    SELECT count(*) = 1 AND bool_and(tablename = 'tenant_records' AND cmd = 'SELECT'
+                        AND permissive = 'PERMISSIVE' AND qual = 'true')
+                    FROM pg_catalog.pg_policies
+                    WHERE schemaname = 'audit' AND policyname = 'maintenance_audit_tenant_enumeration'
+                    """);
+        }
         require(connection, """
                 SELECT count(*) = 8 AND bool_and(indisvalid AND indisready)
                 FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid

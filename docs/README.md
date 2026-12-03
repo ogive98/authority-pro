@@ -152,6 +152,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0020 — Guarded operator password reset (G2b)](adr/ADR-0020-guarded-password-reset.md)
 - [0021 — Guarded operator global session revocation (G2b)](adr/ADR-0021-guarded-session-revocation.md)
 - [0022 — Maintenance tenant enumeration for audit retention (V9)](adr/ADR-0022-maintenance-tenant-enumeration.md)
+- [0023 — Orphan-tenant enumeration for audit retention (V10)](adr/ADR-0023-audit-orphan-tenant-enumeration.md)
 
 ## Reference
 
