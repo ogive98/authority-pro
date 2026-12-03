@@ -4,7 +4,7 @@
 - **Baseline:** `3d945f1` (T6), five Foundation jobs green in run 46841513686.
 - **Method:** the directive's Phase 0. Evidence comes from the repository, not
   from documents alone: migrations V1–V10, the five closed Modulith roots,
-  `check:backend` (244 unit, 8 packaged after the operator global session
+  `check:backend` (245 unit, 8 packaged after the metadata redaction and operator global session
   revocation; 204/8 at the T6 baseline), 152 tool tests, the guarded environment, qualification
   scripts L03–L06, the L07 browser harness and CI.
 - **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is

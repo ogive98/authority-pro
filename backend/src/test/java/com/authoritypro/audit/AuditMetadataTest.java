@@ -50,6 +50,18 @@ class AuditMetadataTest {
     }
 
     @Test
+    void credentialLikeValuesAreRejected() {
+        for (String value : List.of("password=hunter2", "PASSWORD=hunter2", "Secret=abcdef",
+                "secret=", "token=abcdef", "TOKEN=abcdef", "bearer abc", "Bearer abc")) {
+            rejected(AuditAction.IDENTITY_SESSION_REVOKED,
+                    keys("sessionRef", value, "reasonCode", "manual"));
+        }
+        AuditMetadata accepted = AuditMetadata.of(AuditAction.IDENTITY_SESSION_REVOKED,
+                keys("sessionRef", "s-ref-1", "reasonCode", "manual"));
+        assertTrue(accepted.encoded().contains("\"sessionRef\":\"s-ref-1\""));
+    }
+
+    @Test
     void countsAndRevisionBoundsAreEnforced() {
         rejected(AuditAction.ACCESS_MEMBERSHIP_CREATED,
                 keys("membershipRef", "m-1", "companyRef", "c-1", "roleCode", "ADMIN", "revision", 0));

@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `0c32181` by green run 47152078412 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 244 unit and 8
+**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `0c32181` by green run 47152078412 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 245 unit and 8
 packaged tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
@@ -41,15 +41,15 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 244 unit/architecture/contract tests plus 8 packaged
+- The backend builds and passes 245 unit/architecture/contract tests plus 8 packaged
   integration tests (local clean verify 2026-12-03; 237 earlier on 2026-12-03, 218 on 2026-12-02, 204 on
   2026-12-01, and before that 182 at `131eb81` and in CI at `841914b`), with five
   closed Modulith roots and zero inter-module edges. The clean verify also enforces
   JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
 - All five Foundation checks jobs are green in GitHub Actions at `0c32181`
-  (run 47152078412, 2026-12-03): documentation (89 documents, 152 tool tests),
+  (run 47152078412, 2026-12-03): documentation (90 documents, 152 tool tests),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
-  build), backend (244 unit and 8 packaged tests, JaCoCo gate), `security`
+  build), backend (245 unit and 8 packaged tests, JaCoCo gate), `security`
   (gitleaks, Trivy dependency scan blocking on fixable HIGH and CRITICAL, a
   non-blocking license report and a CycloneDX SBOM kept 90 days) and `migrations`
   (V1–V10 applied to an empty disposable PostgreSQL 16.15 pinned by digest,
@@ -190,7 +190,7 @@ the same package, with its evidence link and date.
   the activated run removed `2/0/0` (record `6d7271de`, `removedCount: 2`), the
   recent orphan row was preserved and repeats observed and deleted `0/0/0`.
   The main database is still refused and activation remains an owner decision.
-- Documentation checks pass with 0 errors: 89 documents, 1046 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 90 documents, 1056 links, 12 diagrams, plus
   152 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only

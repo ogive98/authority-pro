@@ -89,7 +89,7 @@ Failed authentication has no protected tenant write to join. It therefore uses a
 
 The runtime DB role is non-owner, non-superuser and `NOBYPASSRLS`; tenant audit reads/writes remain under transaction-local tenant context. An operator with control-plane audit access cannot read tenant audit. Company-restricted audit readers must also pass company/resource checks within the tenant.
 
-Operational application paths are append-only for audit. Runtime privileges must exclude normal update/delete of audit records; retention uses a separately authorized, reviewed process and scope, never blanket application elevation. Administrative database ownership can still modify data, so this proposal does not claim tamper-proof storage. Stronger integrity chains or external immutable copies require a separate threat model and ADR.
+Operational application paths are append-only for audit. Runtime privileges must exclude normal update/delete of audit records; retention uses a separately authorized, reviewed process and scope, never blanket application elevation. Administrative database ownership can still modify data, so this proposal does not claim tamper-proof storage. Stronger integrity chains or external immutable copies require a separate threat model and ADR; [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md) prepares that threat model and a staged design, but is PROPOSED and authorizes no implementation.
 
 Retention must be explicit for each record family, including backups, access logs and security-attempt aggregation. Legal/privacy requirements, retention durations and deletion evidence are owner/security decisions. No automatic purge or export is enabled merely because this document exists. Restores must preserve record/operation identities and avoid falsely replaying already committed audit actions.
 
@@ -246,7 +246,7 @@ preserved, repeat observed 0/0/0, record verified. The orphan proof seeded two
 rows for an absent tenant: the dry run reported `orphans=2`, the activated run
 removed both (record `6d7271de-f76c-45f5-9614-3a50419e3eb9`, `removedCount: 2`),
 the recent orphan row was preserved and repeats observed and deleted 0/0/0.
-Activation on any main database is still an owner decision.
+Activation on any main database is still an owner decision. Metadata is rejected unless it matches the action allowlist, and credential-like values are covered by explicit rejection tests; tamper evidence awaits the owner decision on [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md).
 
 ### 9.8 HTTP and UI boundary
 
