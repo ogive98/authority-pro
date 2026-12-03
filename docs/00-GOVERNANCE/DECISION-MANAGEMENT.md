@@ -521,3 +521,20 @@ while the database is absent. Eleven tool tests cover the source, naming,
 retention separation and manifest refusals. Nothing was executed, no demo
 database exists and no archive was produced; the main database was not
 contacted.
+
+### Guarded operator password reset approved — 2026-12-03
+
+The owner extended the G2b lifecycle with a guarded operator password reset
+([ADR-0020](../adr/ADR-0020-guarded-password-reset.md)). No email flow and no
+HTTP route were authorized: the new `reset-local` packaged mode reads the
+operator password, the target's normalized login and the new password twice as
+four bounded stdin lines, locks the credential row, rewrites the BCrypt hash,
+bumps the authorization revision, purges every stored session of the account and
+appends one `schema_version 2` `identity.password.reset` record inside the same
+transaction. V8 grants the provisioner only column-level `SELECT (user_id)` and
+`UPDATE (password_hash, scheme, changed_at)`; a stored hash remains unreadable.
+The guarded `tools/password-reset.mjs` only accepts the disposable
+`authority_pro_l07_ui_test` database, accepts no password flag, requires
+`AUTHORITY_PRO_PASSWORD_RESET=execute` and writes non-secret evidence. The main
+database stays at V1 under ADR-0015; self-service reset, MFA recovery and an
+administrative HTTP surface remain open T11 items.

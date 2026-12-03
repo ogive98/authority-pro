@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `10746ce` by green run 47055847250 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 226 unit and 8
+**Delivery status:** Authoritative status snapshot dated 2026-12-03. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification is `131eb81` (L05, 2026-11-28); the snapshot is qualified at `10746ce` by green run 47055847250 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-03 with 237 unit and 8
 packaged tests. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
@@ -21,7 +21,7 @@ the same package, with its evidence link and date.
 | L04 audit | APPROVED (contract D1–D6) | IMPLEMENTED | TESTED in isolation (E5 isolated, 36 checks, rerun 2026-11-28) | Audit Engine §9.11 |
 | L05 identity and access | APPROVED (contract) | IMPLEMENTED | TESTED in isolation (E5 isolated, 47 checks, `131eb81`, 2026-11-28) | Identity and Access §10.13 |
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-11-28) | Pack Inventory L06 section |
-| L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V7 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json` and `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json` (ignored) |
+| L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json` and `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
 | Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled | IMPLEMENTED (tool, no scheduler) | TESTED locally 2026-12-02 (7 refusal and statement tests; dry run only) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
@@ -29,6 +29,7 @@ the same package, with its evidence link and date.
 | Self-service session revocation (G2a) | IMPLEMENTED 2026-12-02 without a new permission or schema | IMPLEMENTED | TESTED locally 2026-12-02 (4 controller tests, 2 service tests, 3 preferences tests; 208 unit and 8 packaged backend tests; 105 frontend tests) | `POST /api/v1/auth/sessions/revoke-others`; administrative enable/disable and purge on account disable remain open |
 | Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs succeeded at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics |
 | Administrative account lifecycle (G2b) | DECIDED 2026-12-03 (owner tranche, [ADR-0019](../adr/ADR-0019-guarded-account-lifecycle.md)): guarded operator command, no administrative HTTP API | IMPLEMENTED (V7, operator tool) | TESTED locally 2026-12-03 (8 lifecycle unit tests, 7 guarded-tool tests; 226 unit and 8 packaged backend tests; E2E disable/enable with forced session purge on the disposable `authority_pro_l07_ui_test` database); V1–V7 green remotely at `10746ce` (run 47055847250) | `tools/identity-lifecycle.mjs`, `disable-local`/`enable-local`, action codes `identity.account.disabled`/`identity.account.enabled`; V7 adds only column-level provisioner grants |
+| Operator-assisted password reset (G2b) | DECIDED 2026-12-03 (owner tranche, [ADR-0020](../adr/ADR-0020-guarded-password-reset.md)): guarded stdin mode, no email and no HTTP API | IMPLEMENTED (V8, operator tool) | TESTED locally 2026-12-03 (11 reset unit tests, 8 guarded-tool tests; 237 unit and 8 packaged backend tests; E2E reset with hash rewrite, revision bump, forced session purge and audit row on the disposable `authority_pro_l07_ui_test` database); V1–V8 CI run pending at commit time | `tools/password-reset.mjs`, `reset-local`, action code `identity.password.reset`; V8 adds only column-level hash-write grants plus `user_id` `SELECT` |
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
@@ -39,15 +40,15 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 226 unit/architecture/contract tests plus 8 packaged
+- The backend builds and passes 237 unit/architecture/contract tests plus 8 packaged
   integration tests (local clean verify 2026-12-03; 218 on 2026-12-02, 204 on
   2026-12-01, and before that 182 at `131eb81` and in CI at `841914b`), with five
   closed Modulith roots and zero inter-module edges. The clean verify also enforces
   JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
 - All five Foundation checks jobs are green in GitHub Actions at `10746ce`
-  (run 47055847250, 2026-12-03): documentation (85 documents, 132 tool tests),
+  (run 47055847250, 2026-12-03): documentation (85 documents, 140 tool tests),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
-  build), backend (226 unit and 8 packaged tests, JaCoCo gate), `security`
+  build), backend (237 unit and 8 packaged tests, JaCoCo gate), `security`
   (gitleaks, Trivy dependency scan blocking on fixable HIGH and CRITICAL, a
   non-blocking license report and a CycloneDX SBOM kept 90 days) and `migrations`
   (V1–V7 applied to an empty disposable PostgreSQL 16.15 pinned by digest,
@@ -63,15 +64,18 @@ the same package, with its evidence link and date.
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
   87.93% / 82.11% / 89.65% / 91.1% on 2026-12-01).
 - Authenticated browser journeys passed locally on 2026-12-01 (tranche T4) and
-  again on 2026-12-03 after V7: the guarded `tools/l07-ui.mjs run` executes two
+  again on 2026-12-03 after V8 (including with a credential rewritten by the guarded reset): the guarded `tools/l07-ui.mjs run` executes two
   Playwright 1.65.1 Chromium journeys against the disposable
   `authority_pro_l07_ui_test` database, covering login, company-scope
   selection, overview permissions (TENANT_OWNER, platform.inventory.read),
   inventory, audit, preferences and FR/EN/IT/AR with RTL. The tool asserted main
   and other databases unchanged, protected containers unchanged and non-secret
-  evidence at mode 0600; the post-V7 run wrote `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`
-  (ignored). Journeys are local-only: no E2E job exists in CI and nothing ran
-  against a main or production-like database.
+  evidence at mode 0600; the earlier post-V7 run wrote
+  `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, and the post-V8
+  runs wrote `journey-ab835091`, `journey-25413c4a` (reset credential) and
+  `journey-0416c7f7` (restored credential), all ignored. Journeys are local-only:
+  no E2E job exists in CI and nothing ran against a main or production-like
+  database.
 - The login throttle is durable (2026-12-02, tranche T5): V6 stores per-source
   failures in `identity.login_throttle` (owner-owned, runtime DML only, no row
   security because the row predates tenant context) and two application instances
@@ -125,6 +129,20 @@ the same package, with its evidence link and date.
   enabling `l07-ui-operator` ended with revision 11; a seeded session was purged
   (`sessions=1`) and the audit chain shows both rows. The remote V1–V7 run is
   green at `10746ce` (run 47055847250).
+- Operator-assisted password reset is delivered behind a guard (2026-12-03, G2b
+  extension, `ADR-0020`): no email flow and no HTTP endpoint exist. The packaged
+  `reset-local` mode reads a bounded four-line stdin stream (operator password,
+  normalized login, new password twice), locks the credential row, rewrites the
+  BCrypt hash with scheme `bcrypt`, bumps the authorization revision, purges every
+  stored session of the account and appends one `schema_version 2`
+  `identity.password.reset` record in the same transaction; a mismatch, missing
+  guard or credential row, hash or audit failure rolls everything back with
+  `PASSWORD_RESET_REFUSED`. V8 grants the provisioner only column-level
+  `SELECT (user_id)` and `UPDATE (password_hash, scheme, changed_at)`; reading a
+  stored hash stays denied. The guarded `tools/password-reset.mjs` refuses the
+  main database and every target outside the disposable qualification database,
+  requires `AUTHORITY_PRO_PASSWORD_RESET=execute`, accepts no password flag and
+  writes non-secret evidence.
 - Session inventory and targeted revocation are delivered (2026-12-02, G2b):
   authenticated `GET /api/v1/auth/sessions` lists the caller's sessions newest
   first with creation and last-access times plus a current marker, and the
@@ -137,8 +155,8 @@ the same package, with its evidence link and date.
   closes an individual session in all four languages. No migration, permission
   or scheduler was added. Administrative enable/disable and the purge triggered
   by disabling an account remain open.
-- Documentation checks pass with 0 errors: 85 documents, 1022 links, 12 diagrams, plus
-  132 tool tests.
+- Documentation checks pass with 0 errors: 86 documents, 1025 links, 12 diagrams, plus
+  140 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and
@@ -203,7 +221,7 @@ the same package, with its evidence link and date.
   the public catalogue and the protected containers of other projects were unchanged.
   These runs do not cover throttling across instances, and revoked sessions are only
   ended at the next profile read, not purged from the store.
-- The main database remains at V1; V2–V7 exist only as migrations and in isolated
+- The main database remains at V1; V2–V8 exist only as migrations and in isolated
   qualification databases. X-01 is decided
   ([ADR-0015](../adr/ADR-0015-main-database-level.md), option B): the main database
   stays at V1, `data-local`, `migrate-local` and `provision-local` refuse to start with
@@ -240,7 +258,7 @@ the same package, with its evidence link and date.
   manifest `sourceKind: synthetic-demo` with `acceptanceEvidence: false`; the
   manifest check refuses a demo archive as main evidence, and creation refuses
   with `DEMO_SOURCE_NOT_PROVISIONED` while that database is absent. The database
-  exists for the L07 qualification (V7), but neither command has ever been
+  exists for the L07 qualification (V8), but neither command has ever been
   executed. The owner's first
   destination is a local test folder, which
   is not off-host, so the ADR-0016 acceptance condition is not met; no archive,

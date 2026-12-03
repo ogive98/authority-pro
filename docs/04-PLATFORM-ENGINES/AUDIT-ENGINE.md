@@ -123,6 +123,9 @@ All codes are versioned (`actionVersion` starts at 1). Unknown code/version, wro
 | Action code | Family | Target type | Required metadata keys |
 |---|---|---|---|
 | `identity.operator.provisioned` | Control-plane | `operator` | `operatorRef`, `revision` |
+| `identity.account.disabled` | Control-plane | `account` | `operatorRef`, `previousStatus`, `status`, `revision`, `sessionsRevoked` |
+| `identity.account.enabled` | Control-plane | `account` | `operatorRef`, `previousStatus`, `status`, `revision`, `sessionsRevoked` |
+| `identity.password.reset` | Control-plane | `account` | `operatorRef`, `credentialScheme`, `revision`, `sessionsRevoked` |
 | `identity.session.revoked` | Tenant or control-plane | `session` | `sessionRef`, `reasonCode` |
 | `identity.sessions.revoked_all` | Tenant | `subject` | `subjectRef` |
 | `access.membership.created` | Tenant | `membership` | `membershipRef`, `companyRef`, `roleCode`, `revision` |

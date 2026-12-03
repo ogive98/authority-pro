@@ -452,7 +452,7 @@ public final class LocalDatabase {
                 FROM public.flyway_schema_history
                 """;
             case IDENTITY -> """
-                SELECT count(*) BETWEEN 4 AND 7 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
+                SELECT count(*) BETWEEN 4 AND 8 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
                     AND count(*) FILTER (WHERE version = '1' AND script LIKE 'V1\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '2' AND script LIKE 'V2\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '3' AND script LIKE 'V3\\_\\_%' ESCAPE '\\') = 1
@@ -463,6 +463,8 @@ public final class LocalDatabase {
                         = count(*) FILTER (WHERE version = '6')
                     AND count(*) FILTER (WHERE version = '7' AND script LIKE 'V7\\_\\_%' ESCAPE '\\')
                         = count(*) FILTER (WHERE version = '7')
+                    AND count(*) FILTER (WHERE version = '8' AND script LIKE 'V8\\_\\_%' ESCAPE '\\')
+                        = count(*) FILTER (WHERE version = '8')
                 FROM public.flyway_schema_history
                 """;
         });
@@ -488,6 +490,8 @@ public final class LocalDatabase {
     private static void verifyIdentityAccessSchema(Connection connection) throws SQLException {
         boolean lifecycle = "true".equals(textValue(connection,
                 "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '7' AND success))::text"));
+        boolean credentialReset = "true".equals(textValue(connection,
+                "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '8' AND success))::text"));
         require(connection, """
                 SELECT count(*) = 2 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner'
                     AND has_schema_privilege('authority_pro_runtime', nspname, 'USAGE')
@@ -606,6 +610,35 @@ public final class LocalDatabase {
                     SELECT NOT has_column_privilege('authority_pro_provisioner', 'identity.users', 'user_id', 'SELECT')
                         AND NOT has_column_privilege('authority_pro_provisioner', 'identity.users', 'status', 'UPDATE')
                         AND NOT has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'DELETE')
+                    """);
+        }
+        if (credentialReset) {
+            require(connection, """
+                    SELECT has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
+                            'user_id', 'SELECT')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
+                            'password_hash', 'UPDATE')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
+                            'scheme', 'UPDATE')
+                        AND has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
+                            'changed_at', 'UPDATE')
+                        AND NOT has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
+                            'password_hash', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'UPDATE')
+                    """);
+        } else {
+            require(connection, """
+                    SELECT NOT has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
+                            'user_id', 'SELECT')
+                        AND NOT has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
+                            'password_hash', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'UPDATE')
                     """);
         }
         require(connection, """

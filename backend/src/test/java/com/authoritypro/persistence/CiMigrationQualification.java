@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Qualifies V1–V7 against the empty disposable database supplied by the CI migrations
+ * Qualifies V1–V8 against the empty disposable database supplied by the CI migrations
  * job. Not discovered by default test runs; the job names it explicitly.
  */
 class CiMigrationQualification {
@@ -38,13 +38,13 @@ class CiMigrationQualification {
                 .load();
 
         MigrateResult first = flyway.migrate();
-        assertEquals(7, first.migrationsExecuted, "V1-V7 must apply on an empty database");
+        assertEquals(8, first.migrationsExecuted, "V1-V8 must apply on an empty database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A second migrate must be a no-op");
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
                 Statement statement = connection.createStatement()) {
-            assertEquals(List.of("1", "2", "3", "4", "5", "6", "7"), versions(statement),
+            assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8"), versions(statement),
                     "Every migration must be recorded as successful");
             assertEquals(4, count(statement, """
                     SELECT count(*) FROM information_schema.role_table_grants
@@ -63,6 +63,22 @@ class CiMigrationQualification {
                         AND NOT has_table_privilege('authority_pro_provisioner', 'identity.users', 'SELECT')
                         AND NOT has_table_privilege('authority_pro_provisioner', 'identity.users', 'UPDATE'))::int
                     """), "V7 must grant only the closed lifecycle privileges");
+            assertEquals(1, count(statement, """
+                    SELECT (has_column_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'user_id', 'SELECT')
+                        AND has_column_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'password_hash', 'UPDATE')
+                        AND has_column_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'scheme', 'UPDATE')
+                        AND has_column_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'changed_at', 'UPDATE')
+                        AND NOT has_column_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'password_hash', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_provisioner',
+                            'identity.password_credentials', 'UPDATE'))::int
+                    """), "V8 must grant only the closed password-reset privileges");
 
             int protectedTables = 0;
             List<String> unprotected = new ArrayList<>();

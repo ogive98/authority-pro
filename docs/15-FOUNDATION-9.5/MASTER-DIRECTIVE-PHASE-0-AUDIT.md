@@ -3,9 +3,9 @@
 - **Date:** 2026-12-02.
 - **Baseline:** `3d945f1` (T6), five Foundation jobs green in run 46841513686.
 - **Method:** the directive's Phase 0. Evidence comes from the repository, not
-  from documents alone: migrations V1–V7, the five closed Modulith roots,
-  `check:backend` (226 unit, 8 packaged after the administrative lifecycle; 204/8
-  at the T6 baseline), 132 tool tests, the guarded environment, qualification
+  from documents alone: migrations V1–V8, the five closed Modulith roots,
+  `check:backend` (237 unit, 8 packaged after the operator password reset; 204/8
+  at the T6 baseline), 140 tool tests, the guarded environment, qualification
   scripts L03–L06, the L07 browser harness and CI.
 - **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is
   PARTIALLY IMPLEMENTED when a bounded slice is proven; DOCUMENTED ONLY when a
@@ -17,13 +17,13 @@
 | Area | Evidence | Status |
 |---|---|---|
 | Backend | Spring Boot 4.1.2, Java 21, five Modulith roots (`access`, `audit`, `identity`, `runtime`, `tenancy`) with zero inter-module edges (`PlatformArchitectureTest`) | IMPLEMENTED |
-| Data | PostgreSQL 16.15, V1–V7 on disposable databases only; forced RLS on five tenant tables; roles operator/owner/migrator/runtime/provisioner | IMPLEMENTED (disposable scope) |
+| Data | PostgreSQL 16.15, V1–V8 on disposable databases only; forced RLS on five tenant tables; roles operator/owner/migrator/runtime/provisioner | IMPLEMENTED (disposable scope) |
 | Identity | Login, CSRF, Spring Session JDBC, atomic session cap, scoped permissions, durable per-source throttle, plan-mode refusal on main | IMPLEMENTED (bounded) |
 | Audit | Atomic tenant/control-plane/attempt records, read API, 90-day retention policy with a disabled guarded tool (ADR-0018) | IMPLEMENTED (bounded) |
 | Module catalogue | Compiled first-party manifests, digests, dependencies, permissions and data ownership; protected inventory endpoint; all five descriptors declare zero provided capabilities | IMPLEMENTED (read-only) |
 | Frontend | Angular application, 113 unit tests after G2b (100 at the T6 baseline), login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
 | Operability | Loopback metrics, six alert rules, liveness/readiness, guarded environment, backup tool with DÉMO source, same-cluster restore drill | PARTIALLY IMPLEMENTED |
-| CI | Documentation, frontend, backend, security, migrations; V1–V7 qualified locally and remotely on disposable pinned databases (run 47055847250 at `10746ce`) | IMPLEMENTED |
+| CI | Documentation, frontend, backend, security, migrations; V1–V8 qualified locally and V1–V7 remotely on disposable pinned databases (run 47055847250 at `10746ce`) | IMPLEMENTED |
 | Delivery | No deployment, installer, Runtime Manager or cloud environment exists | ABSENT |
 
 ## 2. Layer classification (N0–N7)
@@ -165,8 +165,9 @@ first executable slices come from G2, which uses ordinary API and data contracts
 and needs no manifest change. G2 started with self-service revocation of the
 other sessions: it removes standing access without adding a permission. The
 guarded operator disable/enable command followed on 2026-12-03 (V7) as the
-command-only slice; the administrative HTTP surface still waits for its
-permission contract review.
+command-only slice; the guarded operator password reset (V8) closes the
+credential-recovery slice without email; the administrative HTTP surface still
+waits for its permission contract review.
 
 ## 7. Traceability of the final-socle vision
 

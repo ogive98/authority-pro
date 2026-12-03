@@ -28,6 +28,7 @@ public class AuthorityProApplication {
         int migrate(InputStream input);
         String[] provisionerSecrets(InputStream input);
         String[] lifecycleSecrets(InputStream input);
+        String[] resetSecrets(InputStream input);
         HikariDataSource provisioner(String password);
     }
 
@@ -41,10 +42,22 @@ public class AuthorityProApplication {
         AccountChange setEnabled(Connection connection, String login, boolean enabled);
     }
 
+    /** Identity owns the guarded password reset; the entrypoint only supplies the transaction. */
+    public interface OperatorPasswordReset {
+        PasswordResetOutcome reset(Connection connection, String login, char[] newPassword, char[] confirmation);
+    }
+
     public record AccountChange(UUID userId, int revision, int sessionsRevoked) {
         public AccountChange {
             Objects.requireNonNull(userId);
             if (revision < 1 || sessionsRevoked < 0) throw new IllegalArgumentException("ACCOUNT_CHANGE_INVALID");
+        }
+    }
+
+    public record PasswordResetOutcome(UUID userId, int revision, int sessionsRevoked) {
+        public PasswordResetOutcome {
+            Objects.requireNonNull(userId);
+            if (revision < 1 || sessionsRevoked < 0) throw new IllegalArgumentException("PASSWORD_RESET_INVALID");
         }
     }
 
@@ -58,6 +71,10 @@ public class AuthorityProApplication {
 
     private static OperatorAccountLifecycle operatorAccountLifecycle() {
         return singleService(OperatorAccountLifecycle.class, "LIFECYCLE_REFUSED");
+    }
+
+    private static OperatorPasswordReset operatorPasswordReset() {
+        return singleService(OperatorPasswordReset.class, "PASSWORD_RESET_REFUSED");
     }
 
     private static <T> T singleService(Class<T> type, String refusal) {
@@ -78,7 +95,8 @@ public class AuthorityProApplication {
         }
 
         public enum Mode {
-            SKELETON_LOCAL, DATA_LOCAL, MIGRATE_LOCAL, PROVISION_LOCAL, DISABLE_LOCAL, ENABLE_LOCAL
+            SKELETON_LOCAL, DATA_LOCAL, MIGRATE_LOCAL, PROVISION_LOCAL, DISABLE_LOCAL, ENABLE_LOCAL,
+            RESET_LOCAL
         }
 
         public static SkeletonSettings from(Map<String, String> environment, Properties system, String[] arguments) {
@@ -117,6 +135,7 @@ public class AuthorityProApplication {
                 case "provision-local" -> Mode.PROVISION_LOCAL;
                 case "disable-local" -> Mode.DISABLE_LOCAL;
                 case "enable-local" -> Mode.ENABLE_LOCAL;
+                case "reset-local" -> Mode.RESET_LOCAL;
                 default -> throw new IllegalArgumentException("MODE_INVALID");
             };
             if (parsed != Mode.SKELETON_LOCAL && selection == null) {
@@ -149,6 +168,8 @@ public class AuthorityProApplication {
                 lifecycleAccount(false);
             } else if (settings.mode() == SkeletonSettings.Mode.ENABLE_LOCAL) {
                 lifecycleAccount(true);
+            } else if (settings.mode() == SkeletonSettings.Mode.RESET_LOCAL) {
+                resetAccount();
             } else {
                 application(settings).run();
             }
@@ -162,6 +183,7 @@ public class AuthorityProApplication {
         return switch (mode) {
             case PROVISION_LOCAL -> "PROVISIONING_REFUSED";
             case DISABLE_LOCAL, ENABLE_LOCAL -> "LIFECYCLE_REFUSED";
+            case RESET_LOCAL -> "PASSWORD_RESET_REFUSED";
             default -> "DATABASE_STARTUP_REFUSED";
         };
     }
@@ -207,6 +229,35 @@ public class AuthorityProApplication {
             }
         } catch (SQLException failure) {
             throw new IllegalStateException("LIFECYCLE_REFUSED");
+        }
+    }
+
+    /** Reads provisioner secret, target login, new password and confirmation; one guarded transaction. */
+    private static void resetAccount() {
+        DatabaseBootstrap bootstrap = databaseBootstrap();
+        String[] secrets = bootstrap.resetSecrets(System.in);
+        char[] newPassword = secrets[2].toCharArray();
+        char[] confirmation = secrets[3].toCharArray();
+        try {
+            try (HikariDataSource source = bootstrap.provisioner(secrets[0]);
+                    Connection connection = source.getConnection()) {
+                connection.setAutoCommit(false);
+                try {
+                    PasswordResetOutcome outcome = operatorPasswordReset()
+                            .reset(connection, secrets[1], newPassword, confirmation);
+                    connection.commit();
+                    System.out.println("PASSWORD_RESET sessions=" + outcome.sessionsRevoked()
+                            + " revision=" + outcome.revision());
+                } catch (RuntimeException | SQLException failure) {
+                    connection.rollback();
+                    throw new IllegalStateException("PASSWORD_RESET_REFUSED");
+                }
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("PASSWORD_RESET_REFUSED");
+        } finally {
+            java.util.Arrays.fill(newPassword, '\0');
+            java.util.Arrays.fill(confirmation, '\0');
         }
     }
 
