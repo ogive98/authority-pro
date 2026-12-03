@@ -225,6 +225,23 @@ Actor identity, scope and permissions are derived from the authenticated boundar
 
 Retention durations are proposals (decision D2); no automatic purge is enabled by this document. A separately approved retention role performs reviewed deletions, records `audit.retention.executed` evidence outside the purged window, and never receives blanket runtime elevation. Runtime roles have no UPDATE/DELETE on A or B. Restores preserve `recordId`, `operationId` and timestamps and must not replay already committed actions. Administrative database ownership can still alter data; no tamper-proof claim is made.
 
+### 9.7.1 Guarded retention execution — 2026-12-03
+
+[ADR-0018](../adr/ADR-0018-audit-retention.md) fixed the tool at a 90-day window
+and [ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md) added the
+maintenance grant needed to run it. V9 lets `authority_pro_migrator` read tenant
+identifiers only (`USAGE` on `tenancy`, `SELECT (tenant_id)` and one permissive
+`SELECT` policy; the label is not granted); every count and purge runs as
+`authority_pro_owner`, with the forced tenant context for family A. The tool
+refuses the main database, requires `AUTHORITY_PRO_AUDIT_RETENTION=execute` for
+deletion, preserves rows newer than the window, and appends one
+`audit.retention.executed` control-plane record (`policyRevision`, `windowStart`,
+`windowEnd`, `removedCount`) per activated run. It was executed on the disposable
+`authority_pro_l07_ui_test` database on 2026-12-03: 1/1/1 eligible rows observed
+and removed, newer rows preserved, repeat observed 0/0/0, record verified. Rows
+whose tenant no longer exists remain unreachable, and activation on any main
+database is still an owner decision.
+
 ### 9.8 HTTP and UI boundary
 
 L04 may expose no public audit screen. The first consumer may be an internal read contract plus tests; an Angular audit page belongs to L07 under existing permission and accessibility rules. Audit failure responses never include SQL, class names, metadata or stack traces. An activity feed, logs or notifications cannot substitute for family A/B.

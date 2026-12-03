@@ -68,6 +68,12 @@ export function countStatement(table) {
   return `SELECT count(*) FROM audit.${table} WHERE occurred_at < ${cutoffExpression()}`;
 }
 
+// V9 grants the maintenance identity the tenant identifier column only, so enumeration
+// never reveals a tenant label and every purge still runs under the owner policy.
+export function enumerationStatement() {
+  return 'SELECT tenant_id FROM tenancy.tenants ORDER BY tenant_id;';
+}
+
 export function deleteStatement(table, tenant) {
   assert.ok(AUDIT_TABLES.includes(table), 'Only audit tables can be purged');
   assert.match(String(tenant), /^[0-9a-f-]{36}$/, 'Tenant scope must be a uuid');
@@ -81,6 +87,30 @@ export function deleteGlobalStatement(table) {
   return `BEGIN; SET LOCAL ROLE authority_pro_owner; `
     + `WITH removed AS (DELETE FROM audit.${table} WHERE occurred_at < ${cutoffExpression()} RETURNING 1) `
     + 'SELECT count(*) FROM removed; COMMIT;';
+}
+
+// The maintenance identity holds no audit grant of its own; the owner role reads globally.
+export function globalCountStatement(table) {
+  assert.ok(table === 'control_plane_records' || table === 'security_attempts', 'Only unscoped audit tables count globally');
+  return `BEGIN; SET LOCAL ROLE authority_pro_owner; ${countStatement(table)}; COMMIT;`;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+// One durable control-plane record per activated run, outside the purged window.
+export function retentionEvidenceStatement(runId, windowStart, windowEnd, removedCount) {
+  assert.match(String(runId), UUID, 'Run identity must be a uuid');
+  assert.match(String(windowStart), ISO_INSTANT, 'Window start must be an instant');
+  assert.match(String(windowEnd), ISO_INSTANT, 'Window end must be an instant');
+  assert.ok(Number.isSafeInteger(removedCount) && removedCount >= 0, 'Removed count must be a non-negative integer');
+  const metadata = JSON.stringify({ policyRevision: 1, windowStart, windowEnd, removedCount });
+  return `BEGIN; SET LOCAL ROLE authority_pro_owner; `
+    + 'INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id, '
+    + 'actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata) '
+    + `VALUES (gen_random_uuid(), 'audit.retention.executed', 1, `
+    + "'00000000-0000-0000-0000-000000000000', 'service', 'retention', "
+    + `'${runId}', '${runId}', NULL, 2, '${metadata}'::jsonb); COMMIT;`;
 }
 
 function environment() {
@@ -109,9 +139,13 @@ function psql(password, database, text, timeout = 60000) {
 }
 
 function tenants(password, database) {
-  const rows = psql(password, database,
-    'SELECT tenant_id FROM tenancy.tenants ORDER BY tenant_id;', 30000);
-  return rows ? rows.split(/\r?\n/) : [];
+  const rows = psql(password, database, enumerationStatement(), 30000);
+  const identifiers = rows ? rows.split(/\r?\n/) : [];
+  for (const identifier of identifiers) {
+    assert.match(identifier, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+      'AUDIT_RETENTION_REFUSED tenant enumeration returned an unexpected identifier');
+  }
+  return identifiers;
 }
 
 function lastNumber(text) {
@@ -123,7 +157,7 @@ function lastNumber(text) {
 function count(password, database, table, tenant) {
   const text = table === 'tenant_records'
     ? `BEGIN; ${scope(tenant)} ${countStatement(table)}; COMMIT;`
-    : countStatement(table);
+    : globalCountStatement(table);
   return lastNumber(psql(password, database, text));
 }
 
@@ -153,20 +187,28 @@ async function main(args) {
       if (active) deleted[table] = purge(password, parsed.database, table);
     }
   }
+  const removedTotal = Object.values(deleted).reduce((total, count) => total + count, 0);
+  const windowEnd = new Date();
+  const windowStart = new Date(windowEnd.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  if (active) {
+    psql(password, parsed.database,
+      retentionEvidenceStatement(runId, windowStart.toISOString(), windowEnd.toISOString(), removedTotal), 30000);
+  }
   mkdirSync(evidenceDirectory, { recursive: true, mode: 0o700 });
   const evidence = {
     version: 1, runId, database: parsed.database, retentionDays: RETENTION_DAYS,
-    executed: active, observed, deleted, databaseRetained: true,
+    executed: active, tenants: tenantList.length, observed, deleted, databaseRetained: true,
+    auditRecord: active ? runId : null,
     createdAt: new Date().toISOString(),
   };
   writeFileSync(join(evidenceDirectory, `run-${runId}.json`),
     `${JSON.stringify(evidence, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-  const counts = `observed=${Object.values(observed).join('/')}`;
+  const counts = `tenants=${tenantList.length} observed=${Object.values(observed).join('/')}`;
   if (!active) {
     console.log(`AUDIT_RETENTION_DRY_RUN database=${parsed.database} days=${RETENTION_DAYS} ${counts}`);
   } else {
     console.log(`AUDIT_RETENTION_OK database=${parsed.database} days=${RETENTION_DAYS} ${counts} `
-      + `deleted=${Object.values(deleted).join('/')}`);
+      + `deleted=${Object.values(deleted).join('/')} audit=${runId}`);
   }
   console.log(`AUDIT_RETENTION_EVIDENCE tmp/audit-retention/run-${runId}.json`);
   return evidence;

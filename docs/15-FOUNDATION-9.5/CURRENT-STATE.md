@@ -21,10 +21,10 @@ the same package, with its evidence link and date.
 | L04 audit | APPROVED (contract D1–D6) | IMPLEMENTED | TESTED in isolation (E5 isolated, 36 checks, rerun 2026-11-28) | Audit Engine §9.11 |
 | L05 identity and access | APPROVED (contract) | IMPLEMENTED | TESTED in isolation (E5 isolated, 47 checks, `131eb81`, 2026-11-28) | Identity and Access §10.13 |
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-11-28) | Pack Inventory L06 section |
-| L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json` and `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json` (ignored) |
+| L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8 and V9 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json` and `tmp/l07-ui/journey-14ad8bcc-7259-4a14-b044-7cdcf351cef6.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
-| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled | IMPLEMENTED (tool, no scheduler) | TESTED locally 2026-12-02 (7 refusal and statement tests; dry run only) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
+| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md)) | IMPLEMENTED (V9 enumeration grant, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests inside 150 tool tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions; orphan-tenant rows remain unreachable |
 | Master directive Phase 0 audit (T7) | PRODUCED 2026-12-02 against the owner's final-socle vision | AUDIT COMPLETE, implementation gated | REVIEWED against source, tools, tests and CI; classification uses IMPLEMENTED / PARTIAL / DOCUMENTED ONLY / ABSENT / OWNER DECISION | [Phase 0 audit and roadmap](MASTER-DIRECTIVE-PHASE-0-AUDIT.md); increments G1–G13 proposed |
 | Self-service session revocation (G2a) | IMPLEMENTED 2026-12-02 without a new permission or schema | IMPLEMENTED | TESTED locally 2026-12-02 (4 controller tests, 2 service tests, 3 preferences tests; 208 unit and 8 packaged backend tests; 105 frontend tests) | `POST /api/v1/auth/sessions/revoke-others`; administrative enable/disable and purge on account disable remain open |
 | Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs succeeded at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics |
@@ -34,7 +34,7 @@ the same package, with its evidence link and date.
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
-| CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `89d56ac` (run 47098466577, 2026-12-03, V1–V8) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
+| CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `89d56ac` (run 47098466577, 2026-12-03, V1–V8); V1–V9 is qualified locally and awaits the next remote run | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
 | Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | TOOLING ONLY (manual backup tool, never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
@@ -47,7 +47,7 @@ the same package, with its evidence link and date.
   closed Modulith roots and zero inter-module edges. The clean verify also enforces
   JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
 - All five Foundation checks jobs are green in GitHub Actions at `89d56ac`
-  (run 47098466577, 2026-12-03): documentation (87 documents, 147 tool tests),
+  (run 47098466577, 2026-12-03): documentation (87 documents; 147 documentation-tooling tests at that run),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
   build), backend (244 unit and 8 packaged tests, JaCoCo gate), `security`
   (gitleaks, Trivy dependency scan blocking on fixable HIGH and CRITICAL, a
@@ -61,6 +61,9 @@ the same package, with its evidence link and date.
   46832991435). The main database was not contacted. Every earlier
   run in the programme failed before the backend step on an unavailable Java
   version string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
+  The V9 maintenance-enumeration migration, its CI qualification assertions and
+  the executable retention path are qualified locally on 2026-12-03 and await
+  the next remote run.
 - The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
@@ -75,8 +78,8 @@ the same package, with its evidence link and date.
   evidence at mode 0600; the earlier post-V7 run wrote
   `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, and the post-V8
   runs wrote `journey-ab835091`, `journey-25413c4a` (reset credential),
-  `journey-0416c7f7` (restored credential) and `journey-68973893` (after global
-  session revocation), all ignored. Journeys are local-only:
+  `journey-0416c7f7` (restored credential), `journey-68973893` (after global
+  session revocation) and `journey-14ad8bcc` (after V9), all ignored. Journeys are local-only:
   no E2E job exists in CI and nothing ran against a main or production-like
   database.
 - The login throttle is durable (2026-12-02, tranche T5): V6 stores per-source
@@ -171,8 +174,21 @@ the same package, with its evidence link and date.
   `tools/operator-sessions.mjs` refuses the main database and every target outside
   the disposable qualification database, requires
   `AUTHORITY_PRO_SESSIONS_REVOKE=execute` and writes non-secret evidence.
-- Documentation checks pass with 0 errors: 87 documents, 1028 links, 12 diagrams, plus
-  147 tool tests.
+- Audit retention now executes end to end on the disposable
+  `authority_pro_l07_ui_test` database (2026-12-03, R-008 partial, `ADR-0022`):
+  V9 grants `authority_pro_migrator` tenant-identifier enumeration only
+  (`USAGE` on `tenancy`, `SELECT (tenant_id)`, one permissive policy; the label
+  is not granted), and the tool counts unscoped tables under the owner role.
+  A guarded dry run enumerated one tenant and observed 1/1/1 eligible rows; an
+  activated run deleted 1/1/1 and preserved newer rows; a repeat observed 0/0/0;
+  a later activated run appended one `schema_version 2`
+  `audit.retention.executed` control-plane record with target `retention`,
+  service actor, the run identifier and exactly `policyRevision`,
+  `windowStart`, `windowEnd` and `removedCount` metadata. The main database is
+  still refused, activation remains an owner decision, and rows whose tenant no
+  longer exists remain unreachable.
+- Documentation checks pass with 0 errors: 88 documents, 1035 links, 12 diagrams, plus
+  150 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and
@@ -237,7 +253,7 @@ the same package, with its evidence link and date.
   the public catalogue and the protected containers of other projects were unchanged.
   These runs do not cover throttling across instances, and revoked sessions are only
   ended at the next profile read, not purged from the store.
-- The main database remains at V1; V2–V8 exist only as migrations and in isolated
+- The main database remains at V1; V2–V9 exist only as migrations and in isolated
   qualification databases. X-01 is decided
   ([ADR-0015](../adr/ADR-0015-main-database-level.md), option B): the main database
   stays at V1, `data-local`, `migrate-local` and `provision-local` refuse to start with
@@ -274,7 +290,7 @@ the same package, with its evidence link and date.
   manifest `sourceKind: synthetic-demo` with `acceptanceEvidence: false`; the
   manifest check refuses a demo archive as main evidence, and creation refuses
   with `DEMO_SOURCE_NOT_PROVISIONED` while that database is absent. The database
-  exists for the L07 qualification (V8), but neither command has ever been
+  exists for the L07 qualification (now V9), but neither command has ever been
   executed. The owner's first
   destination is a local test folder, which
   is not off-host, so the ADR-0016 acceptance condition is not met; no archive,

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ELIGIBLE_DATABASES, RETENTION_DAYS, countStatement, cutoffExpression, deleteGlobalStatement,
-  deleteStatement, parseArguments, requireActivation,
+  deleteStatement, enumerationStatement, globalCountStatement, parseArguments, requireActivation,
+  retentionEvidenceStatement,
 } from './audit-retention.mjs';
 
 test('the owner decision fixes retention at 90 days on qualification databases only', () => {
@@ -27,6 +28,13 @@ test('execution stays disabled until the owner activates it explicitly', () => {
   assert.throws(() => requireActivation(true, {}), /AUDIT_RETENTION_DISABLED/);
   assert.throws(() => requireActivation(true, { AUTHORITY_PRO_AUDIT_RETENTION: 'yes' }), /AUDIT_RETENTION_DISABLED/);
   assert.equal(requireActivation(true, { AUTHORITY_PRO_AUDIT_RETENTION: 'execute' }), true);
+});
+
+test('tenant enumeration reads identifiers only and names no audit table', () => {
+  const statement = enumerationStatement();
+  assert.equal(statement, 'SELECT tenant_id FROM tenancy.tenants ORDER BY tenant_id;');
+  assert.ok(!statement.includes('name'));
+  assert.ok(!statement.includes('audit.'));
 });
 
 test('the cutoff is a fixed SQL interval, not a caller-supplied value', () => {
@@ -60,4 +68,35 @@ test('unscoped tables purge globally and never accept a tenant clause', () => {
     assert.ok(!statement.includes('tenant_id'));
   }
   assert.throws(() => deleteGlobalStatement('tenant_records'), /Only unscoped audit tables/);
+});
+
+test('unscoped counts run under the owner role without a tenant clause', () => {
+  for (const table of ['control_plane_records', 'security_attempts']) {
+    const statement = globalCountStatement(table);
+    assert.ok(statement.includes('SET LOCAL ROLE authority_pro_owner'));
+    assert.ok(statement.includes(`count(*) FROM audit.${table}`));
+    assert.ok(!statement.includes('tenant_id'));
+    assert.ok(!statement.includes('DELETE'));
+  }
+  assert.throws(() => globalCountStatement('tenant_records'), /Only unscoped audit tables/);
+});
+
+test('an activated run appends one bounded retention evidence record', () => {
+  const runId = '11111111-2222-3333-4444-555555555555';
+  const statement = retentionEvidenceStatement(runId, '2026-09-01T00:00:00.000Z',
+    '2026-11-30T00:00:00.000Z', 12);
+  for (const fragment of ['SET LOCAL ROLE authority_pro_owner', "'audit.retention.executed'",
+    "'service', 'retention'", `'${runId}'`, '"policyRevision":1', '"removedCount":12',
+    '"windowStart":"2026-09-01T00:00:00.000Z"', '"windowEnd":"2026-11-30T00:00:00.000Z"']) {
+    assert.ok(statement.includes(fragment), `Missing ${fragment}`);
+  }
+  assert.ok(!statement.includes('tenant_id'));
+  assert.throws(() => retentionEvidenceStatement("x' OR 1=1", '2026-09-01T00:00:00.000Z',
+    '2026-11-30T00:00:00.000Z', 1), /Run identity/);
+  assert.throws(() => retentionEvidenceStatement(runId, '2026-09-01', '2026-11-30T00:00:00.000Z', 1),
+    /Window start/);
+  assert.throws(() => retentionEvidenceStatement(runId, '2026-09-01T00:00:00.000Z',
+    '2026-11-30T00:00:00.000Z', -1), /Removed count/);
+  assert.throws(() => retentionEvidenceStatement(runId, '2026-09-01T00:00:00.000Z',
+    '2026-11-30T00:00:00.000Z', 1.5), /Removed count/);
 });

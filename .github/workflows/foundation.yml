@@ -95,9 +95,10 @@ jobs:
           CREATE ROLE authority_pro_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD :'owner_password';
           CREATE ROLE authority_pro_runtime NOLOGIN;
           CREATE ROLE authority_pro_provisioner NOLOGIN;
+          CREATE ROLE authority_pro_migrator NOLOGIN;
           CREATE DATABASE authority_pro_ci OWNER authority_pro_owner;
           SQL
-      - name: Apply and validate V1-V8 on the disposable database
+      - name: Apply and validate V1-V9 on the disposable database
         working-directory: backend
         env:
           CI_MIGRATION_URL: jdbc:postgresql://127.0.0.1:5432/authority_pro_ci

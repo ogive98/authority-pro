@@ -52,7 +52,8 @@ The tool:
 - Retention is now defined, testable and auditable by count.
 - Nothing is deleted automatically; activation stays an explicit owner action.
 - Rows whose tenant no longer exists in `tenancy.tenants` are not reachable by
-  this per-tenant loop. A dedicated maintenance policy would be required before
-  the main database is ever purged; that remains an owner decision.
+  this per-tenant loop. [ADR-0022](ADR-0022-maintenance-tenant-enumeration.md)
+  later adds the dedicated maintenance policy for tenant enumeration; the
+  orphan-row limit and the main-database restriction remain.
 - Redaction of sensitive metadata and tamper evidence are separate R-008 items
   and are not solved by this ADR.

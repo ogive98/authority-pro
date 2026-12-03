@@ -3,9 +3,9 @@
 - **Date:** 2026-12-02.
 - **Baseline:** `3d945f1` (T6), five Foundation jobs green in run 46841513686.
 - **Method:** the directive's Phase 0. Evidence comes from the repository, not
-  from documents alone: migrations V1–V8, the five closed Modulith roots,
+  from documents alone: migrations V1–V9, the five closed Modulith roots,
   `check:backend` (244 unit, 8 packaged after the operator global session
-  revocation; 204/8 at the T6 baseline), 147 tool tests, the guarded environment, qualification
+  revocation; 204/8 at the T6 baseline), 150 tool tests, the guarded environment, qualification
   scripts L03–L06, the L07 browser harness and CI.
 - **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is
   PARTIALLY IMPLEMENTED when a bounded slice is proven; DOCUMENTED ONLY when a
@@ -17,13 +17,13 @@
 | Area | Evidence | Status |
 |---|---|---|
 | Backend | Spring Boot 4.1.2, Java 21, five Modulith roots (`access`, `audit`, `identity`, `runtime`, `tenancy`) with zero inter-module edges (`PlatformArchitectureTest`) | IMPLEMENTED |
-| Data | PostgreSQL 16.15, V1–V8 on disposable databases only; forced RLS on five tenant tables; roles operator/owner/migrator/runtime/provisioner | IMPLEMENTED (disposable scope) |
+| Data | PostgreSQL 16.15, V1–V9 on disposable databases only; forced RLS on five tenant tables; roles operator/owner/migrator/runtime/provisioner | IMPLEMENTED (disposable scope) |
 | Identity | Login, CSRF, Spring Session JDBC, atomic session cap, scoped permissions, durable per-source throttle, plan-mode refusal on main | IMPLEMENTED (bounded) |
 | Audit | Atomic tenant/control-plane/attempt records, read API, 90-day retention policy with a disabled guarded tool (ADR-0018) | IMPLEMENTED (bounded) |
 | Module catalogue | Compiled first-party manifests, digests, dependencies, permissions and data ownership; protected inventory endpoint; all five descriptors declare zero provided capabilities | IMPLEMENTED (read-only) |
 | Frontend | Angular application, 113 unit tests after G2b (100 at the T6 baseline), login, scope selection, overview, inventory, audit, preferences, FR/EN/IT/AR with RTL | IMPLEMENTED (L07) |
 | Operability | Loopback metrics, six alert rules, liveness/readiness, guarded environment, backup tool with DÉMO source, same-cluster restore drill | PARTIALLY IMPLEMENTED |
-| CI | Documentation, frontend, backend, security, migrations; V1–V8 qualified locally and remotely on disposable pinned databases (run 47098466577 at `89d56ac`) | IMPLEMENTED |
+| CI | Documentation, frontend, backend, security, migrations; V1–V8 qualified remotely on disposable pinned databases (run 47098466577 at `89d56ac`), V1–V9 locally | IMPLEMENTED |
 | Delivery | No deployment, installer, Runtime Manager or cloud environment exists | ABSENT |
 
 ## 2. Layer classification (N0–N7)
@@ -68,7 +68,7 @@
 | Capability | Classification | Gap |
 |---|---|---|
 | Migration governance and qualification | IMPLEMENTED (disposable) | V1–V6, CI job, refusal of main |
-| Retention | PARTIAL | Audit only, disabled tool |
+| Retention | PARTIAL | Audit only; the guarded tool now enumerates tenants through V9, executes on disposable databases and records `audit.retention.executed`; activation, main-database scope and orphan-tenant rows remain open |
 | Metadata engine, data contracts, sync journals, change cursors, conflict policies, export/import | ABSENT | — |
 
 ### N4 — Integration platform

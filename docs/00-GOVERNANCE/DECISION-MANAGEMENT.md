@@ -556,3 +556,23 @@ disposable `authority_pro_l07_ui_test` database, requires
 `AUTHORITY_PRO_SESSIONS_REVOKE=execute` and writes non-secret evidence. The main
 database stays at V1 under ADR-0015; tenant self-service bulk revocation, MFA and
 an administrative HTTP surface remain open T11 items.
+
+### Maintenance tenant enumeration for audit retention — 2026-12-03
+
+While preparing the first execution of the guarded retention tool, the owner
+tranche found that it could not enumerate tenants at all: `authority_pro_migrator`
+held no `USAGE` on schema `tenancy`, and unscoped table counts ran without the
+owner role. The owner approved the minimal maintenance grant recorded in
+[ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md): V9 grants
+`USAGE` on `tenancy`, `SELECT (tenant_id)` only on `tenancy.tenants`, and one
+permissive `SELECT` policy named `maintenance_tenant_enumeration` for the
+migrator. The tenant label remains unreadable, no audit grant is added, and every
+count or purge still runs as `authority_pro_owner`; `audit.tenant_records` keeps
+its forced tenant context. Activated runs now append one
+`audit.retention.executed` control-plane record with exactly `policyRevision`,
+`windowStart`, `windowEnd` and `removedCount`. The tool was then executed on the
+disposable `authority_pro_l07_ui_test` database: a dry run enumerated one tenant
+and observed 1/1/1 eligible rows, an activated run deleted 1/1/1 while preserving
+newer rows, a repeat observed 0/0/0, and the evidence record was verified. The
+main database is still refused and retention stays disabled without
+`AUTHORITY_PRO_AUDIT_RETENTION=execute`; orphan-tenant rows remain unreachable.

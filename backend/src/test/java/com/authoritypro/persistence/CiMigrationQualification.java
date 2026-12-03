@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Qualifies V1–V8 against the empty disposable database supplied by the CI migrations
+ * Qualifies V1–V9 against the empty disposable database supplied by the CI migrations
  * job. Not discovered by default test runs; the job names it explicitly.
  */
 class CiMigrationQualification {
@@ -38,13 +38,13 @@ class CiMigrationQualification {
                 .load();
 
         MigrateResult first = flyway.migrate();
-        assertEquals(8, first.migrationsExecuted, "V1-V8 must apply on an empty database");
+        assertEquals(9, first.migrationsExecuted, "V1-V9 must apply on an empty database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A second migrate must be a no-op");
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
                 Statement statement = connection.createStatement()) {
-            assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8"), versions(statement),
+            assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9"), versions(statement),
                     "Every migration must be recorded as successful");
             assertEquals(4, count(statement, """
                     SELECT count(*) FROM information_schema.role_table_grants
@@ -79,6 +79,19 @@ class CiMigrationQualification {
                         AND NOT has_table_privilege('authority_pro_provisioner',
                             'identity.password_credentials', 'UPDATE'))::int
                     """), "V8 must grant only the closed password-reset privileges");
+            assertEquals(1, count(statement, """
+                    SELECT (has_schema_privilege('authority_pro_migrator', 'tenancy', 'USAGE')
+                        AND has_column_privilege('authority_pro_migrator',
+                            'tenancy.tenants', 'tenant_id', 'SELECT')
+                        AND NOT has_column_privilege('authority_pro_migrator',
+                            'tenancy.tenants', 'name', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_migrator',
+                            'tenancy.tenants', 'SELECT')
+                        AND EXISTS (SELECT 1 FROM pg_catalog.pg_policies
+                            WHERE schemaname = 'tenancy'
+                              AND policyname = 'maintenance_tenant_enumeration'
+                              AND cmd = 'SELECT' AND permissive = 'PERMISSIVE'))::int
+                    """), "V9 must grant tenant-identifier enumeration only");
 
             int protectedTables = 0;
             List<String> unprotected = new ArrayList<>();
