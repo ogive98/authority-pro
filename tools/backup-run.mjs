@@ -371,6 +371,24 @@ function stopStarted(started) {
   }
 }
 
+export function validateSourceHistory(kind, lines) {
+  assert.ok(kind === 'main' || kind === 'demo', 'The source kind is main or demo');
+  assert.ok(Array.isArray(lines), 'The source history is a line list');
+  assert.ok(kind === 'main' || lines.length >= 1, 'The demo source must record at least one applied migration');
+  const versions = kind === 'main' ? ['1'] : lines.map((_, index) => String(index + 1));
+  assert.equal(lines.length, versions.length,
+    `The ${kind} source must record exactly ${versions.length} applied migration${versions.length === 1 ? '' : 's'}`);
+  lines.forEach((line, index) => {
+    const [rank, version, script, success] = line.split('|');
+    assert.equal(rank, String(index + 1), 'The source migration history is not ordered');
+    assert.equal(version, versions[index], 'The source migration history has an unexpected version');
+    assert.equal(success, 'true', 'A source migration is not recorded successful');
+    assert.match(script, new RegExp(`^V${version}__`),
+      'The source migration history has an unexpected script');
+  });
+  return versions;
+}
+
 async function executeCreate(destination, passphrase, kind = 'main') {
   const { state, passwords } = accessLocalEnvironment();
   const record = {
@@ -411,16 +429,7 @@ async function executeCreate(destination, passphrase, kind = 'main') {
     record.phase = 'fingerprint';
     const catalogLines = psql(passwords, database, catalogSql).split('\n');
     const flywayLines = psql(passwords, database, flywaySql).split('\n').filter(Boolean);
-    const versions = kind === 'main' ? ['1'] : ['1', '2', '3', '4', '5'];
-    assert.equal(flywayLines.length, versions.length,
-      `The ${kind} source must record exactly ${versions.length} applied migration${versions.length === 1 ? '' : 's'}`);
-    flywayLines.forEach((line, index) => {
-      const [rank, version, script, success] = line.split('|');
-      assert.equal(rank, String(index + 1), 'The source migration history is not ordered');
-      assert.equal(version, versions[index], 'The source migration history has an unexpected version');
-      assert.equal(success, 'true', 'A source migration is not recorded successful');
-      assert.match(script, new RegExp(`^V${version}__`), 'The source migration history has an unexpected script');
-    });
+    validateSourceHistory(kind, flywayLines);
     const catalog = { sha256: fingerprintDigest(catalogLines), entries: catalogLines.length };
     const flyway = { rows: flywayLines.length, history: flywayLines };
     record.dump = { bytes: body.length, sha256: sha(body) };

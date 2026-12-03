@@ -5,7 +5,7 @@
 - **Method:** the directive's Phase 0. Evidence comes from the repository, not
   from documents alone: migrations V1–V9, the five closed Modulith roots,
   `check:backend` (244 unit, 8 packaged after the operator global session
-  revocation; 204/8 at the T6 baseline), 150 tool tests, the guarded environment, qualification
+  revocation; 204/8 at the T6 baseline), 151 tool tests, the guarded environment, qualification
   scripts L03–L06, the L07 browser harness and CI.
 - **Rule:** a capability is only IMPLEMENTED when code and tests prove it. It is
   PARTIALLY IMPLEMENTED when a bounded slice is proven; DOCUMENTED ONLY when a

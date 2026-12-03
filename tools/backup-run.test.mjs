@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
   archiveName, DEMO_SOURCE, LITE, openArchive, parseArguments, passphrasePolicy, RETAIN, recoveryWindows,
   retentionPlan, sealArchive, sourceKindOf, validateArchive, validateDestination, validateManifest,
+  validateSourceHistory,
 } from './backup-run.mjs';
 
 const repository = process.cwd();
@@ -176,6 +177,23 @@ test('the sealed archive round-trips only with the right passphrase', () => {
   const truncated = Buffer.from(archive);
   truncated.write('XXXXXX', 0, 'ascii');
   assert.throws(() => openArchive(passphrase, truncated), /ARCHIVE_FORMAT/);
+});
+
+test('the demo source accepts any contiguous released migration history', () => {
+  const demo = (count) => Array.from({ length: count }, (_, index) =>
+    `${index + 1}|${index + 1}|V${index + 1}__m${index + 1}.sql|true`);
+  assert.deepEqual(validateSourceHistory('demo', demo(9)), ['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  assert.equal(validateSourceHistory('demo', demo(5)).length, 5);
+  assert.throws(() => validateSourceHistory('demo', []), /at least one/);
+  assert.throws(() => validateSourceHistory('demo', ['1|1|V1__x.sql|true', '2|3|V3__x.sql|true']),
+    /unexpected version/);
+  assert.throws(() => validateSourceHistory('demo', ['2|1|V1__x.sql|true']), /not ordered/);
+  assert.throws(() => validateSourceHistory('demo', ['1|1|V9__x.sql|true']), /unexpected script/);
+  assert.throws(() => validateSourceHistory('demo', ['1|1|V1__x.sql|false']), /not recorded successful/);
+  assert.deepEqual(validateSourceHistory('main', ['1|1|V1__baseline.sql|true']), ['1']);
+  assert.throws(() => validateSourceHistory('main', ['1|1|V1__x.sql|true', '2|2|V2__x.sql|true']),
+    /exactly 1 applied migration/);
+  assert.throws(() => validateSourceHistory('other', []), /main or demo/);
 });
 
 test('retention keeps the newest archives and ignores foreign files', () => {
