@@ -46,7 +46,7 @@ A destination that fails any row stops the drill before any container contact.
   its Flyway history is not exactly V1–V5 successful, or when the dump leaves
   its 64 MiB bound. `authority_pro` and any other database name are refused by
   construction.
-- A demo archive is named `authority_pro-demo-v5-<stamp>-<hash>.dump.apb`, and
+- A demo archive is named `authority_pro-demo-v7-<stamp>-<hash>.dump.apb`, and
   its manifest records `sourceKind: synthetic-demo` with
   `acceptanceEvidence: false`. A demo archive can never be validated as main
   evidence: the manifest check refuses a mismatched kind, source or acceptance
@@ -78,7 +78,7 @@ npm run backup:demo -- --destination "<ABSOLUTE_OFFHOST_DIRECTORY>"
 #    Confirm the archive and its .json manifest exist in the destination.
 
 # 3. Verify by timed restore (the tool targets authority_pro_restore_drill)
-npm run backup:verify -- --archive "<ABSOLUTE_OFFHOST_DIRECTORY>/authority_pro-demo-v5-<stamp>-<hash>.dump.apb"
+npm run backup:verify -- --archive "<ABSOLUTE_OFFHOST_DIRECTORY>/authority_pro-demo-v7-<stamp>-<hash>.dump.apb"
 
 # 4. Expect BACKUP_VERIFY_DEMO_OK restoreMs=... withinRto=... withinRpo=... acceptance=false
 ```

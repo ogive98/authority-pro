@@ -55,7 +55,7 @@ DOCUMENTED CLAIM ONLY, INFERRED — VERIFY, UNKNOWN, NOT VERIFIED.
 | U-06 | Remote CI results at HEAD | RESOLVED (2026-11-28, `841914b`): documentation, frontend and backend jobs green, backend clean verify included; earlier runs failed before the backend step on an unavailable Java version string | Closed |
 | U-07 | Angular advisory status at the pinned versions | NOT VERIFIED | Dependency scan in the CI security package |
 | U-08 | API latency, throughput and memory under representative load | UNKNOWN — skeleton probes and denials are measured (T3, 2026-12-01) and the instrumentation exists (T2); no representative, database-backed workload is measured | Workload model on an authorized disposable database; Phase 10 completion |
-| U-09 | Whether the disposable `authority_pro_l07_ui_test` database exists | NOT VERIFIED | No creation evidence exists; the backup tool refuses `--source demo` with `DEMO_SOURCE_NOT_PROVISIONED` until it does (2026-11-30) | Checked only inside an authorized L07 package |
+| U-09 | Whether the disposable `authority_pro_l07_ui_test` database exists | RESOLVED 2026-12-03 | The database exists at V7: the guarded L07 harness prepared it, two Chromium journeys passed against it, and `verify` confirmed its marker and unchanged protected containers; no demo backup has been produced | The backup demo source can target it; executing it still requires an interactive owner passphrase |
 | U-10 | Whether any container or database is running | NOT VERIFIED | Phase 0 prohibits access; verify before any later run |
 | U-11 | Dependency update cadence and owner availability for upgrades | UNKNOWN | Maintenance policy in the adapted plan |
 

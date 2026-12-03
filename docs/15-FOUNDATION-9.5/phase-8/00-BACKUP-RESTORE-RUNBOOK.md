@@ -46,7 +46,7 @@ Not covered:
 - The tool keeps the 30 newest archives matching
   `authority_pro-v1-<UTC>-<hex>.dump.apb` and deletes only its own archive and
   manifest files. Foreign files are never deleted. Demo archives
-  (`authority_pro-demo-v5-...`) form a separate series with their own 30-archive
+  (`authority_pro-demo-v7-...`) form a separate series with their own 30-archive
   retention; main and demo runs never prune each other's files.
 - The manifest (`<archive>.json`) travels with its archive and must be copied with
   it. An archive without its manifest is refused by `verify`.

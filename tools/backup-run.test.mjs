@@ -156,7 +156,7 @@ test('archive names are timestamped, pattern-bound and collision-free', () => {
   const name = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), '0a1b2c3d');
   assert.equal(name, 'authority_pro-v1-20261130T091500Z-0a1b2c3d.dump.apb');
   const demo = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), '0a1b2c3d', 'demo');
-  assert.equal(demo, 'authority_pro-demo-v5-20261130T091500Z-0a1b2c3d.dump.apb');
+  assert.equal(demo, 'authority_pro-demo-v7-20261130T091500Z-0a1b2c3d.dump.apb');
   assert.equal(sourceKindOf(name), 'main');
   assert.equal(sourceKindOf(demo), 'demo');
   assert.equal(sourceKindOf('authority_pro-v5-20261130T091500Z-0a1b2c3d.dump.apb'), undefined);

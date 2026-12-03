@@ -23,10 +23,10 @@ const magic = Buffer.from('APBK1\n', 'ascii');
 const kdf = { algorithm: 'scrypt', N: 32768, r: 8, p: 1, keyBytes: 32, maxmem: 64 * 1024 * 1024 };
 const sourceKinds = { main: 'main', demo: 'synthetic-demo' };
 const sourceNames = { main: source, demo: demoSource };
-const namePrefixes = { main: 'authority_pro-v1', demo: 'authority_pro-demo-v5' };
+const namePrefixes = { main: 'authority_pro-v1', demo: 'authority_pro-demo-v7' };
 const namePatterns = {
   main: /^authority_pro-v1-(\d{8}T\d{6}Z)-([0-9a-f]{8})\.dump\.apb$/,
-  demo: /^authority_pro-demo-v5-(\d{8}T\d{6}Z)-([0-9a-f]{8})\.dump\.apb$/,
+  demo: /^authority_pro-demo-v7-(\d{8}T\d{6}Z)-([0-9a-f]{8})\.dump\.apb$/,
 };
 const maxDump = 64 * 1024 * 1024;
 const sha = value => createHash('sha256').update(value).digest('hex');

@@ -236,11 +236,12 @@ the same package, with its evidence link and date.
   Flyway fingerprints with the manifest and drops the target. A second, guarded
   demo source (`create --source demo`) accepts only the disposable
   `authority_pro_l07_ui_test` database, names its archives
-  `authority_pro-demo-v5-...`, keeps a separate retention series and marks the
+  `authority_pro-demo-v7-...`, keeps a separate retention series and marks the
   manifest `sourceKind: synthetic-demo` with `acceptanceEvidence: false`; the
   manifest check refuses a demo archive as main evidence, and creation refuses
-  with `DEMO_SOURCE_NOT_PROVISIONED` while that database does not exist (it has
-  not been created). Neither command has ever been executed. The owner's first
+  with `DEMO_SOURCE_NOT_PROVISIONED` while that database is absent. The database
+  exists for the L07 qualification (V7), but neither command has ever been
+  executed. The owner's first
   destination is a local test folder, which
   is not off-host, so the ADR-0016 acceptance condition is not met; no archive,
   RPO or RTO is claimed. The
