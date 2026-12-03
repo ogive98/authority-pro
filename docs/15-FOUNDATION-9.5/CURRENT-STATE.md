@@ -21,7 +21,7 @@ the same package, with its evidence link and date.
 | L04 audit | APPROVED (contract D1–D6) | IMPLEMENTED | TESTED in isolation (E5 isolated, 36 checks, rerun 2026-11-28) | Audit Engine §9.11 |
 | L05 identity and access | APPROVED (contract) | IMPLEMENTED | TESTED in isolation (E5 isolated, 47 checks, `131eb81`, 2026-11-28) | Identity and Access §10.13 |
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-11-28) | Pack Inventory L06 section |
-| L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json` (ignored) |
+| L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V7 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json` and `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
 | Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled | IMPLEMENTED (tool, no scheduler) | TESTED locally 2026-12-02 (7 refusal and statement tests; dry run only) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
@@ -62,14 +62,16 @@ the same package, with its evidence link and date.
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
   87.93% / 82.11% / 89.65% / 91.1% on 2026-12-01).
-- Authenticated browser journeys passed locally on 2026-12-01 (tranche T4): the guarded
-  `tools/l07-ui.mjs run` executed two Playwright 1.65.1 Chromium journeys against the
-  disposable `authority_pro_l07_ui_test` database, covering login, company-scope
-  selection, overview permissions (TENANT_OWNER, platform.inventory.read), inventory,
-  audit, preferences and FR/EN/IT/AR with RTL. The tool asserted main and other
-  databases unchanged, protected containers unchanged and non-secret evidence at mode
-  0600. Journeys are local-only: no E2E job exists in CI and nothing ran against a
-  main or production-like database.
+- Authenticated browser journeys passed locally on 2026-12-01 (tranche T4) and
+  again on 2026-12-03 after V7: the guarded `tools/l07-ui.mjs run` executes two
+  Playwright 1.65.1 Chromium journeys against the disposable
+  `authority_pro_l07_ui_test` database, covering login, company-scope
+  selection, overview permissions (TENANT_OWNER, platform.inventory.read),
+  inventory, audit, preferences and FR/EN/IT/AR with RTL. The tool asserted main
+  and other databases unchanged, protected containers unchanged and non-secret
+  evidence at mode 0600; the post-V7 run wrote `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`
+  (ignored). Journeys are local-only: no E2E job exists in CI and nothing ran
+  against a main or production-like database.
 - The login throttle is durable (2026-12-02, tranche T5): V6 stores per-source
   failures in `identity.login_throttle` (owner-owned, runtime DML only, no row
   security because the row predates tenant context) and two application instances
