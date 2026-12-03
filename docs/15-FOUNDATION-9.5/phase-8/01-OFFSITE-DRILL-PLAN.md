@@ -126,10 +126,12 @@ must stay in the off-host destination for the retention window.
 
 ## 8. Not proven
 
-- No timing, no archive, no off-host copy and no key escrow exist.
-- The demo database does not exist, no seeding was written or run, and the tool
-  refuses `--source demo` with `DEMO_SOURCE_NOT_PROVISIONED` until the authorized
-  L07 package creates it. No demo archive has ever been produced or restored.
+- No off-host copy, no real-volume timing and no key escrow exist.
+- The demo database now exists at V9 through the authorized L07 qualification. On
+  2026-12-03 a synthetic demo archive was created locally (54,484 bytes) and
+  restored in 668 ms with equal fingerprints, but it used a local test folder, so
+  this plan's off-site destination is still unexercised and the archive is not
+  acceptance evidence.
 - Nothing here authorizes migrating or backing up the main database; it stays at
   V1 under [ADR-0015](../../adr/ADR-0015-main-database-level.md).
 

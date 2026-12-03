@@ -55,6 +55,10 @@ Not covered:
 
 - The passphrase is entered masked at each run, never stored, never printed and
   never written to evidence.
+- A synthetic demo run with no interactive terminal may read the passphrase from
+  the `AUTHORITY_PRO_DEMO_PASSPHRASE` process environment variable. The main
+  source always requires the masked prompt, and the variable is never forwarded
+  to Docker or recorded.
 - Use at least 16 characters; keep it in the owner's password manager, not next to
   the archive or the destination.
 - There is no key escrow. Losing the passphrase means losing every archive; this

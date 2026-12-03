@@ -24,7 +24,7 @@ the same package, with its evidence link and date.
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8 and V9 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json` and `tmp/l07-ui/journey-14ad8bcc-7259-4a14-b044-7cdcf351cef6.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
-| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md)) | IMPLEMENTED (V9 enumeration grant, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests inside 151 tool tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions; orphan-tenant rows remain unreachable |
+| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md)) | IMPLEMENTED (V9 enumeration grant, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests inside 152 tool tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified) | `ADR-0018`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions; orphan-tenant rows remain unreachable |
 | Master directive Phase 0 audit (T7) | PRODUCED 2026-12-02 against the owner's final-socle vision | AUDIT COMPLETE, implementation gated | REVIEWED against source, tools, tests and CI; classification uses IMPLEMENTED / PARTIAL / DOCUMENTED ONLY / ABSENT / OWNER DECISION | [Phase 0 audit and roadmap](MASTER-DIRECTIVE-PHASE-0-AUDIT.md); increments G1–G13 proposed |
 | Self-service session revocation (G2a) | IMPLEMENTED 2026-12-02 without a new permission or schema | IMPLEMENTED | TESTED locally 2026-12-02 (4 controller tests, 2 service tests, 3 preferences tests; 208 unit and 8 packaged backend tests; 105 frontend tests) | `POST /api/v1/auth/sessions/revoke-others`; administrative enable/disable and purge on account disable remain open |
 | Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs succeeded at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics |
@@ -36,7 +36,7 @@ the same package, with its evidence link and date.
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `c24a555` (run 47109411222, 2026-12-03, V1–V9) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
-| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | TOOLING ONLY (manual backup tool, never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence |
+| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (synthetic V9 archive created and verified 2026-12-03; main source never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
 
 ## 3. What is true at this revision
@@ -47,7 +47,7 @@ the same package, with its evidence link and date.
   closed Modulith roots and zero inter-module edges. The clean verify also enforces
   JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
 - All five Foundation checks jobs are green in GitHub Actions at `c24a555`
-  (run 47109411222, 2026-12-03): documentation (88 documents, 151 tool tests),
+  (run 47109411222, 2026-12-03): documentation (88 documents, 152 tool tests),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
   build), backend (244 unit and 8 packaged tests, JaCoCo gate), `security`
   (gitleaks, Trivy dependency scan blocking on fixable HIGH and CRITICAL, a
@@ -185,7 +185,7 @@ the same package, with its evidence link and date.
   still refused, activation remains an owner decision, and rows whose tenant no
   longer exists remain unreachable.
 - Documentation checks pass with 0 errors: 88 documents, 1035 links, 12 diagrams, plus
-  151 tool tests.
+  152 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and
@@ -273,10 +273,12 @@ the same package, with its evidence link and date.
   no target is verified. The X-01 revisit trigger is met; reopening the migration
   decision remains an owner choice.
 - A guarded manual backup tool exists (`tools/backup-run.mjs`, npm scripts
-  `backup:run`, `backup:demo` and `backup:verify`, eleven tool tests): `create` accepts only an
+  `backup:run`, `backup:demo` and `backup:verify`, twelve tool tests): `create` accepts only an
   absolute destination outside the repository, dumps `authority_pro` read-only,
   records catalog and Flyway fingerprints, seals the archive with AES-256-GCM
-  under an owner passphrase typed at each run and never stored, writes a SHA-256
+  under an owner passphrase typed at each run and never stored (a synthetic demo
+  run without a terminal may read `AUTHORITY_PRO_DEMO_PASSPHRASE`; the main
+  source always prompts), writes a SHA-256
   manifest, keeps the 30 newest matching archives and deletes only its own file
   pattern; `verify` restores a sealed archive into the disposable
   `authority_pro_restore_drill` database, times the restore, compares catalog and
@@ -287,8 +289,14 @@ the same package, with its evidence link and date.
   manifest `sourceKind: synthetic-demo` with `acceptanceEvidence: false`; the
   manifest check refuses a demo archive as main evidence, and creation refuses
   with `DEMO_SOURCE_NOT_PROVISIONED` while that database is absent. The database
-  exists for the L07 qualification (now V9), but neither command has ever been
-  executed. The demo source history check accepts any contiguous released
+  exists for the L07 qualification (now V9). On 2026-12-03 the demo source was
+  executed end to end: `create` produced a 54,484-byte sealed archive of the V9
+  synthetic database (dump 646 ms, seal 258 ms, 53 catalog entries) and `verify`
+  restored it into `authority_pro_restore_drill` in 668 ms with equal catalog and
+  Flyway fingerprints and dropped the target (evidence
+  `tmp/backup-run/a696a647-...json` and `...41fbb1b9-...json`, ignored). Both
+  records carry `acceptanceEvidence: false`; the destination was a local test
+  folder, not off-host, and the main source has never been executed. The demo source history check accepts any contiguous released
   history (V1–V9, at least one applied migration) instead of a hard-coded
   V1–V5 list, which had made the demo path unusable once V6–V9 landed; a tool
   test pins the acceptance and the refusals. The owner's first

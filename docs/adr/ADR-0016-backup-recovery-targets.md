@@ -83,7 +83,7 @@ out of scope here.
 | Check | Result |
 |---|---|
 | Manual guarded backup tool | `tools/backup-run.mjs`, npm scripts `backup:run`, `backup:demo` and `backup:verify`; `create --destination <absolute-directory>` (optionally `--source demo`, restricted to the ADR-0015 disposable database) and `verify --archive <absolute-file>`, both refused inside the repository |
-| Archive protection | AES-256-GCM with scrypt (N=32768, r=8, p=1); passphrase typed at each run and never stored; wrong passphrase, tampering and truncation refused |
+| Archive protection | AES-256-GCM with scrypt (N=32768, r=8, p=1); passphrase typed at each run and never stored (a synthetic demo run with no terminal may read `AUTHORITY_PRO_DEMO_PASSPHRASE` from its process environment; the main source always prompts); wrong passphrase, tampering and truncation refused |
 | Archive verification | `verify` restores a sealed archive into `authority_pro_restore_drill`, times the restore, compares catalog and Flyway fingerprints with the manifest and drops the target; never executed |
 | Retention | The 30 newest pattern-bound archives are kept; foreign files are ignored and never deleted |
 | Tool tests | Nine new tests, 93/93 total, no infrastructure contact |

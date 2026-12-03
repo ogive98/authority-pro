@@ -437,7 +437,9 @@ container or deployment action was performed.
 ### Backup tooling scope decided and delivered — 2026-11-30
 
 The owner scoped the first backup increment under ADR-0016: manual cadence,
-AES-256-GCM archives under a passphrase typed at each run and never stored,
+AES-256-GCM archives under a passphrase typed at each run and never stored (a
+synthetic demo run with no terminal may read `AUTHORITY_PRO_DEMO_PASSPHRASE`
+from its process environment; the main source always prompts),
 retention of the 30 newest archives, and a local test destination explicitly
 acknowledged as not off-host. `tools/backup-run.mjs` (npm script `backup:run`) is
 delivered with six tests: strict `create --destination <absolute-directory>`,

@@ -107,6 +107,11 @@ export function passphrasePolicy(value) {
   return value;
 }
 
+export function demoPassphraseFromEnv(kind, env) {
+  assert.equal(kind, 'demo', 'PASSPHRASE_INTERACTIVE_REQUIRED');
+  return passphrasePolicy(env.AUTHORITY_PRO_DEMO_PASSPHRASE);
+}
+
 const compact = date => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 
 export function archiveName(date, id, kind = 'main') {
@@ -569,13 +574,18 @@ if (invokedDirectly) {
   } else {
     try {
       const parsed = parseArguments(process.argv.slice(2));
+      const interactive = Boolean(process.stdin.isTTY);
       if (parsed.command === 'create') {
         const destination = validateDestination(parsed.destination);
-        const passphrase = await readConfirmedPassphrase();
+        const passphrase = interactive
+          ? await readConfirmedPassphrase()
+          : demoPassphraseFromEnv(parsed.source, process.env);
         await executeCreate(destination, passphrase, parsed.source);
       } else {
         const archiveInfo = validateArchive(parsed.archive);
-        const passphrase = passphrasePolicy(await readHidden('Archive passphrase: '));
+        const passphrase = interactive
+          ? passphrasePolicy(await readHidden('Archive passphrase: '))
+          : demoPassphraseFromEnv(archiveInfo.kind, process.env);
         await executeVerify(archiveInfo, passphrase);
       }
     } catch (error) {

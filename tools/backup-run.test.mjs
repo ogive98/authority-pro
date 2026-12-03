@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
-  archiveName, DEMO_SOURCE, LITE, openArchive, parseArguments, passphrasePolicy, RETAIN, recoveryWindows,
-  retentionPlan, sealArchive, sourceKindOf, validateArchive, validateDestination, validateManifest,
-  validateSourceHistory,
+  archiveName, DEMO_SOURCE, demoPassphraseFromEnv, LITE, openArchive, parseArguments,
+  passphrasePolicy, RETAIN, recoveryWindows, retentionPlan, sealArchive, sourceKindOf,
+  validateArchive, validateDestination, validateManifest, validateSourceHistory,
 } from './backup-run.mjs';
 
 const repository = process.cwd();
@@ -194,6 +194,18 @@ test('the demo source accepts any contiguous released migration history', () => 
   assert.throws(() => validateSourceHistory('main', ['1|1|V1__x.sql|true', '2|2|V2__x.sql|true']),
     /exactly 1 applied migration/);
   assert.throws(() => validateSourceHistory('other', []), /main or demo/);
+});
+
+test('only a demo run may read its passphrase from the demo environment variable', () => {
+  const value = 'demo-only-passphrase-0123456789';
+  assert.equal(demoPassphraseFromEnv('demo', { AUTHORITY_PRO_DEMO_PASSPHRASE: value }), value);
+  assert.throws(() => demoPassphraseFromEnv('main', { AUTHORITY_PRO_DEMO_PASSPHRASE: value }),
+    /PASSPHRASE_INTERACTIVE_REQUIRED/);
+  assert.throws(() => demoPassphraseFromEnv('demo', {}), /PASSPHRASE_REQUIRED/);
+  assert.throws(() => demoPassphraseFromEnv('demo', { AUTHORITY_PRO_DEMO_PASSPHRASE: 'short' }),
+    /PASSPHRASE_LENGTH/);
+  assert.throws(() => demoPassphraseFromEnv('demo', { AUTHORITY_PRO_DEMO_PASSPHRASE: `${value}\n` }),
+    /PASSPHRASE_INVALID/);
 });
 
 test('retention keeps the newest archives and ignores foreign files', () => {
