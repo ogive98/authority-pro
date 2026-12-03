@@ -9,7 +9,7 @@ application are locally implemented and tested.** Main V1 has four empty technic
 tables; L04–L06 run only against their isolated test databases (V1→V5 for L06).
 The backend verifies 237 unit/architecture/contract tests and 8 packaged
 integration tests locally (2026-12-03); the last green Foundation run verified
-226 and 8 at `10746ce` (2026-12-03, run 47055847250). The Angular application
+237 and 8 at `da8b02c` (2026-12-03, run 47089002369). The Angular application
 passes 100 unit tests, also run in those checks. Authenticated browser journeys
 remain local-only.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
