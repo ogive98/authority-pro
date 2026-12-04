@@ -12,8 +12,8 @@ import java.util.UUID;
 public final class JdbcAccountLifecycleStore implements AccountLifecycleStore {
     @Override
     public Optional<UUID> operator(Connection connection) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT operator_user_id FROM identity.provisioning_guard")) {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT operator_user_id FROM identity.provisioning_guard")) {
             statement.setQueryTimeout(5);
             try (ResultSet result = statement.executeQuery()) {
                 return result.next() ? Optional.of(result.getObject(1, UUID.class)) : Optional.empty();
@@ -23,8 +23,8 @@ public final class JdbcAccountLifecycleStore implements AccountLifecycleStore {
 
     @Override
     public Optional<Account> account(Connection connection, String loginNormalized) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT user_id, status FROM identity.users WHERE login_normalized = ?")) {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT user_id, status FROM identity.users WHERE login_normalized = ?")) {
             statement.setQueryTimeout(5);
             statement.setString(1, loginNormalized);
             try (ResultSet result = statement.executeQuery()) {
@@ -53,8 +53,8 @@ public final class JdbcAccountLifecycleStore implements AccountLifecycleStore {
 
     @Override
     public int purgeSessions(Connection connection, UUID userId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "DELETE FROM identity.spring_session WHERE principal_name = ?")) {
+        try (PreparedStatement statement =
+                connection.prepareStatement("DELETE FROM identity.spring_session WHERE principal_name = ?")) {
             statement.setQueryTimeout(5);
             statement.setString(1, userId.toString());
             return statement.executeUpdate();

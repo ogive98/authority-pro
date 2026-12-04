@@ -49,8 +49,14 @@ public final class JdbcScopedAccessReader implements ScopedAccessReader {
                 }
                 connection.commit();
                 ScopedGrant resolved = grant.get();
-                return Optional.of(new ScopedAccess(resolved.tenantId(), tenantName, resolved.companyId(),
-                        companyName, resolved.authorizationRevision(), resolved.roles(), resolved.permissions()));
+                return Optional.of(new ScopedAccess(
+                        resolved.tenantId(),
+                        tenantName,
+                        resolved.companyId(),
+                        companyName,
+                        resolved.authorizationRevision(),
+                        resolved.roles(),
+                        resolved.permissions()));
             } catch (SQLException | RuntimeException failure) {
                 rollbackQuietly(connection);
                 throw failure instanceof AccessStoreUnavailableException unavailable
@@ -63,8 +69,7 @@ public final class JdbcScopedAccessReader implements ScopedAccessReader {
     }
 
     private static void installUserContext(Connection connection, UUID userId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT set_config('app.user_id', ?, true)")) {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT set_config('app.user_id', ?, true)")) {
             statement.setQueryTimeout(5);
             statement.setString(1, userId.toString());
             statement.execute();
@@ -72,11 +77,10 @@ public final class JdbcScopedAccessReader implements ScopedAccessReader {
     }
 
     private static String tenantName(Connection connection, UUID userId, UUID tenantId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT t.name FROM tenancy.memberships m "
-                        + "JOIN identity.users u ON u.user_id = m.user_id AND u.status = 'active' "
-                        + "JOIN tenancy.tenants t ON t.tenant_id = m.tenant_id "
-                        + "WHERE m.user_id = ? AND m.tenant_id = ? AND m.active AND m.disabled_at IS NULL")) {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT t.name FROM tenancy.memberships m "
+                + "JOIN identity.users u ON u.user_id = m.user_id AND u.status = 'active' "
+                + "JOIN tenancy.tenants t ON t.tenant_id = m.tenant_id "
+                + "WHERE m.user_id = ? AND m.tenant_id = ? AND m.active AND m.disabled_at IS NULL")) {
             statement.setQueryTimeout(5);
             statement.setObject(1, userId);
             statement.setObject(2, tenantId);

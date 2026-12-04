@@ -10,7 +10,7 @@ public final class BuildRevisionReader {
     static final String LOCATION = "/authority-pro/build.properties";
     static final String FALLBACK = "UNRECORDED";
 
-    private BuildRevisionReader() { }
+    private BuildRevisionReader() {}
 
     public static BuildRevision read() {
         Properties properties = new Properties();

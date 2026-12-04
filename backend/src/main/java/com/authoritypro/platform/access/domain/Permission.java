@@ -22,7 +22,9 @@ public enum Permission {
     }
 
     public static Permission of(String code) {
-        return Arrays.stream(values()).filter(permission -> permission.code.equals(code)).findFirst()
+        return Arrays.stream(values())
+                .filter(permission -> permission.code.equals(code))
+                .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("PERMISSION_UNKNOWN"));
     }
 }

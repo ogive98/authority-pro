@@ -12,11 +12,13 @@ import java.util.UUID;
  */
 public final class JdbcPasswordResetAudit implements PasswordResetAudit {
     @Override
-    public void credentialReset(Connection connection, UUID operatorId, UUID accountId, int revision,
-            int sessionsRevoked, UUID operationId) throws SQLException {
-        String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"credentialScheme\":\"bcrypt\""
-                + ",\"revision\":\"" + revision + "\",\"sessionsRevoked\":\"" + sessionsRevoked + "\"}";
-        try (PreparedStatement statement = connection.prepareStatement("""
+    public void credentialReset(
+            Connection connection, UUID operatorId, UUID accountId, int revision, int sessionsRevoked, UUID operationId)
+            throws SQLException {
+        String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"credentialScheme\":\"bcrypt\"" + ",\"revision\":\""
+                + revision + "\",\"sessionsRevoked\":\"" + sessionsRevoked + "\"}";
+        try (PreparedStatement statement = connection.prepareStatement(
+                """
                 INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id,
                     actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata)
                 VALUES (?, 'identity.password.reset', 1, ?, 'operator', 'account', ?, ?, NULL, 2, ?::jsonb)

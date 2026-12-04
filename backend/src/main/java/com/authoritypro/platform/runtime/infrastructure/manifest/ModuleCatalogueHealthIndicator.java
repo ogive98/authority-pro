@@ -16,8 +16,6 @@ public final class ModuleCatalogueHealthIndicator implements HealthIndicator {
 
     @Override
     public Health health() {
-        return catalogue.available()
-                ? Health.up().build()
-                : Health.down().build();
+        return catalogue.available() ? Health.up().build() : Health.down().build();
     }
 }

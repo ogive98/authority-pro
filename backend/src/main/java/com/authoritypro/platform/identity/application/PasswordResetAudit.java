@@ -6,6 +6,7 @@ import java.util.UUID;
 
 /** Control-plane audit port for credential reset; implemented without an inter-module dependency. */
 public interface PasswordResetAudit {
-    void credentialReset(Connection connection, UUID operatorId, UUID accountId, int revision,
-            int sessionsRevoked, UUID operationId) throws SQLException;
+    void credentialReset(
+            Connection connection, UUID operatorId, UUID accountId, int revision, int sessionsRevoked, UUID operationId)
+            throws SQLException;
 }

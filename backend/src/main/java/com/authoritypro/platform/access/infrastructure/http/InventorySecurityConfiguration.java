@@ -30,8 +30,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class InventorySecurityConfiguration {
 
     @Bean
-    InventoryProblems inventoryProblems(JsonMapper mapper,
-            @Value("${authority.session.cookie-name}") String sessionCookie) {
+    InventoryProblems inventoryProblems(
+            JsonMapper mapper, @Value("${authority.session.cookie-name}") String sessionCookie) {
         return new InventoryProblems(mapper, sessionCookie);
     }
 
@@ -46,8 +46,8 @@ public class InventorySecurityConfiguration {
     }
 
     @Bean
-    InventoryAuthorizationFilter inventoryAuthorizationFilter(InventoryAccessPolicy policy,
-            InventoryProblems problems) {
+    InventoryAuthorizationFilter inventoryAuthorizationFilter(
+            InventoryAccessPolicy policy, InventoryProblems problems) {
         return new InventoryAuthorizationFilter(policy, problems);
     }
 
@@ -61,13 +61,18 @@ public class InventorySecurityConfiguration {
 
     @Bean
     @Order(2)
-    SecurityFilterChain inventoryHttpBoundary(HttpSecurity http, InventoryProblems problems,
+    SecurityFilterChain inventoryHttpBoundary(
+            HttpSecurity http,
+            InventoryProblems problems,
             @Qualifier("inventorySecurityContextRepository") HttpSessionSecurityContextRepository contextRepository,
-            InventoryAuthorizationFilter authorizationFilter) throws Exception {
+            InventoryAuthorizationFilter authorizationFilter)
+            throws Exception {
         http.securityMatcher("/api/v1/platform/inventory")
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/v1/platform/inventory").authenticated()
-                        .anyRequest().denyAll())
+                        .requestMatchers(HttpMethod.GET, "/api/v1/platform/inventory")
+                        .authenticated()
+                        .anyRequest()
+                        .denyAll())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -77,12 +82,11 @@ public class InventorySecurityConfiguration {
                 .rememberMe(AbstractHttpConfigurer::disable)
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.NEVER))
-                .securityContext(context -> context.securityContextRepository(contextRepository)
-                        .requireExplicitSave(true))
+                .securityContext(context ->
+                        context.securityContextRepository(contextRepository).requireExplicitSave(true))
                 .csrf(AbstractHttpConfigurer::disable)
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(problems)
-                        .accessDeniedHandler(problems))
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(problems).accessDeniedHandler(problems))
                 .addFilterAfter(authorizationFilter, SecurityContextHolderFilter.class);
         return http.build();
     }

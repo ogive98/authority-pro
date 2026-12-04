@@ -5,9 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
-
 import javax.sql.DataSource;
-
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.transaction.TransactionDefinition;
@@ -125,9 +123,9 @@ public final class TenantTransactions {
 
     private static void initialize(Connection connection, Scope scope) throws SQLException {
         // Reject ambient session/local context instead of silently replacing an unknown scope.
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT nullif(current_setting('app.user_id', true), ''), "
-                        + "nullif(current_setting('app.tenant_id', true), '')");
+        try (PreparedStatement statement =
+                        connection.prepareStatement("SELECT nullif(current_setting('app.user_id', true), ''), "
+                                + "nullif(current_setting('app.tenant_id', true), '')");
                 ResultSet result = statement.executeQuery()) {
             if (!result.next() || result.getString(1) != null || result.getString(2) != null) {
                 throw new IllegalStateException("Unexpected existing JDBC context");
@@ -138,7 +136,8 @@ public final class TenantTransactions {
             statement.setString(1, scope.user);
             statement.setString(2, scope.tenant);
             try (ResultSet result = statement.executeQuery()) {
-                if (!result.next() || !scope.user.equals(result.getString(1))
+                if (!result.next()
+                        || !scope.user.equals(result.getString(1))
                         || !scope.tenant.equals(result.getString(2))) {
                     throw new IllegalStateException("Cannot initialize JDBC context");
                 }
@@ -146,7 +145,7 @@ public final class TenantTransactions {
         }
     }
 
-    private record Scope(String user, String tenant) { }
+    private record Scope(String user, String tenant) {}
 
     /** Spring suspends these markers with REQUIRES_NEW and clears them only at completion. */
     private static final class ScopeMarker implements TransactionSynchronization {

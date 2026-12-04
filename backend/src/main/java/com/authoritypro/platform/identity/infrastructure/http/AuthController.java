@@ -1,11 +1,5 @@
 package com.authoritypro.platform.identity.infrastructure.http;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import com.authoritypro.platform.identity.application.AuthenticationService;
 import com.authoritypro.platform.identity.application.AuthenticationService.AuthenticatedUser;
 import com.authoritypro.platform.identity.application.IdentityAccessException;
@@ -14,6 +8,12 @@ import com.authoritypro.platform.identity.application.OwnProfileReader;
 import com.authoritypro.platform.identity.application.SessionDirectory;
 import com.authoritypro.platform.identity.application.SessionLimiter;
 import com.authoritypro.platform.identity.application.SessionRevocation;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -58,11 +58,16 @@ public final class AuthController {
     private final AuthProblems problems;
     private final Clock clock;
 
-    public AuthController(AuthenticationService authentication, OwnProfileReader profiles, SessionLimiter sessions,
-            SessionRevocation revocations, SessionDirectory directory,
-            @Qualifier("authSecurityContextRepository")
-            HttpSessionSecurityContextRepository contextRepository, CookieCsrfTokenRepository csrfTokens,
-            AuthProblems problems, Clock clock) {
+    public AuthController(
+            AuthenticationService authentication,
+            OwnProfileReader profiles,
+            SessionLimiter sessions,
+            SessionRevocation revocations,
+            SessionDirectory directory,
+            @Qualifier("authSecurityContextRepository") HttpSessionSecurityContextRepository contextRepository,
+            CookieCsrfTokenRepository csrfTokens,
+            AuthProblems problems,
+            Clock clock) {
         this.authentication = authentication;
         this.profiles = profiles;
         this.sessions = sessions;
@@ -82,17 +87,18 @@ public final class AuthController {
     }
 
     @PostMapping("/login")
-    ResponseEntity<?> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request,
-            HttpServletResponse response) {
+    ResponseEntity<?> login(
+            @Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
         AuthenticatedUser user;
         try {
             user = authentication.authenticate(body.login(), body.password(), request.getRemoteAddr());
         } catch (IdentityAccessException refusal) {
-            return problems.response(switch (refusal.kind()) {
-                case AUTHENTICATION_THROTTLED -> AuthProblems.Code.AUTHENTICATION_THROTTLED;
-                case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
-                case AUTHENTICATION_REFUSED -> AuthProblems.Code.AUTHENTICATION_REQUIRED;
-            });
+            return problems.response(
+                    switch (refusal.kind()) {
+                        case AUTHENTICATION_THROTTLED -> AuthProblems.Code.AUTHENTICATION_THROTTLED;
+                        case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
+                        case AUTHENTICATION_REFUSED -> AuthProblems.Code.AUTHENTICATION_REQUIRED;
+                    });
         }
         try {
             sessions.makeRoom(user.userId().toString());
@@ -118,13 +124,14 @@ public final class AuthController {
         if (userId == null || session == null) return problems.response(AuthProblems.Code.AUTHENTICATION_REQUIRED);
         try {
             int revoked = revocations.revokeOthers(userId.toString(), session.getId());
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                    .body(new RevokedSessions(revoked));
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new RevokedSessions(revoked));
         } catch (IdentityAccessException refusal) {
-            return problems.response(switch (refusal.kind()) {
-                case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code.AUTHENTICATION_REQUIRED;
-                case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
-            });
+            return problems.response(
+                    switch (refusal.kind()) {
+                        case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code
+                                .AUTHENTICATION_REQUIRED;
+                        case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
+                    });
         }
     }
 
@@ -134,13 +141,16 @@ public final class AuthController {
         HttpSession session = request.getSession(false);
         if (userId == null || session == null) return problems.response(AuthProblems.Code.AUTHENTICATION_REQUIRED);
         try {
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            return ResponseEntity.ok()
+                    .cacheControl(CacheControl.noStore())
                     .body(directory.list(userId.toString(), session.getId()));
         } catch (IdentityAccessException refusal) {
-            return problems.response(switch (refusal.kind()) {
-                case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code.AUTHENTICATION_REQUIRED;
-                case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
-            });
+            return problems.response(
+                    switch (refusal.kind()) {
+                        case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code
+                                .AUTHENTICATION_REQUIRED;
+                        case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
+                    });
         }
     }
 
@@ -151,16 +161,18 @@ public final class AuthController {
         if (userId == null || session == null) return problems.response(AuthProblems.Code.AUTHENTICATION_REQUIRED);
         try {
             return switch (directory.revoke(userId.toString(), body.reference(), session.getId())) {
-                case REVOKED -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                case REVOKED -> ResponseEntity.ok()
+                        .cacheControl(CacheControl.noStore())
                         .body(new RevokedSessions(1));
                 case CURRENT -> problems.response(AuthProblems.Code.SESSION_CURRENT);
                 case UNKNOWN -> problems.response(AuthProblems.Code.SESSION_NOT_FOUND);
             };
         } catch (IdentityAccessException refusal) {
-            return problems.response(switch (refusal.kind()) {
-                case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code.SESSION_NOT_FOUND;
-                case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
-            });
+            return problems.response(
+                    switch (refusal.kind()) {
+                        case AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED -> AuthProblems.Code.SESSION_NOT_FOUND;
+                        case STORE_UNAVAILABLE -> AuthProblems.Code.SESSION_STORE_UNAVAILABLE;
+                    });
         }
     }
 
@@ -185,16 +197,18 @@ public final class AuthController {
         }
     }
 
-    private void startAuthenticatedSession(AuthenticatedUser user, HttpServletRequest request,
-            HttpServletResponse response) {
+    private void startAuthenticatedSession(
+            AuthenticatedUser user, HttpServletRequest request, HttpServletResponse response) {
         request.getSession(true);
         // Fixation protection: the pre-authentication identifier never survives login.
         request.changeSessionId();
         SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                user.userId().toString(), null, List.of()));
-        request.getSession(false).setAttribute(
-                FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME, user.userId().toString());
+        context.setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(user.userId().toString(), null, List.of()));
+        request.getSession(false)
+                .setAttribute(
+                        FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME,
+                        user.userId().toString());
         contextRepository.saveContext(context, request, response);
     }
 
@@ -214,9 +228,9 @@ public final class AuthController {
         }
     }
 
-    record LoginRequest(@NotBlank @Size(max = 200) String login, @NotBlank @Size(max = 256) String password) { }
+    record LoginRequest(@NotBlank @Size(max = 200) String login, @NotBlank @Size(max = 256) String password) {}
 
-    record RevokeSessionRequest(@NotBlank @Size(max = 128) String reference) { }
+    record RevokeSessionRequest(@NotBlank @Size(max = 128) String reference) {}
 
-    public record RevokedSessions(int revoked) { }
+    public record RevokedSessions(int revoked) {}
 }

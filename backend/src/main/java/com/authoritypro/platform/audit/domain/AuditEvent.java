@@ -23,8 +23,12 @@ public record AuditEvent(
     private static final Pattern TARGET_ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}");
 
     public AuditEvent {
-        if (action == null || actorId == null || actorKind == null || metadata == null
-                || targetId == null || !TARGET_ID.matcher(targetId).matches()) {
+        if (action == null
+                || actorId == null
+                || actorKind == null
+                || metadata == null
+                || targetId == null
+                || !TARGET_ID.matcher(targetId).matches()) {
             throw new AuditRejectedException(AuditErrorCode.AUDIT_INVALID_ACTION);
         }
         AuditFamily family = tenantId == null ? AuditFamily.CONTROL_PLANE : AuditFamily.TENANT;

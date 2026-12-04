@@ -12,13 +12,22 @@ import java.util.UUID;
  */
 public final class JdbcAccountLifecycleAudit implements AccountLifecycleAudit {
     @Override
-    public void accountChanged(Connection connection, UUID operatorId, UUID accountId, String actionCode,
-            String previousStatus, String status, int revision, int sessionsRevoked, UUID operationId)
+    public void accountChanged(
+            Connection connection,
+            UUID operatorId,
+            UUID accountId,
+            String actionCode,
+            String previousStatus,
+            String status,
+            int revision,
+            int sessionsRevoked,
+            UUID operationId)
             throws SQLException {
         String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"previousStatus\":\"" + previousStatus
                 + "\",\"status\":\"" + status + "\",\"revision\":\"" + revision
                 + "\",\"sessionsRevoked\":\"" + sessionsRevoked + "\"}";
-        try (PreparedStatement statement = connection.prepareStatement("""
+        try (PreparedStatement statement = connection.prepareStatement(
+                """
                 INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id,
                     actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata)
                 VALUES (?, ?, 1, ?, 'operator', 'account', ?, ?, NULL, 2, ?::jsonb)

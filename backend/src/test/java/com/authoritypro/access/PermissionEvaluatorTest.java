@@ -20,8 +20,7 @@ import org.junit.jupiter.api.Test;
 
 class PermissionEvaluatorTest {
     private static final Set<Permission> OWNER = EnumSet.allOf(Permission.class);
-    private static final Set<Permission> ADMIN =
-            EnumSet.of(TENANCY_SETTINGS_MANAGE, ACCESS_MEMBERSHIP_MANAGE);
+    private static final Set<Permission> ADMIN = EnumSet.of(TENANCY_SETTINGS_MANAGE, ACCESS_MEMBERSHIP_MANAGE);
     private static final Set<Permission> AUDITOR =
             EnumSet.of(AUDIT_READ_TENANT, AUDIT_READ_CONTROL_PLANE, SECURITY_ATTEMPTS_READ);
 
@@ -53,8 +52,13 @@ class PermissionEvaluatorTest {
 
     @Test
     void unionsRolesAndResistsCatalogueMutation() {
-        assertEquals(5, evaluator.permissionsOf(EnumSet.of(RoleCode.TENANT_ADMIN, RoleCode.TENANT_AUDITOR)).size());
-        assertThrows(UnsupportedOperationException.class,
+        assertEquals(
+                5,
+                evaluator
+                        .permissionsOf(EnumSet.of(RoleCode.TENANT_ADMIN, RoleCode.TENANT_AUDITOR))
+                        .size());
+        assertThrows(
+                UnsupportedOperationException.class,
                 () -> evaluator.permissionsOf(Set.of(RoleCode.TENANT_OWNER)).add(AUDIT_READ_TENANT));
     }
 

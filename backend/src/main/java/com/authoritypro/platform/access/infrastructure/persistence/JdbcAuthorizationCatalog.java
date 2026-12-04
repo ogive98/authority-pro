@@ -19,10 +19,9 @@ import java.util.UUID;
 
 /** Reads the v1 grant catalogue and active membership assignments; unknown codes grant nothing. */
 public final class JdbcAuthorizationCatalog {
-    public OptionalInt activeMembershipRevision(Connection connection, UUID userId, UUID tenantId)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT m.authorization_revision FROM tenancy.memberships m "
+    public OptionalInt activeMembershipRevision(Connection connection, UUID userId, UUID tenantId) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT m.authorization_revision FROM tenancy.memberships m "
                         + "JOIN identity.users u ON u.user_id = m.user_id AND u.status = 'active' "
                         + "WHERE m.user_id = ? AND m.tenant_id = ? AND m.active AND m.disabled_at IS NULL")) {
             statement.setQueryTimeout(5);
@@ -36,15 +35,16 @@ public final class JdbcAuthorizationCatalog {
 
     public Map<RoleCode, Set<Permission>> catalogue(Connection connection) throws SQLException {
         var grants = new EnumMap<RoleCode, Set<Permission>>(RoleCode.class);
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT role_code, permission_code FROM access.role_permissions")) {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT role_code, permission_code FROM access.role_permissions")) {
             statement.setQueryTimeout(5);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     RoleCode role = parse(RoleCode::of, result.getString(1));
                     Permission permission = parse(Permission::of, result.getString(2));
                     if (role != null && permission != null) {
-                        grants.computeIfAbsent(role, key -> EnumSet.noneOf(Permission.class)).add(permission);
+                        grants.computeIfAbsent(role, key -> EnumSet.noneOf(Permission.class))
+                                .add(permission);
                     }
                 }
             }
@@ -69,8 +69,11 @@ public final class JdbcAuthorizationCatalog {
                 while (result.next()) {
                     RoleCode role = parse(RoleCode::of, result.getString(4));
                     if (role == null) continue;
-                    assignments.add(new MembershipAssignment(result.getObject(1, UUID.class),
-                            result.getObject(2, UUID.class), result.getObject(3, UUID.class), role,
+                    assignments.add(new MembershipAssignment(
+                            result.getObject(1, UUID.class),
+                            result.getObject(2, UUID.class),
+                            result.getObject(3, UUID.class),
+                            role,
                             result.getInt(5)));
                 }
                 return List.copyOf(assignments);

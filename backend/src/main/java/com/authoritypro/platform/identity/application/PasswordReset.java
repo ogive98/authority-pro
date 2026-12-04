@@ -23,10 +23,15 @@ public final class PasswordReset {
         this.audit = audit;
     }
 
-    public Outcome reset(Connection connection, LoginName login, char[] newPassword, char[] confirmation,
-            UUID operationId) {
-        if (connection == null || login == null || operationId == null || newPassword == null
-                || confirmation == null || newPassword.length == 0 || !Arrays.equals(newPassword, confirmation)) {
+    public Outcome reset(
+            Connection connection, LoginName login, char[] newPassword, char[] confirmation, UUID operationId) {
+        if (connection == null
+                || login == null
+                || operationId == null
+                || newPassword == null
+                || confirmation == null
+                || newPassword.length == 0
+                || !Arrays.equals(newPassword, confirmation)) {
             throw new PasswordResetRefusedException();
         }
         try {
@@ -51,5 +56,5 @@ public final class PasswordReset {
         }
     }
 
-    public record Outcome(UUID userId, int revision, int sessionsRevoked) { }
+    public record Outcome(UUID userId, int revision, int sessionsRevoked) {}
 }

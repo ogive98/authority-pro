@@ -22,10 +22,14 @@ public final class OperatorProvisioning {
         this.audit = audit;
     }
 
-    public UUID provision(Connection connection, LoginName login, String displayName, char[] password,
-            UUID operationId) {
-        if (connection == null || login == null || displayName == null || password == null
-                || password.length == 0 || operationId == null) {
+    public UUID provision(
+            Connection connection, LoginName login, String displayName, char[] password, UUID operationId) {
+        if (connection == null
+                || login == null
+                || displayName == null
+                || password == null
+                || password.length == 0
+                || operationId == null) {
             throw new ProvisioningRefusedException();
         }
         try {

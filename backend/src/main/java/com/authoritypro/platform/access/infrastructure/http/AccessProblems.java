@@ -26,10 +26,9 @@ public final class AccessProblems implements AuthenticationEntryPoint, AccessDen
         SESSION_EXPIRED(HttpStatus.UNAUTHORIZED, "session-expired", "The session is no longer valid."),
         AUTHORIZATION_DENIED(HttpStatus.FORBIDDEN, "authorization-denied", "The request is not permitted."),
         SCOPE_INVALID(HttpStatus.BAD_REQUEST, "scope-invalid", "The selected scope is invalid."),
-        ACCESS_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "access-unavailable",
-                "The authorization service is unavailable."),
-        AUDIT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "audit-unavailable",
-                "The audit service is unavailable.");
+        ACCESS_UNAVAILABLE(
+                HttpStatus.SERVICE_UNAVAILABLE, "access-unavailable", "The authorization service is unavailable."),
+        AUDIT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "audit-unavailable", "The audit service is unavailable.");
 
         private final HttpStatus status;
         private final String type;
@@ -85,14 +84,14 @@ public final class AccessProblems implements AuthenticationEntryPoint, AccessDen
     }
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-            AuthenticationException exception) throws IOException {
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
+            throws IOException {
         write(response, sessionPresented(request) ? Code.SESSION_EXPIRED : Code.AUTHENTICATION_REQUIRED);
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-            AccessDeniedException exception) throws IOException {
+    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
+            throws IOException {
         write(response, Code.AUTHORIZATION_DENIED);
     }
 

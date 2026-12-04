@@ -1,5 +1,8 @@
 package com.authoritypro.http;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.authoritypro.platform.access.infrastructure.http.AccessProblems;
 import com.authoritypro.platform.access.infrastructure.http.InventoryProblems;
 import com.authoritypro.platform.identity.infrastructure.http.AuthProblems;
@@ -8,9 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Every boundary classifies the configured session cookie, production name included. */
 class SessionCookieNameTest {
@@ -42,7 +42,7 @@ class SessionCookieNameTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         boundary.commence(request, response, new InsufficientAuthenticationException("stale"));
         assertEquals(401, response.getStatus());
-        assertTrue(response.getContentAsString().contains("\"code\":\"SESSION_EXPIRED\""),
-                response.getContentAsString());
+        assertTrue(
+                response.getContentAsString().contains("\"code\":\"SESSION_EXPIRED\""), response.getContentAsString());
     }
 }

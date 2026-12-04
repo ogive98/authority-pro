@@ -5,7 +5,10 @@ import java.util.UUID;
 /** Authorization decision for the protected compiled inventory; deny-by-default. */
 public interface InventoryAccessPolicy {
 
-    enum Decision { GRANTED, DENIED }
+    enum Decision {
+        GRANTED,
+        DENIED
+    }
 
     Decision decide(UUID userId);
 }

@@ -44,10 +44,23 @@ class AuditScopeContractTest {
         AuditRecordReader reader = (userId, tenantId, companyId, query) -> {
             tenant.set(tenantId);
             company.set(companyId);
-            return List.of(new AuditRecordView(UUID.randomUUID(), Instant.parse("2026-11-25T10:00:00Z"),
-                    "tenancy.settings.updated", 1, USER, AuditActorKind.USER, "settings", "settings-1",
-                    null, null, 1, "{\"changedKeys\":[\"displayName\"],\"fromRevision\":1,\"toRevision\":2}",
-                    "committed", TENANT, COMPANY, null));
+            return List.of(new AuditRecordView(
+                    UUID.randomUUID(),
+                    Instant.parse("2026-11-25T10:00:00Z"),
+                    "tenancy.settings.updated",
+                    1,
+                    USER,
+                    AuditActorKind.USER,
+                    "settings",
+                    "settings-1",
+                    null,
+                    null,
+                    1,
+                    "{\"changedKeys\":[\"displayName\"],\"fromRevision\":1,\"toRevision\":2}",
+                    "committed",
+                    TENANT,
+                    COMPANY,
+                    null));
         };
         AccessProblems problems = new AccessProblems(MAPPER);
         AuditAuthorizationFilter filter = new AuditAuthorizationFilter(
@@ -56,8 +69,8 @@ class AuditScopeContractTest {
                 .addFilters(filter)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(MAPPER))
                 .build();
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
+        SecurityContextHolder.getContext()
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
         mvc.perform(get("/api/v1/audit/tenant-records")
                         .header(ScopeHeaders.TENANT, TENANT.toString())
                         .header(ScopeHeaders.COMPANY, COMPANY.toString()))

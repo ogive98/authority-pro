@@ -6,5 +6,5 @@ public final class ScopeHeaders {
     public static final String COMPANY = "X-Authority-Company";
     public static final String SITE = "X-Authority-Site";
 
-    private ScopeHeaders() { }
+    private ScopeHeaders() {}
 }

@@ -31,8 +31,10 @@ public class ScopedAccessSecurityConfiguration {
         HttpSessionSecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
         http.securityMatcher("/api/v1/access/**")
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/v1/access/bootstrap").authenticated()
-                        .anyRequest().denyAll())
+                        .requestMatchers(HttpMethod.GET, "/api/v1/access/bootstrap")
+                        .authenticated()
+                        .anyRequest()
+                        .denyAll())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -42,12 +44,11 @@ public class ScopedAccessSecurityConfiguration {
                 .rememberMe(AbstractHttpConfigurer::disable)
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.NEVER))
-                .securityContext(context -> context.securityContextRepository(contextRepository)
-                        .requireExplicitSave(true))
+                .securityContext(context ->
+                        context.securityContextRepository(contextRepository).requireExplicitSave(true))
                 .csrf(AbstractHttpConfigurer::disable)
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(problems)
-                        .accessDeniedHandler(problems));
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(problems).accessDeniedHandler(problems));
         return http.build();
     }
 }

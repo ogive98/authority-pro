@@ -31,8 +31,7 @@ public final class FailedAttemptLimiter {
     private long suppressedTotal;
 
     public FailedAttemptLimiter() {
-        this(APPROVED_PER_SOURCE_PER_MINUTE, APPROVED_GLOBAL_PER_MINUTE,
-                APPROVED_QUEUE_CAPACITY, Clock.systemUTC());
+        this(APPROVED_PER_SOURCE_PER_MINUTE, APPROVED_GLOBAL_PER_MINUTE, APPROVED_QUEUE_CAPACITY, Clock.systemUTC());
     }
 
     public FailedAttemptLimiter(int perSource, int global, int capacity, Clock clock) {
@@ -49,8 +48,8 @@ public final class FailedAttemptLimiter {
         if (attempt == null) throw new IllegalArgumentException("AUDIT_ATTEMPT_INVALID");
         Instant now = clock.instant();
         prune(now);
-        ArrayDeque<Instant> source = admittedBySource.computeIfAbsent(
-                attempt.sourceClass(), ignored -> new ArrayDeque<>());
+        ArrayDeque<Instant> source =
+                admittedBySource.computeIfAbsent(attempt.sourceClass(), ignored -> new ArrayDeque<>());
         if (source.size() >= perSource || admittedGlobal.size() >= global || queue.size() >= capacity) {
             suppressedBySource.merge(attempt.sourceClass(), 1L, Long::sum);
             suppressedTotal++;

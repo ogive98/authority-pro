@@ -31,15 +31,17 @@ final class JdbcScopedGrantResolver {
         AccessDecision decision = new AccessDecision(evaluator);
         MembershipSelection selection = new MembershipSelection(tenantId, companyId, null, revision.getAsInt());
         List<MembershipAssignment> assignments = catalog.assignments(connection, userId);
-        return Optional.of(new ScopedGrant(tenantId, companyId, revision.getAsInt(),
+        return Optional.of(new ScopedGrant(
+                tenantId,
+                companyId,
+                revision.getAsInt(),
                 decision.rolesFor(assignments, selection),
                 decision.permissionsFor(assignments, selection)));
     }
 
-    private static boolean companyExists(Connection connection, UUID tenantId, UUID companyId)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT 1 FROM tenancy.companies WHERE tenant_id = ? AND company_id = ?")) {
+    private static boolean companyExists(Connection connection, UUID tenantId, UUID companyId) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT 1 FROM tenancy.companies WHERE tenant_id = ? AND company_id = ?")) {
             statement.setQueryTimeout(5);
             statement.setObject(1, tenantId);
             statement.setObject(2, companyId);

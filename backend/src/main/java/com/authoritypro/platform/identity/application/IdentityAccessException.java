@@ -2,7 +2,11 @@ package com.authoritypro.platform.identity.application;
 
 /** Transport-neutral refusal categories; adapters map them to stable RFC 9457 codes. */
 public final class IdentityAccessException extends RuntimeException {
-    public enum Kind { AUTHENTICATION_REFUSED, AUTHENTICATION_THROTTLED, STORE_UNAVAILABLE }
+    public enum Kind {
+        AUTHENTICATION_REFUSED,
+        AUTHENTICATION_THROTTLED,
+        STORE_UNAVAILABLE
+    }
 
     private final Kind kind;
 

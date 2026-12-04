@@ -16,31 +16,39 @@ class CredentialAuthenticatorTest {
 
     @Test
     void acceptsTheMatchingBcryptPasswordOnly() {
-        assertEquals(CredentialAuthenticator.Outcome.AUTHENTICATED,
-                authenticator.authenticate(true, "bcrypt", HASH, RIGHT));
-        assertEquals(CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
+        assertEquals(
+                CredentialAuthenticator.Outcome.AUTHENTICATED, authenticator.authenticate(true, "bcrypt", HASH, RIGHT));
+        assertEquals(
+                CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
                 authenticator.authenticate(true, "bcrypt", HASH, WRONG));
     }
 
     @Test
     void checksTheHashEvenWhenTheAccountIsDisabled() {
-        assertEquals(CredentialAuthenticator.Outcome.ACCOUNT_DISABLED,
+        assertEquals(
+                CredentialAuthenticator.Outcome.ACCOUNT_DISABLED,
                 authenticator.authenticate(false, "bcrypt", HASH, RIGHT));
-        assertEquals(CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
+        assertEquals(
+                CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
                 authenticator.authenticate(false, "bcrypt", HASH, WRONG));
     }
 
     @Test
     void failsClosedOnMissingOrForeignInputs() {
-        assertEquals(CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
+        assertEquals(
+                CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
                 authenticator.authenticate(true, "bcrypt", HASH, null));
-        assertEquals(CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
+        assertEquals(
+                CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
                 authenticator.authenticate(true, "bcrypt", HASH, new char[0]));
-        assertEquals(CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
+        assertEquals(
+                CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
                 authenticator.authenticate(true, "argon2id", HASH, RIGHT));
-        assertEquals(CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
+        assertEquals(
+                CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
                 authenticator.authenticate(true, "bcrypt", null, RIGHT));
-        assertEquals(CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
+        assertEquals(
+                CredentialAuthenticator.Outcome.INVALID_CREDENTIALS,
                 authenticator.authenticate(true, "bcrypt", "plain-text", RIGHT));
     }
 }

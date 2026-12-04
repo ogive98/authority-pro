@@ -29,8 +29,8 @@ public final class HttpProblemAdvice extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception exception, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         HttpProblems.Kind kind;
         if (status.is5xxServerError()) {
             kind = HttpProblems.Kind.INTERNAL_ERROR;
@@ -51,8 +51,9 @@ public final class HttpProblemAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
     ResponseEntity<Object> securityFailure(Exception exception) {
-        return response(HttpStatus.FORBIDDEN, exception instanceof CsrfException
-                ? HttpProblems.Kind.CSRF_REJECTED : HttpProblems.Kind.ACCESS_DENIED);
+        return response(
+                HttpStatus.FORBIDDEN,
+                exception instanceof CsrfException ? HttpProblems.Kind.CSRF_REJECTED : HttpProblems.Kind.ACCESS_DENIED);
     }
 
     @ExceptionHandler(Exception.class)

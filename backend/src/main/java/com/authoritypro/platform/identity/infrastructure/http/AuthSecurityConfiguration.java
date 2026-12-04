@@ -34,8 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class AuthSecurityConfiguration {
 
     @Bean
-    AuthProblems authProblems(JsonMapper mapper,
-            @Value("${authority.session.cookie-name}") String sessionCookie) {
+    AuthProblems authProblems(JsonMapper mapper, @Value("${authority.session.cookie-name}") String sessionCookie) {
         return new AuthProblems(mapper, sessionCookie);
     }
 
@@ -65,22 +64,27 @@ public class AuthSecurityConfiguration {
     }
 
     @Bean
-    AuthenticationService authenticationService(CredentialReader credentials, PasswordVerifier verifier,
-            LoginThrottle throttle, Clock identityClock) {
+    AuthenticationService authenticationService(
+            CredentialReader credentials, PasswordVerifier verifier, LoginThrottle throttle, Clock identityClock) {
         return new AuthenticationService(credentials, verifier, throttle, identityClock);
     }
 
     @Bean
     @Order(1)
-    SecurityFilterChain authenticatedHttpBoundary(HttpSecurity http, AuthProblems authProblems,
+    SecurityFilterChain authenticatedHttpBoundary(
+            HttpSecurity http,
+            AuthProblems authProblems,
             CookieCsrfTokenRepository repository,
             @Qualifier("authSecurityContextRepository") HttpSessionSecurityContextRepository contextRepository)
             throws Exception {
         http.securityMatcher("/api/v1/auth/**")
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -90,13 +94,12 @@ public class AuthSecurityConfiguration {
                 .rememberMe(AbstractHttpConfigurer::disable)
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-                .securityContext(context -> context.securityContextRepository(contextRepository)
-                        .requireExplicitSave(true))
-                .csrf(csrf -> csrf.csrfTokenRepository(repository)
-                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(authProblems)
-                        .accessDeniedHandler(authProblems));
+                .securityContext(context ->
+                        context.securityContextRepository(contextRepository).requireExplicitSave(true))
+                .csrf(csrf ->
+                        csrf.csrfTokenRepository(repository).csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(authProblems).accessDeniedHandler(authProblems));
         return http.build();
     }
 }

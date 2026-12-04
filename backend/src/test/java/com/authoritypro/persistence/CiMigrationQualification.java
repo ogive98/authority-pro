@@ -1,5 +1,9 @@
 package com.authoritypro.persistence;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -12,10 +16,6 @@ import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Qualifies V1–V10 against the empty disposable database supplied by the CI migrations
@@ -31,9 +31,15 @@ class CiMigrationQualification {
 
         Flyway flyway = Flyway.configure()
                 .dataSource(url, user, password)
-                .schemas("public").defaultSchema("public").table("flyway_schema_history")
-                .createSchemas(false).cleanDisabled(true).baselineOnMigrate(false)
-                .outOfOrder(false).validateMigrationNaming(true).validateOnMigrate(true)
+                .schemas("public")
+                .defaultSchema("public")
+                .table("flyway_schema_history")
+                .createSchemas(false)
+                .cleanDisabled(true)
+                .baselineOnMigrate(false)
+                .outOfOrder(false)
+                .validateMigrationNaming(true)
+                .validateOnMigrate(true)
                 .ignoreMigrationPatterns("*:pending")
                 .load();
 
@@ -44,26 +50,46 @@ class CiMigrationQualification {
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
                 Statement statement = connection.createStatement()) {
-            assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"), versions(statement),
+            assertEquals(
+                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"),
+                    versions(statement),
                     "Every migration must be recorded as successful");
-            assertEquals(4, count(statement, """
+            assertEquals(
+                    4,
+                    count(
+                            statement,
+                            """
                     SELECT count(*) FROM information_schema.role_table_grants
                     WHERE table_schema = 'identity' AND table_name = 'login_throttle'
                       AND grantee = 'authority_pro_runtime'
                       AND privilege_type IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE')
-                    """), "The runtime must own the durable throttle rows");
+                    """),
+                    "The runtime must own the durable throttle rows");
             assertThrottlePersists(url, user, password);
-            assertEquals(1, count(statement, "SELECT count(*) FROM access.role_permissions "
-                            + "WHERE role_code = 'TENANT_OWNER' AND permission_code = 'platform.inventory.read'"),
+            assertEquals(
+                    1,
+                    count(
+                            statement,
+                            "SELECT count(*) FROM access.role_permissions "
+                                    + "WHERE role_code = 'TENANT_OWNER' AND permission_code = 'platform.inventory.read'"),
                     "V5 must grant the inventory permission to TENANT_OWNER");
-            assertEquals(1, count(statement, """
+            assertEquals(
+                    1,
+                    count(
+                            statement,
+                            """
                     SELECT (has_column_privilege('authority_pro_provisioner', 'identity.users', 'status', 'UPDATE')
                         AND has_column_privilege('authority_pro_provisioner', 'identity.users', 'user_id', 'SELECT')
                         AND has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'DELETE')
                         AND NOT has_table_privilege('authority_pro_provisioner', 'identity.users', 'SELECT')
                         AND NOT has_table_privilege('authority_pro_provisioner', 'identity.users', 'UPDATE'))::int
-                    """), "V7 must grant only the closed lifecycle privileges");
-            assertEquals(1, count(statement, """
+                    """),
+                    "V7 must grant only the closed lifecycle privileges");
+            assertEquals(
+                    1,
+                    count(
+                            statement,
+                            """
                     SELECT (has_column_privilege('authority_pro_provisioner',
                             'identity.password_credentials', 'user_id', 'SELECT')
                         AND has_column_privilege('authority_pro_provisioner',
@@ -78,8 +104,13 @@ class CiMigrationQualification {
                             'identity.password_credentials', 'SELECT')
                         AND NOT has_table_privilege('authority_pro_provisioner',
                             'identity.password_credentials', 'UPDATE'))::int
-                    """), "V8 must grant only the closed password-reset privileges");
-            assertEquals(1, count(statement, """
+                    """),
+                    "V8 must grant only the closed password-reset privileges");
+            assertEquals(
+                    1,
+                    count(
+                            statement,
+                            """
                     SELECT (has_schema_privilege('authority_pro_migrator', 'tenancy', 'USAGE')
                         AND has_column_privilege('authority_pro_migrator',
                             'tenancy.tenants', 'tenant_id', 'SELECT')
@@ -91,8 +122,13 @@ class CiMigrationQualification {
                             WHERE schemaname = 'tenancy'
                               AND policyname = 'maintenance_tenant_enumeration'
                               AND cmd = 'SELECT' AND permissive = 'PERMISSIVE'))::int
-                    """), "V9 must grant tenant-identifier enumeration only");
-            assertEquals(1, count(statement, """
+                    """),
+                    "V9 must grant tenant-identifier enumeration only");
+            assertEquals(
+                    1,
+                    count(
+                            statement,
+                            """
                     SELECT (has_schema_privilege('authority_pro_migrator', 'audit', 'USAGE')
                         AND has_column_privilege('authority_pro_migrator',
                             'audit.tenant_records', 'tenant_id', 'SELECT')
@@ -104,11 +140,13 @@ class CiMigrationQualification {
                             WHERE schemaname = 'audit'
                               AND policyname = 'maintenance_audit_tenant_enumeration'
                               AND cmd = 'SELECT' AND permissive = 'PERMISSIVE'))::int
-                    """), "V10 must grant audit tenant-identifier enumeration only");
+                    """),
+                    "V10 must grant audit tenant-identifier enumeration only");
 
             int protectedTables = 0;
             List<String> unprotected = new ArrayList<>();
-            try (ResultSet rows = statement.executeQuery("""
+            try (ResultSet rows = statement.executeQuery(
+                    """
                     SELECT n.nspname || '.' || c.relname, c.relrowsecurity, c.relforcerowsecurity
                     FROM pg_catalog.pg_class c
                     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -137,12 +175,14 @@ class CiMigrationQualification {
                 new DriverManagerDataSource(url, user, password));
         Instant start = Instant.now();
         try {
-            for (int attempt = 1; attempt <= com.authoritypro.platform.identity.domain.LoginThrottle.MAX_FAILURES;
+            for (int attempt = 1;
+                    attempt <= com.authoritypro.platform.identity.domain.LoginThrottle.MAX_FAILURES;
                     attempt++) {
                 assertFalse(publisher.blocked("ci-throttle-source", start));
                 publisher.failed("ci-throttle-source", start);
             }
-            assertTrue(reader.blocked("ci-throttle-source", start.plusSeconds(1)),
+            assertTrue(
+                    reader.blocked("ci-throttle-source", start.plusSeconds(1)),
                     "A second instance must observe the durable counter");
             publisher.succeeded("ci-throttle-source");
             assertFalse(reader.blocked("ci-throttle-source", start.plusSeconds(2)));

@@ -9,8 +9,13 @@ import java.util.UUID;
 
 /** Login-plane read only: runtime has SELECT on identity.users and identity.password_credentials. */
 public final class JdbcIdentityDirectory {
-    public record Credential(UUID userId, String displayName, boolean active, int authorizationRevision,
-            String passwordHash, String scheme) { }
+    public record Credential(
+            UUID userId,
+            String displayName,
+            boolean active,
+            int authorizationRevision,
+            String passwordHash,
+            String scheme) {}
 
     public Optional<Credential> findCredential(Connection connection, String normalizedLogin) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
@@ -22,8 +27,13 @@ public final class JdbcIdentityDirectory {
             statement.setString(1, normalizedLogin);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) return Optional.empty();
-                return Optional.of(new Credential(result.getObject(1, UUID.class), result.getString(2),
-                        result.getBoolean(3), result.getInt(4), result.getString(5), result.getString(6)));
+                return Optional.of(new Credential(
+                        result.getObject(1, UUID.class),
+                        result.getString(2),
+                        result.getBoolean(3),
+                        result.getInt(4),
+                        result.getString(5),
+                        result.getString(6)));
             }
         }
     }

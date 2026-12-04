@@ -9,8 +9,7 @@ import java.util.Set;
  * inferred: a missing HTTPS public URL or an unusable proxy allow-list refuses startup.
  */
 public record ProductionHttpProfile(String publicUrl, String trustedProxies) {
-    private static final Set<String> MATCH_EVERYTHING =
-            Set.of(".*", ".+", "^.*", ".*$", "^.*$", "^$", "^.*?$");
+    private static final Set<String> MATCH_EVERYTHING = Set.of(".*", ".+", "^.*", ".*$", "^.*$", "^$", "^.*?$");
 
     public ProductionHttpProfile {
         Objects.requireNonNull(publicUrl);
@@ -25,7 +24,8 @@ public record ProductionHttpProfile(String publicUrl, String trustedProxies) {
         } catch (IllegalArgumentException invalid) {
             throw new IllegalStateException("PRODUCTION_HTTPS_URL_REQUIRED");
         }
-        if (!"https".equalsIgnoreCase(parsed.getScheme()) || parsed.getHost() == null
+        if (!"https".equalsIgnoreCase(parsed.getScheme())
+                || parsed.getHost() == null
                 || parsed.getHost().isBlank()) {
             throw new IllegalStateException("PRODUCTION_HTTPS_URL_REQUIRED");
         }

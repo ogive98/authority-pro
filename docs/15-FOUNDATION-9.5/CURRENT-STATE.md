@@ -45,7 +45,11 @@ the same package, with its evidence link and date.
   integration tests (local clean verify 2026-12-03; 237 earlier on 2026-12-03, 218 on 2026-12-02, 204 on
   2026-12-01, and before that 182 at `131eb81` and in CI at `841914b`), with five
   closed Modulith roots and zero inter-module edges. The clean verify also enforces
-  JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01).
+  JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01)
+  and deterministic Java formatting: Spotless 2.44.3 with Palantir Java Format 2.50.0
+  checks every source at `process-sources`, and its first application normalized 214
+  files on 2026-12-04 (local clean verify green with 245 unit and 8 packaged tests;
+  remote qualification of the formatting gate was pending at the time of this note).
 - All five Foundation checks jobs are green in GitHub Actions at `2511ec9`
   (run 47155535863, 2026-12-03): documentation (90 documents, 152 tool tests),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production

@@ -36,8 +36,9 @@ class InventoryAuthorizationFilterTest {
     private MockHttpServletResponse run(InventoryAccessPolicy policy, boolean authenticated, boolean cookie)
             throws Exception {
         if (authenticated) {
-            SecurityContextHolder.getContext().setAuthentication(
-                    UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
+            SecurityContextHolder.getContext()
+                    .setAuthentication(
+                            UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
         }
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/platform/inventory");
         if (cookie) request.setCookies(new Cookie(InventoryProblems.SESSION_COOKIE, "stale"));
@@ -72,13 +73,16 @@ class InventoryAuthorizationFilterTest {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/platform/inventory");
         MockHttpServletResponse granted = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
-        new InventoryAuthorizationFilter(userId -> {
-            calls.incrementAndGet();
-            assertEquals(USER, userId);
-            return InventoryAccessPolicy.Decision.GRANTED;
-        }, problems).doFilter(request, granted, chain);
+        SecurityContextHolder.getContext()
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
+        new InventoryAuthorizationFilter(
+                        userId -> {
+                            calls.incrementAndGet();
+                            assertEquals(USER, userId);
+                            return InventoryAccessPolicy.Decision.GRANTED;
+                        },
+                        problems)
+                .doFilter(request, granted, chain);
         assertEquals(1, calls.get());
         assertNotNull(chain.getRequest());
         assertNull(granted.getHeader("X-Content-Type-Options"));
@@ -86,9 +90,12 @@ class InventoryAuthorizationFilterTest {
 
     @Test
     void failsClosedWhenTheAuthorizationStoreIsUnavailable() throws Exception {
-        MockHttpServletResponse response = run(userId -> {
-            throw new InventoryStoreUnavailableException();
-        }, true, false);
+        MockHttpServletResponse response = run(
+                userId -> {
+                    throw new InventoryStoreUnavailableException();
+                },
+                true,
+                false);
         assertEquals(503, response.getStatus());
         String body = response.getContentAsString();
         assertTrue(body.contains("INVENTORY_UNAVAILABLE"), body);
@@ -98,8 +105,8 @@ class InventoryAuthorizationFilterTest {
 
     @Test
     void malformedPrincipalIsNotAuthenticated() throws Exception {
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated("not-a-uuid", null, List.of()));
+        SecurityContextHolder.getContext()
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated("not-a-uuid", null, List.of()));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/platform/inventory");
         MockHttpServletResponse response = new MockHttpServletResponse();
         new InventoryAuthorizationFilter(userId -> InventoryAccessPolicy.Decision.GRANTED, problems)

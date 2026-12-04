@@ -20,8 +20,18 @@ public final class ModuleManifestValidator {
     public static final String SCHEMA_VERSION = "0.1.0";
     public static final int MAX_DESCRIPTOR_BYTES = 64 * 1024;
 
-    private static final Set<String> FIELDS = Set.of("schemaVersion", "id", "version", "kind", "trust",
-            "execution", "dependencies", "capabilities", "permissions", "dataOwnership", "ui");
+    private static final Set<String> FIELDS = Set.of(
+            "schemaVersion",
+            "id",
+            "version",
+            "kind",
+            "trust",
+            "execution",
+            "dependencies",
+            "capabilities",
+            "permissions",
+            "dataOwnership",
+            "ui");
     private static final Set<String> MODULE_KINDS = Set.of("platform-module");
     private static final Set<String> TRUSTS = Set.of("first-party");
     private static final Set<String> EXECUTIONS = Set.of("compiled-first-party");
@@ -32,10 +42,11 @@ public final class ModuleManifestValidator {
     private static final Pattern MODULE_ID = Pattern.compile("^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$");
     private static final Pattern CONTRACT_ID = Pattern.compile("^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$");
     private static final Pattern PERMISSION_ID = Pattern.compile("^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$");
-    private static final Pattern RELEASE_VERSION = Pattern.compile("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$");
+    private static final Pattern RELEASE_VERSION =
+            Pattern.compile("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$");
     private static final Pattern RESOURCE_NAME = Pattern.compile("^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$");
 
-    private ModuleManifestValidator() { }
+    private ModuleManifestValidator() {}
 
     public static ModuleManifest structural(JsonNode root, String descriptor) {
         if (root == null || !root.isObject()) throw failure(Code.NOT_OBJECT, descriptor);
@@ -99,8 +110,8 @@ public final class ModuleManifestValidator {
     }
 
     private static void uniqueCapabilities(ModuleManifest manifest) {
-        for (List<ModuleManifest.Capability> list : List.of(manifest.capabilities().provides(),
-                manifest.capabilities().requires())) {
+        for (List<ModuleManifest.Capability> list : List.of(
+                manifest.capabilities().provides(), manifest.capabilities().requires())) {
             Set<String> keys = new HashSet<>();
             for (ModuleManifest.Capability capability : list) {
                 if (!keys.add(capability.id() + "@" + capability.version() + "/" + capability.contractType())) {
@@ -130,7 +141,7 @@ public final class ModuleManifestValidator {
         return providers;
     }
 
-    private record Provider(String module, String version) { }
+    private record Provider(String module, String version) {}
 
     private static void dependencies(ModuleManifest manifest, Map<String, ModuleManifest> byId) {
         for (ModuleManifest.Dependency dependency : manifest.dependencies()) {
@@ -188,7 +199,8 @@ public final class ModuleManifestValidator {
     private static void uniqueOwnership(List<ModuleManifest> manifests) {
         Set<String> names = new HashSet<>();
         for (ModuleManifest manifest : manifests) {
-            for (ModuleManifest.OwnedResource resource : manifest.dataOwnership().resources()) {
+            for (ModuleManifest.OwnedResource resource :
+                    manifest.dataOwnership().resources()) {
                 if (!names.add(resource.name())) throw failure(Code.RESOURCE_DUPLICATE, manifest.id());
             }
         }
@@ -262,7 +274,9 @@ public final class ModuleManifestValidator {
 
     private static String pattern(JsonNode parent, String field, Pattern pattern, int maxLength, String descriptor) {
         String value = text(parent, field, descriptor);
-        if (value.isEmpty() || value.length() > maxLength || !pattern.matcher(value).matches()) {
+        if (value.isEmpty()
+                || value.length() > maxLength
+                || !pattern.matcher(value).matches()) {
             throw failure(Code.VALUE_INVALID, descriptor);
         }
         return value;
@@ -295,8 +309,8 @@ public final class ModuleManifestValidator {
         for (JsonNode item : items) {
             if (!item.isObject()) throw failure(Code.TYPE_INVALID, descriptor);
             onlyFields(item, Set.of("id", "version"), descriptor);
-            result.add(new ModuleManifest.Dependency(moduleId(item, "id", descriptor),
-                    releaseVersion(item, "version", descriptor)));
+            result.add(new ModuleManifest.Dependency(
+                    moduleId(item, "id", descriptor), releaseVersion(item, "version", descriptor)));
         }
         return result;
     }
@@ -306,7 +320,8 @@ public final class ModuleManifestValidator {
         for (JsonNode item : items) {
             if (!item.isObject()) throw failure(Code.TYPE_INVALID, descriptor);
             onlyFields(item, Set.of("id", "version", "contractType"), descriptor);
-            result.add(new ModuleManifest.Capability(contractId(item, "id", descriptor),
+            result.add(new ModuleManifest.Capability(
+                    contractId(item, "id", descriptor),
                     releaseVersion(item, "version", descriptor),
                     constant(item, "contractType", CONTRACT_TYPES, descriptor)));
         }
@@ -318,8 +333,8 @@ public final class ModuleManifestValidator {
         for (JsonNode item : items) {
             if (!item.isObject()) throw failure(Code.TYPE_INVALID, descriptor);
             onlyFields(item, Set.of("id", "scope"), descriptor);
-            result.add(new ModuleManifest.Permission(permissionId(item, "id", descriptor),
-                    constant(item, "scope", PERMISSION_SCOPES, descriptor)));
+            result.add(new ModuleManifest.Permission(
+                    permissionId(item, "id", descriptor), constant(item, "scope", PERMISSION_SCOPES, descriptor)));
         }
         return result;
     }
@@ -341,7 +356,8 @@ public final class ModuleManifestValidator {
         for (JsonNode item : items) {
             if (!item.isObject()) throw failure(Code.TYPE_INVALID, descriptor);
             onlyFields(item, Set.of("id", "kind", "routeKey", "permission"), descriptor);
-            result.add(new ModuleManifest.UiContribution(contractId(item, "id", descriptor),
+            result.add(new ModuleManifest.UiContribution(
+                    contractId(item, "id", descriptor),
                     constant(item, "kind", UI_KINDS, descriptor),
                     contractId(item, "routeKey", descriptor),
                     permissionId(item, "permission", descriptor)));

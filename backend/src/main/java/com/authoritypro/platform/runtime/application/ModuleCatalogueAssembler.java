@@ -1,7 +1,6 @@
 package com.authoritypro.platform.runtime.application;
 
 import com.authoritypro.platform.runtime.application.ManifestValidationException.Code;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -53,7 +52,9 @@ public final class ModuleCatalogueAssembler {
 
     public static String digest(byte[] bytes) {
         try {
-            return "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            return "sha256:"
+                    + HexFormat.of()
+                            .formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException unavailable) {
             throw new IllegalStateException("DIGEST_UNAVAILABLE");
         }

@@ -68,7 +68,8 @@ class JdbcSessionLimiterTest {
         return inventory.sessions().stream()
                 .filter(summary -> summary.created().equals(Instant.parse(created)))
                 .map(Summary::reference)
-                .findFirst().orElseThrow();
+                .findFirst()
+                .orElseThrow();
     }
 
     private static String referenceOf(String id) {

@@ -28,11 +28,21 @@ public final class LocalDatabase {
     private static final String INVENTORY_TEST_DATABASE = "authority_pro_l06_inventory_test";
     /** Disposable database for authenticated browser evidence; selected only through AUTHORITY_PRO_DATABASE. */
     public static final String DISPOSABLE_TEST_DATABASE = "authority_pro_l07_ui_test";
-    private static final Set<String> DATABASES = Set.of(DATABASE, "authority_pro_l03_app_test",
-            "authority_pro_l03_app_restore", AUDIT_TEST_DATABASE, IDENTITY_TEST_DATABASE, INVENTORY_TEST_DATABASE,
+
+    private static final Set<String> DATABASES = Set.of(
+            DATABASE,
+            "authority_pro_l03_app_test",
+            "authority_pro_l03_app_restore",
+            AUDIT_TEST_DATABASE,
+            IDENTITY_TEST_DATABASE,
+            INVENTORY_TEST_DATABASE,
             DISPOSABLE_TEST_DATABASE);
 
-    private enum Profile { MAIN, AUDIT, IDENTITY }
+    private enum Profile {
+        MAIN,
+        AUDIT,
+        IDENTITY
+    }
 
     private LocalDatabase() {}
 
@@ -70,8 +80,12 @@ public final class LocalDatabase {
             if (length == 0 || (last && input.read() != -1)) {
                 throw refused();
             }
-            return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes, 0, length)).toString();
+            return StandardCharsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes, 0, length))
+                    .toString();
         } catch (IOException | RuntimeException exception) {
             throw refused();
         } finally {
@@ -142,15 +156,17 @@ public final class LocalDatabase {
 
     private static int migrate(String database, String password) {
         // The main database stays at V1 until a separate main-migration authorization.
-        if (!AUDIT_TEST_DATABASE.equals(database) && !IDENTITY_TEST_DATABASE.equals(database)
-                && !INVENTORY_TEST_DATABASE.equals(database) && !DISPOSABLE_TEST_DATABASE.equals(database)) {
+        if (!AUDIT_TEST_DATABASE.equals(database)
+                && !IDENTITY_TEST_DATABASE.equals(database)
+                && !INVENTORY_TEST_DATABASE.equals(database)
+                && !DISPOSABLE_TEST_DATABASE.equals(database)) {
             throw refused();
         }
         try (HikariDataSource source = migrationDataSource(database, password)) {
             // L05 evidence is frozen at V4; the L06 inventory and L07 disposable databases carry the later extensions.
-            Flyway migration = AUDIT_TEST_DATABASE.equals(database) ? flyway(source, "2")
-                    : IDENTITY_TEST_DATABASE.equals(database) ? flyway(source, "4")
-                    : flyway(source, null);
+            Flyway migration = AUDIT_TEST_DATABASE.equals(database)
+                    ? flyway(source, "2")
+                    : IDENTITY_TEST_DATABASE.equals(database) ? flyway(source, "4") : flyway(source, null);
             migration.validate();
             int count = migration.migrate().migrationsExecuted;
             verifySchema(source, AUDIT_TEST_DATABASE.equals(database) ? Profile.AUDIT : Profile.IDENTITY);
@@ -168,11 +184,21 @@ public final class LocalDatabase {
         silenceDependencies();
         try {
             verifyMigration(source);
-            var configuration = Flyway.configure().dataSource(source).locations("classpath:db/migration")
-                    .defaultSchema("public").schemas("public").table("flyway_schema_history")
-                    .createSchemas(false).cleanDisabled(true).baselineOnMigrate(false).outOfOrder(false)
-                    .validateMigrationNaming(true).validateOnMigrate(true).ignoreMigrationPatterns("*:pending")
-                    .connectRetries(0).loggers("slf4j");
+            var configuration = Flyway.configure()
+                    .dataSource(source)
+                    .locations("classpath:db/migration")
+                    .defaultSchema("public")
+                    .schemas("public")
+                    .table("flyway_schema_history")
+                    .createSchemas(false)
+                    .cleanDisabled(true)
+                    .baselineOnMigrate(false)
+                    .outOfOrder(false)
+                    .validateMigrationNaming(true)
+                    .validateOnMigrate(true)
+                    .ignoreMigrationPatterns("*:pending")
+                    .connectRetries(0)
+                    .loggers("slf4j");
             if (target != null) {
                 configuration = configuration.target(org.flywaydb.core.api.MigrationVersion.fromVersion(target));
             }
@@ -186,7 +212,9 @@ public final class LocalDatabase {
         silenceDependencies();
         try (Connection connection = source.getConnection()) {
             verifyIdentity(connection, false, RUNTIME);
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT NOT EXISTS (
                         SELECT 1 FROM pg_catalog.pg_auth_members m
                         JOIN pg_catalog.pg_roles r ON r.oid = m.member
@@ -208,7 +236,9 @@ public final class LocalDatabase {
         silenceDependencies();
         try (Connection connection = source.getConnection()) {
             verifyIdentity(connection, false, PROVISIONER);
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT NOT EXISTS (
                         SELECT 1 FROM pg_catalog.pg_auth_members m
                         JOIN pg_catalog.pg_roles r ON r.oid = m.member
@@ -226,16 +256,20 @@ public final class LocalDatabase {
     }
 
     private static HikariDataSource pool(String database, String password, String user, boolean migration) {
-        if (!DATABASES.contains(database == null ? "" : database) || password == null || password.isEmpty()
+        if (!DATABASES.contains(database == null ? "" : database)
+                || password == null
+                || password.isEmpty()
                 || password.getBytes(StandardCharsets.UTF_8).length > 256
-                || password.indexOf('\n') >= 0 || password.indexOf('\r') >= 0 || password.indexOf('\0') >= 0) {
+                || password.indexOf('\n') >= 0
+                || password.indexOf('\r') >= 0
+                || password.indexOf('\0') >= 0) {
             throw refused();
         }
         silenceDependencies();
         try {
             var postgres = new PGSimpleDataSource();
-            postgres.setServerNames(new String[]{"127.0.0.1"});
-            postgres.setPortNumbers(new int[]{5434});
+            postgres.setServerNames(new String[] {"127.0.0.1"});
+            postgres.setPortNumbers(new int[] {5434});
             postgres.setDatabaseName(database);
             postgres.setUser(user);
             postgres.setPassword(password);
@@ -245,8 +279,10 @@ public final class LocalDatabase {
             postgres.setQueryTimeout(5);
             postgres.setCancelSignalTimeout(2);
             postgres.setLogServerErrorDetail(false);
-            postgres.setOptions("-c statement_timeout=5000 -c lock_timeout=3000 -c row_security=on -c search_path=pg_catalog,public");
-            postgres.setApplicationName("authority-pro-" + (migration ? "migration" : user.substring("authority_pro_".length())));
+            postgres.setOptions(
+                    "-c statement_timeout=5000 -c lock_timeout=3000 -c row_security=on -c search_path=pg_catalog,public");
+            postgres.setApplicationName(
+                    "authority-pro-" + (migration ? "migration" : user.substring("authority_pro_".length())));
             var config = new HikariConfig();
             config.setDataSource(postgres);
             config.setPoolName("local-" + (migration ? "migration" : user.substring("authority_pro_".length())));
@@ -267,7 +303,9 @@ public final class LocalDatabase {
     private static void verifyMigration(DataSource source) {
         try (Connection connection = source.getConnection()) {
             verifyIdentity(connection, true, MIGRATOR);
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_namespace
                         WHERE nspname = 'public' AND pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner')
                     AND (SELECT count(*) = 1 AND bool_and(parent.rolname = 'authority_pro_owner'
@@ -280,25 +318,34 @@ public final class LocalDatabase {
             boolean history;
             try (var statement = connection.createStatement()) {
                 statement.setQueryTimeout(5);
-                try (var result = statement.executeQuery("SELECT to_regclass('public.flyway_schema_history') IS NOT NULL")) {
+                try (var result =
+                        statement.executeQuery("SELECT to_regclass('public.flyway_schema_history') IS NOT NULL")) {
                     history = result.next() && result.getBoolean(1);
                 }
             }
             if (history) {
                 // A database still at V1 is a valid pre-migration state; the profile follows the last applied version.
-                boolean audited = exists(connection, "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history "
-                        + "WHERE version = '2' AND success)");
-                boolean identified = audited && exists(connection,
-                        "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '3' AND success)");
-                boolean sessioned = identified && exists(connection,
-                        "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '4' AND success)");
+                boolean audited = exists(
+                        connection,
+                        "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history "
+                                + "WHERE version = '2' AND success)");
+                boolean identified = audited
+                        && exists(
+                                connection,
+                                "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '3' AND success)");
+                boolean sessioned = identified
+                        && exists(
+                                connection,
+                                "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '4' AND success)");
                 if (identified && !sessioned) {
                     verifyIdentityFoundationV3(connection);
                 } else {
                     verifySchema(connection, sessioned ? Profile.IDENTITY : audited ? Profile.AUDIT : Profile.MAIN);
                 }
             } else {
-                require(connection, """
+                require(
+                        connection,
+                        """
                         SELECT (SELECT count(*) = 1 AND bool_and(nspname = 'public')
                             FROM pg_catalog.pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema')
                         AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_class c
@@ -313,17 +360,23 @@ public final class LocalDatabase {
 
     /** Pre-migration state: L05 schema applied through V3, before the session store and grants. */
     private static void verifyIdentityFoundationV3(Connection connection) throws SQLException {
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 5 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner')
                 FROM pg_catalog.pg_namespace
                 WHERE nspname IN ('public', 'tenancy', 'audit', 'identity', 'access')
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 6 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname IN ('identity', 'access') AND c.relkind = 'r'
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 3 AND bool_and(success)
                 FROM public.flyway_schema_history
                 """);
@@ -334,14 +387,17 @@ public final class LocalDatabase {
         try (var statement = connection.createStatement()) {
             statement.setQueryTimeout(5);
             try (var result = statement.executeQuery("SELECT current_database(), current_user, session_user")) {
-                if (!result.next() || !DATABASES.contains(result.getString(1))
+                if (!result.next()
+                        || !DATABASES.contains(result.getString(1))
                         || !(migration ? OWNER : sessionRole).equals(result.getString(2))
                         || !(migration ? MIGRATOR : sessionRole).equals(result.getString(3))) {
                     throw refused();
                 }
             }
         }
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT current_setting('row_security') = 'on'
                     AND current_setting('statement_timeout')::interval > interval '0'
                     AND current_setting('statement_timeout')::interval <= interval '5 seconds'
@@ -363,7 +419,8 @@ public final class LocalDatabase {
 
     private static Profile profile(Connection connection) throws SQLException {
         String database = textValue(connection, "SELECT current_database()");
-        if (IDENTITY_TEST_DATABASE.equals(database) || INVENTORY_TEST_DATABASE.equals(database)
+        if (IDENTITY_TEST_DATABASE.equals(database)
+                || INVENTORY_TEST_DATABASE.equals(database)
                 || DISPOSABLE_TEST_DATABASE.equals(database)) {
             return Profile.IDENTITY;
         }
@@ -382,27 +439,33 @@ public final class LocalDatabase {
     private static void verifySchema(Connection connection, Profile profile) throws SQLException {
         boolean audit = profile != Profile.MAIN;
         boolean identity = profile == Profile.IDENTITY;
-        boolean durableThrottle = identity && exists(connection,
-                "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success)");
-        require(connection, switch (profile) {
-            case MAIN -> """
+        boolean durableThrottle = identity
+                && exists(
+                        connection,
+                        "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success)");
+        require(
+                connection,
+                switch (profile) {
+                    case MAIN -> """
                 SELECT count(*) = 2 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner')
                     AND bool_and(nspname IN ('public', 'tenancy'))
                 FROM pg_catalog.pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
                 """;
-            case AUDIT -> """
+                    case AUDIT -> """
                 SELECT count(*) = 3 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner')
                     AND bool_and(nspname IN ('public', 'tenancy', 'audit'))
                 FROM pg_catalog.pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
                 """;
-            case IDENTITY -> """
+                    case IDENTITY -> """
                 SELECT count(*) = 5 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner')
                     AND bool_and(nspname IN ('public', 'tenancy', 'audit', 'identity', 'access'))
                 FROM pg_catalog.pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
                 """;
-        });
-        require(connection, switch (profile) {
-            case MAIN -> """
+                });
+        require(
+                connection,
+                switch (profile) {
+                    case MAIN -> """
                 SELECT count(*) = 5 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                     AND bool_and(c.relkind = 'r' AND (
                         (n.nspname = 'public' AND c.relname = 'flyway_schema_history') OR
@@ -411,7 +474,7 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname IN ('public','tenancy') AND c.relkind IN ('r','p','v','m','f','S')
                 """;
-            case AUDIT -> """
+                    case AUDIT -> """
                 SELECT count(*) = 8 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                     AND bool_and(c.relkind = 'r' AND (
                         (n.nspname = 'public' AND c.relname = 'flyway_schema_history') OR
@@ -423,7 +486,7 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname IN ('public','tenancy','audit') AND c.relkind IN ('r','p','v','m','f','S')
                 """;
-            case IDENTITY -> """
+                    case IDENTITY -> """
                 SELECT count(*) = %d AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                     AND bool_and(c.relkind = 'r' AND (
                         (n.nspname = 'public' AND c.relname = 'flyway_schema_history') OR
@@ -439,21 +502,24 @@ public final class LocalDatabase {
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity)))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname IN ('public','tenancy','audit','identity','access') AND c.relkind IN ('r','p','v','m','f','S')
-                """.formatted(durableThrottle ? 17 : 16);
-        });
-        require(connection, switch (profile) {
-            case MAIN -> """
+                """
+                            .formatted(durableThrottle ? 17 : 16);
+                });
+        require(
+                connection,
+                switch (profile) {
+                    case MAIN -> """
                 SELECT count(*) = 1 AND bool_and(version = '1' AND success AND type = 'SQL'
                     AND script LIKE 'V1\\_\\_%' ESCAPE '\\' AND checksum IS NOT NULL)
                 FROM public.flyway_schema_history
                 """;
-            case AUDIT -> """
+                    case AUDIT -> """
                 SELECT count(*) = 2 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
                     AND count(*) FILTER (WHERE version = '1' AND script LIKE 'V1\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '2' AND script LIKE 'V2\\_\\_%' ESCAPE '\\') = 1
                 FROM public.flyway_schema_history
                 """;
-            case IDENTITY -> """
+                    case IDENTITY -> """
                 SELECT count(*) BETWEEN 4 AND 10 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
                     AND count(*) FILTER (WHERE version = '1' AND script LIKE 'V1\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '2' AND script LIKE 'V2\\_\\_%' ESCAPE '\\') = 1
@@ -473,8 +539,10 @@ public final class LocalDatabase {
                         = count(*) FILTER (WHERE version = '10')
                 FROM public.flyway_schema_history
                 """;
-        });
-        require(connection, """
+                });
+        require(
+                connection,
+                """
                 SELECT count(*) = 4 AND bool_and(columns = CASE relname
                     WHEN 'tenants' THEN 'name,tenant_id'
                     WHEN 'companies' THEN 'company_id,name,tenant_id'
@@ -487,30 +555,48 @@ public final class LocalDatabase {
                     WHERE n.nspname = 'tenancy' AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
                     GROUP BY c.relname
                 ) expected
-                """.formatted(identity ? "active,authorization_revision,disabled_at,tenant_id,user_id"
-                        : "active,tenant_id,user_id"));
+                """
+                        .formatted(
+                                identity
+                                        ? "active,authorization_revision,disabled_at,tenant_id,user_id"
+                                        : "active,tenant_id,user_id"));
         if (audit) verifyAuditSchema(connection);
         if (identity) verifyIdentityAccessSchema(connection);
     }
 
     private static void verifyIdentityAccessSchema(Connection connection) throws SQLException {
-        boolean lifecycle = "true".equals(textValue(connection,
-                "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '7' AND success))::text"));
-        boolean credentialReset = "true".equals(textValue(connection,
-                "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '8' AND success))::text"));
-        boolean tenantEnumeration = "true".equals(textValue(connection,
-                "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '9' AND success))::text"));
-        boolean auditTenantEnumeration = exists(connection,
+        boolean lifecycle = "true"
+                .equals(
+                        textValue(
+                                connection,
+                                "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '7' AND success))::text"));
+        boolean credentialReset = "true"
+                .equals(
+                        textValue(
+                                connection,
+                                "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '8' AND success))::text"));
+        boolean tenantEnumeration = "true"
+                .equals(
+                        textValue(
+                                connection,
+                                "SELECT (EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '9' AND success))::text"));
+        boolean auditTenantEnumeration = exists(
+                connection,
                 "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '10' AND success)");
-        boolean durableThrottle = exists(connection,
+        boolean durableThrottle = exists(
+                connection,
                 "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success)");
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 2 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner'
                     AND has_schema_privilege('authority_pro_runtime', nspname, 'USAGE')
                     AND NOT has_schema_privilege('authority_pro_runtime', nspname, 'CREATE'))
                 FROM pg_catalog.pg_namespace WHERE nspname IN ('identity', 'access')
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = %d AND bool_and(columns = CASE relname
                     WHEN 'users' THEN 'authorization_revision,created_at,display_name,login_normalized,status,user_id'
                     WHEN 'password_credentials' THEN 'changed_at,password_hash,scheme,user_id'
@@ -531,12 +617,17 @@ public final class LocalDatabase {
                         AND a.attnum > 0 AND NOT a.attisdropped
                     GROUP BY c.relname
                 ) expected
-                """.formatted(durableThrottle ? 9 : 8));
-        require(connection, """
+                """
+                        .formatted(durableThrottle ? 9 : 8));
+        require(
+                connection,
+                """
                 SELECT count(*) = 3 AND bool_and(role_code IN ('TENANT_OWNER', 'TENANT_ADMIN', 'TENANT_AUDITOR'))
                 FROM access.roles
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) BETWEEN 10 AND 11
                     AND count(*) FILTER (WHERE role_code = 'TENANT_OWNER') BETWEEN 5 AND 6
                     AND count(*) FILTER (WHERE role_code = 'TENANT_ADMIN') = 2
@@ -546,21 +637,29 @@ public final class LocalDatabase {
                         WHERE permission_code = 'platform.inventory.read' AND role_code <> 'TENANT_OWNER')
                 FROM access.role_permissions
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT bool_and(has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'SELECT'))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'identity' AND c.relkind = 'r'
                     AND c.relname IN ('users', 'password_credentials')
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT bool_and(has_table_privilege('authority_pro_runtime', 'access.' || c.relname, 'SELECT'))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'access' AND c.relkind = 'r'
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT NOT has_table_privilege('authority_pro_runtime', 'identity.provisioning_guard', 'SELECT')
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = %d AND bool_and(
                     has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'SELECT')
                     AND has_table_privilege('authority_pro_runtime', 'identity.' || c.relname, 'INSERT')
@@ -572,8 +671,11 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'identity' AND c.relkind = 'r'
                     AND c.relname IN ('spring_session', 'spring_session_attributes', 'login_throttle')
-                """.formatted(durableThrottle ? 3 : 2));
-        require(connection, """
+                """
+                        .formatted(durableThrottle ? 3 : 2));
+        require(
+                connection,
+                """
                 SELECT has_schema_privilege('authority_pro_provisioner', 'identity', 'USAGE')
                     AND has_schema_privilege('authority_pro_provisioner', 'audit', 'USAGE')
                     AND NOT has_schema_privilege('authority_pro_provisioner', 'access', 'USAGE')
@@ -591,7 +693,9 @@ public final class LocalDatabase {
                     AND NOT has_table_privilege('authority_pro_provisioner', 'audit.tenant_records', 'INSERT')
                 """);
         if (lifecycle) {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT has_column_privilege('authority_pro_provisioner', 'identity.users', 'user_id', 'SELECT')
                         AND has_column_privilege('authority_pro_provisioner', 'identity.users',
                             'login_normalized', 'SELECT')
@@ -618,14 +722,18 @@ public final class LocalDatabase {
                         AND NOT has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'UPDATE')
                     """);
         } else {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT NOT has_column_privilege('authority_pro_provisioner', 'identity.users', 'user_id', 'SELECT')
                         AND NOT has_column_privilege('authority_pro_provisioner', 'identity.users', 'status', 'UPDATE')
                         AND NOT has_table_privilege('authority_pro_provisioner', 'identity.spring_session', 'DELETE')
                     """);
         }
         if (credentialReset) {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
                             'user_id', 'SELECT')
                         AND has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
@@ -642,7 +750,9 @@ public final class LocalDatabase {
                             'identity.password_credentials', 'UPDATE')
                     """);
         } else {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT NOT has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
                             'user_id', 'SELECT')
                         AND NOT has_column_privilege('authority_pro_provisioner', 'identity.password_credentials',
@@ -654,7 +764,9 @@ public final class LocalDatabase {
                     """);
         }
         if (tenantEnumeration) {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT has_schema_privilege('authority_pro_migrator', 'tenancy', 'USAGE')
                         AND has_column_privilege('authority_pro_migrator', 'tenancy.tenants',
                             'tenant_id', 'SELECT')
@@ -667,14 +779,18 @@ public final class LocalDatabase {
                               AND cmd = 'SELECT' AND permissive = 'PERMISSIVE')
                     """);
         } else {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT NOT has_schema_privilege('authority_pro_migrator', 'tenancy', 'USAGE')
                         AND NOT has_column_privilege('authority_pro_migrator', 'tenancy.tenants',
                             'tenant_id', 'SELECT')
                     """);
         }
         if (auditTenantEnumeration) {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT has_schema_privilege('authority_pro_migrator', 'audit', 'USAGE')
                         AND has_column_privilege('authority_pro_migrator', 'audit.tenant_records',
                             'tenant_id', 'SELECT')
@@ -686,13 +802,17 @@ public final class LocalDatabase {
                               AND cmd = 'SELECT' AND permissive = 'PERMISSIVE')
                     """);
         } else {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT NOT has_schema_privilege('authority_pro_migrator', 'audit', 'USAGE')
                         AND NOT has_column_privilege('authority_pro_migrator', 'audit.tenant_records',
                             'tenant_id', 'SELECT')
                     """);
         }
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
@@ -701,19 +821,25 @@ public final class LocalDatabase {
                     AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')
                     AND c.relname NOT IN ('spring_session', 'spring_session_attributes', 'login_throttle')
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
                 WHERE n.nspname IN ('identity', 'access') AND (a.grantee = 0 OR a.is_grantable)
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_namespace n
                 CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a
                 WHERE n.nspname IN ('identity', 'access') AND a.grantee = 0
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_default_acl d
                 CROSS JOIN LATERAL aclexplode(d.defaclacl) a
@@ -723,19 +849,25 @@ public final class LocalDatabase {
                     AND (a.grantee = 0 OR a.grantee = (SELECT oid FROM pg_catalog.pg_roles
                         WHERE rolname = 'authority_pro_runtime'))
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 2 AND bool_and(cmd = 'SELECT' AND permissive = 'PERMISSIVE'
                     AND lower(qual) LIKE '%exists%' AND lower(qual) LIKE '%tenancy.memberships%'
                     AND lower(qual) LIKE '%app.user_id%' AND lower(qual) LIKE '%disabled_at is null%')
                 FROM pg_catalog.pg_policies
                 WHERE schemaname = 'tenancy' AND policyname IN ('member_tenant_label_read', 'member_company_label_read')
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
                 WHERE n.nspname IN ('identity', 'access')
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
                 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -744,13 +876,17 @@ public final class LocalDatabase {
     }
 
     private static void verifyAuditSchema(Connection connection) throws SQLException {
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner'
                     AND has_schema_privilege('authority_pro_runtime', 'audit', 'USAGE')
                     AND NOT has_schema_privilege('authority_pro_runtime', 'audit', 'CREATE')
                 FROM pg_catalog.pg_namespace WHERE nspname = 'audit'
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 3 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                     AND bool_and(CASE c.relname
                         WHEN 'tenant_records' THEN c.relrowsecurity AND c.relforcerowsecurity
@@ -758,7 +894,9 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'audit' AND c.relkind = 'r'
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 3 AND bool_and(columns = CASE relname
                     WHEN 'tenant_records' THEN
                         'action_code,action_version,actor_id,actor_kind,company_id,correlation_id,metadata,occurred_at,operation_id,outcome,record_id,schema_version,site_id,target_id,target_type,tenant_id'
@@ -774,7 +912,9 @@ public final class LocalDatabase {
                     GROUP BY c.relname
                 ) expected
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT bool_and(has_table_privilege('authority_pro_runtime', 'audit.' || c.relname, 'SELECT')
                     AND has_table_privilege('authority_pro_runtime', 'audit.' || c.relname, 'INSERT')
                     AND NOT has_table_privilege('authority_pro_runtime', 'audit.' || c.relname, 'UPDATE')
@@ -785,19 +925,25 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'audit' AND c.relkind = 'r'
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
                 WHERE n.nspname = 'audit' AND (a.grantee = 0 OR a.is_grantable)
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_namespace n
                 CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a
                 WHERE n.nspname = 'audit' AND a.grantee = 0
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_default_acl d
                 CROSS JOIN LATERAL aclexplode(d.defaclacl) a
@@ -806,33 +952,44 @@ public final class LocalDatabase {
                     AND (a.grantee = 0 OR a.grantee = (SELECT oid FROM pg_catalog.pg_roles
                         WHERE rolname = 'authority_pro_runtime'))
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 1 AND bool_and(tablename = 'tenant_records' AND cmd = 'ALL'
                     AND qual LIKE '%app.tenant_id%' AND qual LIKE '%app.user_id%'
                     AND qual = with_check)
                 FROM pg_catalog.pg_policies WHERE schemaname = 'audit' AND policyname = 'tenant_scope'
                 """);
-        if (exists(connection,
+        if (exists(
+                connection,
                 "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '10' AND success)")) {
-            require(connection, """
+            require(
+                    connection,
+                    """
                     SELECT count(*) = 1 AND bool_and(tablename = 'tenant_records' AND cmd = 'SELECT'
                         AND permissive = 'PERMISSIVE' AND qual = 'true')
                     FROM pg_catalog.pg_policies
                     WHERE schemaname = 'audit' AND policyname = 'maintenance_audit_tenant_enumeration'
                     """);
         }
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 8 AND bool_and(indisvalid AND indisready)
                 FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
                 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'audit'
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
                 WHERE n.nspname = 'audit'
                 """);
-        require(connection, """
+        require(
+                connection,
+                """
                 SELECT count(*) = 0
                 FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
                 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace

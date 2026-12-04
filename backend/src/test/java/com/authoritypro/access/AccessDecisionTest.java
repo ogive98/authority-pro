@@ -32,8 +32,10 @@ class AccessDecisionTest {
     private static final UUID OTHER_SITE = UUID.randomUUID();
 
     private final AccessDecision decision = new AccessDecision(new PermissionEvaluator(Map.of(
-            RoleCode.TENANT_OWNER, EnumSet.allOf(Permission.class),
-            RoleCode.TENANT_ADMIN, EnumSet.of(TENANCY_SETTINGS_MANAGE, ACCESS_MEMBERSHIP_MANAGE),
+            RoleCode.TENANT_OWNER,
+            EnumSet.allOf(Permission.class),
+            RoleCode.TENANT_ADMIN,
+            EnumSet.of(TENANCY_SETTINGS_MANAGE, ACCESS_MEMBERSHIP_MANAGE),
             RoleCode.TENANT_AUDITOR,
             EnumSet.of(AUDIT_READ_TENANT, AUDIT_READ_CONTROL_PLANE, SECURITY_ATTEMPTS_READ))));
 
@@ -44,37 +46,38 @@ class AccessDecisionTest {
     @Test
     void tenantWideRoleAppliesToEveryDescendantSelection() {
         var assignments = List.of(assign(RoleCode.TENANT_ADMIN, null, null, 1));
-        assertTrue(decision.allows(assignments, new MembershipSelection(TENANT, null, null, 1),
-                TENANCY_SETTINGS_MANAGE));
-        assertTrue(decision.allows(assignments, new MembershipSelection(TENANT, COMPANY, null, 1),
-                TENANCY_SETTINGS_MANAGE));
-        assertTrue(decision.allows(assignments, new MembershipSelection(TENANT, COMPANY, SITE, 1),
-                TENANCY_SETTINGS_MANAGE));
-        assertFalse(decision.allows(assignments, new MembershipSelection(TENANT, COMPANY, SITE, 1),
-                AUDIT_READ_TENANT));
+        assertTrue(
+                decision.allows(assignments, new MembershipSelection(TENANT, null, null, 1), TENANCY_SETTINGS_MANAGE));
+        assertTrue(decision.allows(
+                assignments, new MembershipSelection(TENANT, COMPANY, null, 1), TENANCY_SETTINGS_MANAGE));
+        assertTrue(decision.allows(
+                assignments, new MembershipSelection(TENANT, COMPANY, SITE, 1), TENANCY_SETTINGS_MANAGE));
+        assertFalse(decision.allows(assignments, new MembershipSelection(TENANT, COMPANY, SITE, 1), AUDIT_READ_TENANT));
     }
 
     @Test
     void companyRoleStaysInsideItsSubtree() {
         var assignments = List.of(assign(RoleCode.TENANT_OWNER, COMPANY, null, 1));
-        assertFalse(decision.allows(assignments, new MembershipSelection(TENANT, null, null, 1),
-                TENANCY_SETTINGS_MANAGE));
-        assertTrue(decision.allows(assignments, new MembershipSelection(TENANT, COMPANY, null, 1),
-                TENANCY_SETTINGS_MANAGE));
-        assertTrue(decision.allows(assignments, new MembershipSelection(TENANT, COMPANY, SITE, 1),
-                TENANCY_SETTINGS_MANAGE));
-        assertFalse(decision.allows(assignments, new MembershipSelection(TENANT, SIBLING_COMPANY, null, 1),
-                TENANCY_SETTINGS_MANAGE));
+        assertFalse(
+                decision.allows(assignments, new MembershipSelection(TENANT, null, null, 1), TENANCY_SETTINGS_MANAGE));
+        assertTrue(decision.allows(
+                assignments, new MembershipSelection(TENANT, COMPANY, null, 1), TENANCY_SETTINGS_MANAGE));
+        assertTrue(decision.allows(
+                assignments, new MembershipSelection(TENANT, COMPANY, SITE, 1), TENANCY_SETTINGS_MANAGE));
+        assertFalse(decision.allows(
+                assignments, new MembershipSelection(TENANT, SIBLING_COMPANY, null, 1), TENANCY_SETTINGS_MANAGE));
     }
 
     @Test
     void siteRoleOnlyAppliesAtItsSite() {
         var assignments = List.of(assign(RoleCode.TENANT_AUDITOR, COMPANY, SITE, 1));
-        assertEquals(Set.of(RoleCode.TENANT_AUDITOR),
+        assertEquals(
+                Set.of(RoleCode.TENANT_AUDITOR),
                 decision.rolesFor(assignments, new MembershipSelection(TENANT, COMPANY, SITE, 1)));
         assertFalse(decision.permissionsFor(assignments, new MembershipSelection(TENANT, COMPANY, SITE, 1))
                 .isEmpty());
-        assertTrue(decision.rolesFor(assignments, new MembershipSelection(TENANT, COMPANY, null, 1)).isEmpty());
+        assertTrue(decision.rolesFor(assignments, new MembershipSelection(TENANT, COMPANY, null, 1))
+                .isEmpty());
         assertTrue(decision.rolesFor(assignments, new MembershipSelection(TENANT, COMPANY, OTHER_SITE, 1))
                 .isEmpty());
     }
@@ -83,15 +86,14 @@ class AccessDecisionTest {
     void staleRevisionGrantsNothing() {
         var assignments = List.of(assign(RoleCode.TENANT_OWNER, null, null, 1));
         assertEquals(Set.of(), decision.rolesFor(assignments, new MembershipSelection(TENANT, null, null, 2)));
-        assertFalse(decision.allows(assignments, new MembershipSelection(TENANT, null, null, 2),
-                AUDIT_READ_TENANT));
+        assertFalse(decision.allows(assignments, new MembershipSelection(TENANT, null, null, 2), AUDIT_READ_TENANT));
     }
 
     @Test
     void foreignTenantAndEmptyStateAreDeniedByDefault() {
         var assignments = List.of(assign(RoleCode.TENANT_OWNER, null, null, 1));
-        assertFalse(decision.allows(assignments, new MembershipSelection(OTHER_TENANT, null, null, 1),
-                AUDIT_READ_TENANT));
+        assertFalse(
+                decision.allows(assignments, new MembershipSelection(OTHER_TENANT, null, null, 1), AUDIT_READ_TENANT));
         assertEquals(Set.of(), decision.permissionsFor(List.of(), new MembershipSelection(TENANT, null, null, 1)));
         assertEquals(Set.of(), decision.permissionsFor(null, null));
         assertFalse(decision.allows(null, null, AUDIT_READ_TENANT));
@@ -102,9 +104,11 @@ class AccessDecisionTest {
         assertThrows(IllegalArgumentException.class, () -> new MembershipSelection(null, null, null, 1));
         assertThrows(IllegalArgumentException.class, () -> new MembershipSelection(TENANT, null, SITE, 1));
         assertThrows(IllegalArgumentException.class, () -> new MembershipSelection(TENANT, null, null, 0));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new MembershipAssignment(TENANT, null, SITE, RoleCode.TENANT_OWNER, 1));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new MembershipAssignment(null, null, null, RoleCode.TENANT_OWNER, 1));
     }
 }

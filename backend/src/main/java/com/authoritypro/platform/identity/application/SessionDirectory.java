@@ -12,9 +12,13 @@ public interface SessionDirectory {
 
     Outcome revoke(String userId, String reference, String currentSessionId);
 
-    record Summary(String reference, Instant created, Instant lastAccessed, boolean current) { }
+    record Summary(String reference, Instant created, Instant lastAccessed, boolean current) {}
 
-    record Inventory(List<Summary> sessions) { }
+    record Inventory(List<Summary> sessions) {}
 
-    enum Outcome { REVOKED, CURRENT, UNKNOWN }
+    enum Outcome {
+        REVOKED,
+        CURRENT,
+        UNKNOWN
+    }
 }

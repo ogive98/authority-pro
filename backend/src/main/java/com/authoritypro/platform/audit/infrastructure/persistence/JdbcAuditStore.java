@@ -22,26 +22,30 @@ import org.postgresql.util.PGobject;
 
 /** JDBC adapter: no connection is opened here, so the caller's transaction and scope are kept. */
 public final class JdbcAuditStore implements AuditStore {
-    private static final String TENANT_INSERT = """
+    private static final String TENANT_INSERT =
+            """
             INSERT INTO audit.tenant_records (record_id, action_code, action_version, actor_id, actor_kind,
                 target_type, target_id, operation_id, correlation_id, schema_version, metadata, tenant_id,
                 company_id, site_id)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING occurred_at
             """;
-    private static final String CONTROL_INSERT = """
+    private static final String CONTROL_INSERT =
+            """
             INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id,
                 actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING occurred_at
             """;
-    private static final String TENANT_SELECT = """
+    private static final String TENANT_SELECT =
+            """
             SELECT record_id, occurred_at, action_code, action_version, actor_id, actor_kind, target_type,
                 target_id, operation_id, correlation_id, schema_version, metadata::text, outcome,
                 tenant_id, company_id, site_id
             FROM audit.tenant_records
             """;
-    private static final String CONTROL_SELECT = """
+    private static final String CONTROL_SELECT =
+            """
             SELECT record_id, occurred_at, action_code, action_version, actor_id, actor_kind, target_type,
                 target_id, operation_id, correlation_id, schema_version, metadata::text, outcome,
                 NULL::uuid, NULL::uuid, NULL::uuid
@@ -79,11 +83,23 @@ public final class JdbcAuditStore implements AuditStore {
                 try (ResultSet result = statement.executeQuery()) {
                     if (!result.next()) throw new SQLException("Missing audit insert result");
                     OffsetDateTime occurredAt = result.getObject(1, OffsetDateTime.class);
-                    return new AuditRecordView(recordId, occurredAt.toInstant(), event.action().code(),
-                            event.action().version(), event.actorId(), event.actorKind(),
-                            event.action().targetType(), event.targetId(), event.operationId(),
-                            event.correlationId(), AuditEvent.SCHEMA_VERSION, event.metadata().encoded(),
-                            "committed", event.tenantId(), event.companyId(), event.siteId());
+                    return new AuditRecordView(
+                            recordId,
+                            occurredAt.toInstant(),
+                            event.action().code(),
+                            event.action().version(),
+                            event.actorId(),
+                            event.actorKind(),
+                            event.action().targetType(),
+                            event.targetId(),
+                            event.operationId(),
+                            event.correlationId(),
+                            AuditEvent.SCHEMA_VERSION,
+                            event.metadata().encoded(),
+                            "committed",
+                            event.tenantId(),
+                            event.companyId(),
+                            event.siteId());
                 }
             }
         } catch (SQLException failure) {
@@ -99,8 +115,8 @@ public final class JdbcAuditStore implements AuditStore {
         if (family == AuditFamily.CONTROL_PLANE && query.companyId() != null) {
             throw new IllegalArgumentException("AUDIT_COMPANY_FILTER_INVALID");
         }
-        StringBuilder sql = new StringBuilder(family == AuditFamily.TENANT ? TENANT_SELECT : CONTROL_SELECT)
-                .append(" WHERE 1 = 1");
+        StringBuilder sql =
+                new StringBuilder(family == AuditFamily.TENANT ? TENANT_SELECT : CONTROL_SELECT).append(" WHERE 1 = 1");
         List<Object> values = new ArrayList<>();
         if (query.cursorOccurredAt() != null) {
             sql.append(" AND (occurred_at, record_id) < (?, ?)");
@@ -152,7 +168,8 @@ public final class JdbcAuditStore implements AuditStore {
             throw new IllegalArgumentException("AUDIT_INPUT_INVALID");
         }
         UUID attemptId = UUID.randomUUID();
-        try (PreparedStatement statement = connection.prepareStatement("""
+        try (PreparedStatement statement = connection.prepareStatement(
+                """
                 INSERT INTO audit.security_attempts (attempt_id, reason_code, correlation_id, source_class)
                 VALUES (?, ?, ?, ?)
                 """)) {
@@ -171,7 +188,8 @@ public final class JdbcAuditStore implements AuditStore {
         if (event.actorKind() != AuditActorKind.USER) {
             throw new AuditRejectedException(AuditErrorCode.AUDIT_SCOPE_MISMATCH);
         }
-        try (PreparedStatement statement = connection.prepareStatement("""
+        try (PreparedStatement statement = connection.prepareStatement(
+                """
                 SELECT count(*) FROM tenancy.memberships
                 WHERE user_id = ? AND tenant_id = ? AND active
                 """)) {

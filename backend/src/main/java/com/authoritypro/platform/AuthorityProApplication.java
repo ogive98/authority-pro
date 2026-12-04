@@ -5,13 +5,13 @@ import com.zaxxer.hikari.HikariDataSource;
 import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.ServiceConfigurationError;
-import java.util.ServiceLoader;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.ServiceConfigurationError;
+import java.util.ServiceLoader;
 import java.util.UUID;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.Banner;
@@ -25,11 +25,17 @@ import org.springframework.web.context.support.StandardServletEnvironment;
 public class AuthorityProApplication {
     public interface DatabaseBootstrap {
         HikariDataSource runtime(InputStream input);
+
         int migrate(InputStream input);
+
         String[] provisionerSecrets(InputStream input);
+
         String[] lifecycleSecrets(InputStream input);
+
         String[] resetSecrets(InputStream input);
+
         String[] sessionRevocationSecrets(InputStream input);
+
         HikariDataSource provisioner(String password);
     }
 
@@ -112,8 +118,14 @@ public class AuthorityProApplication {
         }
 
         public enum Mode {
-            SKELETON_LOCAL, DATA_LOCAL, MIGRATE_LOCAL, PROVISION_LOCAL, DISABLE_LOCAL, ENABLE_LOCAL,
-            RESET_LOCAL, REVOKE_SESSIONS_LOCAL
+            SKELETON_LOCAL,
+            DATA_LOCAL,
+            MIGRATE_LOCAL,
+            PROVISION_LOCAL,
+            DISABLE_LOCAL,
+            ENABLE_LOCAL,
+            RESET_LOCAL,
+            REVOKE_SESSIONS_LOCAL
         }
 
         public static SkeletonSettings from(Map<String, String> environment, Properties system, String[] arguments) {
@@ -122,18 +134,31 @@ public class AuthorityProApplication {
             }
             for (String key : environment.keySet()) {
                 if (key.equals("AUTHORITY_PRO_DATABASE")) continue;
-                if (key.startsWith("SPRING_") || key.startsWith("SERVER_") || key.startsWith("MANAGEMENT_")
-                        || key.startsWith("PG") || key.startsWith("FLYWAY_") || key.startsWith("JDBC_")
-                        || key.startsWith("HIKARI_") || key.startsWith("DATABASE_") || key.startsWith("DB_")
+                if (key.startsWith("SPRING_")
+                        || key.startsWith("SERVER_")
+                        || key.startsWith("MANAGEMENT_")
+                        || key.startsWith("PG")
+                        || key.startsWith("FLYWAY_")
+                        || key.startsWith("JDBC_")
+                        || key.startsWith("HIKARI_")
+                        || key.startsWith("DATABASE_")
+                        || key.startsWith("DB_")
                         || (key.startsWith("AUTHORITY_PRO_") && !key.equals("AUTHORITY_PRO_MODE"))) {
                     throw new IllegalArgumentException("ENVIRONMENT_OVERRIDE_FORBIDDEN");
                 }
             }
             for (String key : system.stringPropertyNames()) {
-                if (key.startsWith("spring.") || key.startsWith("server.") || key.startsWith("management.")
-                        || key.startsWith("authority.") || key.startsWith("flyway.") || key.startsWith("jdbc.")
-                        || key.startsWith("hikari.") || key.startsWith("com.zaxxer.hikari.")
-                        || key.startsWith("org.postgresql.") || key.startsWith("database.") || key.startsWith("db.")) {
+                if (key.startsWith("spring.")
+                        || key.startsWith("server.")
+                        || key.startsWith("management.")
+                        || key.startsWith("authority.")
+                        || key.startsWith("flyway.")
+                        || key.startsWith("jdbc.")
+                        || key.startsWith("hikari.")
+                        || key.startsWith("com.zaxxer.hikari.")
+                        || key.startsWith("org.postgresql.")
+                        || key.startsWith("database.")
+                        || key.startsWith("db.")) {
                     throw new IllegalArgumentException("SYSTEM_OVERRIDE_FORBIDDEN");
                 }
             }
@@ -145,17 +170,18 @@ public class AuthorityProApplication {
             if (mode == null) {
                 throw new IllegalArgumentException("MODE_REQUIRED");
             }
-            Mode parsed = switch (mode) {
-                case "skeleton-local" -> Mode.SKELETON_LOCAL;
-                case "data-local" -> Mode.DATA_LOCAL;
-                case "migrate-local" -> Mode.MIGRATE_LOCAL;
-                case "provision-local" -> Mode.PROVISION_LOCAL;
-                case "disable-local" -> Mode.DISABLE_LOCAL;
-                case "enable-local" -> Mode.ENABLE_LOCAL;
-                case "reset-local" -> Mode.RESET_LOCAL;
-                case "revoke-sessions-local" -> Mode.REVOKE_SESSIONS_LOCAL;
-                default -> throw new IllegalArgumentException("MODE_INVALID");
-            };
+            Mode parsed =
+                    switch (mode) {
+                        case "skeleton-local" -> Mode.SKELETON_LOCAL;
+                        case "data-local" -> Mode.DATA_LOCAL;
+                        case "migrate-local" -> Mode.MIGRATE_LOCAL;
+                        case "provision-local" -> Mode.PROVISION_LOCAL;
+                        case "disable-local" -> Mode.DISABLE_LOCAL;
+                        case "enable-local" -> Mode.ENABLE_LOCAL;
+                        case "reset-local" -> Mode.RESET_LOCAL;
+                        case "revoke-sessions-local" -> Mode.REVOKE_SESSIONS_LOCAL;
+                        default -> throw new IllegalArgumentException("MODE_INVALID");
+                    };
             if (parsed != Mode.SKELETON_LOCAL && selection == null) {
                 throw new IllegalArgumentException("MAIN_DATABASE_NOT_QUALIFIED");
             }
@@ -242,8 +268,8 @@ public class AuthorityProApplication {
             try {
                 AccountChange change = operatorAccountLifecycle().setEnabled(connection, secrets[1], enabled);
                 connection.commit();
-                System.out.println((enabled ? "ACCOUNT_ENABLED" : "ACCOUNT_DISABLED")
-                        + " sessions=" + change.sessionsRevoked() + " revision=" + change.revision());
+                System.out.println((enabled ? "ACCOUNT_ENABLED" : "ACCOUNT_DISABLED") + " sessions="
+                        + change.sessionsRevoked() + " revision=" + change.revision());
             } catch (RuntimeException | SQLException failure) {
                 connection.rollback();
                 throw new IllegalStateException("LIFECYCLE_REFUSED");
@@ -264,11 +290,11 @@ public class AuthorityProApplication {
                     Connection connection = source.getConnection()) {
                 connection.setAutoCommit(false);
                 try {
-                    PasswordResetOutcome outcome = operatorPasswordReset()
-                            .reset(connection, secrets[1], newPassword, confirmation);
+                    PasswordResetOutcome outcome =
+                            operatorPasswordReset().reset(connection, secrets[1], newPassword, confirmation);
                     connection.commit();
-                    System.out.println("PASSWORD_RESET sessions=" + outcome.sessionsRevoked()
-                            + " revision=" + outcome.revision());
+                    System.out.println(
+                            "PASSWORD_RESET sessions=" + outcome.sessionsRevoked() + " revision=" + outcome.revision());
                 } catch (RuntimeException | SQLException failure) {
                     connection.rollback();
                     throw new IllegalStateException("PASSWORD_RESET_REFUSED");

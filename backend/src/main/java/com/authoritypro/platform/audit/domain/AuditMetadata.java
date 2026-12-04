@@ -22,8 +22,8 @@ public final class AuditMetadata {
     private static final Pattern TEXT = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}");
     private static final Pattern DIGEST = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{10,}\\.");
-    private static final Set<String> NUMBER_KEYS = Set.of(
-            "revision", "fromRevision", "toRevision", "removedCount", "policyRevision");
+    private static final Set<String> NUMBER_KEYS =
+            Set.of("revision", "fromRevision", "toRevision", "removedCount", "policyRevision");
     private static final Set<String> ARRAY_KEYS = Set.of("changedFields", "changedKeys", "keyNames");
     private static final Set<String> INSTANT_KEYS = Set.of("windowStart", "windowEnd");
 
@@ -36,7 +36,9 @@ public final class AuditMetadata {
     }
 
     public static AuditMetadata of(AuditAction action, Map<String, Object> input) {
-        if (action == null || input == null || input.size() > MAX_ENTRIES
+        if (action == null
+                || input == null
+                || input.size() > MAX_ENTRIES
                 || !input.keySet().equals(action.requiredMetadata())) {
             throw rejected();
         }
@@ -89,7 +91,8 @@ public final class AuditMetadata {
     private static Integer number(String key, Object value) {
         if (!(value instanceof Integer || value instanceof Long || value instanceof BigDecimal)) throw rejected();
         BigDecimal decimal = new BigDecimal(value.toString());
-        if (decimal.stripTrailingZeros().scale() > 0 || decimal.toBigIntegerExact().bitLength() > 31) throw rejected();
+        if (decimal.stripTrailingZeros().scale() > 0
+                || decimal.toBigIntegerExact().bitLength() > 31) throw rejected();
         if (decimal.signum() < 0 || ("removedCount".equals(key) ? false : decimal.signum() == 0)) {
             throw rejected();
         }
@@ -107,8 +110,11 @@ public final class AuditMetadata {
 
     private static boolean sensitive(String text) {
         String lower = text.toLowerCase(java.util.Locale.ROOT);
-        return lower.contains("bearer ") || lower.contains("token=") || lower.contains("password=")
-                || lower.contains("secret=") || JWT.matcher(text).find();
+        return lower.contains("bearer ")
+                || lower.contains("token=")
+                || lower.contains("password=")
+                || lower.contains("secret=")
+                || JWT.matcher(text).find();
     }
 
     private static String encode(Map<String, Object> values) {

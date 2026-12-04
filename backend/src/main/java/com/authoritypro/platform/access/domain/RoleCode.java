@@ -9,7 +9,9 @@ public enum RoleCode {
     TENANT_AUDITOR;
 
     public static RoleCode of(String code) {
-        return Arrays.stream(values()).filter(role -> role.name().equals(code)).findFirst()
+        return Arrays.stream(values())
+                .filter(role -> role.name().equals(code))
+                .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("ROLE_UNKNOWN"));
     }
 }

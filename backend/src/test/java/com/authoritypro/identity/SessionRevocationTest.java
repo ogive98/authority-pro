@@ -1,5 +1,9 @@
 package com.authoritypro.identity;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import com.authoritypro.platform.identity.application.AccountLifecycleStore;
 import com.authoritypro.platform.identity.application.AccountSessionRevocation;
 import com.authoritypro.platform.identity.application.SessionRevocationAudit;
@@ -14,17 +18,14 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 class SessionRevocationTest {
     private static final UUID OPERATOR = UUID.randomUUID();
     private static final UUID ACCOUNT = UUID.randomUUID();
     private static final UUID OPERATION = UUID.randomUUID();
     private static final LoginName LOGIN = LoginName.of("operator.target");
     private static final Connection CONNECTION = (Connection) Proxy.newProxyInstance(
-            SessionRevocationTest.class.getClassLoader(), new Class<?>[]{Connection.class},
+            SessionRevocationTest.class.getClassLoader(),
+            new Class<?>[] {Connection.class},
             (proxy, method, arguments) -> {
                 throw new UnsupportedOperationException(method.getName());
             });
@@ -51,8 +52,7 @@ class SessionRevocationTest {
     @Test
     void anAccountWithoutSessionsIsStillAuditedAsAZeroCount() {
         store.purged = 0;
-        assertEquals(new AccountSessionRevocation.Outcome(ACCOUNT, 0),
-                service().revoke(CONNECTION, LOGIN, OPERATION));
+        assertEquals(new AccountSessionRevocation.Outcome(ACCOUNT, 0), service().revoke(CONNECTION, LOGIN, OPERATION));
         assertEquals(List.of("operator", "account", "purge", "audit"), store.calls);
         assertEquals(0, audit.sessionsRevoked);
     }
@@ -60,8 +60,7 @@ class SessionRevocationTest {
     @Test
     void aDatabaseWithoutTheOperatorGuardIsRefusedBeforeAnyAccountRead() {
         store.operator = Optional.empty();
-        assertThrows(SessionRevocationRefusedException.class,
-                () -> service().revoke(CONNECTION, LOGIN, OPERATION));
+        assertThrows(SessionRevocationRefusedException.class, () -> service().revoke(CONNECTION, LOGIN, OPERATION));
         assertEquals(List.of("operator"), store.calls);
         assertNull(audit.subjectId);
     }
@@ -69,8 +68,7 @@ class SessionRevocationTest {
     @Test
     void anUnknownAccountIsRefusedWithoutPurgingOrAuditing() {
         store.account = Optional.empty();
-        assertThrows(SessionRevocationRefusedException.class,
-                () -> service().revoke(CONNECTION, LOGIN, OPERATION));
+        assertThrows(SessionRevocationRefusedException.class, () -> service().revoke(CONNECTION, LOGIN, OPERATION));
         assertEquals(List.of("operator", "account"), store.calls);
         assertNull(audit.subjectId);
     }
@@ -78,31 +76,26 @@ class SessionRevocationTest {
     @Test
     void aPurgeFailureSurfacesAsTheOpaqueRefusalForTheCallerToRollback() {
         store.purgeFailure = new SQLException("injected purge failure");
-        assertThrows(SessionRevocationRefusedException.class,
-                () -> service().revoke(CONNECTION, LOGIN, OPERATION));
+        assertThrows(SessionRevocationRefusedException.class, () -> service().revoke(CONNECTION, LOGIN, OPERATION));
         assertEquals(List.of("operator", "account", "purge"), store.calls);
         assertNull(audit.subjectId);
     }
 
     @Test
     void anAuditFailureSurfacesAsTheOpaqueRefusalForTheCallerToRollback() {
-        AccountSessionRevocation failing = new AccountSessionRevocation(store,
-                (connection, operatorId, subjectId, sessionsRevoked, operationId) -> {
+        AccountSessionRevocation failing = new AccountSessionRevocation(
+                store, (connection, operatorId, subjectId, sessionsRevoked, operationId) -> {
                     throw new SQLException("injected audit failure");
                 });
-        assertThrows(SessionRevocationRefusedException.class,
-                () -> failing.revoke(CONNECTION, LOGIN, OPERATION));
+        assertThrows(SessionRevocationRefusedException.class, () -> failing.revoke(CONNECTION, LOGIN, OPERATION));
         assertEquals(List.of("operator", "account", "purge"), store.calls);
     }
 
     @Test
     void missingArgumentsAndCollaboratorsAreRefused() {
-        assertThrows(SessionRevocationRefusedException.class,
-                () -> service().revoke(null, LOGIN, OPERATION));
-        assertThrows(SessionRevocationRefusedException.class,
-                () -> service().revoke(CONNECTION, null, OPERATION));
-        assertThrows(SessionRevocationRefusedException.class,
-                () -> service().revoke(CONNECTION, LOGIN, null));
+        assertThrows(SessionRevocationRefusedException.class, () -> service().revoke(null, LOGIN, OPERATION));
+        assertThrows(SessionRevocationRefusedException.class, () -> service().revoke(CONNECTION, null, OPERATION));
+        assertThrows(SessionRevocationRefusedException.class, () -> service().revoke(CONNECTION, LOGIN, null));
         assertThrows(SessionRevocationRefusedException.class, () -> new AccountSessionRevocation(null, audit));
         assertThrows(SessionRevocationRefusedException.class, () -> new AccountSessionRevocation(store, null));
     }
@@ -148,8 +141,8 @@ class SessionRevocationTest {
         UUID operationId;
 
         @Override
-        public void sessionsRevoked(Connection connection, UUID operatorId, UUID subjectId, int sessionsRevoked,
-                UUID operationId) {
+        public void sessionsRevoked(
+                Connection connection, UUID operatorId, UUID subjectId, int sessionsRevoked, UUID operationId) {
             store.calls.add("audit");
             this.operatorId = operatorId;
             this.subjectId = subjectId;

@@ -1,5 +1,9 @@
 package com.authoritypro.identity;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import com.authoritypro.platform.identity.application.AccountLifecycle;
 import com.authoritypro.platform.identity.application.AccountLifecycleAudit;
 import com.authoritypro.platform.identity.application.AccountLifecycleStore;
@@ -14,17 +18,14 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 class AccountLifecycleTest {
     private static final UUID OPERATOR = UUID.randomUUID();
     private static final UUID ACCOUNT = UUID.randomUUID();
     private static final UUID OPERATION = UUID.randomUUID();
     private static final LoginName LOGIN = LoginName.of("operator.target");
     private static final Connection CONNECTION = (Connection) Proxy.newProxyInstance(
-            AccountLifecycleTest.class.getClassLoader(), new Class<?>[]{Connection.class},
+            AccountLifecycleTest.class.getClassLoader(),
+            new Class<?>[] {Connection.class},
             (proxy, method, arguments) -> {
                 throw new UnsupportedOperationException(method.getName());
             });
@@ -67,8 +68,7 @@ class AccountLifecycleTest {
     @Test
     void aDatabaseWithoutTheOperatorGuardIsRefusedBeforeAnyRead() {
         store.operator = Optional.empty();
-        assertThrows(LifecycleRefusedException.class,
-                () -> service().setEnabled(CONNECTION, LOGIN, false, OPERATION));
+        assertThrows(LifecycleRefusedException.class, () -> service().setEnabled(CONNECTION, LOGIN, false, OPERATION));
         assertEquals(List.of("operator"), store.calls);
         assertNull(audit.actionCode);
     }
@@ -76,8 +76,7 @@ class AccountLifecycleTest {
     @Test
     void anUnknownAccountIsRefusedWithoutTransitionOrAudit() {
         store.account = Optional.empty();
-        assertThrows(LifecycleRefusedException.class,
-                () -> service().setEnabled(CONNECTION, LOGIN, false, OPERATION));
+        assertThrows(LifecycleRefusedException.class, () -> service().setEnabled(CONNECTION, LOGIN, false, OPERATION));
         assertEquals(List.of("operator", "account"), store.calls);
         assertNull(audit.actionCode);
     }
@@ -85,8 +84,7 @@ class AccountLifecycleTest {
     @Test
     void repeatingTheCurrentStatusIsRefusedAndWritesNothing() {
         store.account = Optional.of(new AccountLifecycleStore.Account(ACCOUNT, "disabled"));
-        assertThrows(LifecycleRefusedException.class,
-                () -> service().setEnabled(CONNECTION, LOGIN, false, OPERATION));
+        assertThrows(LifecycleRefusedException.class, () -> service().setEnabled(CONNECTION, LOGIN, false, OPERATION));
         assertEquals(List.of("operator", "account"), store.calls);
         assertNull(audit.actionCode);
     }
@@ -95,8 +93,7 @@ class AccountLifecycleTest {
     void aConcurrentStatusChangeThatLosesTheTransitionIsRefused() {
         store.account = Optional.of(new AccountLifecycleStore.Account(ACCOUNT, "active"));
         store.revision = Optional.empty();
-        assertThrows(LifecycleRefusedException.class,
-                () -> service().setEnabled(CONNECTION, LOGIN, false, OPERATION));
+        assertThrows(LifecycleRefusedException.class, () -> service().setEnabled(CONNECTION, LOGIN, false, OPERATION));
         assertEquals(List.of("operator", "account", "transition"), store.calls);
         assertNull(audit.actionCode);
     }
@@ -104,22 +101,28 @@ class AccountLifecycleTest {
     @Test
     void anAuditFailureSurfacesAsTheOpaqueRefusalForTheCallerToRollback() {
         store.account = Optional.of(new AccountLifecycleStore.Account(ACCOUNT, "active"));
-        AccountLifecycle failing = new AccountLifecycle(store, (connection, operatorId, accountId, actionCode,
-                previousStatus, status, revision, sessionsRevoked, operationId) -> {
-            throw new SQLException("injected audit failure");
-        });
-        assertThrows(LifecycleRefusedException.class,
-                () -> failing.setEnabled(CONNECTION, LOGIN, false, OPERATION));
+        AccountLifecycle failing = new AccountLifecycle(
+                store,
+                (connection,
+                        operatorId,
+                        accountId,
+                        actionCode,
+                        previousStatus,
+                        status,
+                        revision,
+                        sessionsRevoked,
+                        operationId) -> {
+                    throw new SQLException("injected audit failure");
+                });
+        assertThrows(LifecycleRefusedException.class, () -> failing.setEnabled(CONNECTION, LOGIN, false, OPERATION));
         assertEquals(List.of("operator", "account", "transition", "purge"), store.calls);
     }
 
     @Test
     void missingArgumentsAreRefused() {
         assertThrows(LifecycleRefusedException.class, () -> service().setEnabled(null, LOGIN, false, OPERATION));
-        assertThrows(LifecycleRefusedException.class,
-                () -> service().setEnabled(CONNECTION, null, false, OPERATION));
-        assertThrows(LifecycleRefusedException.class,
-                () -> service().setEnabled(CONNECTION, LOGIN, false, null));
+        assertThrows(LifecycleRefusedException.class, () -> service().setEnabled(CONNECTION, null, false, OPERATION));
+        assertThrows(LifecycleRefusedException.class, () -> service().setEnabled(CONNECTION, LOGIN, false, null));
     }
 
     private final class FakeStore implements AccountLifecycleStore {
@@ -168,8 +171,16 @@ class AccountLifecycleTest {
         UUID operationId;
 
         @Override
-        public void accountChanged(Connection connection, UUID operatorId, UUID accountId, String actionCode,
-                String previousStatus, String status, int revision, int sessionsRevoked, UUID operationId) {
+        public void accountChanged(
+                Connection connection,
+                UUID operatorId,
+                UUID accountId,
+                String actionCode,
+                String previousStatus,
+                String status,
+                int revision,
+                int sessionsRevoked,
+                UUID operationId) {
             store.calls.add("audit");
             this.operatorId = operatorId;
             this.accountId = accountId;

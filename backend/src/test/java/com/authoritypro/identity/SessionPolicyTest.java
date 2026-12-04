@@ -25,7 +25,8 @@ class SessionPolicyTest {
     void idleExpiryIsInclusiveAtTheDeadline() {
         SessionPolicy policy = SessionPolicy.standard();
         Instant lastSeen = CREATED.plus(Duration.ofHours(2));
-        assertFalse(policy.expired(CREATED, lastSeen, lastSeen.plus(Duration.ofMinutes(29)).plusSeconds(59)));
+        assertFalse(policy.expired(
+                CREATED, lastSeen, lastSeen.plus(Duration.ofMinutes(29)).plusSeconds(59)));
         assertTrue(policy.expired(CREATED, lastSeen, lastSeen.plus(Duration.ofMinutes(30))));
     }
 
@@ -33,19 +34,21 @@ class SessionPolicyTest {
     void absoluteExpiryIsInclusiveEvenWithRecentActivity() {
         SessionPolicy policy = SessionPolicy.standard();
         Instant lastSeen = CREATED.plus(Duration.ofHours(7).plusMinutes(50));
-        assertFalse(policy.expired(CREATED, lastSeen, CREATED.plus(Duration.ofHours(7)).plus(Duration.ofMinutes(59))));
+        assertFalse(policy.expired(
+                CREATED, lastSeen, CREATED.plus(Duration.ofHours(7)).plus(Duration.ofMinutes(59))));
         assertTrue(policy.expired(CREATED, lastSeen, CREATED.plus(Duration.ofHours(8))));
     }
 
     @Test
     void rejectsIncoherentBounds() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new SessionPolicy(Duration.ZERO, Duration.ofHours(8), 3));
-        assertThrows(IllegalArgumentException.class,
-                () -> new SessionPolicy(Duration.ofHours(1), Duration.ofHours(1), 3));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(IllegalArgumentException.class, () -> new SessionPolicy(Duration.ZERO, Duration.ofHours(8), 3));
+        assertThrows(
+                IllegalArgumentException.class, () -> new SessionPolicy(Duration.ofHours(1), Duration.ofHours(1), 3));
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new SessionPolicy(Duration.ofMinutes(30), Duration.ofHours(8), 0));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new SessionPolicy(Duration.ofMinutes(30), Duration.ofHours(8), 11));
     }
 }

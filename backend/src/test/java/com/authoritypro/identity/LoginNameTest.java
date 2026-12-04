@@ -1,15 +1,17 @@
 package com.authoritypro.identity;
 
-import com.authoritypro.platform.identity.domain.LoginName;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.authoritypro.platform.identity.domain.LoginName;
+import org.junit.jupiter.api.Test;
 
 class LoginNameTest {
     @Test
     void normalizesByStrippingAndLowercasing() {
-        assertEquals("alice.owner@example.com", LoginName.of("  Alice.Owner@Example.COM ").value());
+        assertEquals(
+                "alice.owner@example.com",
+                LoginName.of("  Alice.Owner@Example.COM ").value());
         assertEquals("abc", LoginName.of("ABC").value());
     }
 

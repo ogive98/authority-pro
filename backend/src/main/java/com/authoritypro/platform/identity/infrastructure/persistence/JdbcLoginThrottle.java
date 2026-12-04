@@ -15,12 +15,14 @@ import javax.sql.DataSource;
  */
 public final class JdbcLoginThrottle implements LoginThrottle {
 
-    private static final String READ = """
+    private static final String READ =
+            """
             SELECT failures, window_started_at
             FROM identity.login_throttle
             WHERE source = ?
             """;
-    private static final String FAIL = """
+    private static final String FAIL =
+            """
             INSERT INTO identity.login_throttle (source, window_started_at, failures, updated_at)
             VALUES (?, ?, 1, ?)
             ON CONFLICT (source) DO UPDATE SET
@@ -32,7 +34,8 @@ public final class JdbcLoginThrottle implements LoginThrottle {
                                          ELSE EXCLUDED.window_started_at END,
                 updated_at = EXCLUDED.updated_at
             """;
-    private static final String EVICT = """
+    private static final String EVICT =
+            """
             DELETE FROM identity.login_throttle
             WHERE source NOT IN (
                 SELECT source FROM identity.login_throttle
@@ -58,7 +61,8 @@ public final class JdbcLoginThrottle implements LoginThrottle {
             try (ResultSet results = statement.executeQuery()) {
                 if (!results.next()) return false;
                 int failures = results.getInt("failures");
-                Instant windowStartedAt = results.getTimestamp("window_started_at").toInstant();
+                Instant windowStartedAt =
+                        results.getTimestamp("window_started_at").toInstant();
                 return failures >= MAX_FAILURES && windowStartedAt.isAfter(cutoff);
             }
         } catch (SQLException failure) {

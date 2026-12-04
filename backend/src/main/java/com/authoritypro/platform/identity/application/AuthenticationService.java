@@ -27,8 +27,8 @@ public final class AuthenticationService {
     private final LoginThrottle throttle;
     private final Clock clock;
 
-    public AuthenticationService(CredentialReader credentials, PasswordVerifier verifier, LoginThrottle throttle,
-            Clock clock) {
+    public AuthenticationService(
+            CredentialReader credentials, PasswordVerifier verifier, LoginThrottle throttle, Clock clock) {
         this.credentials = Objects.requireNonNull(credentials, "CREDENTIALS_REQUIRED");
         this.verifier = Objects.requireNonNull(verifier, "VERIFIER_REQUIRED");
         this.authenticator = new CredentialAuthenticator(verifier);
@@ -36,7 +36,7 @@ public final class AuthenticationService {
         this.clock = Objects.requireNonNull(clock, "CLOCK_REQUIRED");
     }
 
-    public record AuthenticatedUser(UUID userId, String displayName) { }
+    public record AuthenticatedUser(UUID userId, String displayName) {}
 
     public AuthenticatedUser authenticate(String rawLogin, String rawPassword, String rawSource) {
         String source = source(rawSource);
@@ -59,8 +59,8 @@ public final class AuthenticationService {
             throttle.failed(source, now);
             throw IdentityAccessException.refused();
         }
-        CredentialAuthenticator.Outcome outcome = authenticator.authenticate(credential.active(),
-                credential.scheme(), credential.passwordHash(), rawPassword.toCharArray());
+        CredentialAuthenticator.Outcome outcome = authenticator.authenticate(
+                credential.active(), credential.scheme(), credential.passwordHash(), rawPassword.toCharArray());
         if (outcome != CredentialAuthenticator.Outcome.AUTHENTICATED) {
             throttle.failed(source, now);
             throw IdentityAccessException.refused();
@@ -71,8 +71,10 @@ public final class AuthenticationService {
 
     private static boolean bounded(String login, String password) {
         if (login == null || password == null) return false;
-        return !login.isBlank() && login.length() <= MAX_LOGIN_CHARS
-                && !password.isEmpty() && password.getBytes(StandardCharsets.UTF_8).length <= MAX_PASSWORD_BYTES;
+        return !login.isBlank()
+                && login.length() <= MAX_LOGIN_CHARS
+                && !password.isEmpty()
+                && password.getBytes(StandardCharsets.UTF_8).length <= MAX_PASSWORD_BYTES;
     }
 
     private static String source(String rawSource) {

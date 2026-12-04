@@ -34,8 +34,8 @@ public final class JdbcInventoryAccessPolicy implements InventoryAccessPolicy {
             try {
                 installUserContext(connection, userId);
                 PermissionEvaluator evaluator = new PermissionEvaluator(catalog.catalogue(connection));
-                boolean granted = evaluator.anyAllows(catalog.assignments(connection, userId),
-                        Permission.PLATFORM_INVENTORY_READ);
+                boolean granted = evaluator.anyAllows(
+                        catalog.assignments(connection, userId), Permission.PLATFORM_INVENTORY_READ);
                 if (!granted) recordAttempt(connection);
                 connection.commit();
                 return granted ? Decision.GRANTED : Decision.DENIED;
@@ -49,8 +49,7 @@ public final class JdbcInventoryAccessPolicy implements InventoryAccessPolicy {
     }
 
     private static void installUserContext(Connection connection, UUID userId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT set_config('app.user_id', ?, true)")) {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT set_config('app.user_id', ?, true)")) {
             statement.setQueryTimeout(5);
             statement.setString(1, userId.toString());
             statement.execute();

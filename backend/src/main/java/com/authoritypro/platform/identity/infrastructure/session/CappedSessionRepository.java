@@ -18,8 +18,7 @@ import org.springframework.transaction.support.TransactionOperations;
 public final class CappedSessionRepository implements FindByIndexNameSessionRepository<Session> {
     public static final int MAX_CONCURRENT = 3;
     private static final Duration LOCK_WAIT = Duration.ofSeconds(2);
-    private static final Comparator<Session> AGE = Comparator
-            .comparing(Session::getLastAccessedTime)
+    private static final Comparator<Session> AGE = Comparator.comparing(Session::getLastAccessedTime)
             .thenComparing(Session::getCreationTime)
             .thenComparing(Session::getId);
 
@@ -28,8 +27,10 @@ public final class CappedSessionRepository implements FindByIndexNameSessionRepo
     private final TransactionOperations transactions;
 
     @SuppressWarnings("unchecked")
-    public CappedSessionRepository(DataSource dataSource,
-            FindByIndexNameSessionRepository<? extends Session> delegate, TransactionOperations transactions) {
+    public CappedSessionRepository(
+            DataSource dataSource,
+            FindByIndexNameSessionRepository<? extends Session> delegate,
+            TransactionOperations transactions) {
         this.jdbc = new JdbcTemplate(dataSource);
         this.delegate = (FindByIndexNameSessionRepository<Session>) delegate;
         this.transactions = transactions;

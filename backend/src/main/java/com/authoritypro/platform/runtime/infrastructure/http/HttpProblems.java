@@ -1,11 +1,10 @@
 package com.authoritypro.platform.runtime.infrastructure.http;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
 import java.util.UUID;
-
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -73,21 +72,23 @@ public final class HttpProblems implements AuthenticationEntryPoint, AccessDenie
     }
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-            AuthenticationException exception) throws IOException {
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
+            throws IOException {
         write(response, HttpStatus.FORBIDDEN, Kind.ACCESS_DENIED);
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-            AccessDeniedException exception) throws IOException {
-        write(response, HttpStatus.FORBIDDEN,
+    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
+            throws IOException {
+        write(
+                response,
+                HttpStatus.FORBIDDEN,
                 exception instanceof CsrfException ? Kind.CSRF_REJECTED : Kind.ACCESS_DENIED);
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-            RequestRejectedException exception) throws IOException {
+    public void handle(HttpServletRequest request, HttpServletResponse response, RequestRejectedException exception)
+            throws IOException {
         write(response, HttpStatus.BAD_REQUEST, Kind.BAD_REQUEST);
     }
 }

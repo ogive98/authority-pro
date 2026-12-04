@@ -27,9 +27,11 @@ public final class AuthProblems implements AuthenticationEntryPoint, AccessDenie
         SESSION_EXPIRED(HttpStatus.UNAUTHORIZED, "session-expired", "The session is no longer valid."),
         AUTHORIZATION_DENIED(HttpStatus.FORBIDDEN, "authorization-denied", "The request is not permitted."),
         CSRF_REJECTED(HttpStatus.FORBIDDEN, "csrf-rejected", "The request could not be verified."),
-        AUTHENTICATION_THROTTLED(HttpStatus.TOO_MANY_REQUESTS, "authentication-throttled", "Too many authentication attempts."),
+        AUTHENTICATION_THROTTLED(
+                HttpStatus.TOO_MANY_REQUESTS, "authentication-throttled", "Too many authentication attempts."),
         SCOPE_INVALID(HttpStatus.FORBIDDEN, "scope-invalid", "The requested scope is not available."),
-        SESSION_STORE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "session-store-unavailable", "The session service is unavailable."),
+        SESSION_STORE_UNAVAILABLE(
+                HttpStatus.SERVICE_UNAVAILABLE, "session-store-unavailable", "The session service is unavailable."),
         SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "session-not-found", "The session is not part of this account."),
         SESSION_CURRENT(HttpStatus.CONFLICT, "session-current", "The current session cannot be revoked here.");
 
@@ -91,14 +93,14 @@ public final class AuthProblems implements AuthenticationEntryPoint, AccessDenie
     }
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-            AuthenticationException exception) throws IOException {
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
+            throws IOException {
         write(response, sessionPresented(request) ? Code.SESSION_EXPIRED : Code.AUTHENTICATION_REQUIRED);
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-            AccessDeniedException exception) throws IOException {
+    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
+            throws IOException {
         write(response, exception instanceof CsrfException ? Code.CSRF_REJECTED : Code.AUTHORIZATION_DENIED);
     }
 

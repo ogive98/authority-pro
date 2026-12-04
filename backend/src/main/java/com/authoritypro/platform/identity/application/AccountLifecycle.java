@@ -31,19 +31,27 @@ public final class AccountLifecycle {
         String action = enabled ? ENABLED_ACTION : DISABLED_ACTION;
         try {
             UUID operatorId = store.operator(connection).orElseThrow(LifecycleRefusedException::new);
-            AccountLifecycleStore.Account account = store.account(connection, login.value())
-                    .orElseThrow(LifecycleRefusedException::new);
+            AccountLifecycleStore.Account account =
+                    store.account(connection, login.value()).orElseThrow(LifecycleRefusedException::new);
             if (account.status().equals(next)) throw new LifecycleRefusedException();
             int revision = store.transition(connection, account.userId(), account.status(), next)
                     .orElseThrow(LifecycleRefusedException::new);
             int sessionsRevoked = store.purgeSessions(connection, account.userId());
-            audit.accountChanged(connection, operatorId, account.userId(), action, account.status(), next,
-                    revision, sessionsRevoked, operationId);
+            audit.accountChanged(
+                    connection,
+                    operatorId,
+                    account.userId(),
+                    action,
+                    account.status(),
+                    next,
+                    revision,
+                    sessionsRevoked,
+                    operationId);
             return new Change(account.userId(), revision, sessionsRevoked);
         } catch (SQLException failure) {
             throw new LifecycleRefusedException();
         }
     }
 
-    public record Change(UUID userId, int revision, int sessionsRevoked) { }
+    public record Change(UUID userId, int revision, int sessionsRevoked) {}
 }

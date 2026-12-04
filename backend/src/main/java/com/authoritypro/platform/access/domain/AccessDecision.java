@@ -31,8 +31,8 @@ public final class AccessDecision {
         return evaluator.permissionsOf(rolesFor(assignments, selection));
     }
 
-    public boolean allows(List<MembershipAssignment> assignments, MembershipSelection selection,
-            Permission permission) {
+    public boolean allows(
+            List<MembershipAssignment> assignments, MembershipSelection selection, Permission permission) {
         return evaluator.allows(rolesFor(assignments, selection), permission);
     }
 

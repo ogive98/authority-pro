@@ -14,9 +14,9 @@ public final class JdbcProvisioningAudit implements ProvisioningAudit {
     private static final String ACTION_CODE = "identity.operator.provisioned";
 
     @Override
-    public void operatorProvisioned(Connection connection, UUID operatorUserId, UUID operationId)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement("""
+    public void operatorProvisioned(Connection connection, UUID operatorUserId, UUID operationId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                """
                 INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id,
                     actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata)
                 VALUES (?, ?, 1, ?, 'operator', 'operator', ?, ?, NULL, 1, ?::jsonb)

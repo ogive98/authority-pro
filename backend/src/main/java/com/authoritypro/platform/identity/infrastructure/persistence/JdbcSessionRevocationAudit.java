@@ -12,11 +12,13 @@ import java.util.UUID;
  */
 public final class JdbcSessionRevocationAudit implements SessionRevocationAudit {
     @Override
-    public void sessionsRevoked(Connection connection, UUID operatorId, UUID subjectId, int sessionsRevoked,
-            UUID operationId) throws SQLException {
+    public void sessionsRevoked(
+            Connection connection, UUID operatorId, UUID subjectId, int sessionsRevoked, UUID operationId)
+            throws SQLException {
         String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"subjectRef\":\"" + subjectId
                 + "\",\"sessionsRevoked\":\"" + sessionsRevoked + "\"}";
-        try (PreparedStatement statement = connection.prepareStatement("""
+        try (PreparedStatement statement = connection.prepareStatement(
+                """
                 INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id,
                     actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata)
                 VALUES (?, 'identity.sessions.revoked_all', 1, ?, 'operator', 'subject', ?, ?, NULL, 2, ?::jsonb)

@@ -39,7 +39,8 @@ public final class SessionStoreFailureFilter extends OncePerRequestFilter {
     private static boolean causedByStoreFailure(Throwable failure) {
         Throwable current = failure;
         for (int depth = 0; current != null && depth < 16; depth++) {
-            if (current instanceof DataAccessException || current instanceof SQLException
+            if (current instanceof DataAccessException
+                    || current instanceof SQLException
                     || current instanceof TransactionException) {
                 return true;
             }

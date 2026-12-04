@@ -40,8 +40,8 @@ public final class InventoryController {
     @GetMapping
     ResponseEntity<?> inventory() {
         if (!catalogue.available()) {
-            ProblemDetail problem = problems.create(HttpStatus.SERVICE_UNAVAILABLE,
-                    HttpProblems.Kind.INVENTORY_UNAVAILABLE);
+            ProblemDetail problem =
+                    problems.create(HttpStatus.SERVICE_UNAVAILABLE, HttpProblems.Kind.INVENTORY_UNAVAILABLE);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                     .cacheControl(CacheControl.noStore())
@@ -51,18 +51,32 @@ public final class InventoryController {
         List<ModuleView> modules = new ArrayList<>();
         for (ModuleCatalogue.Entry entry : catalogue.modules()) {
             ModuleManifest manifest = entry.manifest();
-            modules.add(new ModuleView(manifest.id(), manifest.version(), entry.digest(), LIFECYCLE,
-                    AVAILABILITY_REASON, manifest.dependencies(), manifest.capabilities(), manifest.permissions(),
+            modules.add(new ModuleView(
+                    manifest.id(),
+                    manifest.version(),
+                    entry.digest(),
+                    LIFECYCLE,
+                    AVAILABILITY_REASON,
+                    manifest.dependencies(),
+                    manifest.capabilities(),
+                    manifest.permissions(),
                     manifest.dataOwnership().resources()));
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(new InventoryView(buildRevision.value(), modules));
     }
 
-    public record InventoryView(String buildRevision, List<ModuleView> modules) { }
+    public record InventoryView(String buildRevision, List<ModuleView> modules) {}
 
-    public record ModuleView(String id, String version, String digest, String lifecycle,
-            String availabilityReason, List<ModuleManifest.Dependency> dependencies,
-            ModuleManifest.Capabilities capabilities, List<ModuleManifest.Permission> permissions,
-            List<ModuleManifest.OwnedResource> dataOwnership) { }
+    public record ModuleView(
+            String id,
+            String version,
+            String digest,
+            String lifecycle,
+            String availabilityReason,
+            List<ModuleManifest.Dependency> dependencies,
+            ModuleManifest.Capabilities capabilities,
+            List<ModuleManifest.Permission> permissions,
+            List<ModuleManifest.OwnedResource> dataOwnership) {}
 }

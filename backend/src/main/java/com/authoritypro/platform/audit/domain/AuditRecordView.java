@@ -20,5 +20,4 @@ public record AuditRecordView(
         String outcome,
         UUID tenantId,
         UUID companyId,
-        UUID siteId) {
-}
+        UUID siteId) {}

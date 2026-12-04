@@ -37,12 +37,13 @@ class AuditAuthorizationFilterTest {
     }
 
     private static void authenticate() {
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
+        SecurityContextHolder.getContext()
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
     }
 
-    private MockHttpServletResponse run(AuditAccessPolicy policy, boolean authenticated, boolean cookie,
-            String tenant, String company, String site) throws Exception {
+    private MockHttpServletResponse run(
+            AuditAccessPolicy policy, boolean authenticated, boolean cookie, String tenant, String company, String site)
+            throws Exception {
         if (authenticated) authenticate();
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/audit/tenant-records");
         if (tenant != null) request.addHeader(ScopeHeaders.TENANT, tenant);
@@ -64,12 +65,15 @@ class AuditAuthorizationFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
         authenticate();
-        new AuditAuthorizationFilter((userId, tenantId, companyId) -> {
-            assertEquals(USER, userId);
-            seenTenant.set(tenantId);
-            seenCompany.set(companyId);
-            return AuditAccessPolicy.Decision.GRANTED;
-        }, problems).doFilter(request, response, chain);
+        new AuditAuthorizationFilter(
+                        (userId, tenantId, companyId) -> {
+                            assertEquals(USER, userId);
+                            seenTenant.set(tenantId);
+                            seenCompany.set(companyId);
+                            return AuditAccessPolicy.Decision.GRANTED;
+                        },
+                        problems)
+                .doFilter(request, response, chain);
         assertEquals(TENANT, seenTenant.get());
         assertEquals(COMPANY, seenCompany.get());
         assertEquals(TENANT, chain.getRequest().getAttribute(ScopeHeaders.TENANT));
@@ -88,7 +92,13 @@ class AuditAuthorizationFilterTest {
                 run(policy, true, false, null, null, null),
                 run(policy, true, false, "not-a-uuid", null, null),
                 run(policy, true, false, TENANT.toString(), "not-a-uuid", null),
-                run(policy, true, false, TENANT.toString(), null, UUID.randomUUID().toString()))) {
+                run(
+                        policy,
+                        true,
+                        false,
+                        TENANT.toString(),
+                        null,
+                        UUID.randomUUID().toString()))) {
             assertEquals(400, response.getStatus());
             assertTrue(response.getContentAsString().contains("SCOPE_INVALID"));
             assertTrue(response.getHeader("Cache-Control").contains("no-store"));
@@ -98,13 +108,13 @@ class AuditAuthorizationFilterTest {
 
     @Test
     void anonymousAndExpiredSessionsAreDistinguished() throws Exception {
-        MockHttpServletResponse anonymous = run((u, t, c) -> AuditAccessPolicy.Decision.GRANTED,
-                false, false, TENANT.toString(), null, null);
+        MockHttpServletResponse anonymous =
+                run((u, t, c) -> AuditAccessPolicy.Decision.GRANTED, false, false, TENANT.toString(), null, null);
         assertEquals(401, anonymous.getStatus());
         assertTrue(anonymous.getContentAsString().contains("AUTHENTICATION_REQUIRED"));
 
-        MockHttpServletResponse expired = run((u, t, c) -> AuditAccessPolicy.Decision.GRANTED,
-                false, true, TENANT.toString(), null, null);
+        MockHttpServletResponse expired =
+                run((u, t, c) -> AuditAccessPolicy.Decision.GRANTED, false, true, TENANT.toString(), null, null);
         assertEquals(401, expired.getStatus());
         assertTrue(expired.getContentAsString().contains("SESSION_EXPIRED"));
     }
@@ -126,9 +136,15 @@ class AuditAuthorizationFilterTest {
 
     @Test
     void unavailableStoreFailsClosedWithTheAuditCode() throws Exception {
-        MockHttpServletResponse response = run((u, t, c) -> {
-            throw new AccessStoreUnavailableException();
-        }, true, false, TENANT.toString(), null, null);
+        MockHttpServletResponse response = run(
+                (u, t, c) -> {
+                    throw new AccessStoreUnavailableException();
+                },
+                true,
+                false,
+                TENANT.toString(),
+                null,
+                null);
         assertEquals(503, response.getStatus());
         String body = response.getContentAsString();
         assertTrue(body.contains("AUDIT_UNAVAILABLE"), body);
@@ -138,10 +154,10 @@ class AuditAuthorizationFilterTest {
 
     @Test
     void malformedPrincipalIsNotAuthenticated() throws Exception {
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated("not-a-uuid", null, List.of()));
-        MockHttpServletResponse response = run((u, t, c) -> AuditAccessPolicy.Decision.GRANTED,
-                false, false, TENANT.toString(), null, null);
+        SecurityContextHolder.getContext()
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated("not-a-uuid", null, List.of()));
+        MockHttpServletResponse response =
+                run((u, t, c) -> AuditAccessPolicy.Decision.GRANTED, false, false, TENANT.toString(), null, null);
         assertEquals(401, response.getStatus());
         assertTrue(response.getContentAsString().contains("AUTHENTICATION_REQUIRED"));
     }
@@ -149,10 +165,16 @@ class AuditAuthorizationFilterTest {
     @Test
     void tenantWideSelectionPassesANullCompany() throws Exception {
         AtomicReference<UUID> seenCompany = new AtomicReference<>(UUID.randomUUID());
-        MockHttpServletResponse response = run((u, t, c) -> {
-            seenCompany.set(c);
-            return AuditAccessPolicy.Decision.GRANTED;
-        }, true, false, TENANT.toString(), null, null);
+        MockHttpServletResponse response = run(
+                (u, t, c) -> {
+                    seenCompany.set(c);
+                    return AuditAccessPolicy.Decision.GRANTED;
+                },
+                true,
+                false,
+                TENANT.toString(),
+                null,
+                null);
         assertEquals(200, response.getStatus());
         assertNull(seenCompany.get());
     }

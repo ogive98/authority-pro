@@ -43,13 +43,15 @@ public class AuditSecurityConfiguration {
 
     @Bean
     @Order(4)
-    SecurityFilterChain auditHttpBoundary(HttpSecurity http, AccessProblems problems,
-            AuditAuthorizationFilter authorizationFilter) throws Exception {
+    SecurityFilterChain auditHttpBoundary(
+            HttpSecurity http, AccessProblems problems, AuditAuthorizationFilter authorizationFilter) throws Exception {
         HttpSessionSecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
         http.securityMatcher("/api/v1/audit/**")
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/v1/audit/tenant-records").authenticated()
-                        .anyRequest().denyAll())
+                        .requestMatchers(HttpMethod.GET, "/api/v1/audit/tenant-records")
+                        .authenticated()
+                        .anyRequest()
+                        .denyAll())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -59,12 +61,11 @@ public class AuditSecurityConfiguration {
                 .rememberMe(AbstractHttpConfigurer::disable)
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.NEVER))
-                .securityContext(context -> context.securityContextRepository(contextRepository)
-                        .requireExplicitSave(true))
+                .securityContext(context ->
+                        context.securityContextRepository(contextRepository).requireExplicitSave(true))
                 .csrf(AbstractHttpConfigurer::disable)
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(problems)
-                        .accessDeniedHandler(problems))
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(problems).accessDeniedHandler(problems))
                 .addFilterAfter(authorizationFilter, SecurityContextHolderFilter.class);
         return http.build();
     }

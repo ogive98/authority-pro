@@ -24,9 +24,9 @@ public record ModuleManifest(
         permissions = List.copyOf(permissions);
     }
 
-    public record Dependency(String id, String version) { }
+    public record Dependency(String id, String version) {}
 
-    public record Capability(String id, String version, String contractType) { }
+    public record Capability(String id, String version, String contractType) {}
 
     public record Capabilities(List<Capability> provides, List<Capability> requires) {
         public Capabilities {
@@ -35,9 +35,9 @@ public record ModuleManifest(
         }
     }
 
-    public record Permission(String id, String scope) { }
+    public record Permission(String id, String scope) {}
 
-    public record OwnedResource(String name, String scope) { }
+    public record OwnedResource(String name, String scope) {}
 
     public record DataOwnership(List<OwnedResource> resources) {
         public DataOwnership {
@@ -45,7 +45,7 @@ public record ModuleManifest(
         }
     }
 
-    public record UiContribution(String id, String kind, String routeKey, String permission) { }
+    public record UiContribution(String id, String kind, String routeKey, String permission) {}
 
     public record Ui(List<UiContribution> contributions) {
         public Ui {

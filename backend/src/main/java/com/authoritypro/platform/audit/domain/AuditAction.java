@@ -7,36 +7,59 @@ import java.util.Set;
 
 /** Approved v1 taxonomy. Unknown codes cannot be invented at runtime. */
 public enum AuditAction {
-    IDENTITY_OPERATOR_PROVISIONED("identity.operator.provisioned", Scope.CONTROL_PLANE, "operator",
-            "operatorRef", "revision"),
-    IDENTITY_SESSION_REVOKED("identity.session.revoked", Scope.BOTH, "session",
-            "sessionRef", "reasonCode"),
-    IDENTITY_SESSIONS_REVOKED_ALL("identity.sessions.revoked_all", Scope.TENANT, "subject",
-            "subjectRef"),
-    ACCESS_MEMBERSHIP_CREATED("access.membership.created", Scope.TENANT, "membership",
-            "membershipRef", "companyRef", "roleCode", "revision"),
-    ACCESS_MEMBERSHIP_UPDATED("access.membership.updated", Scope.TENANT, "membership",
-            "membershipRef", "changedFields", "revision"),
-    ACCESS_MEMBERSHIP_REVOKED("access.membership.revoked", Scope.TENANT, "membership",
-            "membershipRef", "revision"),
-    ACCESS_GRANT_CREATED("access.grant.created", Scope.TENANT, "grant",
-            "grantRef", "permissionCode", "resourceType", "revision"),
-    ACCESS_GRANT_REVOKED("access.grant.revoked", Scope.TENANT, "grant",
-            "grantRef", "permissionCode", "resourceType", "revision"),
-    TENANCY_COMPANY_CREATED("tenancy.company.created", Scope.TENANT, "company",
-            "companyRef", "revision"),
-    TENANCY_COMPANY_UPDATED("tenancy.company.updated", Scope.TENANT, "company",
-            "companyRef", "changedFields", "revision"),
-    TENANCY_SETTINGS_UPDATED("tenancy.settings.updated", Scope.TENANT, "settings",
-            "changedKeys", "fromRevision", "toRevision"),
-    RUNTIME_MODULE_LIFECYCLE_CHANGED("runtime.module.lifecycle.changed", Scope.CONTROL_PLANE, "module",
-            "moduleId", "fromState", "toState", "descriptorDigest"),
-    SECURITY_CONFIGURATION_CHANGED("security.configuration.changed", Scope.CONTROL_PLANE, "configuration",
-            "keyNames", "fromRevision", "toRevision"),
-    AUDIT_RETENTION_EXECUTED("audit.retention.executed", Scope.CONTROL_PLANE, "retention",
-            "policyRevision", "windowStart", "windowEnd", "removedCount");
+    IDENTITY_OPERATOR_PROVISIONED(
+            "identity.operator.provisioned", Scope.CONTROL_PLANE, "operator", "operatorRef", "revision"),
+    IDENTITY_SESSION_REVOKED("identity.session.revoked", Scope.BOTH, "session", "sessionRef", "reasonCode"),
+    IDENTITY_SESSIONS_REVOKED_ALL("identity.sessions.revoked_all", Scope.TENANT, "subject", "subjectRef"),
+    ACCESS_MEMBERSHIP_CREATED(
+            "access.membership.created",
+            Scope.TENANT,
+            "membership",
+            "membershipRef",
+            "companyRef",
+            "roleCode",
+            "revision"),
+    ACCESS_MEMBERSHIP_UPDATED(
+            "access.membership.updated", Scope.TENANT, "membership", "membershipRef", "changedFields", "revision"),
+    ACCESS_MEMBERSHIP_REVOKED("access.membership.revoked", Scope.TENANT, "membership", "membershipRef", "revision"),
+    ACCESS_GRANT_CREATED(
+            "access.grant.created", Scope.TENANT, "grant", "grantRef", "permissionCode", "resourceType", "revision"),
+    ACCESS_GRANT_REVOKED(
+            "access.grant.revoked", Scope.TENANT, "grant", "grantRef", "permissionCode", "resourceType", "revision"),
+    TENANCY_COMPANY_CREATED("tenancy.company.created", Scope.TENANT, "company", "companyRef", "revision"),
+    TENANCY_COMPANY_UPDATED(
+            "tenancy.company.updated", Scope.TENANT, "company", "companyRef", "changedFields", "revision"),
+    TENANCY_SETTINGS_UPDATED(
+            "tenancy.settings.updated", Scope.TENANT, "settings", "changedKeys", "fromRevision", "toRevision"),
+    RUNTIME_MODULE_LIFECYCLE_CHANGED(
+            "runtime.module.lifecycle.changed",
+            Scope.CONTROL_PLANE,
+            "module",
+            "moduleId",
+            "fromState",
+            "toState",
+            "descriptorDigest"),
+    SECURITY_CONFIGURATION_CHANGED(
+            "security.configuration.changed",
+            Scope.CONTROL_PLANE,
+            "configuration",
+            "keyNames",
+            "fromRevision",
+            "toRevision"),
+    AUDIT_RETENTION_EXECUTED(
+            "audit.retention.executed",
+            Scope.CONTROL_PLANE,
+            "retention",
+            "policyRevision",
+            "windowStart",
+            "windowEnd",
+            "removedCount");
 
-    public enum Scope { TENANT, CONTROL_PLANE, BOTH }
+    public enum Scope {
+        TENANT,
+        CONTROL_PLANE,
+        BOTH
+    }
 
     private final String code;
     private final Scope scope;
@@ -47,8 +70,7 @@ public enum AuditAction {
         this.code = code;
         this.scope = scope;
         this.targetType = targetType;
-        this.requiredMetadata = Collections.unmodifiableSet(
-                new LinkedHashSet<>(Arrays.asList(requiredMetadata)));
+        this.requiredMetadata = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(requiredMetadata)));
     }
 
     public String code() {

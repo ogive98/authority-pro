@@ -1,5 +1,15 @@
 package com.authoritypro.http;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
 import com.authoritypro.platform.AuthorityProApplication;
 import com.authoritypro.platform.runtime.infrastructure.http.HttpProblemAdvice;
 import com.authoritypro.platform.runtime.infrastructure.http.HttpProblemBoundaryFilter;
@@ -61,38 +71,32 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-
 /** One real server; test-only controllers are exercised separately, never component-scanned. */
-@SpringBootTest(classes = AuthorityProApplication.class,
+@SpringBootTest(
+        classes = AuthorityProApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.config.location=classpath:/authority-skeleton.properties")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HttpBoundaryTest {
 
-    private static final List<String> PROBES = List.of(
-            "/actuator/health/liveness", "/actuator/health/readiness");
+    private static final List<String> PROBES = List.of("/actuator/health/liveness", "/actuator/health/readiness");
     private static final String PROMETHEUS = "/actuator/prometheus";
     private static final String LEAK = "secret-password SELECT * FROM credentials";
     private static final String CLIENT_TRACE = "11111111111111111111111111111111";
-    private static final TypeReference<Map<String, Object>> OBJECT = new TypeReference<>() { };
+    private static final TypeReference<Map<String, Object>> OBJECT = new TypeReference<>() {};
 
     @Autowired
     private ConfigurableApplicationContext context;
+
     @Autowired
     private JsonMapper mapper;
+
     @Autowired
     private HttpProblems problems;
+
     @Autowired
     private HttpProblemAdvice advice;
+
     @Autowired
     private CookieCsrfTokenRepository csrfRepository;
 
@@ -104,8 +108,11 @@ class HttpBoundaryTest {
     void setUp() {
         int port = ((WebServerApplicationContext) context).getWebServer().getPort();
         origin = "http://127.0.0.1:" + port;
-        client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3))
-                .followRedirects(HttpClient.Redirect.NEVER).version(HttpClient.Version.HTTP_1_1).build();
+        client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(3))
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .version(HttpClient.Version.HTTP_1_1)
+                .build();
         isolatedMvc = MockMvcBuilders.standaloneSetup(new FixtureController())
                 .setControllerAdvice(advice)
                 .setValidator(context.getBean(org.springframework.validation.Validator.class))
@@ -129,7 +136,8 @@ class HttpBoundaryTest {
         assertEquals(503, ready.statusCode());
         assertEquals(Map.of("status", "OUT_OF_SERVICE"), object(ready.body()));
         for (HttpResponse<String> response : List.of(live, ready)) {
-            MediaType contentType = MediaType.parseMediaType(response.headers().firstValue("Content-Type").orElseThrow());
+            MediaType contentType = MediaType.parseMediaType(
+                    response.headers().firstValue("Content-Type").orElseThrow());
             assertTrue(Set.of("application/json", "application/vnd.spring-boot.actuator.v3+json")
                     .contains(contentType.getType() + "/" + contentType.getSubtype()));
             assertTrue(response.headers().allValues("Set-Cookie").isEmpty());
@@ -138,15 +146,38 @@ class HttpBoundaryTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/actuator", "/actuator/health", "/actuator/health/",
-            "/actuator/info", "/actuator/env", "/actuator/metrics", "/actuator/shutdown",
-            "/actuator/health/liveness/", "/actuator/health/readiness/",
-            "/actuator/health/liveness/extra", "/actuator/health/LIVENESS",
-            "/actuator/health/%6civeness", "/v3/api-docs", "/v3/api-docs.yaml",
-            "/v3/api-docs/swagger-config", "/swagger-ui/index.html", "/swagger-ui.html",
-            "/api/v1/auth/login", "/auth/login", "/login", "/logout", "/bootstrap",
-            "/api/v1/bootstrap", "/api/v1/access/bootstrap", "/api/v1/audit/tenant-records", "/csrf",
-            "/error", "/fixture/failure"})
+    @ValueSource(
+            strings = {
+                "/",
+                "/actuator",
+                "/actuator/health",
+                "/actuator/health/",
+                "/actuator/info",
+                "/actuator/env",
+                "/actuator/metrics",
+                "/actuator/shutdown",
+                "/actuator/health/liveness/",
+                "/actuator/health/readiness/",
+                "/actuator/health/liveness/extra",
+                "/actuator/health/LIVENESS",
+                "/actuator/health/%6civeness",
+                "/v3/api-docs",
+                "/v3/api-docs.yaml",
+                "/v3/api-docs/swagger-config",
+                "/swagger-ui/index.html",
+                "/swagger-ui.html",
+                "/api/v1/auth/login",
+                "/auth/login",
+                "/login",
+                "/logout",
+                "/bootstrap",
+                "/api/v1/bootstrap",
+                "/api/v1/access/bootstrap",
+                "/api/v1/audit/tenant-records",
+                "/csrf",
+                "/error",
+                "/fixture/failure"
+            })
     void everyOtherGetIsForbidden(String path) throws Exception {
         assertProblem(send("GET", path), 403, "ACCESS_DENIED");
     }
@@ -160,16 +191,20 @@ class HttpBoundaryTest {
             assertClosedHeaders(response, !method.equals("TRACE"));
             if (method.equals("HEAD")) {
                 assertTrue(response.body().isEmpty());
-                assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                assertTrue(response.headers()
+                        .firstValue("Content-Type")
+                        .orElse("")
                         .startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
             } else if (method.equals("TRACE")) {
                 // Tomcat terminates TRACE before the filter chain; it must not echo the request.
-                assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                assertTrue(response.headers()
+                        .firstValue("Content-Type")
+                        .orElse("")
                         .startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
                 assertEnvelope(response.body(), 403, "ACCESS_DENIED");
             } else {
-                String code = Set.of("POST", "PUT", "PATCH", "DELETE").contains(method)
-                        ? "CSRF_REJECTED" : "ACCESS_DENIED";
+                String code =
+                        Set.of("POST", "PUT", "PATCH", "DELETE").contains(method) ? "CSRF_REJECTED" : "ACCESS_DENIED";
                 assertProblem(response, 403, code);
             }
         }
@@ -189,7 +224,9 @@ class HttpBoundaryTest {
         HttpResponse<String> missing = send("POST", PROBES.get(0));
         assertProblem(missing, 403, "CSRF_REJECTED");
         String setCookie = missing.headers().allValues("Set-Cookie").stream()
-                .filter(value -> value.startsWith("XSRF-TOKEN=")).findFirst().orElseThrow();
+                .filter(value -> value.startsWith("XSRF-TOKEN="))
+                .findFirst()
+                .orElseThrow();
         assertFalse(setCookie.toLowerCase(java.util.Locale.ROOT).contains("httponly"));
         assertTrue(setCookie.contains("SameSite=Lax"));
         assertTrue(setCookie.contains("Path=/"));
@@ -207,33 +244,63 @@ class HttpBoundaryTest {
         assertNotEquals(persistedToken.getToken(), validHeader);
         assertNull(request.getSession(false));
 
-        assertProblem(send("POST", PROBES.get(0), "Cookie", cookieHeader,
-                persistedToken.getHeaderName(), "invalid-secret-password"), 403, "CSRF_REJECTED");
+        assertProblem(
+                send(
+                        "POST",
+                        PROBES.get(0),
+                        "Cookie",
+                        cookieHeader,
+                        persistedToken.getHeaderName(),
+                        "invalid-secret-password"),
+                403,
+                "CSRF_REJECTED");
         for (String method : List.of("POST", "PUT", "PATCH", "DELETE")) {
             for (String path : List.of(PROBES.get(0), PROBES.get(1), "/api/v1/auth/login", "/bootstrap")) {
                 // ACCESS_DENIED, not CSRF_REJECTED, proves the valid framework token passed CSRF.
-                assertProblem(send(method, path, "Cookie", cookieHeader,
-                        persistedToken.getHeaderName(), validHeader), 403, "ACCESS_DENIED");
+                assertProblem(
+                        send(method, path, "Cookie", cookieHeader, persistedToken.getHeaderName(), validHeader),
+                        403,
+                        "ACCESS_DENIED");
             }
         }
     }
 
     @Test
     void credentialsCookiesAndCorsHeadersCannotOpenTheBoundary() throws Exception {
-        assertProblem(send("GET", "/bootstrap", "Authorization", "Basic dXNlcjpwYXNzd29yZA==",
-                "Cookie", "JSESSIONID=attacker-session"), 403, "ACCESS_DENIED");
-        assertProblem(send("OPTIONS", PROBES.get(0), "Origin", "https://untrusted.invalid",
-                "Access-Control-Request-Method", "GET"), 403, "ACCESS_DENIED");
-        HttpResponse<String> live = send("GET", PROBES.get(0), "Origin", "https://untrusted.invalid",
-                "Cookie", "JSESSIONID=attacker-session");
+        assertProblem(
+                send(
+                        "GET",
+                        "/bootstrap",
+                        "Authorization",
+                        "Basic dXNlcjpwYXNzd29yZA==",
+                        "Cookie",
+                        "JSESSIONID=attacker-session"),
+                403,
+                "ACCESS_DENIED");
+        assertProblem(
+                send(
+                        "OPTIONS",
+                        PROBES.get(0),
+                        "Origin",
+                        "https://untrusted.invalid",
+                        "Access-Control-Request-Method",
+                        "GET"),
+                403,
+                "ACCESS_DENIED");
+        HttpResponse<String> live = send(
+                "GET", PROBES.get(0), "Origin", "https://untrusted.invalid", "Cookie", "JSESSIONID=attacker-session");
         assertEquals(200, live.statusCode());
         assertTrue(live.headers().allValues("Set-Cookie").isEmpty());
         assertClosedHeaders(live);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/actuator/health/liveness;secret-password=credentials",
-            "//actuator/health/liveness", "/actuator/health/%2eliveness"})
+    @ValueSource(
+            strings = {
+                "/actuator/health/liveness;secret-password=credentials",
+                "//actuator/health/liveness",
+                "/actuator/health/%2eliveness"
+            })
     void firewallRejectionUsesSanitizedProblemDetails(String path) throws Exception {
         assertProblem(send("GET", path), 400, "BAD_REQUEST");
     }
@@ -243,9 +310,13 @@ class HttpBoundaryTest {
         Set<String> traces = new HashSet<>();
         Set<String> occurrences = new HashSet<>();
         for (int i = 0; i < 3; i++) {
-            HttpResponse<String> response = send("GET", "/secret-password?sql=SELECT&token=credentials",
-                    "X-Trace-Id", CLIENT_TRACE,
-                    "traceparent", "00-" + CLIENT_TRACE + "-1111111111111111-01");
+            HttpResponse<String> response = send(
+                    "GET",
+                    "/secret-password?sql=SELECT&token=credentials",
+                    "X-Trace-Id",
+                    CLIENT_TRACE,
+                    "traceparent",
+                    "00-" + CLIENT_TRACE + "-1111111111111111-01");
             Map<String, Object> body = assertProblem(response, 403, "ACCESS_DENIED");
             traces.add((String) body.get("traceId"));
             occurrences.add((String) body.get("instance"));
@@ -265,14 +336,23 @@ class HttpBoundaryTest {
         FilterChainProxy proxy = context.getBean("springSecurityFilterChain", FilterChainProxy.class);
         assertEquals(1, proxy.getFilterChains().size());
         SecurityFilterChain chain = proxy.getFilterChains().getFirst();
-        Set<String> forbiddenFilters = Set.of("BasicAuthenticationFilter", "UsernamePasswordAuthenticationFilter",
-                "DefaultLoginPageGeneratingFilter", "DefaultLogoutPageGeneratingFilter", "LogoutFilter",
-                "AnonymousAuthenticationFilter", "RememberMeAuthenticationFilter", "CorsFilter",
+        Set<String> forbiddenFilters = Set.of(
+                "BasicAuthenticationFilter",
+                "UsernamePasswordAuthenticationFilter",
+                "DefaultLoginPageGeneratingFilter",
+                "DefaultLogoutPageGeneratingFilter",
+                "LogoutFilter",
+                "AnonymousAuthenticationFilter",
+                "RememberMeAuthenticationFilter",
+                "CorsFilter",
                 "SecurityContextHolderAwareRequestFilter");
         for (var filter : chain.getFilters()) {
-            assertFalse(forbiddenFilters.contains(filter.getClass().getSimpleName()), filter.getClass().getName());
+            assertFalse(
+                    forbiddenFilters.contains(filter.getClass().getSimpleName()),
+                    filter.getClass().getName());
             if (filter instanceof SecurityContextHolderFilter) {
-                assertInstanceOf(NullSecurityContextRepository.class,
+                assertInstanceOf(
+                        NullSecurityContextRepository.class,
                         ReflectionTestUtils.getField(filter, "securityContextRepository"));
             }
             if (filter.getClass().getSimpleName().equals("RequestCacheAwareFilter")
@@ -280,8 +360,11 @@ class HttpBoundaryTest {
                 assertInstanceOf(NullRequestCache.class, ReflectionTestUtils.getField(filter, "requestCache"));
             }
         }
-        CsrfFilter csrf = chain.getFilters().stream().filter(CsrfFilter.class::isInstance)
-                .map(CsrfFilter.class::cast).findFirst().orElseThrow();
+        CsrfFilter csrf = chain.getFilters().stream()
+                .filter(CsrfFilter.class::isInstance)
+                .map(CsrfFilter.class::cast)
+                .findFirst()
+                .orElseThrow();
         assertEquals(csrfRepository, ReflectionTestUtils.getField(csrf, "tokenRepository"));
         assertTrue(chain.getFilters().stream().anyMatch(HttpProblemBoundaryFilter.class::isInstance));
         assertTrue(chain.getFilters().stream().anyMatch(SecurityContextHolderFilter.class::isInstance));
@@ -297,8 +380,10 @@ class HttpBoundaryTest {
                 var reachedHandler = new java.util.concurrent.atomic.AtomicBoolean();
                 proxy.doFilter(request, response, (incoming, outgoing) -> reachedHandler.set(true));
                 assertNull(request.getSession(false), method + " " + path);
-                assertEquals(method.equals("GET") && (PROBES.contains(path) || PROMETHEUS.equals(path)),
-                        reachedHandler.get(), method + " " + path);
+                assertEquals(
+                        method.equals("GET") && (PROBES.contains(path) || PROMETHEUS.equals(path)),
+                        reachedHandler.get(),
+                        method + " " + path);
             }
         }
     }
@@ -311,12 +396,23 @@ class HttpBoundaryTest {
         assertTrue(scrape.headers().allValues("Set-Cookie").isEmpty());
         assertClosedHeaders(scrape);
         String body = scrape.body();
-        List<String> missing = List.of("authority_http_requests_total", "http_server_requests_seconds_bucket",
-                        "jvm_memory_used_bytes", "jvm_memory_max_bytes", "process_cpu_usage",
-                        "jvm_gc_overhead").stream()
-                .filter((family) -> !body.contains(family)).toList();
-        assertTrue(missing.isEmpty(), "Missing metric families: " + missing + "; emitted: "
-                + body.lines().map((line) -> line.split("[{ ]")[0]).distinct().toList());
+        List<String> missing = List.of(
+                        "authority_http_requests_total",
+                        "http_server_requests_seconds_bucket",
+                        "jvm_memory_used_bytes",
+                        "jvm_memory_max_bytes",
+                        "process_cpu_usage",
+                        "jvm_gc_overhead")
+                .stream()
+                .filter((family) -> !body.contains(family))
+                .toList();
+        assertTrue(
+                missing.isEmpty(),
+                "Missing metric families: " + missing + "; emitted: "
+                        + body.lines()
+                                .map((line) -> line.split("[{ ]")[0])
+                                .distinct()
+                                .toList());
         assertEquals(403, send("HEAD", PROMETHEUS).statusCode());
         assertEquals(403, send("POST", PROMETHEUS).statusCode());
         assertProblem(send("GET", "/actuator/metrics"), 403, "ACCESS_DENIED");
@@ -330,8 +426,10 @@ class HttpBoundaryTest {
         assertTrue(reachesHandler(proxy, scrapeFrom("::1")));
         assertFalse(reachesHandler(proxy, scrapeFrom("203.0.113.9")));
         assertFalse(reachesHandler(proxy, scrapeFrom("")));
-        for (String[] header : List.of(new String[] {"X-Forwarded-For", "203.0.113.9"},
-                new String[] {"X-Real-IP", "203.0.113.9"}, new String[] {"Forwarded", "for=203.0.113.9"})) {
+        for (String[] header : List.of(
+                new String[] {"X-Forwarded-For", "203.0.113.9"},
+                new String[] {"X-Real-IP", "203.0.113.9"},
+                new String[] {"Forwarded", "for=203.0.113.9"})) {
             MockHttpServletRequest request = scrapeFrom("127.0.0.1");
             request.addHeader(header[0], header[1]);
             assertFalse(reachesHandler(proxy, request), header[0]);
@@ -352,13 +450,16 @@ class HttpBoundaryTest {
                 "\\b(?:authority_[a-z0-9_]+|http_server_[a-z0-9_]+|jvm_[a-z0-9_]+|process_[a-z0-9_]+"
                         + "|tomcat_[a-z0-9_]+|hikaricp_[a-z0-9_]+)\\b");
         var referenced = new java.util.TreeSet<String>();
-        for (String line : rules.lines().filter((entry) -> entry.strip().startsWith("expr:")).toList()) {
+        for (String line : rules.lines()
+                .filter((entry) -> entry.strip().startsWith("expr:"))
+                .toList()) {
             var matcher = family.matcher(line);
             while (matcher.find()) referenced.add(matcher.group());
         }
         assertFalse(referenced.isEmpty(), "No metric family referenced by the alert rules");
         List<String> missing = referenced.stream()
-                .filter((name) -> !name.startsWith("hikaricp_") && !body.contains(name)).toList();
+                .filter((name) -> !name.startsWith("hikaricp_") && !body.contains(name))
+                .toList();
         assertTrue(missing.isEmpty(), "Rules reference families absent from the scrape: " + missing);
     }
 
@@ -368,8 +469,7 @@ class HttpBoundaryTest {
         return request;
     }
 
-    private static boolean reachesHandler(FilterChainProxy proxy, MockHttpServletRequest request)
-            throws Exception {
+    private static boolean reachesHandler(FilterChainProxy proxy, MockHttpServletRequest request) throws Exception {
         var reached = new java.util.concurrent.atomic.AtomicBoolean();
         proxy.doFilter(request, new MockHttpServletResponse(), (incoming, outgoing) -> reached.set(true));
         return reached.get();
@@ -378,7 +478,8 @@ class HttpBoundaryTest {
     @Test
     void fixturesAreNotDiscoveredByTheServingApplication() {
         assertTrue(context.getBeansOfType(FixtureController.class).isEmpty());
-        for (RequestMappingHandlerMapping mapping : context.getBeansOfType(RequestMappingHandlerMapping.class).values()) {
+        for (RequestMappingHandlerMapping mapping :
+                context.getBeansOfType(RequestMappingHandlerMapping.class).values()) {
             assertTrue(mapping.getHandlerMethods().values().stream()
                     .noneMatch(method -> method.getBeanType().equals(FixtureController.class)));
         }
@@ -386,25 +487,37 @@ class HttpBoundaryTest {
 
     @Test
     void standaloneControllerValidationAndUnexpectedFailuresAreSanitized() throws Exception {
-        MockHttpServletResponse validation = isolatedMvc.perform(post("/fixture/validate")
-                .contentType(MediaType.APPLICATION_JSON).content("{\"value\":\"\"}"))
-                .andReturn().getResponse();
+        MockHttpServletResponse validation = isolatedMvc
+                .perform(post("/fixture/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\":\"\"}"))
+                .andReturn()
+                .getResponse();
         assertMockProblem(validation, 400, "VALIDATION_FAILED");
-        MockHttpServletResponse methodValidation = isolatedMvc.perform(get("/fixture/parameter")
-                .param("count", "0")).andReturn().getResponse();
+        MockHttpServletResponse methodValidation = isolatedMvc
+                .perform(get("/fixture/parameter").param("count", "0"))
+                .andReturn()
+                .getResponse();
         assertMockProblem(methodValidation, 400, "VALIDATION_FAILED");
-        MockHttpServletResponse malformed = isolatedMvc.perform(post("/fixture/validate")
-                .contentType(MediaType.APPLICATION_JSON).content("{\"value\": secret-password"))
-                .andReturn().getResponse();
+        MockHttpServletResponse malformed = isolatedMvc
+                .perform(post("/fixture/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\": secret-password"))
+                .andReturn()
+                .getResponse();
         assertMockProblem(malformed, 400, "BAD_REQUEST");
-        MockHttpServletResponse failure = isolatedMvc.perform(get("/fixture/failure")
-                .queryParam("token", "secret-password").header("X-Trace-Id", CLIENT_TRACE))
-                .andReturn().getResponse();
+        MockHttpServletResponse failure = isolatedMvc
+                .perform(get("/fixture/failure")
+                        .queryParam("token", "secret-password")
+                        .header("X-Trace-Id", CLIENT_TRACE))
+                .andReturn()
+                .getResponse();
         assertMockProblem(failure, 500, "INTERNAL_ERROR");
-        MockHttpServletResponse forbidden = isolatedMvc.perform(get("/fixture/security"))
-                .andReturn().getResponse();
+        MockHttpServletResponse forbidden =
+                isolatedMvc.perform(get("/fixture/security")).andReturn().getResponse();
         assertMockProblem(forbidden, 403, "ACCESS_DENIED");
-        assertNotEquals(object(validation.getContentAsString()).get("traceId"),
+        assertNotEquals(
+                object(validation.getContentAsString()).get("traceId"),
                 object(failure.getContentAsString()).get("traceId"));
     }
 
@@ -429,7 +542,8 @@ class HttpBoundaryTest {
 
     private HttpResponse<String> send(String method, String path, String... headers) throws Exception {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(origin + path))
-                .timeout(Duration.ofSeconds(5)).method(method, HttpRequest.BodyPublishers.noBody());
+                .timeout(Duration.ofSeconds(5))
+                .method(method, HttpRequest.BodyPublishers.noBody());
         for (int i = 0; i < headers.length; i += 2) {
             request.header(headers[i], headers[i + 1]);
         }
@@ -438,7 +552,9 @@ class HttpBoundaryTest {
 
     private Map<String, Object> assertProblem(HttpResponse<String> response, int status, String code) {
         assertEquals(status, response.statusCode());
-        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+        assertTrue(response.headers()
+                .firstValue("Content-Type")
+                .orElse("")
                 .startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
         assertClosedHeaders(response);
         return assertEnvelope(response.body(), status, code);
@@ -457,24 +573,37 @@ class HttpBoundaryTest {
         assertEquals(status, ((Number) body.get("status")).intValue());
         assertEquals(HttpStatus.valueOf(status).getReasonPhrase(), body.get("title"));
         assertEquals(code, body.get("code"));
-        assertEquals("urn:authority-pro:problem:" + code.toLowerCase(java.util.Locale.ROOT).replace('_', '-'),
+        assertEquals(
+                "urn:authority-pro:problem:"
+                        + code.toLowerCase(java.util.Locale.ROOT).replace('_', '-'),
                 body.get("type"));
-        assertEquals(switch (code) {
-            case "ACCESS_DENIED" -> "The request is not permitted.";
-            case "CSRF_REJECTED" -> "The request could not be verified.";
-            case "BAD_REQUEST" -> "The request could not be accepted.";
-            case "VALIDATION_FAILED" -> "The request did not pass validation.";
-            case "INTERNAL_ERROR" -> "An unexpected error occurred.";
-            default -> throw new AssertionError("Unrecognized test problem code");
-        }, body.get("detail"));
+        assertEquals(
+                switch (code) {
+                    case "ACCESS_DENIED" -> "The request is not permitted.";
+                    case "CSRF_REJECTED" -> "The request could not be verified.";
+                    case "BAD_REQUEST" -> "The request could not be accepted.";
+                    case "VALIDATION_FAILED" -> "The request did not pass validation.";
+                    case "INTERNAL_ERROR" -> "An unexpected error occurred.";
+                    default -> throw new AssertionError("Unrecognized test problem code");
+                },
+                body.get("detail"));
         String trace = (String) body.get("traceId");
         String instance = (String) body.get("instance");
         assertTrue(trace.matches("[0-9a-f]{32}"));
         assertTrue(instance.matches("urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"));
         assertEquals(trace, instance.substring("urn:uuid:".length()).replace("-", ""));
         assertNotEquals(CLIENT_TRACE, trace);
-        for (String forbidden : List.of("secret-password", "SELECT", "credentials", "SQLException",
-                "IllegalStateException", "stackTrace", "/fixture", "/actuator", "?token", "attacker-session")) {
+        for (String forbidden : List.of(
+                "secret-password",
+                "SELECT",
+                "credentials",
+                "SQLException",
+                "IllegalStateException",
+                "stackTrace",
+                "/fixture",
+                "/actuator",
+                "?token",
+                "attacker-session")) {
             assertFalse(json.contains(forbidden), forbidden);
         }
         return body;
@@ -494,19 +623,26 @@ class HttpBoundaryTest {
         assertTrue(response.headers().map().keySet().stream()
                 .noneMatch(name -> name.toLowerCase(java.util.Locale.ROOT).startsWith("access-control-allow-")));
         if (hardeningHeaders) {
-            assertEquals("DENY", response.headers().firstValue("X-Frame-Options").orElse(""),
-                    "X-Frame-Options");
-            assertEquals("default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            assertEquals(
+                    "DENY", response.headers().firstValue("X-Frame-Options").orElse(""), "X-Frame-Options");
+            assertEquals(
+                    "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
                     response.headers().firstValue("Content-Security-Policy").orElse(""),
                     "Content-Security-Policy");
-            assertEquals("no-referrer", response.headers().firstValue("Referrer-Policy").orElse(""),
+            assertEquals(
+                    "no-referrer",
+                    response.headers().firstValue("Referrer-Policy").orElse(""),
                     "Referrer-Policy");
-            assertEquals("nosniff", response.headers().firstValue("X-Content-Type-Options").orElse(""),
+            assertEquals(
+                    "nosniff",
+                    response.headers().firstValue("X-Content-Type-Options").orElse(""),
                     "X-Content-Type-Options");
-            assertEquals("camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+            assertEquals(
+                    "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
                     response.headers().firstValue("Permissions-Policy").orElse(""),
                     "Permissions-Policy");
-            assertTrue(response.headers().firstValue("Strict-Transport-Security").isEmpty(),
+            assertTrue(
+                    response.headers().firstValue("Strict-Transport-Security").isEmpty(),
                     "HSTS is absent from the local plain-HTTP profile");
         }
         for (String cookie : response.headers().allValues("Set-Cookie")) {
@@ -538,5 +674,5 @@ class HttpBoundaryTest {
         }
     }
 
-    record Payload(@NotBlank(message = LEAK) String value) { }
+    record Payload(@NotBlank(message = LEAK) String value) {}
 }

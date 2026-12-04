@@ -46,10 +46,23 @@ class AuditControllerTest {
     }
 
     private static AuditRecordView view() {
-        return new AuditRecordView(RECORD, OCCURRED, "tenancy.settings.updated", 1, USER,
-                AuditActorKind.USER, "settings", "settings-1", null, null, 1,
+        return new AuditRecordView(
+                RECORD,
+                OCCURRED,
+                "tenancy.settings.updated",
+                1,
+                USER,
+                AuditActorKind.USER,
+                "settings",
+                "settings-1",
+                null,
+                null,
+                1,
                 "{\"changedKeys\":[\"displayName\"],\"fromRevision\":1,\"toRevision\":2}",
-                "committed", TENANT, COMPANY, null);
+                "committed",
+                TENANT,
+                COMPANY,
+                null);
     }
 
     private MockMvc mvc() {
@@ -67,8 +80,8 @@ class AuditControllerTest {
     }
 
     private static void authenticate() {
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
+        SecurityContextHolder.getContext()
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
     }
 
     private static MockHttpServletRequestBuilder scopedGet() {
@@ -146,10 +159,12 @@ class AuditControllerTest {
                 scopedGet().param("targetId", "settings-1"),
                 scopedGet().param("actorId", "not-a-uuid"),
                 scopedGet().param("from", "yesterday"))) {
-            MvcResult result = mvc().perform(request).andExpect(status().isBadRequest()).andReturn();
+            MvcResult result =
+                    mvc().perform(request).andExpect(status().isBadRequest()).andReturn();
             assertProblem(result, "AUDIT_QUERY_INVALID");
-            assertFalse(result.getResponse().getContentAsString().contains("SELECT"), result.getResponse()
-                    .getContentAsString());
+            assertFalse(
+                    result.getResponse().getContentAsString().contains("SELECT"),
+                    result.getResponse().getContentAsString());
         }
     }
 
@@ -157,17 +172,23 @@ class AuditControllerTest {
     void missingOrUnvalidatedScopeIsRefused() throws Exception {
         authenticate();
         MvcResult missing = mvc().perform(get("/api/v1/audit/tenant-records"))
-                .andExpect(status().isBadRequest()).andReturn();
+                .andExpect(status().isBadRequest())
+                .andReturn();
         assertProblem(missing, "SCOPE_INVALID");
 
         MvcResult companyHeaderOnly = mvc().perform(get("/api/v1/audit/tenant-records")
                         .requestAttr(AuditController.TENANT_ATTRIBUTE, TENANT)
                         .header(AuditController.COMPANY_ATTRIBUTE, COMPANY.toString()))
-                .andExpect(status().isBadRequest()).andReturn();
+                .andExpect(status().isBadRequest())
+                .andReturn();
         assertProblem(companyHeaderOnly, "SCOPE_INVALID");
 
-        MvcResult site = mvc().perform(scopedGet().header(AuditController.SITE_ATTRIBUTE, UUID.randomUUID().toString()))
-                .andExpect(status().isBadRequest()).andReturn();
+        MvcResult site = mvc().perform(scopedGet()
+                        .header(
+                                AuditController.SITE_ATTRIBUTE,
+                                UUID.randomUUID().toString()))
+                .andExpect(status().isBadRequest())
+                .andReturn();
         assertProblem(site, "SCOPE_INVALID");
     }
 
@@ -175,13 +196,16 @@ class AuditControllerTest {
     void unavailableStoreFailsClosed() throws Exception {
         authenticate();
         failure = new AuditReadUnavailableException();
-        MvcResult result = mvc().perform(scopedGet()).andExpect(status().isServiceUnavailable()).andReturn();
+        MvcResult result = mvc().perform(scopedGet())
+                .andExpect(status().isServiceUnavailable())
+                .andReturn();
         assertProblem(result, "AUDIT_UNAVAILABLE");
     }
 
     @Test
     void unauthenticatedControllerCallIsRefused() throws Exception {
-        MvcResult result = mvc().perform(scopedGet()).andExpect(status().isUnauthorized()).andReturn();
+        MvcResult result =
+                mvc().perform(scopedGet()).andExpect(status().isUnauthorized()).andReturn();
         assertProblem(result, "AUTHENTICATION_REQUIRED");
     }
 

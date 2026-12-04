@@ -1,14 +1,14 @@
 package com.authoritypro.identity;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.authoritypro.platform.identity.domain.InMemoryLoginThrottle;
 import com.authoritypro.platform.identity.domain.LoginThrottle;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LoginThrottleTest {
     private static final Instant START = Instant.parse("2026-11-23T10:00:00Z");
@@ -54,7 +54,8 @@ class LoginThrottleTest {
             throttle.failed("source-c", START.plusSeconds(attempt));
         }
         assertTrue(throttle.blocked("source-c", START.plus(Duration.ofMinutes(14))));
-        assertTrue(throttle.blocked("source-c", START.plus(Duration.ofMinutes(15)).minusSeconds(1)));
+        assertTrue(
+                throttle.blocked("source-c", START.plus(Duration.ofMinutes(15)).minusSeconds(1)));
     }
 
     @Test

@@ -1,5 +1,15 @@
 package com.authoritypro.http;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.authoritypro.platform.identity.application.AuthenticationService;
 import com.authoritypro.platform.identity.application.CredentialReader;
 import com.authoritypro.platform.identity.application.IdentityAccessException;
@@ -13,7 +23,8 @@ import com.authoritypro.platform.identity.application.SessionLimiter;
 import com.authoritypro.platform.identity.application.SessionRevocation;
 import com.authoritypro.platform.identity.domain.InMemoryLoginThrottle;
 import com.authoritypro.platform.identity.domain.LoginThrottle;
-import com.authoritypro.platform.identity.domain.PasswordVerifier;import com.authoritypro.platform.identity.infrastructure.http.AuthController;
+import com.authoritypro.platform.identity.domain.PasswordVerifier;
+import com.authoritypro.platform.identity.infrastructure.http.AuthController;
 import com.authoritypro.platform.identity.infrastructure.http.AuthProblems;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
@@ -38,16 +49,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.json.JsonMapper;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 class AuthControllerTest {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
     private static final String PASSWORD = "correct-password";
@@ -56,10 +57,8 @@ class AuthControllerTest {
     private static final UUID TENANT = UUID.randomUUID();
     private static final UUID COMPANY = UUID.randomUUID();
 
-    private final PasswordVerifier verifier = (raw, encoded) ->
-            encoded != null && PASSWORD.equals(new String(raw));
-    private final HttpSessionSecurityContextRepository contextRepository =
-            new HttpSessionSecurityContextRepository();
+    private final PasswordVerifier verifier = (raw, encoded) -> encoded != null && PASSWORD.equals(new String(raw));
+    private final HttpSessionSecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
     private final CookieCsrfTokenRepository csrfRepository = csrfRepository();
     private final AuthProblems problems = new AuthProblems(MAPPER);
 
@@ -77,9 +76,15 @@ class AuthControllerTest {
 
     private MockMvc mvc() {
         return mvc(userId -> userId.equals(USER)
-                ? Optional.of(new OwnProfile(USER, "Operator", "operator", List.of(
-                    new OwnProfile.Membership(TENANT, "Tenant A", List.of("TENANT_OWNER"),
-                        List.of(new OwnProfile.Company(COMPANY, "Company A"))))))
+                ? Optional.of(new OwnProfile(
+                        USER,
+                        "Operator",
+                        "operator",
+                        List.of(new OwnProfile.Membership(
+                                TENANT,
+                                "Tenant A",
+                                List.of("TENANT_OWNER"),
+                                List.of(new OwnProfile.Company(COMPANY, "Company A"))))))
                 : Optional.empty());
     }
 
@@ -95,11 +100,17 @@ class AuthControllerTest {
         CredentialReader credentials = login -> "operator".equals(login)
                 ? Optional.of(new CredentialReader.Credential(USER, "Operator", true, "stored-hash", "bcrypt"))
                 : Optional.empty();
-        SessionLimiter sessions = userId -> { };
+        SessionLimiter sessions = userId -> {};
         AuthController controller = new AuthController(
-                new AuthenticationService(credentials, verifier, new InMemoryLoginThrottle(),
-                        Clock.fixed(NOW, ZoneOffset.UTC)),
-                profiles, sessions, revocations, directory, contextRepository, csrfRepository, problems,
+                new AuthenticationService(
+                        credentials, verifier, new InMemoryLoginThrottle(), Clock.fixed(NOW, ZoneOffset.UTC)),
+                profiles,
+                sessions,
+                revocations,
+                directory,
+                contextRepository,
+                csrfRepository,
+                problems,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         return MockMvcBuilders.standaloneSetup(controller)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(MAPPER))
@@ -113,7 +124,8 @@ class AuthControllerTest {
     @Test
     void csrfEndpointReturns204WithAReadableCookieAndNoSession() throws Exception {
         MvcResult result = mvc().perform(get("/api/v1/auth/csrf"))
-                .andExpect(status().isNoContent()).andReturn();
+                .andExpect(status().isNoContent())
+                .andReturn();
         Cookie cookie = result.getResponse().getCookie("XSRF-TOKEN");
         assertNotNull(cookie);
         assertFalse(cookie.isHttpOnly());
@@ -126,23 +138,26 @@ class AuthControllerTest {
     void loginRotatesTheSessionAndStoresOnlyTheInternalUser() throws Exception {
         MockHttpSession session = new MockHttpSession();
         String before = session.getId();
-        mvc().perform(post("/api/v1/auth/login").session(session)
-                        .contentType(MediaType.APPLICATION_JSON).content(body("Operator", PASSWORD)))
+        mvc().perform(post("/api/v1/auth/login")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Operator", PASSWORD)))
                 .andExpect(status().isNoContent());
         assertNotEquals(before, session.getId());
-        SecurityContext saved = (SecurityContext) session.getAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        SecurityContext saved = (SecurityContext)
+                session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
         assertNotNull(saved);
         assertEquals(USER.toString(), saved.getAuthentication().getName());
-        assertEquals(USER.toString(),
-                session.getAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME));
+        assertEquals(USER.toString(), session.getAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME));
     }
 
     @Test
     void invalidLoginIsAGeneric401AndCreatesNoSession() throws Exception {
         MvcResult result = mvc().perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON).content(body("operator", "wrong-password")))
-                .andExpect(status().isUnauthorized()).andReturn();
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("operator", "wrong-password")))
+                .andExpect(status().isUnauthorized())
+                .andReturn();
         assertProblem(result, "AUTHENTICATION_REQUIRED");
         assertTrue(result.getResponse().getHeaders("Set-Cookie").stream()
                 .noneMatch(value -> value.startsWith(AuthProblems.SESSION_COOKIE)));
@@ -153,12 +168,16 @@ class AuthControllerTest {
     void repeatedFailuresAreThrottled() throws Exception {
         MockMvc mvc = mvc();
         for (int attempt = 0; attempt < LoginThrottle.MAX_FAILURES; attempt++) {
-            mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                    .content(body("operator", "wrong-password"))).andExpect(status().isUnauthorized());
+            mvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body("operator", "wrong-password")))
+                    .andExpect(status().isUnauthorized());
         }
-        MvcResult throttled = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+        MvcResult throttled = mvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(body("operator", PASSWORD)))
-                .andExpect(status().isTooManyRequests()).andReturn();
+                .andExpect(status().isTooManyRequests())
+                .andReturn();
         assertProblem(throttled, "AUTHENTICATION_THROTTLED");
     }
 
@@ -166,7 +185,8 @@ class AuthControllerTest {
     void ownProfileIsReturnedForTheAuthenticatedUserOnly() throws Exception {
         authenticate();
         MvcResult result = mvc().perform(get("/api/v1/auth/me").session(new MockHttpSession()))
-                .andExpect(status().isOk()).andReturn();
+                .andExpect(status().isOk())
+                .andReturn();
         String json = result.getResponse().getContentAsString();
         assertTrue(json.contains("\"displayName\":\"Operator\""), json);
         assertTrue(json.contains("\"tenantName\":\"Tenant A\""), json);
@@ -180,7 +200,8 @@ class AuthControllerTest {
         MockHttpSession session = new MockHttpSession();
         MvcResult result = mvc(userId -> Optional.empty())
                 .perform(get("/api/v1/auth/me").session(session))
-                .andExpect(status().isUnauthorized()).andReturn();
+                .andExpect(status().isUnauthorized())
+                .andReturn();
         assertProblem(result, "SESSION_EXPIRED");
         assertTrue(session.isInvalid());
     }
@@ -188,7 +209,8 @@ class AuthControllerTest {
     @Test
     void ownProfileRequiresAuthentication() throws Exception {
         MvcResult result = mvc().perform(get("/api/v1/auth/me"))
-                .andExpect(status().isUnauthorized()).andReturn();
+                .andExpect(status().isUnauthorized())
+                .andReturn();
         assertProblem(result, "AUTHENTICATION_REQUIRED");
     }
 
@@ -206,10 +228,12 @@ class AuthControllerTest {
         MockHttpSession session = new MockHttpSession();
         List<String> calls = new java.util.ArrayList<>();
         MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> {
-            calls.add(userId + "/" + currentSessionId);
-            return 2;
-        }).perform(post("/api/v1/auth/sessions/revoke-others").session(session))
-                .andExpect(status().isOk()).andReturn();
+                    calls.add(userId + "/" + currentSessionId);
+                    return 2;
+                })
+                .perform(post("/api/v1/auth/sessions/revoke-others").session(session))
+                .andExpect(status().isOk())
+                .andReturn();
         assertEquals(List.of(USER + "/" + session.getId()), calls);
         assertTrue(result.getResponse().getContentAsString().contains("\"revoked\":2"));
         assertFalse(session.isInvalid());
@@ -218,7 +242,8 @@ class AuthControllerTest {
     @Test
     void revokingOtherSessionsRequiresAuthentication() throws Exception {
         MvcResult result = mvc().perform(post("/api/v1/auth/sessions/revoke-others"))
-                .andExpect(status().isUnauthorized()).andReturn();
+                .andExpect(status().isUnauthorized())
+                .andReturn();
         assertProblem(result, "AUTHENTICATION_REQUIRED");
     }
 
@@ -226,7 +251,8 @@ class AuthControllerTest {
     void revokingOtherSessionsRequiresTheCallerSession() throws Exception {
         authenticate();
         MvcResult result = mvc().perform(post("/api/v1/auth/sessions/revoke-others"))
-                .andExpect(status().isUnauthorized()).andReturn();
+                .andExpect(status().isUnauthorized())
+                .andReturn();
         assertProblem(result, "AUTHENTICATION_REQUIRED");
     }
 
@@ -234,9 +260,11 @@ class AuthControllerTest {
     void revokingOtherSessionsFailsClosedWhenTheStoreIsUnavailable() throws Exception {
         authenticate();
         MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> {
-            throw IdentityAccessException.storeUnavailable(new IllegalStateException("store down"));
-        }).perform(post("/api/v1/auth/sessions/revoke-others").session(new MockHttpSession()))
-                .andExpect(status().isServiceUnavailable()).andReturn();
+                    throw IdentityAccessException.storeUnavailable(new IllegalStateException("store down"));
+                })
+                .perform(post("/api/v1/auth/sessions/revoke-others").session(new MockHttpSession()))
+                .andExpect(status().isServiceUnavailable())
+                .andReturn();
         assertProblem(result, "SESSION_STORE_UNAVAILABLE");
     }
 
@@ -246,15 +274,20 @@ class AuthControllerTest {
         MockHttpSession session = new MockHttpSession();
         List<String> calls = new java.util.ArrayList<>();
         String reference = "a".repeat(64);
-        MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> 0,
-                directory((userId, currentId) -> {
-                    calls.add(userId + "/" + currentId);
-                    return new Inventory(List.of(
-                            new Summary(reference, NOW, NOW.plusSeconds(30), true),
-                            new Summary("b".repeat(64), NOW.minusSeconds(60), NOW, false)));
-                }, (userId, ref, currentId) -> Outcome.UNKNOWN))
+        MvcResult result = mvc(
+                        userId -> Optional.empty(),
+                        (userId, currentSessionId) -> 0,
+                        directory(
+                                (userId, currentId) -> {
+                                    calls.add(userId + "/" + currentId);
+                                    return new Inventory(List.of(
+                                            new Summary(reference, NOW, NOW.plusSeconds(30), true),
+                                            new Summary("b".repeat(64), NOW.minusSeconds(60), NOW, false)));
+                                },
+                                (userId, ref, currentId) -> Outcome.UNKNOWN))
                 .perform(get("/api/v1/auth/sessions").session(session))
-                .andExpect(status().isOk()).andReturn();
+                .andExpect(status().isOk())
+                .andReturn();
         assertEquals(List.of(USER + "/" + session.getId()), calls);
         String json = result.getResponse().getContentAsString();
         assertTrue(json.contains("\"reference\":\"" + reference + "\""), json);
@@ -266,7 +299,8 @@ class AuthControllerTest {
     @Test
     void listingSessionsRequiresAuthentication() throws Exception {
         MvcResult result = mvc().perform(get("/api/v1/auth/sessions"))
-                .andExpect(status().isUnauthorized()).andReturn();
+                .andExpect(status().isUnauthorized())
+                .andReturn();
         assertProblem(result, "AUTHENTICATION_REQUIRED");
     }
 
@@ -276,16 +310,19 @@ class AuthControllerTest {
         MockHttpSession session = new MockHttpSession();
         String reference = "c".repeat(64);
         List<String> calls = new java.util.ArrayList<>();
-        MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> 0,
-                directory((userId, currentId) -> new Inventory(List.of()),
-                        (userId, ref, currentId) -> {
+        MvcResult result = mvc(
+                        userId -> Optional.empty(),
+                        (userId, currentSessionId) -> 0,
+                        directory((userId, currentId) -> new Inventory(List.of()), (userId, ref, currentId) -> {
                             calls.add(userId + "/" + ref + "/" + currentId);
                             return Outcome.REVOKED;
                         }))
-                .perform(post("/api/v1/auth/sessions/revoke").session(session)
+                .perform(post("/api/v1/auth/sessions/revoke")
+                        .session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reference\":\"" + reference + "\"}"))
-                .andExpect(status().isOk()).andReturn();
+                .andExpect(status().isOk())
+                .andReturn();
         assertEquals(List.of(USER + "/" + reference + "/" + session.getId()), calls);
         assertTrue(result.getResponse().getContentAsString().contains("\"revoked\":1"));
     }
@@ -293,48 +330,63 @@ class AuthControllerTest {
     @Test
     void revokingTheCurrentSessionIsRefused() throws Exception {
         authenticate();
-        MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> 0,
-                directory((userId, currentId) -> new Inventory(List.of()),
-                        (userId, ref, currentId) -> Outcome.CURRENT))
-                .perform(post("/api/v1/auth/sessions/revoke").session(new MockHttpSession())
+        MvcResult result = mvc(
+                        userId -> Optional.empty(),
+                        (userId, currentSessionId) -> 0,
+                        directory(
+                                (userId, currentId) -> new Inventory(List.of()),
+                                (userId, ref, currentId) -> Outcome.CURRENT))
+                .perform(post("/api/v1/auth/sessions/revoke")
+                        .session(new MockHttpSession())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reference\":\"" + "d".repeat(64) + "\"}"))
-                .andExpect(status().isConflict()).andReturn();
+                .andExpect(status().isConflict())
+                .andReturn();
         assertProblem(result, "SESSION_CURRENT");
     }
 
     @Test
     void revokingAnUnknownSessionIsNotFound() throws Exception {
         authenticate();
-        MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> 0,
-                directory((userId, currentId) -> new Inventory(List.of()),
-                        (userId, ref, currentId) -> Outcome.UNKNOWN))
-                .perform(post("/api/v1/auth/sessions/revoke").session(new MockHttpSession())
+        MvcResult result = mvc(
+                        userId -> Optional.empty(),
+                        (userId, currentSessionId) -> 0,
+                        directory(
+                                (userId, currentId) -> new Inventory(List.of()),
+                                (userId, ref, currentId) -> Outcome.UNKNOWN))
+                .perform(post("/api/v1/auth/sessions/revoke")
+                        .session(new MockHttpSession())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reference\":\"" + "e".repeat(64) + "\"}"))
-                .andExpect(status().isNotFound()).andReturn();
+                .andExpect(status().isNotFound())
+                .andReturn();
         assertProblem(result, "SESSION_NOT_FOUND");
     }
 
     @Test
     void listingSessionsFailsClosedWhenTheStoreIsUnavailable() throws Exception {
         authenticate();
-        MvcResult result = mvc(userId -> Optional.empty(), (userId, currentSessionId) -> 0,
-                directory((userId, currentId) -> {
-                    throw IdentityAccessException.storeUnavailable(new IllegalStateException("store down"));
-                }, (userId, ref, currentId) -> Outcome.UNKNOWN))
+        MvcResult result = mvc(
+                        userId -> Optional.empty(),
+                        (userId, currentSessionId) -> 0,
+                        directory(
+                                (userId, currentId) -> {
+                                    throw IdentityAccessException.storeUnavailable(
+                                            new IllegalStateException("store down"));
+                                },
+                                (userId, ref, currentId) -> Outcome.UNKNOWN))
                 .perform(get("/api/v1/auth/sessions").session(new MockHttpSession()))
-                .andExpect(status().isServiceUnavailable()).andReturn();
+                .andExpect(status().isServiceUnavailable())
+                .andReturn();
         assertProblem(result, "SESSION_STORE_UNAVAILABLE");
     }
 
     private static SessionDirectory emptyDirectory() {
-        return directory((userId, currentId) -> new Inventory(List.of()),
-                (userId, ref, currentId) -> Outcome.UNKNOWN);
+        return directory((userId, currentId) -> new Inventory(List.of()), (userId, ref, currentId) -> Outcome.UNKNOWN);
     }
 
-    private static SessionDirectory directory(java.util.function.BiFunction<String, String, Inventory> list,
-            Revoke revoke) {
+    private static SessionDirectory directory(
+            java.util.function.BiFunction<String, String, Inventory> list, Revoke revoke) {
         return new SessionDirectory() {
             @Override
             public Inventory list(String userId, String currentSessionId) {

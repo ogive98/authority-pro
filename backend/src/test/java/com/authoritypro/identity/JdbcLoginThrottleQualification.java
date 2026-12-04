@@ -1,5 +1,10 @@
 package com.authoritypro.identity;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.authoritypro.platform.identity.domain.LoginThrottle;
 import com.authoritypro.platform.identity.infrastructure.persistence.JdbcLoginThrottle;
 import java.sql.Connection;
@@ -11,11 +16,6 @@ import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Durable-throttle qualification against a disposable database that already carries V1–V6.
@@ -41,10 +41,8 @@ class JdbcLoginThrottleQualification {
                 first.failed(source, start);
             }
             assertTrue(first.blocked(source, start.plusSeconds(1)), "the source is blocked");
-            assertTrue(second.blocked(source, start.plusSeconds(1)),
-                    "a second instance shares the counter");
-            assertFalse(first.blocked(source, start.plus(LoginThrottle.WINDOW).plusSeconds(1)),
-                    "the window ages out");
+            assertTrue(second.blocked(source, start.plusSeconds(1)), "a second instance shares the counter");
+            assertFalse(first.blocked(source, start.plus(LoginThrottle.WINDOW).plusSeconds(1)), "the window ages out");
             first.failed(source, start.plus(LoginThrottle.WINDOW).plusSeconds(2));
             assertEquals(1, failures(source), "a failure after the window restarts the count");
             first.succeeded(source);
@@ -61,14 +59,16 @@ class JdbcLoginThrottleQualification {
         try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD);
                 Statement statement = connection.createStatement()) {
             statement.executeUpdate("DELETE FROM identity.login_throttle");
-            statement.executeUpdate("""
+            statement.executeUpdate(
+                    """
                     INSERT INTO identity.login_throttle (source, window_started_at, failures, updated_at)
                     SELECT 'bulk-' || g, now(), 1, now() - (interval '1 second' * g)
                     FROM generate_series(1, 1030) g
                     """);
             throttle.failed("newest-source", Instant.now());
             assertEquals(LoginThrottle.MAX_SOURCES, count(statement, "SELECT count(*) FROM identity.login_throttle"));
-            assertEquals(0, count(statement, "SELECT count(*) FROM identity.login_throttle WHERE source = 'bulk-1030'"));
+            assertEquals(
+                    0, count(statement, "SELECT count(*) FROM identity.login_throttle WHERE source = 'bulk-1030'"));
             assertEquals(1, count(statement, "SELECT count(*) FROM identity.login_throttle WHERE source = 'bulk-1'"));
         } finally {
             forget(null);
@@ -89,8 +89,8 @@ class JdbcLoginThrottleQualification {
 
     private static long failures(String source) throws SQLException {
         try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD);
-                var statement = connection.prepareStatement(
-                        "SELECT failures FROM identity.login_throttle WHERE source = ?")) {
+                var statement =
+                        connection.prepareStatement("SELECT failures FROM identity.login_throttle WHERE source = ?")) {
             statement.setString(1, source);
             try (ResultSet rows = statement.executeQuery()) {
                 return rows.next() ? rows.getLong(1) : 0;
@@ -107,9 +107,10 @@ class JdbcLoginThrottleQualification {
 
     private static void forget(String source) throws SQLException {
         try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD);
-                var statement = connection.prepareStatement(source == null
-                        ? "DELETE FROM identity.login_throttle"
-                        : "DELETE FROM identity.login_throttle WHERE source = ?")) {
+                var statement = connection.prepareStatement(
+                        source == null
+                                ? "DELETE FROM identity.login_throttle"
+                                : "DELETE FROM identity.login_throttle WHERE source = ?")) {
             if (source != null) statement.setString(1, source);
             statement.executeUpdate();
         }

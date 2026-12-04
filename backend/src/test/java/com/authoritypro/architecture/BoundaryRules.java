@@ -1,48 +1,52 @@
 package com.authoritypro.architecture;
 
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.function.BiFunction;
-import java.util.stream.Collectors;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 import org.springframework.modulith.core.ApplicationModules;
-
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The production checks and their adversarial fixtures use these same rules. */
 final class BoundaryRules {
     static final Set<String> L02_ROOTS = Set.of("identity", "tenancy", "access", "audit", "runtime");
 
-    private BoundaryRules() {
-    }
+    private BoundaryRules() {}
 
     static void assertExactModules(ApplicationModules modules, String base, Set<String> expected) {
-        var names = modules.stream().map(module -> module.getIdentifier().toString())
+        var names = modules.stream()
+                .map(module -> module.getIdentifier().toString())
                 .collect(Collectors.toCollection(TreeSet::new));
-        assertEquals(new TreeSet<>(expected), names,
+        assertEquals(
+                new TreeSet<>(expected),
+                names,
                 "Discovered module names differ; annotated package-only roots must be discovered, not synthesized");
         modules.forEach(module -> {
             String actual = module.getBasePackage().getName();
-            assertEquals(base + "." + module.getIdentifier(), actual,
-                    "Not an immediate module root: " + actual);
+            assertEquals(base + "." + module.getIdentifier(), actual, "Not an immediate module root: " + actual);
             assertFalse(modules.hasParent(module), "Nested module root: " + actual);
         });
         assertTrue(modules.getSharedModules().isEmpty(), "No shared module grants are approved");
     }
 
     static void assertEmptyGraph(ApplicationModules modules) {
-        var edges = modules.stream().flatMap(module -> module.getDirectDependencies(modules).stream()
-                        .map(edge -> module.getIdentifier() + " -> " + edge.getTargetModule().getIdentifier()
-                                + " via " + edge.getSourceType().getName() + " -> " + edge.getTargetType().getName()))
-                .sorted().toList();
+        var edges = modules.stream()
+                .flatMap(module -> module.getDirectDependencies(modules).stream()
+                        .map(edge -> module.getIdentifier() + " -> "
+                                + edge.getTargetModule().getIdentifier() + " via "
+                                + edge.getSourceType().getName() + " -> "
+                                + edge.getTargetType().getName()))
+                .sorted()
+                .toList();
         assertTrue(edges.isEmpty(), "Expected zero intermodule dependencies, found: " + edges);
     }
 
@@ -51,7 +55,8 @@ final class BoundaryRules {
             String from = root(base, source);
             String to = root(base, target);
             return from != null && to != null && !from.equals(to)
-                    ? "Forbidden intermodule edge " + from + " -> " + to : null;
+                    ? "Forbidden intermodule edge " + from + " -> " + to
+                    : null;
         });
     }
 
@@ -60,7 +65,8 @@ final class BoundaryRules {
             String from = root(base, source);
             String to = root(base, target);
             return from != null && to != null && !from.equals(to) && !inLayer(base, target, "api")
-                    ? "Cross-module private import " + from + " -> " + to : null;
+                    ? "Cross-module private import " + from + " -> " + to
+                    : null;
         });
     }
 
@@ -69,11 +75,16 @@ final class BoundaryRules {
         return dependencyRule("keep domain framework-free and layers pointing inward", (source, target) -> {
             if (inLayer(base, source, "domain")) {
                 String name = target.getName();
-                if (name.startsWith("org.springframework.") || name.startsWith("jakarta.")
-                        || name.startsWith("javax.persistence.") || name.startsWith("org.hibernate.")
-                        || name.startsWith("com.fasterxml.jackson.") || name.startsWith("tools.jackson.")
-                        || name.startsWith("java.sql.") || name.startsWith("javax.sql.")
-                        || name.startsWith("org.flywaydb.") || name.startsWith("org.postgresql.")
+                if (name.startsWith("org.springframework.")
+                        || name.startsWith("jakarta.")
+                        || name.startsWith("javax.persistence.")
+                        || name.startsWith("org.hibernate.")
+                        || name.startsWith("com.fasterxml.jackson.")
+                        || name.startsWith("tools.jackson.")
+                        || name.startsWith("java.sql.")
+                        || name.startsWith("javax.sql.")
+                        || name.startsWith("org.flywaydb.")
+                        || name.startsWith("org.postgresql.")
                         || name.startsWith("com.zaxxer.hikari.")) {
                     return "Domain depends on framework";
                 }
@@ -84,8 +95,7 @@ final class BoundaryRules {
             if (inLayer(base, source, "application") && inLayer(base, target, "infrastructure")) {
                 return "Application depends on infrastructure";
             }
-            if (inLayer(base, source, "api") && root(base, target) != null
-                    && !inLayer(base, target, "api")) {
+            if (inLayer(base, source, "api") && root(base, target) != null && !inLayer(base, target, "api")) {
                 return "API leaks private ownership";
             }
             return null;
@@ -99,20 +109,19 @@ final class BoundaryRules {
                 String owner = root(base, type);
                 if (owner == null || !roots.contains(owner)) {
                     if (!belongsToEntrypoint(type, entrypoint)) {
-                        events.add(SimpleConditionEvent.violated(type,
-                                "Unapproved module ownership: " + type.getName()));
+                        events.add(
+                                SimpleConditionEvent.violated(type, "Unapproved module ownership: " + type.getName()));
                     }
                 } else if (type.isAnnotatedWith(org.springframework.modulith.ApplicationModule.class)
                         && !type.getPackageName().equals(base + "." + owner)) {
-                    events.add(SimpleConditionEvent.violated(type,
-                            "Not an immediate module root: " + type.getPackageName()));
+                    events.add(SimpleConditionEvent.violated(
+                            type, "Not an immediate module root: " + type.getPackageName()));
                 }
             }
         });
     }
 
-    private static ArchRule dependencyRule(String description,
-            BiFunction<JavaClass, JavaClass, String> violation) {
+    private static ArchRule dependencyRule(String description, BiFunction<JavaClass, JavaClass, String> violation) {
         return classes().should(new ArchCondition<JavaClass>(description) {
             @Override
             public void check(JavaClass source, ConditionEvents events) {
@@ -123,8 +132,8 @@ final class BoundaryRules {
                     }
                     String reason = violation.apply(source, target);
                     if (reason != null) {
-                        events.add(SimpleConditionEvent.violated(dependency,
-                                reason + ": " + dependency.getDescription()));
+                        events.add(
+                                SimpleConditionEvent.violated(dependency, reason + ": " + dependency.getDescription()));
                     }
                 }
             }

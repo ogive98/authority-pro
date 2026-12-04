@@ -23,7 +23,8 @@ public final class InMemoryLoginThrottle implements LoginThrottle {
     public synchronized void failed(String source, Instant now) {
         require(source, now);
         prune(source, now);
-        failures.computeIfAbsent(source, ignored -> new ArrayDeque<>(MAX_FAILURES)).addLast(now);
+        failures.computeIfAbsent(source, ignored -> new ArrayDeque<>(MAX_FAILURES))
+                .addLast(now);
         evictOldestSource();
     }
 

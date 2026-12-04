@@ -1,5 +1,8 @@
 package com.authoritypro.launch;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -16,11 +19,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 
 /**
  * Skeleton-scope performance smoke: three scenarios on the packaged artifact, no
@@ -41,16 +41,23 @@ class PerformanceBaselineIT {
             assertThat(reservation.isBound()).isTrue();
         }
         var run = start();
-        try (HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1))
-                .followRedirects(HttpClient.Redirect.NEVER).version(HttpClient.Version.HTTP_1_1).build()) {
-            await().atMost(Duration.ofSeconds(35)).pollInterval(Duration.ofMillis(150)).until(() -> {
-                assertThat(run.process().isAlive()).withFailMessage(() -> readLog(run.log())).isTrue();
-                try {
-                    return get(client, "/actuator/health/liveness").statusCode() == 200;
-                } catch (IOException exception) {
-                    return false;
-                }
-            });
+        try (HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(1))
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .version(HttpClient.Version.HTTP_1_1)
+                .build()) {
+            await().atMost(Duration.ofSeconds(35))
+                    .pollInterval(Duration.ofMillis(150))
+                    .until(() -> {
+                        assertThat(run.process().isAlive())
+                                .withFailMessage(() -> readLog(run.log()))
+                                .isTrue();
+                        try {
+                            return get(client, "/actuator/health/liveness").statusCode() == 200;
+                        } catch (IOException exception) {
+                            return false;
+                        }
+                    });
             assertThat(get(client, "/actuator/health/liveness").statusCode()).isEqualTo(200);
             get(client, "/actuator/prometheus");
             List<String[]> scenarios = new ArrayList<>();
@@ -74,17 +81,28 @@ class PerformanceBaselineIT {
                 double max = percentile(samples, 1.0);
                 assertThat(p95).as(name + " p95").isLessThanOrEqualTo(P95_CEILING_MS);
                 assertThat(p99).as(name + " p99").isLessThanOrEqualTo(P99_CEILING_MS);
-                scenarios.add(new String[] {name, String.valueOf(p50), String.valueOf(p95),
-                        String.valueOf(p99), String.valueOf(max), String.valueOf(MEASURED)});
+                scenarios.add(new String[] {
+                    name,
+                    String.valueOf(p50),
+                    String.valueOf(p95),
+                    String.valueOf(p99),
+                    String.valueOf(max),
+                    String.valueOf(MEASURED)
+                });
             }
             String scrape = get(client, "/actuator/prometheus").body();
-            long instrumented = scrape.lines().filter((line) -> line.startsWith("authority_http_requests_total{"))
-                    .mapToLong(PerformanceBaselineIT::value).sum();
-            long observed = scrape.lines().filter((line) -> line.startsWith("http_server_requests_seconds_count{"))
-                    .mapToLong(PerformanceBaselineIT::value).sum();
-            long heapUsed = scrape.lines().filter((line) -> line.startsWith("jvm_memory_used_bytes{")
-                            && line.contains("area=\"heap\""))
-                    .mapToLong(PerformanceBaselineIT::value).sum();
+            long instrumented = scrape.lines()
+                    .filter((line) -> line.startsWith("authority_http_requests_total{"))
+                    .mapToLong(PerformanceBaselineIT::value)
+                    .sum();
+            long observed = scrape.lines()
+                    .filter((line) -> line.startsWith("http_server_requests_seconds_count{"))
+                    .mapToLong(PerformanceBaselineIT::value)
+                    .sum();
+            long heapUsed = scrape.lines()
+                    .filter((line) -> line.startsWith("jvm_memory_used_bytes{") && line.contains("area=\"heap\""))
+                    .mapToLong(PerformanceBaselineIT::value)
+                    .sum();
             // The final scrape is not yet counted when it renders; two earlier requests
             // (await probe and pre-load scrape) are guaranteed beyond the load itself.
             long sent = (long) (WARMUP + MEASURED) * 3 + 2;
@@ -92,16 +110,28 @@ class PerformanceBaselineIT {
             assertThat(observed).as("http.server.requests total").isPositive();
             assertThat(heapUsed).as("heap used bytes").isPositive().isLessThan(256L * 1024 * 1024);
             StringBuilder json = new StringBuilder("{\n  \"date\": \"" + LocalDate.now(ZoneOffset.UTC) + "\",\n");
-            json.append("  \"scope\": \"skeleton (no database)\",\n  \"warmup\": ").append(WARMUP)
-                    .append(",\n  \"measured\": ").append(MEASURED)
-                    .append(",\n  \"instrumentedRequests\": ").append(instrumented)
-                    .append(",\n  \"observedHttpServerRequests\": ").append(observed)
-                    .append(",\n  \"heapUsedBytes\": ").append(heapUsed).append(",\n  \"scenarios\": {\n");
+            json.append("  \"scope\": \"skeleton (no database)\",\n  \"warmup\": ")
+                    .append(WARMUP)
+                    .append(",\n  \"measured\": ")
+                    .append(MEASURED)
+                    .append(",\n  \"instrumentedRequests\": ")
+                    .append(instrumented)
+                    .append(",\n  \"observedHttpServerRequests\": ")
+                    .append(observed)
+                    .append(",\n  \"heapUsedBytes\": ")
+                    .append(heapUsed)
+                    .append(",\n  \"scenarios\": {\n");
             for (int index = 0; index < scenarios.size(); index++) {
                 String[] row = scenarios.get(index);
-                json.append(String.format(Locale.ROOT,
+                json.append(String.format(
+                        Locale.ROOT,
                         "    \"%s\": {\"p50Ms\": %s, \"p95Ms\": %s, \"p99Ms\": %s, \"maxMs\": %s, \"count\": %s}%s%n",
-                        row[0], row[1], row[2], row[3], row[4], row[5],
+                        row[0],
+                        row[1],
+                        row[2],
+                        row[3],
+                        row[4],
+                        row[5],
                         index + 1 < scenarios.size() ? "," : ""));
             }
             json.append("  }\n}\n");
@@ -109,7 +139,9 @@ class PerformanceBaselineIT {
         } finally {
             stop(run.process());
         }
-        assertThat(run.process().isAlive()).as("The measured process must be stopped").isFalse();
+        assertThat(run.process().isAlive())
+                .as("The measured process must be stopped")
+                .isFalse();
     }
 
     private static double percentile(long[] values, double fraction) {
@@ -125,8 +157,12 @@ class PerformanceBaselineIT {
     }
 
     private static HttpResponse<String> get(HttpClient client, String path) throws IOException, InterruptedException {
-        return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:8080" + path))
-                .timeout(Duration.ofSeconds(5)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        return client.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:8080" + path))
+                        .timeout(Duration.ofSeconds(5))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     private static Run start() throws IOException {
@@ -138,8 +174,10 @@ class PerformanceBaselineIT {
         command.add("-Xmx256m");
         command.add("-Djava.io.tmpdir=" + directory);
         command.addAll(List.of("-jar", JAR.toString()));
-        var builder = new ProcessBuilder(command).directory(directory.toFile())
-                .redirectErrorStream(true).redirectOutput(log.toFile());
+        var builder = new ProcessBuilder(command)
+                .directory(directory.toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(log.toFile());
         builder.environment().clear();
         String systemRoot = System.getenv("SystemRoot");
         if (systemRoot != null) {
@@ -161,7 +199,8 @@ class PerformanceBaselineIT {
         process.destroy();
         if (!process.waitFor(10, TimeUnit.SECONDS)) {
             assertThat(process.destroyForcibly().waitFor(5, TimeUnit.SECONDS))
-                    .as("The measured test process must terminate").isTrue();
+                    .as("The measured test process must terminate")
+                    .isTrue();
         }
     }
 

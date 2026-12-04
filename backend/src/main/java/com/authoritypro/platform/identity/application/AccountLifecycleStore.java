@@ -15,5 +15,5 @@ public interface AccountLifecycleStore {
 
     int purgeSessions(Connection connection, UUID userId) throws SQLException;
 
-    record Account(UUID userId, String status) { }
+    record Account(UUID userId, String status) {}
 }

@@ -1,12 +1,12 @@
 package com.authoritypro.platform.identity.infrastructure.session;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.session.web.http.CookieSerializer;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SessionCookieSerializerTest {
 
@@ -23,8 +23,7 @@ class SessionCookieSerializerTest {
 
     @Test
     void productionProfileUsesAHostPrefixedSecureCookie() {
-        String cookie = write(
-                SpringSessionConfiguration.sessionCookieSerializer("__Host-authority_pro_session", true));
+        String cookie = write(SpringSessionConfiguration.sessionCookieSerializer("__Host-authority_pro_session", true));
         assertTrue(cookie.startsWith("__Host-authority_pro_session="), cookie);
         assertTrue(cookie.contains("Path=/"), cookie);
         assertTrue(cookie.contains("HttpOnly"), cookie);

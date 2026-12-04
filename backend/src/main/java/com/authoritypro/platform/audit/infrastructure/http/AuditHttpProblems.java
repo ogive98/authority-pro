@@ -15,8 +15,7 @@ final class AuditHttpProblems {
         AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "authentication-required", "Authentication is required."),
         AUDIT_QUERY_INVALID(HttpStatus.BAD_REQUEST, "audit-query-invalid", "The audit query is invalid."),
         SCOPE_INVALID(HttpStatus.BAD_REQUEST, "scope-invalid", "The selected scope is invalid."),
-        AUDIT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "audit-unavailable",
-                "The audit service is unavailable.");
+        AUDIT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "audit-unavailable", "The audit service is unavailable.");
 
         private final HttpStatus status;
         private final String type;
@@ -29,7 +28,7 @@ final class AuditHttpProblems {
         }
     }
 
-    private AuditHttpProblems() { }
+    private AuditHttpProblems() {}
 
     static ResponseEntity<ProblemDetail> response(Code code) {
         UUID occurrence = UUID.randomUUID();

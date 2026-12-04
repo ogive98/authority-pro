@@ -1,18 +1,17 @@
 package com.authoritypro.audit;
 
-import com.authoritypro.platform.audit.domain.AuditAction;
-import com.authoritypro.platform.audit.domain.AuditErrorCode;
-import com.authoritypro.platform.audit.domain.AuditFamily;
-import com.authoritypro.platform.audit.domain.AuditRejectedException;
-import org.junit.jupiter.api.Test;
-
-import java.util.HashSet;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.authoritypro.platform.audit.domain.AuditAction;
+import com.authoritypro.platform.audit.domain.AuditErrorCode;
+import com.authoritypro.platform.audit.domain.AuditFamily;
+import com.authoritypro.platform.audit.domain.AuditRejectedException;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
 
 class AuditActionTest {
     @Test
@@ -39,8 +38,8 @@ class AuditActionTest {
 
     @Test
     void unknownCodeIsRejectedBeforeAnyWrite() {
-        AuditRejectedException failure = assertThrows(AuditRejectedException.class,
-                () -> AuditAction.fromCode("business.order.created"));
+        AuditRejectedException failure =
+                assertThrows(AuditRejectedException.class, () -> AuditAction.fromCode("business.order.created"));
         assertEquals(AuditErrorCode.AUDIT_INVALID_ACTION, failure.code());
         assertEquals("AUDIT_INVALID_ACTION", failure.getMessage());
     }

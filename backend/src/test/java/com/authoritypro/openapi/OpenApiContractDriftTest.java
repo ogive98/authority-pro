@@ -1,5 +1,7 @@
 package com.authoritypro.openapi;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.authoritypro.platform.AuthorityProApplication;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -26,7 +28,6 @@ import org.springframework.jdbc.datasource.AbstractDataSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.yaml.snakeyaml.Yaml;
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The committed contract in docs/ describes the implemented /api/v1 surface. This
@@ -36,25 +37,28 @@ import static org.assertj.core.api.Assertions.assertThat;
  * without ever opening a database connection. Descriptions, status codes and payload
  * schemas stay hand-curated and are not compared here.
  */
-@SpringBootTest(classes = {OpenApiContractDriftTest.NoDatabaseDataSource.class,
-        AuthorityProApplication.class},
+@SpringBootTest(
+        classes = {OpenApiContractDriftTest.NoDatabaseDataSource.class, AuthorityProApplication.class},
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = {"spring.config.location=classpath:/authority-skeleton.properties",
-                "springdoc.api-docs.enabled=true", "springdoc.show-actuator=false",
-                "springdoc.paths-to-match=/api/v1/**"})
+        properties = {
+            "spring.config.location=classpath:/authority-skeleton.properties",
+            "springdoc.api-docs.enabled=true",
+            "springdoc.show-actuator=false",
+            "springdoc.paths-to-match=/api/v1/**"
+        })
 @DirtiesContext
 class OpenApiContractDriftTest {
-    private static final Path COMMITTED = Path.of("..", "docs", "15-FOUNDATION-9.5", "phase-2",
-            "openapi", "authority-pro-v1.yaml");
-    private static final List<String> METHODS = List.of("get", "post", "put", "patch", "delete",
-            "head", "options");
+    private static final Path COMMITTED =
+            Path.of("..", "docs", "15-FOUNDATION-9.5", "phase-2", "openapi", "authority-pro-v1.yaml");
+    private static final List<String> METHODS = List.of("get", "post", "put", "patch", "delete", "head", "options");
 
-    @Autowired OpenApiWebMvcResource resource;
+    @Autowired
+    OpenApiWebMvcResource resource;
 
     @Test
     void generatedDocumentMatchesCommittedPathsAndMethodsWithoutDatabase() throws Exception {
-        byte[] bytes = resource.openapiJson(new MockHttpServletRequest("GET", "/v3/api-docs"),
-                "/v3/api-docs", Locale.ROOT);
+        byte[] bytes =
+                resource.openapiJson(new MockHttpServletRequest("GET", "/v3/api-docs"), "/v3/api-docs", Locale.ROOT);
         JsonNode generatedDocument = new ObjectMapper().readTree(bytes);
         Files.write(Path.of("target", "openapi-generated.json"), bytes);
         Set<String> generated = generatedOperations(generatedDocument.path("paths"));
@@ -65,13 +69,21 @@ class OpenApiContractDriftTest {
             committed = committedOperations(new Yaml().load(reader));
         }
 
-        assertThat(committed).hasSize(10).contains("GET /api/v1/auth/csrf",
-                "POST /api/v1/auth/login", "POST /api/v1/auth/logout", "GET /api/v1/auth/me",
-                "GET /api/v1/auth/sessions", "POST /api/v1/auth/sessions/revoke",
-                "POST /api/v1/auth/sessions/revoke-others",
-                "GET /api/v1/access/bootstrap", "GET /api/v1/platform/inventory",
-                "GET /api/v1/audit/tenant-records");
-        assertThat(generated).as("Generated operations must equal the committed contract")
+        assertThat(committed)
+                .hasSize(10)
+                .contains(
+                        "GET /api/v1/auth/csrf",
+                        "POST /api/v1/auth/login",
+                        "POST /api/v1/auth/logout",
+                        "GET /api/v1/auth/me",
+                        "GET /api/v1/auth/sessions",
+                        "POST /api/v1/auth/sessions/revoke",
+                        "POST /api/v1/auth/sessions/revoke-others",
+                        "GET /api/v1/access/bootstrap",
+                        "GET /api/v1/platform/inventory",
+                        "GET /api/v1/audit/tenant-records");
+        assertThat(generated)
+                .as("Generated operations must equal the committed contract")
                 .containsExactlyInAnyOrderElementsOf(committed);
         assertThat(generated).allMatch(operation -> operation.split(" ", 2)[1].startsWith("/api/v1/"));
     }

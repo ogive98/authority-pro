@@ -1,19 +1,18 @@
 package com.authoritypro.audit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.authoritypro.platform.audit.domain.AttemptReason;
 import com.authoritypro.platform.audit.domain.FailedAttempt;
 import com.authoritypro.platform.audit.domain.FailedAttemptLimiter;
-import org.junit.jupiter.api.Test;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 class FailedAttemptLimiterTest {
     private static FailedAttempt attempt(String source) {
@@ -28,7 +27,12 @@ class FailedAttemptLimiterTest {
         assertTrue(limiter.offer(attempt("session")));
         assertEquals(1L, limiter.suppressedTotal());
         assertEquals(1L, limiter.suppressionCounters().get("login"));
-        assertEquals(20, limiter.drain(100).stream().filter(a -> a.sourceClass().equals("login")).toList().size());
+        assertEquals(
+                20,
+                limiter.drain(100).stream()
+                        .filter(a -> a.sourceClass().equals("login"))
+                        .toList()
+                        .size());
     }
 
     @Test

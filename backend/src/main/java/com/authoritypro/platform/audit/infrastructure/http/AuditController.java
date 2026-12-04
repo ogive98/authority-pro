@@ -105,10 +105,23 @@ public final class AuditController {
         } catch (RuntimeException malformed) {
             throw new IllegalStateException("AUDIT_METADATA_INVALID");
         }
-        return new AuditItem(view.recordId(), view.occurredAt(), view.actionCode(), view.actionVersion(),
-                view.actorId(), view.actorKind().databaseValue(), view.targetType(), view.targetId(),
-                view.operationId(), view.correlationId(), view.schemaVersion(), metadata, view.outcome(),
-                view.tenantId(), view.companyId(), view.siteId());
+        return new AuditItem(
+                view.recordId(),
+                view.occurredAt(),
+                view.actionCode(),
+                view.actionVersion(),
+                view.actorId(),
+                view.actorKind().databaseValue(),
+                view.targetType(),
+                view.targetId(),
+                view.operationId(),
+                view.correlationId(),
+                view.schemaVersion(),
+                metadata,
+                view.outcome(),
+                view.tenantId(),
+                view.companyId(),
+                view.siteId());
     }
 
     private static AuditQuery query(HttpServletRequest request, UUID companyId) {
@@ -132,8 +145,17 @@ public final class AuditController {
         Instant cursorOccurredAt = instant(blankToNull(request.getParameter("beforeOccurredAt")));
         UUID cursorRecordId = uuid(blankToNull(request.getParameter("beforeRecordId")));
         try {
-            return new AuditQuery(parsedAction, targetType, targetId, actorId, from, to, companyId,
-                    cursorOccurredAt, cursorRecordId, pageSize);
+            return new AuditQuery(
+                    parsedAction,
+                    targetType,
+                    targetId,
+                    actorId,
+                    from,
+                    to,
+                    companyId,
+                    cursorOccurredAt,
+                    cursorRecordId,
+                    pageSize);
         } catch (IllegalArgumentException invalid) {
             throw new InvalidQuery();
         }
@@ -197,12 +219,25 @@ public final class AuditController {
         return value == null || value.isBlank();
     }
 
-    public record AuditPage(List<AuditItem> items, Instant nextOccurredAt, UUID nextRecordId) { }
+    public record AuditPage(List<AuditItem> items, Instant nextOccurredAt, UUID nextRecordId) {}
 
-    public record AuditItem(UUID recordId, Instant occurredAt, String actionCode, int actionVersion,
-            UUID actorId, String actorKind, String targetType, String targetId, UUID operationId,
-            UUID correlationId, int schemaVersion, JsonNode metadata, String outcome, UUID tenantId,
-            UUID companyId, UUID siteId) { }
+    public record AuditItem(
+            UUID recordId,
+            Instant occurredAt,
+            String actionCode,
+            int actionVersion,
+            UUID actorId,
+            String actorKind,
+            String targetType,
+            String targetId,
+            UUID operationId,
+            UUID correlationId,
+            int schemaVersion,
+            JsonNode metadata,
+            String outcome,
+            UUID tenantId,
+            UUID companyId,
+            UUID siteId) {}
 
-    private static final class InvalidQuery extends RuntimeException { }
+    private static final class InvalidQuery extends RuntimeException {}
 }

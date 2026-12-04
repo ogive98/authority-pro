@@ -26,8 +26,8 @@ public final class AccountSessionRevocation {
         }
         try {
             UUID operatorId = store.operator(connection).orElseThrow(SessionRevocationRefusedException::new);
-            AccountLifecycleStore.Account account = store.account(connection, login.value())
-                    .orElseThrow(SessionRevocationRefusedException::new);
+            AccountLifecycleStore.Account account =
+                    store.account(connection, login.value()).orElseThrow(SessionRevocationRefusedException::new);
             int sessionsRevoked = store.purgeSessions(connection, account.userId());
             audit.sessionsRevoked(connection, operatorId, account.userId(), sessionsRevoked, operationId);
             return new Outcome(account.userId(), sessionsRevoked);
@@ -36,5 +36,5 @@ public final class AccountSessionRevocation {
         }
     }
 
-    public record Outcome(UUID userId, int sessionsRevoked) { }
+    public record Outcome(UUID userId, int sessionsRevoked) {}
 }

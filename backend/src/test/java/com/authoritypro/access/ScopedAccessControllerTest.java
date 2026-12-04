@@ -47,7 +47,12 @@ class ScopedAccessControllerTest {
     }
 
     private static ScopedAccess access() {
-        return new ScopedAccess(TENANT, "Tenant A", COMPANY, "Company A", 4,
+        return new ScopedAccess(
+                TENANT,
+                "Tenant A",
+                COMPANY,
+                "Company A",
+                4,
                 EnumSet.of(RoleCode.TENANT_AUDITOR, RoleCode.TENANT_OWNER),
                 EnumSet.of(Permission.AUDIT_READ_TENANT, Permission.SECURITY_ATTEMPTS_READ));
     }
@@ -67,8 +72,8 @@ class ScopedAccessControllerTest {
     }
 
     private static void authenticate() {
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
+        SecurityContextHolder.getContext()
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(USER.toString(), null, List.of()));
     }
 
     @Test
@@ -77,7 +82,8 @@ class ScopedAccessControllerTest {
         MvcResult response = mvc().perform(get("/api/v1/access/bootstrap")
                         .header(ScopeHeaders.TENANT, TENANT.toString())
                         .header(ScopeHeaders.COMPANY, COMPANY.toString()))
-                .andExpect(status().isOk()).andReturn();
+                .andExpect(status().isOk())
+                .andReturn();
         String json = response.getResponse().getContentAsString();
         assertTrue(json.contains("\"tenantName\":\"Tenant A\""), json);
         assertTrue(json.contains("\"companyName\":\"Company A\""), json);
@@ -95,11 +101,18 @@ class ScopedAccessControllerTest {
     @Test
     void tenantOnlySelectionIsSupported() throws Exception {
         authenticate();
-        result = Optional.of(new ScopedAccess(TENANT, "Tenant A", null, null, 2,
-                EnumSet.of(RoleCode.TENANT_OWNER), EnumSet.of(Permission.AUDIT_READ_TENANT)));
-        MvcResult response = mvc().perform(get("/api/v1/access/bootstrap")
-                        .header(ScopeHeaders.TENANT, TENANT.toString()))
-                .andExpect(status().isOk()).andReturn();
+        result = Optional.of(new ScopedAccess(
+                TENANT,
+                "Tenant A",
+                null,
+                null,
+                2,
+                EnumSet.of(RoleCode.TENANT_OWNER),
+                EnumSet.of(Permission.AUDIT_READ_TENANT)));
+        MvcResult response = mvc().perform(
+                        get("/api/v1/access/bootstrap").header(ScopeHeaders.TENANT, TENANT.toString()))
+                .andExpect(status().isOk())
+                .andReturn();
         assertTrue(response.getResponse().getContentAsString().contains("\"companyName\":null"));
         assertEquals(null, seenCompany.get());
     }
@@ -110,11 +123,14 @@ class ScopedAccessControllerTest {
         for (var request : List.of(
                 get("/api/v1/access/bootstrap"),
                 get("/api/v1/access/bootstrap").header(ScopeHeaders.TENANT, "not-a-uuid"),
-                get("/api/v1/access/bootstrap").header(ScopeHeaders.TENANT, TENANT.toString())
+                get("/api/v1/access/bootstrap")
+                        .header(ScopeHeaders.TENANT, TENANT.toString())
                         .header(ScopeHeaders.COMPANY, "not-a-uuid"),
-                get("/api/v1/access/bootstrap").header(ScopeHeaders.TENANT, TENANT.toString())
+                get("/api/v1/access/bootstrap")
+                        .header(ScopeHeaders.TENANT, TENANT.toString())
                         .header(ScopeHeaders.SITE, UUID.randomUUID().toString()))) {
-            MvcResult response = mvc().perform(request).andExpect(status().isBadRequest()).andReturn();
+            MvcResult response =
+                    mvc().perform(request).andExpect(status().isBadRequest()).andReturn();
             assertProblem(response, "SCOPE_INVALID");
         }
     }
@@ -123,16 +139,17 @@ class ScopedAccessControllerTest {
     void unknownScopeOrEmptyRolesAreNonEnumeratingDenials() throws Exception {
         authenticate();
         result = Optional.empty();
-        MvcResult unknown = mvc().perform(get("/api/v1/access/bootstrap")
-                        .header(ScopeHeaders.TENANT, TENANT.toString()))
-                .andExpect(status().isForbidden()).andReturn();
+        MvcResult unknown = mvc().perform(
+                        get("/api/v1/access/bootstrap").header(ScopeHeaders.TENANT, TENANT.toString()))
+                .andExpect(status().isForbidden())
+                .andReturn();
         assertProblem(unknown, "AUTHORIZATION_DENIED");
 
-        result = Optional.of(new ScopedAccess(TENANT, "Tenant A", null, null, 1,
-                java.util.Set.of(), java.util.Set.of()));
-        MvcResult empty = mvc().perform(get("/api/v1/access/bootstrap")
-                        .header(ScopeHeaders.TENANT, TENANT.toString()))
-                .andExpect(status().isForbidden()).andReturn();
+        result = Optional.of(
+                new ScopedAccess(TENANT, "Tenant A", null, null, 1, java.util.Set.of(), java.util.Set.of()));
+        MvcResult empty = mvc().perform(get("/api/v1/access/bootstrap").header(ScopeHeaders.TENANT, TENANT.toString()))
+                .andExpect(status().isForbidden())
+                .andReturn();
         assertProblem(empty, "AUTHORIZATION_DENIED");
     }
 
@@ -140,17 +157,19 @@ class ScopedAccessControllerTest {
     void unavailableStoreFailsClosed() throws Exception {
         authenticate();
         failure = new AccessStoreUnavailableException();
-        MvcResult response = mvc().perform(get("/api/v1/access/bootstrap")
-                        .header(ScopeHeaders.TENANT, TENANT.toString()))
-                .andExpect(status().isServiceUnavailable()).andReturn();
+        MvcResult response = mvc().perform(
+                        get("/api/v1/access/bootstrap").header(ScopeHeaders.TENANT, TENANT.toString()))
+                .andExpect(status().isServiceUnavailable())
+                .andReturn();
         assertProblem(response, "ACCESS_UNAVAILABLE");
     }
 
     @Test
     void unauthenticatedCallIsRefusedWithoutReadingTheStore() throws Exception {
-        MvcResult response = mvc().perform(get("/api/v1/access/bootstrap")
-                        .header(ScopeHeaders.TENANT, TENANT.toString()))
-                .andExpect(status().isUnauthorized()).andReturn();
+        MvcResult response = mvc().perform(
+                        get("/api/v1/access/bootstrap").header(ScopeHeaders.TENANT, TENANT.toString()))
+                .andExpect(status().isUnauthorized())
+                .andReturn();
         assertProblem(response, "AUTHENTICATION_REQUIRED");
         assertEquals(null, seenTenant.get());
     }

@@ -25,13 +25,15 @@ public final class AuditAuthorizationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-            FilterChain chain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
         UUID userId = userId();
         if (userId == null) {
-            problems.write(response, problems.sessionPresented(request)
-                    ? AccessProblems.Code.SESSION_EXPIRED
-                    : AccessProblems.Code.AUTHENTICATION_REQUIRED);
+            problems.write(
+                    response,
+                    problems.sessionPresented(request)
+                            ? AccessProblems.Code.SESSION_EXPIRED
+                            : AccessProblems.Code.AUTHENTICATION_REQUIRED);
             return;
         }
         if (!blank(request.getHeader(ScopeHeaders.SITE))) {

@@ -1,5 +1,10 @@
 package com.authoritypro.http;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.authoritypro.platform.runtime.infrastructure.http.RequestCorrelationFilter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.servlet.http.HttpServletResponse;
@@ -8,11 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RequestCorrelationFilterTest {
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
@@ -33,8 +33,12 @@ class RequestCorrelationFilterTest {
         assertTrue(correlation.matches("[0-9a-f]{32}"), correlation);
         assertEquals(correlation, mdcInside.get());
         assertNull(MDC.get(RequestCorrelationFilter.MDC_KEY));
-        assertEquals(1.0, registry.get("authority.http.requests")
-                .tags("method", "GET", "status", "4xx").counter().count());
+        assertEquals(
+                1.0,
+                registry.get("authority.http.requests")
+                        .tags("method", "GET", "status", "4xx")
+                        .counter()
+                        .count());
     }
 
     @Test
@@ -42,22 +46,19 @@ class RequestCorrelationFilterTest {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/auth/login");
         request.addHeader(RequestCorrelationFilter.HEADER, "0123456789ABCDEF0123456789ABCDEF");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        filter.doFilter(request, response,
-                (incoming, outgoing) -> ((HttpServletResponse) outgoing).setStatus(204));
-        assertEquals("0123456789abcdef0123456789abcdef",
-                response.getHeader(RequestCorrelationFilter.HEADER));
+        filter.doFilter(request, response, (incoming, outgoing) -> ((HttpServletResponse) outgoing).setStatus(204));
+        assertEquals("0123456789abcdef0123456789abcdef", response.getHeader(RequestCorrelationFilter.HEADER));
         assertNull(MDC.get(RequestCorrelationFilter.MDC_KEY));
     }
 
     @Test
     void replacesEveryValueOutsideTheBoundedAlphabet() throws Exception {
-        for (String candidate : new String[] {"short", "../../etc/passwd", "0".repeat(33),
-                "0123456789abcdef0123456789abcdeZ"}) {
+        for (String candidate :
+                new String[] {"short", "../../etc/passwd", "0".repeat(33), "0123456789abcdef0123456789abcdeZ"}) {
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
             request.addHeader(RequestCorrelationFilter.HEADER, candidate);
             MockHttpServletResponse response = new MockHttpServletResponse();
-            filter.doFilter(request, response,
-                    (incoming, outgoing) -> ((HttpServletResponse) outgoing).setStatus(403));
+            filter.doFilter(request, response, (incoming, outgoing) -> ((HttpServletResponse) outgoing).setStatus(403));
             String correlation = response.getHeader(RequestCorrelationFilter.HEADER);
             assertTrue(correlation.matches("[0-9a-f]{32}"), candidate + " -> " + correlation);
             assertTrue(!correlation.equals(candidate), candidate);
@@ -68,10 +69,13 @@ class RequestCorrelationFilterTest {
     void keepsMetricLabelsBounded() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("PROPFIND", "/api/v1/access/bootstrap");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        filter.doFilter(request, response,
-                (incoming, outgoing) -> ((HttpServletResponse) outgoing).setStatus(503));
-        assertEquals(1.0, registry.get("authority.http.requests")
-                .tags("method", "OTHER", "status", "5xx").counter().count());
+        filter.doFilter(request, response, (incoming, outgoing) -> ((HttpServletResponse) outgoing).setStatus(503));
+        assertEquals(
+                1.0,
+                registry.get("authority.http.requests")
+                        .tags("method", "OTHER", "status", "5xx")
+                        .counter()
+                        .count());
     }
 
     @Test
@@ -80,7 +84,7 @@ class RequestCorrelationFilterTest {
         try {
             MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
             MockHttpServletResponse response = new MockHttpServletResponse();
-            filter.doFilter(request, response, (incoming, outgoing) -> { });
+            filter.doFilter(request, response, (incoming, outgoing) -> {});
             assertEquals("outer", MDC.get(RequestCorrelationFilter.MDC_KEY));
         } finally {
             MDC.remove(RequestCorrelationFilter.MDC_KEY);

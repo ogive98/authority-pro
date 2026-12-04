@@ -24,10 +24,9 @@ public final class RequestCorrelationFilter extends OncePerRequestFilter {
     public static final String MDC_KEY = "correlationId";
 
     private static final Pattern ACCEPTED = Pattern.compile("[0-9a-fA-F]{32}");
-    private static final Set<String> METHODS = Set.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE",
-            "OPTIONS", "TRACE", "CONNECT");
-    private static final Logger ACCESS =
-            LoggerFactory.getLogger("com.authoritypro.platform.runtime.http.access");
+    private static final Set<String> METHODS =
+            Set.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT");
+    private static final Logger ACCESS = LoggerFactory.getLogger("com.authoritypro.platform.runtime.http.access");
     private static final int MAX_PATH = 256;
 
     private final MeterRegistry registry;
@@ -37,8 +36,8 @@ public final class RequestCorrelationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-            FilterChain chain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
         long started = System.nanoTime();
         String correlation = correlation(request.getHeader(HEADER));
         String previous = MDC.get(MDC_KEY);

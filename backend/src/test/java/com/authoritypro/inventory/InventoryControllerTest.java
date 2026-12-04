@@ -25,32 +25,38 @@ class InventoryControllerTest {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private static ModuleManifest manifest() {
-        return new ModuleManifest("0.1.0", "access", "0.1.0", "platform-module", "first-party",
-                "compiled-first-party", List.of(),
+        return new ModuleManifest(
+                "0.1.0",
+                "access",
+                "0.1.0",
+                "platform-module",
+                "first-party",
+                "compiled-first-party",
+                List.of(),
                 new ModuleManifest.Capabilities(List.of(), List.of()),
                 List.of(new ModuleManifest.Permission("platform.inventory.read", "control-plane")),
-                new ModuleManifest.DataOwnership(
-                        List.of(new ModuleManifest.OwnedResource("roles", "control-plane"))),
+                new ModuleManifest.DataOwnership(List.of(new ModuleManifest.OwnedResource("roles", "control-plane"))),
                 new ModuleManifest.Ui(List.of()));
     }
 
     private MockMvc mvc(ModuleCatalogue catalogue) {
-        InventoryController controller = new InventoryController(catalogue,
-                new BuildRevision("20261124120000"), new HttpProblems(MAPPER));
+        InventoryController controller =
+                new InventoryController(catalogue, new BuildRevision("20261124120000"), new HttpProblems(MAPPER));
         return MockMvcBuilders.standaloneSetup(controller)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(MAPPER))
                 .build();
     }
 
     private static ModuleCatalogue available() {
-        return new ModuleCatalogue(List.of(new ModuleCatalogue.Entry(manifest(),
-                "sha256:" + "0".repeat(64))), null);
+        return new ModuleCatalogue(List.of(new ModuleCatalogue.Entry(manifest(), "sha256:" + "0".repeat(64))), null);
     }
 
     @Test
     void returnsOnlyTheApprovedInventoryFields() throws Exception {
-        MvcResult result = mvc(available()).perform(get("/api/v1/platform/inventory"))
-                .andExpect(status().isOk()).andReturn();
+        MvcResult result = mvc(available())
+                .perform(get("/api/v1/platform/inventory"))
+                .andExpect(status().isOk())
+                .andReturn();
         String json = result.getResponse().getContentAsString();
         assertTrue(json.contains("\"buildRevision\":\"20261124120000\""), json);
         assertTrue(json.contains("\"id\":\"access\""), json);
@@ -70,7 +76,8 @@ class InventoryControllerTest {
     void unavailableCatalogueFailsClosedWithAProblem() throws Exception {
         MvcResult result = mvc(ModuleCatalogue.unavailable("MALFORMED_JSON"))
                 .perform(get("/api/v1/platform/inventory"))
-                .andExpect(status().isServiceUnavailable()).andReturn();
+                .andExpect(status().isServiceUnavailable())
+                .andReturn();
         String body = result.getResponse().getContentAsString();
         assertTrue(result.getResponse().getContentType().startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE), body);
         assertTrue(body.contains("\"code\":\"INVENTORY_UNAVAILABLE\""), body);

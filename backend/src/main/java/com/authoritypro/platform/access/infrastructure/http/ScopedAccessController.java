@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import javax.sql.DataSource;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -18,8 +19,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import javax.sql.DataSource;
 
 /**
  * Post-auth bootstrap for one selected scope only. It never lists other memberships and never
@@ -67,8 +66,12 @@ public final class ScopedAccessController {
             return problems.response(AccessProblems.Code.AUTHORIZATION_DENIED);
         }
         ScopedAccess scope = access.get();
-        BootstrapResponse body = new BootstrapResponse(scope.tenantId(), scope.tenantName(),
-                scope.companyId(), scope.companyName(), scope.authorizationRevision(),
+        BootstrapResponse body = new BootstrapResponse(
+                scope.tenantId(),
+                scope.tenantName(),
+                scope.companyId(),
+                scope.companyName(),
+                scope.authorizationRevision(),
                 scope.roles().stream().map(RoleCode::name).sorted().toList(),
                 scope.permissions().stream().map(Permission::code).sorted().toList());
         return ResponseEntity.ok()
@@ -78,8 +81,14 @@ public final class ScopedAccessController {
                 .body(body);
     }
 
-    public record BootstrapResponse(UUID tenantId, String tenantName, UUID companyId, String companyName,
-            int authorizationRevision, List<String> roles, List<String> permissions) { }
+    public record BootstrapResponse(
+            UUID tenantId,
+            String tenantName,
+            UUID companyId,
+            String companyName,
+            int authorizationRevision,
+            List<String> roles,
+            List<String> permissions) {}
 
     private static UUID userId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

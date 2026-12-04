@@ -7,11 +7,7 @@ import java.util.UUID;
 
 /** Effective roles and permissions for one validated tenant/company selection. */
 public record ScopedGrant(
-        UUID tenantId,
-        UUID companyId,
-        int authorizationRevision,
-        Set<RoleCode> roles,
-        Set<Permission> permissions) {
+        UUID tenantId, UUID companyId, int authorizationRevision, Set<RoleCode> roles, Set<Permission> permissions) {
 
     public ScopedGrant {
         if (tenantId == null) throw new IllegalArgumentException("TENANT_REQUIRED");

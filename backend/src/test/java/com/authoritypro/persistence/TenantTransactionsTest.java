@@ -1,15 +1,15 @@
 package com.authoritypro.persistence;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+
 import com.authoritypro.platform.tenancy.infrastructure.persistence.TenantTransactions;
 import java.util.Arrays;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
 
 /** Pure argument/contract tests: never obtain a JDBC connection or start a database. */
 class TenantTransactionsTest {

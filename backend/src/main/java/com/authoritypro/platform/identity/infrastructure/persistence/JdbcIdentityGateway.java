@@ -26,23 +26,28 @@ public final class JdbcIdentityGateway implements CredentialReader, OwnProfileRe
     private static final int MAX_MEMBERSHIPS = 25;
     private static final int MAX_COMPANIES = 100;
     private static final int MAX_ROLES = 100;
-    private static final String MEMBERSHIPS = """
+    private static final String MEMBERSHIPS =
+            """
             SELECT m.tenant_id, t.name
             FROM tenancy.memberships m
             JOIN tenancy.tenants t ON t.tenant_id = m.tenant_id
             WHERE m.active AND m.disabled_at IS NULL
             ORDER BY lower(t.name), m.tenant_id
             LIMIT %d
-            """.formatted(MAX_MEMBERSHIPS);
-    private static final String COMPANIES = """
+            """
+                    .formatted(MAX_MEMBERSHIPS);
+    private static final String COMPANIES =
+            """
             SELECT c.tenant_id, c.company_id, c.name
             FROM tenancy.companies c
             WHERE EXISTS (SELECT 1 FROM tenancy.memberships m
                 WHERE m.tenant_id = c.tenant_id AND m.active AND m.disabled_at IS NULL)
             ORDER BY lower(c.name), c.company_id
             LIMIT %d
-            """.formatted(MAX_COMPANIES);
-    private static final String ROLES = """
+            """
+                    .formatted(MAX_COMPANIES);
+    private static final String ROLES =
+            """
             SELECT mr.tenant_id, mr.role_code
             FROM access.membership_roles mr
             WHERE mr.user_id = ?
@@ -51,7 +56,8 @@ public final class JdbcIdentityGateway implements CredentialReader, OwnProfileRe
                         AND m.active AND m.disabled_at IS NULL)
             ORDER BY mr.tenant_id, mr.role_code
             LIMIT %d
-            """.formatted(MAX_ROLES);
+            """
+                    .formatted(MAX_ROLES);
 
     private final DataSource dataSource;
     private final JdbcIdentityDirectory directory = new JdbcIdentityDirectory();
@@ -64,9 +70,14 @@ public final class JdbcIdentityGateway implements CredentialReader, OwnProfileRe
     @Override
     public Optional<Credential> find(String normalizedLogin) {
         try (Connection connection = dataSource.getConnection()) {
-            return directory.findCredential(connection, normalizedLogin)
-                    .map(credential -> new Credential(credential.userId(), credential.displayName(),
-                            credential.active(), credential.passwordHash(), credential.scheme()));
+            return directory
+                    .findCredential(connection, normalizedLogin)
+                    .map(credential -> new Credential(
+                            credential.userId(),
+                            credential.displayName(),
+                            credential.active(),
+                            credential.passwordHash(),
+                            credential.scheme()));
         } catch (SQLException failure) {
             throw IdentityAccessException.storeUnavailable(failure);
         }
@@ -84,8 +95,8 @@ public final class JdbcIdentityGateway implements CredentialReader, OwnProfileRe
                     connection.rollback();
                     return Optional.empty();
                 }
-                List<OwnProfile.Membership> memberships = memberships(connection,
-                        roles(connection, userId), companies(connection));
+                List<OwnProfile.Membership> memberships =
+                        memberships(connection, roles(connection, userId), companies(connection));
                 connection.commit();
                 return Optional.of(new OwnProfile(userId, user.get()[1], user.get()[0], memberships));
             } catch (SQLException failure) {
@@ -98,8 +109,7 @@ public final class JdbcIdentityGateway implements CredentialReader, OwnProfileRe
     }
 
     private static void installUserContext(Connection connection, UUID userId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT set_config('app.user_id', ?, true)")) {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT set_config('app.user_id', ?, true)")) {
             statement.setQueryTimeout(5);
             statement.setString(1, userId.toString());
             statement.execute();
@@ -113,20 +123,23 @@ public final class JdbcIdentityGateway implements CredentialReader, OwnProfileRe
             statement.setObject(1, userId);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) return Optional.empty();
-                return Optional.of(new String[]{result.getString(1), result.getString(2)});
+                return Optional.of(new String[] {result.getString(1), result.getString(2)});
             }
         }
     }
 
-    private static List<OwnProfile.Membership> memberships(Connection connection, Map<UUID, List<String>> roles,
-            Map<UUID, List<OwnProfile.Company>> companies) throws SQLException {
+    private static List<OwnProfile.Membership> memberships(
+            Connection connection, Map<UUID, List<String>> roles, Map<UUID, List<OwnProfile.Company>> companies)
+            throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(MEMBERSHIPS)) {
             statement.setQueryTimeout(5);
             try (ResultSet result = statement.executeQuery()) {
                 List<OwnProfile.Membership> memberships = new ArrayList<>();
                 while (result.next()) {
                     UUID tenantId = result.getObject(1, UUID.class);
-                    memberships.add(new OwnProfile.Membership(tenantId, result.getString(2),
+                    memberships.add(new OwnProfile.Membership(
+                            tenantId,
+                            result.getString(2),
                             roles.getOrDefault(tenantId, List.of()),
                             companies.getOrDefault(tenantId, List.of())));
                 }

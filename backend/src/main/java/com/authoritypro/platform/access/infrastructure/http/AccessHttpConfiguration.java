@@ -13,8 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class AccessHttpConfiguration {
 
     @Bean
-    AccessProblems accessProblems(JsonMapper mapper,
-            @Value("${authority.session.cookie-name}") String sessionCookie) {
+    AccessProblems accessProblems(JsonMapper mapper, @Value("${authority.session.cookie-name}") String sessionCookie) {
         return new AccessProblems(mapper, sessionCookie);
     }
 }

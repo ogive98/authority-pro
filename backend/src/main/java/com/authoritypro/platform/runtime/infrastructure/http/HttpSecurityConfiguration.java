@@ -1,9 +1,8 @@
 package com.authoritypro.platform.runtime.infrastructure.http;
 
-import java.util.List;
-
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -28,12 +27,12 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 public class HttpSecurityConfiguration {
 
     @Bean
-    CookieCsrfTokenRepository csrfTokenRepository(
-            @Value("${authority.session.secure}") boolean secureCookie) {
+    CookieCsrfTokenRepository csrfTokenRepository(@Value("${authority.session.secure}") boolean secureCookie) {
         CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
         repository.setCookiePath("/");
         // The SPA reads this value and echoes it in X-XSRF-TOKEN; the session cookie stays HttpOnly.
-        repository.setCookieCustomizer(cookie -> cookie.httpOnly(false).sameSite("Lax").secure(secureCookie));
+        repository.setCookieCustomizer(
+                cookie -> cookie.httpOnly(false).sameSite("Lax").secure(secureCookie));
         return repository;
     }
 
@@ -46,14 +45,14 @@ public class HttpSecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain closedHttpBoundary(HttpSecurity http, HttpProblems problems,
-            CookieCsrfTokenRepository repository) throws Exception {
+    SecurityFilterChain closedHttpBoundary(
+            HttpSecurity http, HttpProblems problems, CookieCsrfTokenRepository repository) throws Exception {
         // Match the original URI, not a decoded/normalized MVC pattern or a HEAD alias.
         RequestMatcher exactProbeGet = request -> request.getDispatcherType() == DispatcherType.REQUEST
                 && "GET".equals(request.getMethod())
                 && request.getContextPath().isEmpty()
                 && ("/actuator/health/liveness".equals(request.getRequestURI())
-                    || "/actuator/health/readiness".equals(request.getRequestURI()));
+                        || "/actuator/health/readiness".equals(request.getRequestURI()));
         // The scrape target is a direct local peer; a proxied request rewrites the peer or
         // carries forwarding headers, so both cases stay closed.
         RequestMatcher directScrapeGet = request -> request.getDispatcherType() == DispatcherType.REQUEST
@@ -63,9 +62,12 @@ public class HttpSecurityConfiguration {
                 && directLoopback(request);
 
         http.authorizeHttpRequests(authorize -> authorize
-                    .requestMatchers(exactProbeGet).permitAll()
-                    .requestMatchers(directScrapeGet).permitAll()
-                    .anyRequest().denyAll())
+                        .requestMatchers(exactProbeGet)
+                        .permitAll()
+                        .requestMatchers(directScrapeGet)
+                        .permitAll()
+                        .anyRequest()
+                        .denyAll())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -74,21 +76,20 @@ public class HttpSecurityConfiguration {
                 .servletApi(AbstractHttpConfigurer::disable)
                 .rememberMe(AbstractHttpConfigurer::disable)
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
-                .securityContext(context -> context
-                    .securityContextRepository(new NullSecurityContextRepository())
-                    .requireExplicitSave(true))
+                .securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository())
+                        .requireExplicitSave(true))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.csrfTokenRepository(repository)
-                    .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))
-                .exceptionHandling(exceptions -> exceptions
-                    .authenticationEntryPoint(problems)
-                    .accessDeniedHandler(problems))
+                        .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(problems).accessDeniedHandler(problems))
                 .addFilterBefore(new HttpProblemBoundaryFilter(problems), DisableEncodeUrlFilter.class);
         return http.build();
     }
 
     private static boolean directLoopback(jakarta.servlet.http.HttpServletRequest request) {
-        if (request.getHeader("X-Forwarded-For") != null || request.getHeader("X-Real-IP") != null
+        if (request.getHeader("X-Forwarded-For") != null
+                || request.getHeader("X-Real-IP") != null
                 || request.getHeader("Forwarded") != null) {
             return false;
         }
@@ -106,8 +107,8 @@ public class HttpSecurityConfiguration {
         StrictHttpFirewall firewall = new StrictHttpFirewall();
         // Syntactically valid standard methods reach denyAll (including TRACE/CONNECT).
         // Malformed methods and unsafe path encodings remain firewall bad requests.
-        firewall.setAllowedHttpMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE",
-                "OPTIONS", "TRACE", "CONNECT"));
+        firewall.setAllowedHttpMethods(
+                List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT"));
         return web -> web.httpFirewall(firewall).requestRejectedHandler(problems);
     }
 }

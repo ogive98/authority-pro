@@ -23,13 +23,15 @@ public final class ClasspathModuleCatalogueLoader {
     public ModuleCatalogue load() {
         try {
             Resource[] resources = new PathMatchingResourcePatternResolver(
-                    ClasspathModuleCatalogueLoader.class.getClassLoader()).getResources(LOCATION);
+                            ClasspathModuleCatalogueLoader.class.getClassLoader())
+                    .getResources(LOCATION);
             Map<String, byte[]> descriptors = new TreeMap<>();
             for (Resource resource : resources) {
                 descriptors.put(resource.getFilename(), readBounded(resource));
             }
             JsonMapper mapper = JsonMapper.builder()
-                    .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
+                    .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                    .build();
             return new ModuleCatalogueAssembler().assemble(descriptors, mapper);
         } catch (ManifestValidationException invalid) {
             return ModuleCatalogue.unavailable(invalid.code().name());
@@ -42,8 +44,8 @@ public final class ClasspathModuleCatalogueLoader {
         try (InputStream input = resource.getInputStream()) {
             byte[] bytes = input.readNBytes(ModuleManifestValidator.MAX_DESCRIPTOR_BYTES + 1);
             if (bytes.length > ModuleManifestValidator.MAX_DESCRIPTOR_BYTES) {
-                throw new ManifestValidationException(ManifestValidationException.Code.OVERSIZED,
-                        resource.getFilename());
+                throw new ManifestValidationException(
+                        ManifestValidationException.Code.OVERSIZED, resource.getFilename());
             }
             return bytes;
         }

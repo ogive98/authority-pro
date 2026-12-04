@@ -9,7 +9,7 @@ public record ModuleCatalogue(List<Entry> modules, String unavailableReason) {
         modules = List.copyOf(modules);
     }
 
-    public record Entry(ModuleManifest manifest, String digest) { }
+    public record Entry(ModuleManifest manifest, String digest) {}
 
     public boolean available() {
         return unavailableReason == null;

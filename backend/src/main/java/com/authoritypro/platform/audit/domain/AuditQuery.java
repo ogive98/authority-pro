@@ -21,8 +21,16 @@ public record AuditQuery(
     public static final int MAX_PAGE_SIZE = 100;
     private static final Pattern TARGET = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}");
     private static final Set<String> TARGET_TYPES = Set.of(
-            "operator", "session", "subject", "membership", "grant", "company", "settings",
-            "module", "configuration", "retention");
+            "operator",
+            "session",
+            "subject",
+            "membership",
+            "grant",
+            "company",
+            "settings",
+            "module",
+            "configuration",
+            "retention");
 
     public AuditQuery {
         if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
@@ -31,7 +39,9 @@ public record AuditQuery(
         if ((targetType == null) != (targetId == null)) {
             throw new IllegalArgumentException("AUDIT_TARGET_INCOMPLETE");
         }
-        if (targetType != null && (!TARGET_TYPES.contains(targetType) || !TARGET.matcher(targetId).matches())) {
+        if (targetType != null
+                && (!TARGET_TYPES.contains(targetType)
+                        || !TARGET.matcher(targetId).matches())) {
             throw new IllegalArgumentException("AUDIT_TARGET_INVALID");
         }
         if (from != null && to != null && from.isAfter(to)) {

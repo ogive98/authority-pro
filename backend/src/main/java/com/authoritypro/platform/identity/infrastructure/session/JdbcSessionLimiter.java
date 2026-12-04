@@ -71,8 +71,10 @@ public final class JdbcSessionLimiter implements SessionLimiter, SessionRevocati
         try {
             List<Summary> sessions = repository.findByPrincipalName(userId).values().stream()
                     .sorted(Comparator.comparing(Session::getCreationTime).reversed())
-                    .map(session -> new Summary(reference(session.getId()),
-                            session.getCreationTime(), session.getLastAccessedTime(),
+                    .map(session -> new Summary(
+                            reference(session.getId()),
+                            session.getCreationTime(),
+                            session.getLastAccessedTime(),
                             session.getId().equals(currentSessionId)))
                     .toList();
             return new Inventory(sessions);
@@ -84,8 +86,7 @@ public final class JdbcSessionLimiter implements SessionLimiter, SessionRevocati
     @Override
     public Outcome revoke(String userId, String reference, String currentSessionId) {
         requireOwner(userId);
-        if (reference == null || reference.isBlank()
-                || currentSessionId == null || currentSessionId.isBlank()) {
+        if (reference == null || reference.isBlank() || currentSessionId == null || currentSessionId.isBlank()) {
             throw IdentityAccessException.refused();
         }
         try {
@@ -107,8 +108,7 @@ public final class JdbcSessionLimiter implements SessionLimiter, SessionRevocati
 
     static String reference(String sessionId) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(sessionId.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(sessionId.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256_UNAVAILABLE", impossible);
