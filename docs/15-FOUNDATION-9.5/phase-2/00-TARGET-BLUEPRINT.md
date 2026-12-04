@@ -14,7 +14,7 @@ programme).
 ## 2. Legacy and target in one sentence
 
 A single Spring Boot executable and a single Angular application, with five closed
-Modulith roots today (tenancy, audit, identity, access, inventory), a dedicated
+Modulith roots today (tenancy, audit, identity, access, runtime), a dedicated
 PostgreSQL database per deployment, and logical platform contexts that stay in one
 process until measurements justify separation.
 

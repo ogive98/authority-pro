@@ -1,7 +1,7 @@
 # Audit Engine
 
 **Document status: Approved critical-change/audit atomicity; detailed L04 contract section 9 with D1–D6 APPROVED 2026-11-21; isolated test-database implementation VERIFIED 2026-11-21 (36 checks); main migration NOT AUTHORIZED.**\
-**Capability status: NOT IMPLEMENTED — no audit store, writer or reader exists yet.**  
+**Capability status: IMPLEMENTED and VERIFIED in isolation — the audit schema, append port, bounded reader and read endpoint exist and passed the L04 qualifier (36 checks, 2026-11-21); ADR-0024 slice B adds an unkeyed anchored-digest tool implemented at unit level; main-database migration and retention execution remain NOT AUTHORIZED.**  
 **Governance: N0. Proposed owners: audit maintainer and security lead; approval authority: project owner.**
 
 ## 1. Purpose, source, scope and non-scope
