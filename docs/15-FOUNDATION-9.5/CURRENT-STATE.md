@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-04. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `4c875ff` by green run 47276326538 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-04 with 245 unit and 8
+**Delivery status:** Authoritative status snapshot dated 2026-12-04. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `b954548` by green run 47286291662 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-04 with 245 unit and 8
 packaged tests plus the Spotless formatting check. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
 
@@ -35,7 +35,7 @@ the same package, with its evidence link and date.
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
-| CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `4c875ff` (run 47276326538, 2026-12-04, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
+| CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `b954548` (run 47286291662, 2026-12-04, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
 | Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (synthetic V9 archive created and verified 2026-12-03; main source never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
@@ -51,8 +51,8 @@ the same package, with its evidence link and date.
   checks every source at `process-sources`, and its first application normalized 214
   files on 2026-12-04 (local clean verify green with 245 unit and 8 packaged tests;
   the qualification run 47276326538 at `4c875ff` on 2026-12-04 included the check).
-- All five Foundation checks jobs are green in GitHub Actions at `4c875ff`
-  (run 47276326538, 2026-12-04): documentation (90 documents, 163 tool tests),
+- All five Foundation checks jobs are green in GitHub Actions at `b954548`
+  (run 47286291662, 2026-12-04): documentation (90 documents, 163 tool tests),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
   build), backend (245 unit and 8 packaged tests, JaCoCo gate and the Spotless
   Palantir formatting check), `security`
