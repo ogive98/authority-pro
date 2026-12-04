@@ -265,6 +265,18 @@ Within that authorization, `V3__identity_access_foundation.sql` (identity/access
 
 Two authorized items are not yet started because they require an external change: Spring Session JDBC is absent from the offline Maven repository, and the `authority_pro_provisioner` role requires provisioning a new database role and its DPAPI secret plus matching `tools/local-environment.mjs` assertions. Identity/access Java services, session store, provisioning mode, HTTP contracts and their qualifier checks remain unimplemented pending those two environment decisions; no capability is claimed.
 
+### ADR-0024 slice B approval — 2026-12-04
+
+The owner approved slice B of [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md)
+only: unkeyed anchored SHA-256 digests over canonical ordered audit rows, an
+`audit.integrity.anchored` control-plane record, a guarded verification tool and
+the anchor block carried by the sealed backup manifest. Slices C (append-only
+trigger), A (per-row hash chains) and D (external WORM/notary) remain deferred.
+The approved scope is implemented at unit level (taxonomy, metadata validation,
+tool statements and manifest shape, 163 tool tests green locally on 2026-12-04,
+245 unit and 8 packaged backend tests) and has not been executed end to end on a
+qualification database. No tamper-proof claim follows from this approval.
+
 ## 4. Open decisions
 
 These questions are explicitly open. Recommendations must not be implemented

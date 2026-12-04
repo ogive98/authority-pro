@@ -118,6 +118,24 @@ test('the manifest binds the archive bytes, identity and recorded fingerprints',
   assert.throws(() => validateManifest({ ...manifest, version: 1 }, name, body), /MANIFEST_VERSION/);
 });
 
+test('an audit anchor block is validated when the manifest carries one', () => {
+  const name = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), 'abcdef12');
+  const manifest = manifestFor(name, body);
+  const audit = {
+    algorithm: 'sha256', digest: 'c'.repeat(64), rowCount: 0,
+    windowStart: '1970-01-01T00:00:00.000Z', windowEnd: '2026-11-30T09:15:00.000Z',
+  };
+  assert.equal(validateManifest({ ...manifest, audit }, name, body).audit.digest, audit.digest);
+  assert.throws(() => validateManifest({ ...manifest, audit: { ...audit, digest: 'xyz' } }, name, body),
+    /MANIFEST_AUDIT_DIGEST/);
+  assert.throws(() => validateManifest({ ...manifest, audit: { ...audit, algorithm: 'sha1' } }, name, body),
+    /MANIFEST_AUDIT_ALGORITHM/);
+  assert.throws(() => validateManifest({ ...manifest, audit: { ...audit, rowCount: -1 } }, name, body),
+    /MANIFEST_AUDIT_ROWS/);
+  assert.throws(() => validateManifest({ ...manifest, audit: { ...audit, windowEnd: audit.windowStart } },
+    name, body), /MANIFEST_AUDIT_WINDOW/);
+});
+
 test('a synthetic demo archive can never pass as main acceptance evidence', () => {
   const demoName = archiveName(new Date(Date.UTC(2026, 10, 30, 9, 15, 0)), 'abcdef12', 'demo');
   const demo = manifestFor(demoName, body, 'demo');

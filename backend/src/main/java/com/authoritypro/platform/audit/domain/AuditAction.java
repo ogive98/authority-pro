@@ -53,7 +53,15 @@ public enum AuditAction {
             "policyRevision",
             "windowStart",
             "windowEnd",
-            "removedCount");
+            "removedCount"),
+    AUDIT_INTEGRITY_ANCHORED(
+            "audit.integrity.anchored",
+            Scope.CONTROL_PLANE,
+            "integrity",
+            "digest",
+            "rowCount",
+            "windowStart",
+            "windowEnd");
 
     public enum Scope {
         TENANT,

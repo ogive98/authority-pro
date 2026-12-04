@@ -139,6 +139,10 @@ All codes are versioned (`actionVersion` starts at 1). Unknown code/version, wro
 | `runtime.module.lifecycle.changed` | Control-plane | `module` | `moduleId`, `fromState`, `toState`, `descriptorDigest` |
 | `security.configuration.changed` | Control-plane | `configuration` | `keyNames`, `fromRevision`, `toRevision` |
 | `audit.retention.executed` | Control-plane | `retention` | `policyRevision`, `windowStart`, `windowEnd`, `removedCount` |
+| `audit.integrity.anchored` | Control-plane | `integrity` | `digest`, `rowCount`, `windowStart`, `windowEnd` |
+
+The `audit.integrity.anchored` code was added on 2026-12-04 under the owner-approved
+slice B of [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md).
 
 Rules:
 

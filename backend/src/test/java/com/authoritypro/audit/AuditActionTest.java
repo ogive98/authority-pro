@@ -15,15 +15,15 @@ import org.junit.jupiter.api.Test;
 
 class AuditActionTest {
     @Test
-    void taxonomyHasFourteenUniqueCodesAtVersionOne() {
+    void taxonomyHasFifteenUniqueCodesAtVersionOne() {
         Set<String> codes = new HashSet<>();
         for (AuditAction action : AuditAction.values()) {
             assertTrue(codes.add(action.code()));
             assertEquals(1, action.version());
             assertFalse(action.requiredMetadata().isEmpty());
         }
-        assertEquals(14, codes.size());
-        assertEquals(14, AuditAction.values().length);
+        assertEquals(15, codes.size());
+        assertEquals(15, AuditAction.values().length);
     }
 
     @Test

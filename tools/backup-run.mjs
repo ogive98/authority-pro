@@ -10,6 +10,7 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { accessLocalEnvironment } from './local-environment.mjs';
+import { canonicalLines, digestLines, windowIsValid } from './audit-integrity.mjs';
 import { catalogSql, dumpHeaderValid, fingerprintDigest, flywaySql } from './restore-drill.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -22,6 +23,7 @@ const target = 'authority_pro_restore_drill';
 const magic = Buffer.from('APBK1\n', 'ascii');
 const kdf = { algorithm: 'scrypt', N: 32768, r: 8, p: 1, keyBytes: 32, maxmem: 64 * 1024 * 1024 };
 const sourceKinds = { main: 'main', demo: 'synthetic-demo' };
+const auditEpoch = '1970-01-01T00:00:00.000Z';
 const sourceNames = { main: source, demo: demoSource };
 const namePrefixes = { main: 'authority_pro-v1', demo: 'authority_pro-demo-v7' };
 const namePatterns = {
@@ -151,6 +153,14 @@ export function validateManifest(manifest, name, archive) {
   assert.ok(manifest.flyway && Number.isInteger(manifest.flyway.rows) && Array.isArray(manifest.flyway.history),
     'MANIFEST_FLYWAY');
   assert.ok(!Number.isNaN(Date.parse(manifest.createdAt)), 'MANIFEST_DATE');
+  if (manifest.audit !== undefined) {
+    assert.ok(manifest.audit && typeof manifest.audit === 'object', 'MANIFEST_AUDIT');
+    assert.equal(manifest.audit.algorithm, 'sha256', 'MANIFEST_AUDIT_ALGORITHM');
+    assert.match(String(manifest.audit.digest), /^[0-9a-f]{64}$/, 'MANIFEST_AUDIT_DIGEST');
+    assert.ok(Number.isInteger(manifest.audit.rowCount) && manifest.audit.rowCount >= 0,
+      'MANIFEST_AUDIT_ROWS');
+    assert.ok(windowIsValid(manifest.audit.windowStart, manifest.audit.windowEnd), 'MANIFEST_AUDIT_WINDOW');
+  }
   return manifest;
 }
 
@@ -233,13 +243,13 @@ const shellScript = 'unset PGPASSWORD PGSERVICE PGSERVICEFILE PGHOSTADDR; IFS= r
 
 const projectDatabases = [source, demoSource, target, 'postgres'];
 
-function psql(passwords, database, text, timeout = 30000) {
+function psql(passwords, database, text, timeout = 30000, asRole = admin) {
   assert.ok(projectDatabases.includes(database), 'Unknown project database');
-  const input = Buffer.concat([Buffer.from(`${passwords[admin]}\n`), Buffer.from(text)]);
+  const input = Buffer.concat([Buffer.from(`${passwords[asRole]}\n`), Buffer.from(text)]);
   try {
     return docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
       container, 'sh', '-c', shellScript, 'sh', 'psql', '--no-psqlrc', '--no-password',
-      '--host=127.0.0.1', '--port=5432', `--username=${admin}`, `--dbname=${database}`,
+      '--host=127.0.0.1', '--port=5432', `--username=${asRole}`, `--dbname=${database}`,
       '--set=ON_ERROR_STOP=1', '--set=VERBOSITY=sqlstate', '--quiet', '--tuples-only', '--no-align'], input, timeout)
       .toString('utf8').trim();
   } finally {
@@ -291,7 +301,7 @@ function removeArchive(destination, name) {
   }
 }
 
-function writeArchive(destination, passphrase, body, catalog, flyway, kind) {
+function writeArchive(destination, passphrase, body, catalog, flyway, kind, audit) {
   const name = archiveName(new Date(), randomBytes(4).toString('hex'), kind);
   const final = join(destination, name);
   const partial = join(destination, `.${name}.partial`);
@@ -322,6 +332,7 @@ function writeArchive(destination, passphrase, body, catalog, flyway, kind) {
     dumpSha256: sha(body),
     catalog,
     flyway,
+    audit,
     scope: kind === 'main'
       ? 'manual local test destination; not off-host; no RPO/RTO acceptance'
       : 'synthetic demo volume; not real data; not acceptance evidence; local test scope; not off-host',
@@ -437,11 +448,22 @@ async function executeCreate(destination, passphrase, kind = 'main') {
     validateSourceHistory(kind, flywayLines);
     const catalog = { sha256: fingerprintDigest(catalogLines), entries: catalogLines.length };
     const flyway = { rows: flywayLines.length, history: flywayLines };
+    const auditWindowEnd = new Date().toISOString();
+    const auditRun = (text, timeout) => psql(passwords, database, text, timeout, 'authority_pro_migrator');
+    const auditLines = canonicalLines(auditRun, auditEpoch, auditWindowEnd).lines;
+    const audit = {
+      algorithm: 'sha256',
+      digest: digestLines(auditLines),
+      rowCount: auditLines.length,
+      windowStart: auditEpoch,
+      windowEnd: auditWindowEnd,
+    };
     record.dump = { bytes: body.length, sha256: sha(body) };
     record.catalog = catalog;
+    record.audit = { digest: audit.digest, rowCount: audit.rowCount };
     record.phase = 'seal';
     mark = Date.now();
-    const written = writeArchive(destination, passphrase, body, catalog, flyway, kind);
+    const written = writeArchive(destination, passphrase, body, catalog, flyway, kind, audit);
     body.fill(0);
     record.durationsMs.seal = Date.now() - mark;
     record.archive = { name: written.name, bytes: written.archive.length, sha256: sha(written.archive) };
@@ -529,6 +551,15 @@ async function executeVerify(archiveInfo, passphrase) {
     };
     assert.ok(record.match.catalog, 'The restored catalog differs from the manifest');
     assert.ok(record.match.flyway, 'The restored Flyway history differs from the manifest');
+    if (manifest.audit) {
+      const auditRun = (text, timeout) => psql(passwords, target, text, timeout, 'authority_pro_migrator');
+      const restoredAudit = canonicalLines(auditRun, manifest.audit.windowStart, manifest.audit.windowEnd).lines;
+      record.match.audit = digestLines(restoredAudit) === manifest.audit.digest
+        && restoredAudit.length === manifest.audit.rowCount;
+      assert.ok(record.match.audit, 'The restored audit digest differs from the manifest');
+    } else {
+      record.match.audit = null;
+    }
     record.windows = recoveryWindows(manifest.createdAt, new Date());
     record.withinLiteRto = record.durationsMs.restore <= LITE.rtoMs;
     record.result = 'passed';

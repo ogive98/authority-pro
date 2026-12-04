@@ -23,7 +23,7 @@ public final class AuditMetadata {
     private static final Pattern DIGEST = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{10,}\\.");
     private static final Set<String> NUMBER_KEYS =
-            Set.of("revision", "fromRevision", "toRevision", "removedCount", "policyRevision");
+            Set.of("revision", "fromRevision", "toRevision", "removedCount", "policyRevision", "rowCount");
     private static final Set<String> ARRAY_KEYS = Set.of("changedFields", "changedKeys", "keyNames");
     private static final Set<String> INSTANT_KEYS = Set.of("windowStart", "windowEnd");
 
@@ -48,7 +48,7 @@ public final class AuditMetadata {
             if (key == null || !KEY.matcher(key).matches()) throw rejected();
             normalized.put(key, normalize(key, entry.getValue()));
         }
-        if (action == AuditAction.AUDIT_RETENTION_EXECUTED) {
+        if (action == AuditAction.AUDIT_RETENTION_EXECUTED || action == AuditAction.AUDIT_INTEGRITY_ANCHORED) {
             Instant start = Instant.parse((String) normalized.get("windowStart"));
             Instant end = Instant.parse((String) normalized.get("windowEnd"));
             if (!start.isBefore(end)) throw rejected();
@@ -73,6 +73,7 @@ public final class AuditMetadata {
         if (value instanceof String text) {
             if (!TEXT.matcher(text).matches() || sensitive(text)) throw rejected();
             if ("descriptorDigest".equals(key) && !DIGEST.matcher(text).matches()) throw rejected();
+            if ("digest".equals(key) && !DIGEST.matcher(text).matches()) throw rejected();
             return text;
         }
         throw rejected();
@@ -93,7 +94,7 @@ public final class AuditMetadata {
         BigDecimal decimal = new BigDecimal(value.toString());
         if (decimal.stripTrailingZeros().scale() > 0
                 || decimal.toBigIntegerExact().bitLength() > 31) throw rejected();
-        if (decimal.signum() < 0 || ("removedCount".equals(key) ? false : decimal.signum() == 0)) {
+        if (decimal.signum() < 0 || (!"removedCount".equals(key) && !"rowCount".equals(key) && decimal.signum() == 0)) {
             throw rejected();
         }
         return decimal.intValueExact();

@@ -24,7 +24,8 @@ the same package, with its evidence link and date.
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8, V9 and V10 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json`, `tmp/l07-ui/journey-14ad8bcc-7259-4a14-b044-7cdcf351cef6.json` and `tmp/l07-ui/journey-2335c55e-1a20-4834-b7aa-1ca2c2209a85.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
-| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance and orphan enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md), [ADR-0023](../adr/ADR-0023-audit-orphan-tenant-enumeration.md)) | IMPLEMENTED (V9/V10 identifier-only grants, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests inside 152 tool tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified; orphan proof reported `tenants=3 orphans=2 observed=2/0/0` and removed exactly `2/0/0` with the recent orphan row preserved) | `ADR-0018`, `ADR-0022`, `ADR-0023`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
+| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance and orphan enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md), [ADR-0023](../adr/ADR-0023-audit-orphan-tenant-enumeration.md)) | IMPLEMENTED (V9/V10 identifier-only grants, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests inside 163 tool tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified; orphan proof reported `tenants=3 orphans=2 observed=2/0/0` and removed exactly `2/0/0` with the recent orphan row preserved) | `ADR-0018`, `ADR-0022`, `ADR-0023`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
+| Audit tamper evidence (ADR-0024 slice B) | APPROVED 2026-12-04 (owner, slice B only; slices C, A and D deferred) | IMPLEMENTED at unit level (new `audit.integrity.anchored` taxonomy, guarded `tools/audit-integrity.mjs`, manifest `audit` block) | TESTED locally 2026-12-04 (nine audit-integrity tests, backend metadata acceptance and rejection tests; 245 unit and 8 packaged tests; 163 tool tests); end-to-end anchor and verify on a qualification database NOT EXECUTED | [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md); tool and backup tests; detection only from anchor to anchor |
 | Master directive Phase 0 audit (T7) | PRODUCED 2026-12-02 against the owner's final-socle vision | AUDIT COMPLETE, implementation gated | REVIEWED against source, tools, tests and CI; classification uses IMPLEMENTED / PARTIAL / DOCUMENTED ONLY / ABSENT / OWNER DECISION | [Phase 0 audit and roadmap](MASTER-DIRECTIVE-PHASE-0-AUDIT.md); increments G1–G13 proposed |
 | Self-service session revocation (G2a) | IMPLEMENTED 2026-12-02 without a new permission or schema | IMPLEMENTED | TESTED locally 2026-12-02 (4 controller tests, 2 service tests, 3 preferences tests; 208 unit and 8 packaged backend tests; 105 frontend tests) | `POST /api/v1/auth/sessions/revoke-others`; administrative enable/disable and purge on account disable remain open |
 | Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs succeeded at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics |
@@ -51,7 +52,7 @@ the same package, with its evidence link and date.
   files on 2026-12-04 (local clean verify green with 245 unit and 8 packaged tests;
   the qualification run 47276326538 at `4c875ff` on 2026-12-04 included the check).
 - All five Foundation checks jobs are green in GitHub Actions at `4c875ff`
-  (run 47276326538, 2026-12-04): documentation (90 documents, 152 tool tests),
+  (run 47276326538, 2026-12-04): documentation (90 documents, 163 tool tests),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
   build), backend (245 unit and 8 packaged tests, JaCoCo gate and the Spotless
   Palantir formatting check), `security`
@@ -195,8 +196,23 @@ the same package, with its evidence link and date.
   the activated run removed `2/0/0` (record `6d7271de`, `removedCount: 2`), the
   recent orphan row was preserved and repeats observed and deleted `0/0/0`.
   The main database is still refused and activation remains an owner decision.
-- Documentation checks pass with 0 errors: 90 documents, 1056 links, 12 diagrams, plus
-  152 tool tests.
+- Audit tamper evidence slice B is implemented at unit level (2026-12-04,
+  [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md) approved by the owner):
+  the taxonomy gains `audit.integrity.anchored` (control-plane target `integrity`,
+  metadata `digest`, `rowCount`, `windowStart` and `windowEnd`, with a 64-hex
+  digest and a zero-allowed row count). `tools/audit-integrity.mjs` computes an
+  unkeyed SHA-256 over canonical rows ordered by tenant, then time and record
+  identifier; tenant rows are read one tenant at a time under the forced
+  row-security context and orphan tenants are enumerated through V10. It writes
+  one bounded anchor record only when `AUTHORITY_PRO_AUDIT_INTEGRITY=execute`,
+  refuses the main database, and verifies an external evidence file without
+  printing row contents. The sealed backup manifest now carries an `audit` block
+  whose digest and row count are recomputed after restore when present. The tool
+  statements, digest, refusals and manifest shape are unit-tested; no anchor or
+  verification was executed end to end on a qualification database, so no
+  tamper-proof claim is made and R-008 stays partially closed.
+- Documentation checks pass with 0 errors: 90 documents, 1061 links, 12 diagrams, plus
+  163 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and

@@ -49,7 +49,11 @@ Not covered:
   (`authority_pro-demo-v7-...`) form a separate series with their own 30-archive
   retention; main and demo runs never prune each other's files.
 - The manifest (`<archive>.json`) travels with its archive and must be copied with
-  it. An archive without its manifest is refused by `verify`.
+  it. An archive without its manifest is refused by `verify`. New archives also
+  carry an `audit` block (SHA-256 digest, row count and window over the canonical
+  audit rows, ADR-0024 slice B); `verify` recomputes it after restore and fails on
+  a mismatch. Archives created before this field remain verifiable on the catalog
+  and Flyway fingerprints only, and the evidence records `match.audit: null`.
 
 ## 4. Key management
 
@@ -97,7 +101,8 @@ only.
 1. Run `npm run backup:verify -- --archive "<archive-path>"`.
 2. Enter the passphrase once at the masked prompt.
 3. The tool restores the archive into `authority_pro_restore_drill`, compares
-   catalog and Flyway fingerprints with the manifest, records the archive age
+   catalog, Flyway and (when the manifest carries one) audit-anchor fingerprints
+   with the manifest, records the archive age
    against the RPO and the restore duration against the RTO, then drops the target
    and stops a container it started.
 4. Expect `BACKUP_VERIFY_OK restoreMs=... withinRto=... withinRpo=... evidence=...`;

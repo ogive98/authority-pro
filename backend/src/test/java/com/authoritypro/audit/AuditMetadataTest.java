@@ -100,6 +100,42 @@ class AuditMetadataTest {
                         "2026-11-01T00:00:00Z",
                         "removedCount",
                         1));
+        String digest = "0123456789abcdef".repeat(4);
+        AuditMetadata anchor = AuditMetadata.of(
+                AuditAction.AUDIT_INTEGRITY_ANCHORED,
+                keys(
+                        "digest",
+                        digest,
+                        "rowCount",
+                        0,
+                        "windowStart",
+                        "2026-12-01T00:00:00Z",
+                        "windowEnd",
+                        "2026-12-02T00:00:00Z"));
+        assertTrue(anchor.encoded().contains("\"rowCount\":0"));
+        assertTrue(anchor.encoded().contains("\"digest\":\"" + digest + "\""));
+        rejected(
+                AuditAction.AUDIT_INTEGRITY_ANCHORED,
+                keys(
+                        "digest",
+                        "not-a-digest",
+                        "rowCount",
+                        1,
+                        "windowStart",
+                        "2026-12-01T00:00:00Z",
+                        "windowEnd",
+                        "2026-12-02T00:00:00Z"));
+        rejected(
+                AuditAction.AUDIT_INTEGRITY_ANCHORED,
+                keys(
+                        "digest",
+                        digest,
+                        "rowCount",
+                        1,
+                        "windowStart",
+                        "2026-12-02T00:00:00Z",
+                        "windowEnd",
+                        "2026-12-01T00:00:00Z"));
     }
 
     private static void rejected(AuditAction action, Map<String, Object> values) {

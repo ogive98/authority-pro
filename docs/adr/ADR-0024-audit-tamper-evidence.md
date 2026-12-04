@@ -1,12 +1,13 @@
 # ADR-0024 — Audit tamper evidence: threat model and staged design
 
-- **Status:** PROPOSED (2026-12-03, Qoder preparation). No implementation,
-  migration or tool is authorized by this ADR. It records the threat model the
-  audit engine requires before a stronger integrity claim, compares options and
-  recommends a first slice for an owner decision.
-- **Decision requested:** approve or reject slice B (anchored digests) and, if
-  approved, the new audit action code and guarded tool it needs; decide later
-  whether slice C (append-only trigger) or a keyed/external anchor follows.
+- **Status:** ACCEPTED 2026-12-04 (owner decision, slice B only). The owner
+  approved slice B (anchored digests) together with the new audit action code and
+  guarded tool it needs. Slices C (append-only trigger), A (per-row hash chains)
+  and D (external WORM/notary) remain deferred owner decisions. Delivery is
+  IMPLEMENTED at unit level and NOT YET executed end to end on a qualification
+  database; no tamper-proof claim is made.
+- **Decision requested:** none for slice B; the remaining slices stay owner
+  decisions.
 
 ## Context
 
