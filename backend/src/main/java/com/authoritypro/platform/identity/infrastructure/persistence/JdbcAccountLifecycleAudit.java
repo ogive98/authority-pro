@@ -31,6 +31,10 @@ public final class JdbcAccountLifecycleAudit implements AccountLifecycleAudit {
         if (!ALLOWED_STATUSES.contains(previousStatus) || !ALLOWED_STATUSES.contains(status)) {
             throw new SQLException("AUDIT_STATUS_INVALID");
         }
+        boolean disabling = "identity.account.disabled".equals(actionCode);
+        if (!status.equals(disabling ? "disabled" : "active") || previousStatus.equals(status)) {
+            throw new SQLException("AUDIT_STATUS_INVALID");
+        }
         if (revision < 1 || sessionsRevoked < 0) throw new SQLException("AUDIT_COUNT_INVALID");
         String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"previousStatus\":\"" + previousStatus
                 + "\",\"status\":\"" + status + "\",\"revision\":\"" + revision

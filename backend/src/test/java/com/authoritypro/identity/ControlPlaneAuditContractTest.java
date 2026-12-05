@@ -26,6 +26,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -52,6 +54,7 @@ class ControlPlaneAuditContractTest {
         assertFalse(capture.param(6).toString().contains("password"));
         assertTrue(capture.param(6).toString().contains("\"operatorRef\":\"" + OPERATOR + "\""));
         assertTrue(capture.param(6).toString().contains("\"revision\":\"1\""));
+        assertEquals(Set.of("operatorRef", "revision"), keys(capture.param(6).toString()));
     }
 
     @Test
@@ -77,6 +80,9 @@ class ControlPlaneAuditContractTest {
         assertTrue(disabled.param(6).toString().contains("\"status\":\"disabled\""));
         assertTrue(disabled.param(6).toString().contains("\"revision\":\"4\""));
         assertTrue(disabled.param(6).toString().contains("\"sessionsRevoked\":\"2\""));
+        assertEquals(
+                Set.of("operatorRef", "previousStatus", "status", "revision", "sessionsRevoked"),
+                keys(disabled.param(6).toString()));
 
         Capture enabled = new Capture();
         new JdbcAccountLifecycleAudit()
@@ -149,6 +155,30 @@ class ControlPlaneAuditContractTest {
                         1,
                         -1,
                         OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> adapter.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        "active",
+                        "active",
+                        1,
+                        0,
+                        OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> adapter.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.enabled",
+                        "disabled",
+                        "disabled",
+                        1,
+                        0,
+                        OPERATION));
         assertEquals(List.of(), capture.statements);
         assertTrue(capture.params.isEmpty());
     }
@@ -169,6 +199,7 @@ class ControlPlaneAuditContractTest {
         assertTrue(metadata.contains("\"revision\":\"7\""));
         assertTrue(metadata.contains("\"sessionsRevoked\":\"3\""));
         assertTrue(!metadata.contains("password") && !metadata.contains("$2"));
+        assertEquals(Set.of("operatorRef", "credentialScheme", "revision", "sessionsRevoked"), keys(metadata));
 
         Capture invalid = new Capture();
         JdbcPasswordResetAudit adapter = new JdbcPasswordResetAudit();
@@ -196,6 +227,7 @@ class ControlPlaneAuditContractTest {
         String metadata = capture.param(5).toString();
         assertTrue(metadata.contains("\"subjectRef\":\"" + ACCOUNT + "\""));
         assertTrue(metadata.contains("\"sessionsRevoked\":\"5\""));
+        assertEquals(Set.of("operatorRef", "subjectRef", "sessionsRevoked"), keys(metadata));
 
         Capture invalid = new Capture();
         assertThrows(SQLException.class, () -> new JdbcSessionRevocationAudit()
@@ -264,6 +296,13 @@ class ControlPlaneAuditContractTest {
         } catch (IOException failure) {
             throw new AssertionError("Cannot read " + file, failure);
         }
+    }
+
+    private static Set<String> keys(String json) {
+        Set<String> keys = new TreeSet<>();
+        Matcher matcher = Pattern.compile("\"([A-Za-z][A-Za-z0-9]*)\":").matcher(json);
+        while (matcher.find()) keys.add(matcher.group(1));
+        return keys;
     }
 
     private static String normalized(List<String> statements) {

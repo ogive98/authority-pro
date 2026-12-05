@@ -90,8 +90,9 @@ Option A is approved with these constraints:
 4. Metadata remains limited to operator and subject UUID references, fixed status
    values, revision/session counts and the fixed `bcrypt` scheme marker; no login,
    password, hash, token or free-text value is added. Adapters refuse any status other
-   than `active`/`disabled`, a revision below 1 or a negative session count before
-   opening a statement.
+   than `active`/`disabled`, a status contradicting the action or repeating the previous
+   status, a revision below 1 or a negative session count before opening a statement.
+   Tests pin the exact metadata key set for each action.
 5. No new Java edge, named export, schema migration or grant is introduced.
 6. Contract tests pin the INSERT column list to the V2 `control_plane_records`
    declaration. Any future audit schema change must update these tests and this ADR.
