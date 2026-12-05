@@ -1,7 +1,7 @@
 # Documentation Drift Report
 
 **Decision status:** N/A — read-only audit output.
-**Delivery status:** PHASE 0 OUTPUT. Drift is recorded, not corrected; corrections belong to Phase 1 under Gate G1.
+**Delivery status:** Historical Phase 0 findings with dated correction records below; the 2026-12-04 local reconciliation does not approve G0 or qualify runtime behavior.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval.
 
 ## 1. Purpose
@@ -95,6 +95,25 @@ corrected without deleting history:
 `tools/validate-docs.mjs` now rejects disagreeing tooling test counts across the two
 status documents and a CI anchor that contradicts the declared qualified snapshot
 revision. It still cannot prove remote greenness; that remains a `gh run` step.
+
+### Mission reconciliation — 2026-12-04
+
+| ID | Confirmed contradiction | Disposition |
+|---|---|---|
+| D-15 | Inventory named a sixth/root module while Runtime treated as support | Correct current boundary/ownership maps; dated erratum preserves baseline observations. Actual roots are identity, tenancy, access, audit, runtime |
+| D-16 | Constitution, security, target/product roadmap and implementation sequence still announce identity/audit/Angular absent or L04 next | Replace active summaries with bounded L04–L07 delivery and current evidence links; historical snapshots remain dated |
+| D-17 | Docs index calls 204 backend / 100 frontend current; backup/tool counters drift after local fixes | Correct current totals to verified 251+8 local (2026-12-05; the remote run at `7e93b02` remains 245+8), 113 frontend local and 178 tools local, keeping older counts as history |
+| D-18 | Two authenticated browser journeys claimed | Actual spec contains one anonymous redirect/CSP journey and one authenticated journey; correct current summaries, no browser rerun claimed |
+| D-19 | Audit text still calls ADR-0024 B proposed and implies all retention forbidden | B accepted 2026-12-04; other slices deferred. Approved 90-day isolated executions remain distinct from broader activation/main purge |
+| D-20 | G0 awaiting approval conflicts with an unqualified authoritative-status label | Working status index, historical requirements, evidence and approval authority separated; no inspected explicit G0 acceptance, no inferred approval |
+| D-21 | Static resolver/capability contracts or AI/Cloud design described as wholly absent | Static resolution exists with a contract-type defect; distinguish executable absence from documented targets and operational availability |
+| D-22 | Hash/manifest/source checks imply sealed provenance or verified recovery objectives | Dump GCM authentication does not seal JSON metadata; local age/restore timings are not measured end-to-end RPO/RTO |
+
+The validator detects links/counter/anchor drift, not all semantic contradictions.
+Known implementation exceptions and unresolved historical/G0 evidence are explicitly
+recorded in the current state and risk register; this is not a claim of a completely
+contradiction-free archive or a production qualification. The immutable blueprint,
+470-entry target catalogue and approved decisions are preserved.
 
 ## Related documents
 

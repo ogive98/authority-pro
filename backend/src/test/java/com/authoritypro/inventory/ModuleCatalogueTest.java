@@ -27,8 +27,15 @@ class ModuleCatalogueTest {
             assertEquals("platform-module", entry.manifest().kind());
             assertEquals("first-party", entry.manifest().trust());
             assertEquals("compiled-first-party", entry.manifest().execution());
-            assertTrue(
-                    entry.manifest().dependencies().isEmpty(), entry.manifest().id());
+            if (entry.manifest().id().equals("access")) {
+                assertEquals(1, entry.manifest().dependencies().size());
+                assertEquals("audit", entry.manifest().dependencies().getFirst().id());
+                assertEquals("0.1.0", entry.manifest().dependencies().getFirst().version());
+            } else {
+                assertTrue(
+                        entry.manifest().dependencies().isEmpty(),
+                        entry.manifest().id());
+            }
             assertTrue(
                     entry.manifest().capabilities().provides().isEmpty(),
                     entry.manifest().id());
@@ -71,6 +78,7 @@ class ModuleCatalogueTest {
                         "users@control-plane",
                         "password_credentials@control-plane",
                         "provisioning_guard@control-plane",
+                        "login_throttle@control-plane",
                         "spring_session@control-plane",
                         "spring_session_attributes@control-plane"),
                 resources(entry("identity")));

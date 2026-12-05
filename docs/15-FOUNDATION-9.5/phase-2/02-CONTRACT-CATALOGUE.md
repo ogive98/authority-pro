@@ -1,7 +1,7 @@
 # Phase 2 — Contract Catalogue
 
-**Decision status:** PROPOSED envelope and compatibility rules; endpoint descriptions are OBSERVED at `27e9b14`.
-**Delivery status:** DESIGN ONLY for envelopes and future operations; the `/api/v1` endpoints exist.
+**Decision status:** PROPOSED envelopes and future compatibility rules; the ten endpoint descriptions reflect source at `7e93b02` (2026-12-04), with each implemented slice retaining its own approval.
+**Delivery status:** The `/api/v1` endpoints and frozen module descriptor exist. Future specialized contracts below remain design proposals, not new APIs, exports or an adopted manifest dialect.
 **Document validation status:** DRAFT.
 
 ## 1. Sources of truth
@@ -87,6 +87,72 @@ frontend and backend currently use a request-scoped correlation id for logs only
   cookie is presented.
 - CSRF rejection exercised for every unsafe method.
 - Cursor paging with an invalid cursor producing AUDIT_QUERY_INVALID.
+
+## 8. Universal contracts proposal — 2026-12-04
+
+**PROPOSED, not a change to the frozen `0.1.0` manifest, current endpoints or
+Modulith exports.** Each contract remains small and provider-owned. Common metadata
+is composable; no universal payload or shared mutable business model is introduced.
+
+### Common review requirements
+
+Every selected contract must declare stable identity and contract version, an owned
+bounded request/result schema, deterministic validation, a closed error vocabulary,
+current server-side authorization, required tenant/company context (or explicit
+control-plane scope), observability without secret payloads, and an evolution policy.
+Control-plane scope grants no tenant-data bypass. Optional fields and backward-compatible
+changes require consumer fixtures; incompatible meaning/schema needs a new version,
+deprecation window and reviewed migration. Artifact/module/schema/contract versions
+are distinct. Unknown or stale authorization and compatibility fail closed.
+
+Reads need no mutation key. Retryable writes define an idempotency scope, lifetime
+and request fingerprint; changed payloads conflict, concurrent equals have one
+committed effect, and replay rechecks current authority before exposing a prior
+result. Critical local state/result/audit must commit together. Cross-owner or external
+effects use explicit pending/partial/unknown outcomes and reconciliation, not a
+universal transaction or exactly-once promise. Event delivery is not audit storage.
+
+### Specialized contract minimums
+
+| Contract | Owner / current status | Proposed schema and invariants | Errors, authorization and idempotency boundary |
+|---|---|---|---|
+| Module Descriptor | Runtime; IMPLEMENTED bounded eleven-field `0.1.0` | Identity/version, compiled first-party execution, exact dependencies, provided/required capabilities, declared permissions, owned resources, static UI contributions; reuse current JSON Schema | Malformed/duplicate/unknown field, cycle, missing provider or version mismatch refuses catalogue; declaration never grants rights; deterministic read, no mutation key |
+| Capability Descriptor | Provider + Runtime projection; PARTIAL | Capability ID/version/type, input/output schema references, owner/provider version, permission/entitlement requirements, supported profiles, observed availability/revision/freshness | Unknown/unavailable/incompatible/stale blocks invocation; permission checked both on discovery and use; idempotency comes from selected operation, not registry metadata |
+| Extension Descriptor | Extension owner; PROPOSED | ID/version, extension-point ID/version, package/provenance/signature reference, required capabilities, permissions, data/UI contribution and execution/isolation/resource requirements | Untrusted/unsupported/over-budget refuses admission; no URL fetch or code execution while parsing; installation uses Lifecycle contract |
+| Command | Provider; PARTIAL typed calls, universal envelope proposed | Command ID/version, bounded input/result, actor/scope, expected resource revision, operation/correlation IDs, opted-in idempotency key/fingerprint | Validation/denied/not-found/conflict/unavailable/unknown-result; authorize current actor/resource at first execution and replay; state/result/critical audit atomic within owner |
+| Query | Provider; PARTIAL | Query ID/version, scoped filters/projection, bounded page size and opaque cursor, consistency/freshness and response schema | Invalid cursor/filter, denied/unavailable; field/tenant filtering server-side, no mutation; stale projection cannot authorize later writes |
+| Event | Producer + consumer; DOCUMENTED ONLY | Event ID/type/version, producer, occurred time, actor or system attribution, scope, correlation/causation/operation IDs, bounded fact schema and ordering key when required | Unsupported version/schema, duplicate, authorization loss and poison payload have explicit outcomes; transactional publication, inbox dedup and bounded retries/DLQ need qualification before delivery claims |
+| Policy | Access and resource owner; PARTIAL | Policy ID/version, permitted contextual inputs, effect/reason, decision revision and scope; distinguish permission, entitlement and resource budget | Missing/stale policy denies; protected policy changes require permission/revision/audit and retry semantics; decision read has no effect key |
+| Configuration | Definition owner; PARTIAL technical settings | Definition ID/version, value schema, environment/global/tenant/module/user scope, precedence, expected revision, secret reference, preview diff and compatible rollback target | Invalid scope/value/conflict/unauthorized/unavailable; preview has no effects; apply revalidates exact revision with audited idempotent change identity |
+| Data | Data owner; PARTIAL | Dataset/entity ID/version, schema/attributes/relationships/index metadata, ownership, scoped read/write contracts, migration compatibility, change cursor and retention/export restrictions | No cross-owner table access; migrations and bulk effects separately gated; stale revision/cursor and incompatible schema refuse; sync/import dedup owned by receiving operation |
+| Lifecycle | Runtime coordination + provider hooks; DOCUMENTED ONLY | Operation ID/version, target package/version, expected state, dependencies, compatibility, drain/health checks, migration and recovery plan; install/activate/deactivate/update/rollback transitions | Invalid transition, dependency/permission/health conflict and incompatible rollback block before activation; stable operation identity resumes only authorized unfinished steps; never silently deletes owned data |
+| Integration | Adapter owner; DOCUMENTED ONLY specialized contract | Connector ID/version, allowlisted endpoint/protocol, scoped credential reference, request/event mapping, timeout/rate/response bounds, health and external-effect semantics | Deny unsupported destination/SSRF, unauthorized scope, malformed/oversized payload; retry only safe/idempotent effects, unknown acknowledgements require reconciliation |
+| Health | Provider + Runtime; PARTIAL probes | Capability/provider ID/version, observation time/revision, bounded ready/degraded/unavailable reason, dependency checks, freshness window | Absent/stale health is unknown, never healthy; protected detail reads, no credentials; health observation cannot activate a capability or override authorization |
+| Version Compatibility | Contract/provider owners; PARTIAL exact-version checks | Platform/module/contract/schema/profile tuples, explicit supported versions and tested consumer matrix, deprecation and migration/rollback window | Unsupported or untested tuple is not compatible by default; exact-version baseline retained until approved dialect evolution; read-only decision, reproducible fixtures |
+
+### Formats, verification and implementation sequence
+
+Use OpenAPI for external HTTP, JSON Schema for JSON descriptors, and typed internal
+interfaces/value types with explicit schema references where serialization exists.
+A format is not a transport bus. Current OpenAPI CI compares only paths/methods,
+not payload schemas, response codes or compatibility. Add negative response/schema
+fixtures and reproducible generation before claiming generated-client conformance.
+Generation must pin tool versions and inputs; identical inputs produce identical
+artifacts without network discovery or environment secrets.
+
+Current semantic manifest validation checks exact versions, provider uniqueness,
+declared dependencies, cycles and command/query/event type matching: since 2026-12-05 a
+same-ID/same-version provider with a different type is refused. All five delivered
+manifests have empty capability lists, so no nonempty provider has been exercised.
+Identity's resource descriptor omitted V6 `login_throttle`; it was reconciled and pinned
+by a catalogue test on 2026-12-05, without a live schema-to-manifest check. Neither
+repair authorizes a new dialect or export.
+
+Recommended sequence: repair existing validation/ownership discrepancies; review a
+minimal capability-availability projection and its freshness/security semantics;
+qualify one inert provider/consumer contract; then select only lifecycle/event/workflow
+contracts required by an approved consumer. P6/P7 remain gated; a table here is not an
+executable schema, SDK, engine or approved public API.
 
 ## Related documents
 

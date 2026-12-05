@@ -5,7 +5,9 @@
   "kind": "platform-module",
   "trust": "first-party",
   "execution": "compiled-first-party",
-  "dependencies": [],
+  "dependencies": [
+    { "id": "audit", "version": "0.1.0" }
+  ],
   "capabilities": {
     "provides": [],
     "requires": []

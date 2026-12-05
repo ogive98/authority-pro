@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import pg from 'pg';
 import { accessLocalEnvironment } from './local-environment.mjs';
 import { ELIGIBLE_DATABASES, enumerationStatement } from './audit-retention.mjs';
 
@@ -20,8 +21,34 @@ const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const DIGEST = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ACTOR = '00000000-0000-0000-0000-000000000000';
+const SNAPSHOT = /^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]+$/;
+export const SERIALIZATION = 'jsonb-array-v1';
 
-export function parseArguments(args) {
+export function snapshotStatement(statement, snapshot) {
+  assert.match(String(snapshot), SNAPSHOT, 'DATABASE_SNAPSHOT_INVALID');
+  return 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; '
+    + `SET TRANSACTION SNAPSHOT '${snapshot}'; ${statement}; COMMIT;`;
+}
+
+export async function withDatabaseSnapshot(connection, work) {
+  let connectionFailed = false;
+  connection.on('error', () => { connectionFailed = true; });
+  try {
+    await connection.connect();
+    await connection.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const { rows } = await connection.query('SELECT pg_export_snapshot() AS snapshot');
+    const snapshot = rows[0]?.snapshot;
+    assert.match(String(snapshot), SNAPSHOT, 'DATABASE_SNAPSHOT_INVALID');
+    const result = await work(snapshot);
+    assert.ok(!connectionFailed, 'DATABASE_SNAPSHOT_LOST');
+    await connection.query('COMMIT');
+    return result;
+  } finally {
+    await connection.end();
+  }
+}
+
+export function parseArguments(args, now = new Date()) {
   assert.ok(Array.isArray(args), 'Arguments must be an array');
   const [command, ...rest] = args;
   assert.ok(command === 'anchor' || command === 'verify',
@@ -60,6 +87,8 @@ export function parseArguments(args) {
     `AUDIT_INTEGRITY_REFUSED ${parsed.database} is not an eligible qualification database`);
   assert.ok(windowIsValid(parsed.windowStart, parsed.windowEnd),
     'AUDIT_INTEGRITY_REFUSED the window needs two ordered millisecond instants');
+  assert.ok(Date.parse(parsed.windowEnd) <= now.getTime(),
+    'AUDIT_INTEGRITY_REFUSED the window must be closed before the run');
   if (command === 'verify') {
     assert.ok(typeof parsed.anchor === 'string', 'AUDIT_INTEGRITY_REFUSED verify needs --anchor');
   }
@@ -76,17 +105,18 @@ export function requireActivation(execute, environment = process.env) {
 export function windowIsValid(start, end) {
   if (typeof start !== 'string' || typeof end !== 'string') return false;
   if (!INSTANT.test(start) || !INSTANT.test(end)) return false;
-  return Date.parse(start) < Date.parse(end);
+  const first = Date.parse(start);
+  const last = Date.parse(end);
+  return Number.isFinite(first) && Number.isFinite(last) && first < last
+    && new Date(first).toISOString() === start && new Date(last).toISOString() === end;
 }
 
 function requireFamily(family) {
   assert.ok(FAMILIES.includes(family), 'Only audit families can be anchored');
 }
 
-// Canonical, order-stable serialization: tenant family by (tenant_id, occurred_at, record_id),
-// then the control plane by (occurred_at, record_id). metadata::text is the canonical jsonb form.
-// Tenant rows are read one tenant at a time because row security is forced on tenant_records.
-export function canonicalRowsStatement(family, windowStart, windowEnd, tenant) {
+// JSON preserves field boundaries and escapes row separators even in privileged writes.
+export function canonicalRowsStatement(family, windowStart, windowEnd, tenant, snapshot) {
   requireFamily(family);
   assert.ok(windowIsValid(windowStart, windowEnd), 'The window needs two ordered millisecond instants');
   if (family === 'tenant_records') assert.match(String(tenant), UUID, 'Tenant scope must be a uuid');
@@ -94,30 +124,29 @@ export function canonicalRowsStatement(family, windowStart, windowEnd, tenant) {
     ? `SET LOCAL app.tenant_id = '${tenant}'; SET LOCAL app.user_id = '${ACTOR}'; `
     : '';
   const filter = family === 'tenant_records' ? `AND tenant_id = '${tenant}' ` : '';
-  const scope = family === 'tenant_records'
-    ? "tenant_id::text || '|' || coalesce(company_id::text, '') || '|' || coalesce(site_id::text, '')"
-    : "''::text";
-  const line = "record_id::text || '|' || to_char(occurred_at AT TIME ZONE 'UTC', "
-    + "'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') || '|' || action_code || '|' || action_version || '|' || "
-    + "actor_id::text || '|' || actor_kind || '|' || target_type || '|' || target_id || '|' || "
-    + "coalesce(operation_id::text, '') || '|' || coalesce(correlation_id::text, '') || '|' || "
-    + `schema_version || '|' || metadata::text || '|' || ${scope}`;
-  return `BEGIN; SET LOCAL ROLE authority_pro_owner; ${context}SELECT '${family}' || '|' || ${line} `
+  const scope = family === 'tenant_records' ? ', tenant_id, company_id, site_id' : '';
+  const line = "jsonb_build_array(record_id, to_char(occurred_at AT TIME ZONE 'UTC', "
+    + "'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), action_code, action_version, "
+    + 'actor_id, actor_kind, target_type, target_id, operation_id, correlation_id, '
+    + `schema_version, metadata, outcome${scope})::text`;
+  const statement = `SET LOCAL ROLE authority_pro_owner; ${context}SELECT '${family}' || '|' || ${line} `
     + `FROM audit.${family} WHERE occurred_at >= '${windowStart}' AND occurred_at < '${windowEnd}' `
-    + `${filter}ORDER BY occurred_at, record_id; COMMIT;`;
+    + `${filter}ORDER BY occurred_at, record_id`;
+  return snapshotStatement(statement, snapshot);
 }
 
-export function canonicalLines(runSql, windowStart, windowEnd) {
+export function canonicalLines(runSql, windowStart, windowEnd, snapshot) {
   assert.equal(typeof runSql, 'function', 'A SQL runner is required');
   assert.ok(windowIsValid(windowStart, windowEnd), 'The window needs two ordered millisecond instants');
   const lines = [];
-  const identifiers = runSql(enumerationStatement(), 30000).split(/\r?\n/).filter(Boolean);
+  const identifiers = runSql(snapshotStatement(enumerationStatement(), snapshot), 30000)
+    .split(/\r?\n/).filter(Boolean);
   for (const tenant of identifiers) {
     assert.match(tenant, UUID, 'AUDIT_INTEGRITY_REFUSED tenant enumeration returned an unexpected identifier');
-    lines.push(...runSql(canonicalRowsStatement('tenant_records', windowStart, windowEnd, tenant))
+    lines.push(...runSql(canonicalRowsStatement('tenant_records', windowStart, windowEnd, tenant, snapshot))
       .split(/\r?\n/).filter(Boolean));
   }
-  lines.push(...runSql(canonicalRowsStatement('control_plane_records', windowStart, windowEnd))
+  lines.push(...runSql(canonicalRowsStatement('control_plane_records', windowStart, windowEnd, undefined, snapshot))
     .split(/\r?\n/).filter(Boolean));
   return { lines, tenantCount: identifiers.length };
 }
@@ -136,7 +165,7 @@ export function anchorStatement(runId, digest, rowCount, windowStart, windowEnd)
   return `BEGIN; SET LOCAL ROLE authority_pro_owner; `
     + 'INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id, '
     + 'actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata) '
-    + `VALUES (gen_random_uuid(), 'audit.integrity.anchored', 1, '${ACTOR}', 'service', `
+    + `VALUES ('${runId}', 'audit.integrity.anchored', 1, '${ACTOR}', 'service', `
     + `'integrity', '${runId}', '${runId}', NULL, 2, '${metadata}'::jsonb); COMMIT;`;
 }
 
@@ -148,12 +177,17 @@ export function parseAnchorEvidence(text) {
     throw new Error('AUDIT_INTEGRITY_REFUSED the anchor file is not JSON');
   }
   assert.ok(parsed && typeof parsed === 'object', 'AUDIT_INTEGRITY_REFUSED the anchor file is empty');
+  assert.equal(parsed.version, 2, 'AUDIT_INTEGRITY_REFUSED unsupported anchor version');
+  assert.equal(parsed.serialization, SERIALIZATION, 'AUDIT_INTEGRITY_REFUSED unsupported anchor serialization');
+  assert.equal(parsed.command, 'anchor', 'AUDIT_INTEGRITY_REFUSED the reference must be an anchor');
+  assert.ok(ELIGIBLE_DATABASES.includes(parsed.database), 'AUDIT_INTEGRITY_REFUSED invalid anchor database');
   assert.match(String(parsed.digest), DIGEST, 'AUDIT_INTEGRITY_REFUSED the anchor digest is invalid');
   assert.ok(Number.isSafeInteger(parsed.rowCount) && parsed.rowCount >= 0,
     'AUDIT_INTEGRITY_REFUSED the anchor row count is invalid');
   assert.ok(windowIsValid(parsed.windowStart, parsed.windowEnd),
     'AUDIT_INTEGRITY_REFUSED the anchor window is invalid');
   return {
+    database: parsed.database,
     digest: parsed.digest,
     rowCount: parsed.rowCount,
     windowStart: parsed.windowStart,
@@ -164,7 +198,7 @@ export function parseAnchorEvidence(text) {
 export function compareAnchor(reference, current) {
   assert.ok(reference && typeof reference === 'object', 'Reference anchor is required');
   assert.ok(current && typeof current === 'object', 'Recomputed anchor is required');
-  const fields = ['digest', 'rowCount', 'windowStart', 'windowEnd'];
+  const fields = ['database', 'digest', 'rowCount', 'windowStart', 'windowEnd'];
   const drifts = fields.filter(field => reference[field] !== current[field]);
   return { equal: drifts.length === 0, drifts };
 }
@@ -197,12 +231,25 @@ function psql(password, database, text, timeout = 60000) {
 async function main(args) {
   const parsed = parseArguments(args);
   const active = parsed.command === 'anchor' ? requireActivation(parsed.execute) : false;
+  const reference = parsed.command === 'verify'
+    ? parseAnchorEvidence(readFileSync(parsed.anchor, 'utf8')) : null;
+  if (reference) {
+    assert.equal(reference.database, parsed.database, 'AUDIT_INTEGRITY_REFUSED anchor database mismatch');
+    assert.equal(reference.windowStart, parsed.windowStart, 'AUDIT_INTEGRITY_REFUSED anchor window mismatch');
+    assert.equal(reference.windowEnd, parsed.windowEnd, 'AUDIT_INTEGRITY_REFUSED anchor window mismatch');
+  }
   const { passwords } = accessLocalEnvironment();
   const password = passwords[role];
   assert.ok(typeof password === 'string' && password.length >= 32, 'The migrator password is missing from the store');
   const runId = randomUUID();
   const runSql = (text, timeout) => psql(password, parsed.database, text, timeout);
-  const { lines, tenantCount } = canonicalLines(runSql, parsed.windowStart, parsed.windowEnd);
+  const connection = new pg.Client({
+    host: '127.0.0.1', port: 5434, database: parsed.database, user: role, password, ssl: false,
+    application_name: 'authority-pro-audit-integrity', connectionTimeoutMillis: 5000, query_timeout: 15000,
+    options: '-c statement_timeout=15000 -c idle_in_transaction_session_timeout=300000 -c search_path=pg_catalog',
+  });
+  const { lines, tenantCount } = await withDatabaseSnapshot(connection, snapshot =>
+    canonicalLines(runSql, parsed.windowStart, parsed.windowEnd, snapshot));
   const families = {};
   for (const family of FAMILIES) {
     const familyLines = lines.filter(line => line.startsWith(`${family}|`));
@@ -211,10 +258,9 @@ async function main(args) {
   const digest = digestLines(lines);
   const rowCount = lines.length;
   let equal = null;
-  if (parsed.command === 'verify') {
-    const reference = parseAnchorEvidence(readFileSync(parsed.anchor, 'utf8'));
+  if (reference) {
     equal = compareAnchor(reference, {
-      digest, rowCount, windowStart: parsed.windowStart, windowEnd: parsed.windowEnd,
+      database: parsed.database, digest, rowCount, windowStart: parsed.windowStart, windowEnd: parsed.windowEnd,
     }).equal;
   }
   if (active) {
@@ -223,7 +269,7 @@ async function main(args) {
   }
   mkdirSync(evidenceDirectory, { recursive: true, mode: 0o700 });
   const evidence = {
-    version: 1, runId, command: parsed.command, database: parsed.database,
+    version: 2, serialization: SERIALIZATION, runId, command: parsed.command, database: parsed.database,
     windowStart: parsed.windowStart, windowEnd: parsed.windowEnd,
     digest, rowCount, tenantCount, families, executed: active, tiedToAuditRecord: active,
     auditRecord: active ? runId : null, equal,

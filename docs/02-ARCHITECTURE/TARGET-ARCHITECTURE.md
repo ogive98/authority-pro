@@ -1,7 +1,7 @@
 # Target Architecture
 
 **Decision status:** PROPOSED detail; Angular, Spring Boot, modular monolith, DDD, hexagonal architecture and business-neutral Core are owner requirements.
-**Implementation status:** Bounded L02 structure and closed L03 JDBC/RLS integration are locally IMPLEMENTED / TESTED; [main recovery evidence](../PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20) records V1, four empty technical tables and the closed HTTP surface. Identity, audit, authenticated membership checks, Angular and composition remain NOT IMPLEMENTED. This diagram is a target, not a running full-platform deployment; full G2–G5 remain open.
+**Implementation status (reconciled 2026-12-04):** L02–L07 deliver bounded structure, JDBC/RLS, identity, membership authorization, audit, technical inventory and Angular; see [current evidence and limits](../15-FOUNDATION-9.5/CURRENT-STATE.md). Main remains V1; composition, integrated L08 and production qualification are not delivered. The diagram below is a target, not the current Java dependency graph or a running full-platform deployment; full G2–G5 remain open.
 
 ## Purpose and scope
 
@@ -107,6 +107,84 @@ The twelve functional layers cross several modules; each module keeps its own DD
 | Printer Connector | Integration adapter | Device-side adapter with reconciliation for unknown outcomes, not exactly-once physical effects |
 
 Not every catalogue capability becomes a PBC. Some are transversal services, reviewed shared libraries, adapters or internal components of one module; creating a module, deployable or engine per label is prohibited without a real ownership and dependency need. The current repository therefore remains five technical roots.
+
+## Universal-platform mission crosswalk — 2026-12-04
+
+**PROPOSED responsibility refinement, not a new package graph or approved engine
+implementation.** Mission N0/N1 labels below group capabilities; Article 9 N0/N1
+are change-governance levels, the earlier Phase-0 N0–N7 are another functional
+map, and L01–L11 are delivery lots. None replaces the twelve logical layers or
+the 470 source entries (469 distinct names) retained in the required catalogue.
+
+### N0 — Seven foundation responsibilities
+
+| Responsibility | Existing owner / catalogue | Reality and protected boundary |
+|---|---|---|
+| Identity | `identity`, C01 | Bounded authentication, sessions and local operator lifecycle delivered; universal actor/device/service identity absent; absolute-expiry defect remains open |
+| Tenancy | `tenancy`, C03–C05 | Bounded organization/company/site and RLS evidence; each operation still requires verified membership |
+| Security | Identity/Access and owned adapters, C42/C46–C48 | PARTIAL transverse controls, not a sixth root; no blanket trust from signatures, UI or network location |
+| Access | `access`, C02 | Scoped roles/permissions delivered; contextual/field policy and entitlements not a general implemented engine |
+| Audit | `audit`, C23 | Atomic bounded paths; coverage, bounded attempt admission and maintenance atomicity gaps remain |
+| Contracts | Provider-owned schemas and build checks, C11/C44 | PARTIAL: REST/manifest contracts exist, full response/schema and universal contract guarantees do not |
+| Observability | Runtime/adapters, C33 | PARTIAL: logs, metrics and probes; no distributed trace or operational alert delivery qualification |
+
+### N1 — Nine engine responsibilities, not nine new modules
+
+| Responsibility | Contract and owner boundary | Existing slice / remaining target |
+|---|---|---|
+| Capability Registry | Runtime assembles provider declarations; Access authorizes discovery and invocation | PARTIAL compiled inventory and static dependency checks; installed/enabled/healthy/compatible/entitled availability, provenance and signed package origin remain proposed |
+| Runtime | Coordinates lifecycle, hooks, dependency admission and health; never owns provider business effects | PARTIAL boot/validation; install, activate, deactivate, update, drain and compatible rollback require approved lifecycle contracts |
+| Data | Owners retain entity models, attributes, relationships, indexes and migrations; shared metadata references those owners | PARTIAL persistence/RLS; schema descriptors, change tracking, import/export, synchronization and conflict handling remain design-only; no universal EAV store |
+| Event | Producer owns versioned facts; one durable publication mechanism and scoped consumers own inbox/idempotency | DOCUMENTED ONLY outbox/inbox/delivery/retry/DLQ and monitoring; local publication intent must be atomic with owned state and critical audit; no broker selected |
+| Workflow | One execution authority owns triggers, conditions/actions, branches, timers, retries, history, versions and monitoring | DOCUMENTED ONLY; invokes public commands/events with current permissions, not private repositories; node editor optional and headless execution mandatory |
+| Integration | Adapter owns REST/webhook/OAuth/API-key/device contracts, mappings and connection health; credentials remain references | PARTIAL public APIs; external connectors, gateways, synchronization and rate limits require target/network/effect bounds; no direct Core coupling |
+| Configuration | Definition owner controls types/validation; scoped values distinguish environment/global/tenant/module/user levels | PARTIAL technical settings/preferences; inheritance, revisions, preview/apply and compatible rollback proposed; business configuration stays with its module |
+| Policy | Access owns permission decisions; providers own resource invariants; entitlements constrain availability, never grant rights | PARTIAL roles/tenant guards; versioned contextual policies, quotas/resource constraints and decision audit remain proposed |
+| Experience | Angular projects authorized contracts; schemas define navigation, forms, layouts, dashboards, themes and localization | PARTIAL shell, preferences and four languages/RTL; dynamic UI, CMS, PWA, websites and client/employee portals remain future consumers, not Core business modules |
+
+Detailed specialized contracts and their validation boundaries are in the
+[contract catalogue](../15-FOUNDATION-9.5/phase-2/02-CONTRACT-CATALOGUE.md).
+Registry availability is specified in [Module Runtime](../03-CORE/MODULE-RUNTIME.md#12-capability-registry-availability-proposal--2026-12-04).
+These design refinements do not start P6/P7 implementation.
+
+### AI and ecosystem — design only
+
+AI has provider/model/agent/tool registries, prompt/context provenance, a bounded
+runtime and orchestration, usage/cost attribution, quotas, permission checks,
+audit, human approval and explicit model fallback contracts. Provider or model
+fallback must preserve data-egress restrictions and approved tools; absence of a
+safe provider is unavailable, not silent export. Core works without AI.
+
+The configurator's proposed sequence is: understand needs; query actual authorized
+registry availability; identify required modules; check dependencies and licenses;
+prepare a versioned configuration; preview its diff; obtain exact-revision human
+approval; apply only authorized changes through owner contracts; verify observed
+results; append the required audit. It cannot invent an installed capability,
+self-approve, create permissions or execute a failed/stale plan.
+
+The ecosystem reuses Authority Studio, Module/Extension SDKs, a package registry,
+Marketplace, signing, version/compatibility checks and developer tools. Publication,
+installation, permission grants and execution isolation are separate gates. A
+signature verifies provenance under a trust policy, not safety; untrusted executable
+code cannot run with main-process privileges. No second backend, runtime or model
+store is introduced. These capabilities are DOCUMENTED ONLY/PROPOSED, absent in
+executable form, and depend on reviewed contracts and qualified foundations.
+
+### One product — Cloud, Local, Hybrid and CONNECT
+
+Reuse the [deployment matrix](DEPLOYMENT-ARCHITECTURE.md#deployment-capability-matrix),
+not parallel cloud/local architectures. Local is PARTIAL; hosted and hybrid operation
+are DOCUMENTED ONLY/UNVERIFIED; CONNECT implementation is ABSENT. Target CONNECT is
+installation-bound, outbound TLS with pairing, scoped/revocable device credentials,
+current authorization, bounded durable journals, idempotency, reconnect checkpoints
+and explicit conflict/tombstone rules. It never exposes PostgreSQL or requires the
+Internet for operations explicitly declared local. Offline revocation and entitlement
+expiry limits must be stated; immediate disconnected revocation is not promised.
+
+ERP, CRM, HR, finance, stock, production, purchasing, sales, accounting, websites,
+portals and customer applications remain external capabilities. Each declares
+identity/version, capabilities/dependencies, contracts/permissions/events, owned data,
+UI contributions and compatibility. None becomes a mandatory Core dependency.
 
 ## Responsibility boundaries
 

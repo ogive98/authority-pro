@@ -2,6 +2,7 @@ package com.authoritypro.platform.access.infrastructure.http;
 
 import com.authoritypro.platform.access.application.AuditAccessPolicy;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcAuditAccessPolicy;
+import com.authoritypro.platform.audit.admission.AttemptAdmission;
 import jakarta.servlet.Filter;
 import javax.sql.DataSource;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -24,8 +25,8 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
 public class AuditSecurityConfiguration {
 
     @Bean
-    AuditAccessPolicy auditAccessPolicy(DataSource dataSource) {
-        return new JdbcAuditAccessPolicy(dataSource);
+    AuditAccessPolicy auditAccessPolicy(DataSource dataSource, AttemptAdmission admission) {
+        return new JdbcAuditAccessPolicy(dataSource, admission);
     }
 
     @Bean

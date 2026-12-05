@@ -133,7 +133,10 @@ public final class ModuleManifestValidator {
         Map<String, Provider> providers = new HashMap<>();
         for (ModuleManifest manifest : manifests) {
             for (ModuleManifest.Capability capability : manifest.capabilities().provides()) {
-                if (providers.putIfAbsent(capability.id(), new Provider(manifest.id(), capability.version())) != null) {
+                if (providers.putIfAbsent(
+                                capability.id(),
+                                new Provider(manifest.id(), capability.version(), capability.contractType()))
+                        != null) {
                     throw failure(Code.CAPABILITY_AMBIGUOUS, manifest.id());
                 }
             }
@@ -141,7 +144,7 @@ public final class ModuleManifestValidator {
         return providers;
     }
 
-    private record Provider(String module, String version) {}
+    private record Provider(String module, String version, String contractType) {}
 
     private static void dependencies(ModuleManifest manifest, Map<String, ModuleManifest> byId) {
         for (ModuleManifest.Dependency dependency : manifest.dependencies()) {
@@ -174,6 +177,9 @@ public final class ModuleManifestValidator {
             if (!dependencies.contains(provider.module())) throw failure(Code.CAPABILITY_MISSING, manifest.id());
             if (!provider.version().equals(required.version())) {
                 throw failure(Code.CAPABILITY_VERSION_MISMATCH, manifest.id());
+            }
+            if (!provider.contractType().equals(required.contractType())) {
+                throw failure(Code.CAPABILITY_TYPE_MISMATCH, manifest.id());
             }
         }
     }

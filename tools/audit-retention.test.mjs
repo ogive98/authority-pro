@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  ELIGIBLE_DATABASES, RETENTION_DAYS, countStatement, cutoffExpression, deleteGlobalStatement,
-  deleteStatement, enumerationStatement, globalCountStatement, orphanCountStatement, parseArguments,
-  requireActivation, retentionEvidenceStatement,
+  ELIGIBLE_DATABASES, RETENTION_DAYS, countStatement, cutoffExpression, enumerationStatement,
+  globalCountStatement, orphanCountStatement, parseArguments, parseDeletedCounts, requireActivation,
+  retentionTransaction,
 } from './audit-retention.mjs';
+
+const RUN_ID = '11111111-2222-3333-4444-555555555555';
+const TENANT = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+const WINDOW_START = '2026-09-01T00:00:00.000Z';
+const WINDOW_END = '2026-11-30T00:00:00.000Z';
 
 test('the owner decision fixes retention at 90 days on qualification databases only', () => {
   assert.equal(RETENTION_DAYS, 90);
@@ -48,34 +53,11 @@ test('the cutoff is a fixed SQL interval, not a caller-supplied value', () => {
   for (const days of [0, -1, 1.5, 4000, '90']) assert.throws(() => cutoffExpression(days), /Retention window/);
 });
 
-test('statements only touch allowlisted audit tables', () => {
+test('counts only touch allowlisted audit tables and the owner role reads globally', () => {
   assert.match(countStatement('tenant_records'), /FROM audit\.tenant_records/);
   assert.match(countStatement('security_attempts'), /FROM audit\.security_attempts/);
   assert.throws(() => countStatement('tenants'), /Only audit tables/);
   assert.throws(() => countStatement('users'), /Only audit tables/);
-});
-
-test('tenant purge carries forced-row-security context and a uuid tenant', () => {
-  const tenant = '11111111-2222-3333-4444-555555555555';
-  const statement = deleteStatement('tenant_records', tenant);
-  for (const fragment of ['SET LOCAL ROLE authority_pro_owner', `app.tenant_id = '${tenant}'`,
-    'app.user_id', "interval '90 days'", 'RETURNING 1', `tenant_id = '${tenant}'`]) {
-    assert.ok(statement.includes(fragment), `Missing ${fragment}`);
-  }
-  assert.throws(() => deleteStatement('tenant_records', "x' OR 1=1"), /Tenant scope/);
-  assert.throws(() => deleteStatement('tenants', tenant), /Only audit tables/);
-});
-
-test('unscoped tables purge globally and never accept a tenant clause', () => {
-  for (const table of ['control_plane_records', 'security_attempts']) {
-    const statement = deleteGlobalStatement(table);
-    assert.ok(statement.includes(`FROM audit.${table}`));
-    assert.ok(!statement.includes('tenant_id'));
-  }
-  assert.throws(() => deleteGlobalStatement('tenant_records'), /Only unscoped audit tables/);
-});
-
-test('unscoped counts run under the owner role without a tenant clause', () => {
   for (const table of ['control_plane_records', 'security_attempts']) {
     const statement = globalCountStatement(table);
     assert.ok(statement.includes('SET LOCAL ROLE authority_pro_owner'));
@@ -86,22 +68,54 @@ test('unscoped counts run under the owner role without a tenant clause', () => {
   assert.throws(() => globalCountStatement('tenant_records'), /Only unscoped audit tables/);
 });
 
-test('an activated run appends one bounded retention evidence record', () => {
-  const runId = '11111111-2222-3333-4444-555555555555';
-  const statement = retentionEvidenceStatement(runId, '2026-09-01T00:00:00.000Z',
-    '2026-11-30T00:00:00.000Z', 12);
-  for (const fragment of ['SET LOCAL ROLE authority_pro_owner', "'audit.retention.executed'",
-    "'service', 'retention'", `'${runId}'`, '"policyRevision":1', '"removedCount":12',
-    '"windowStart":"2026-09-01T00:00:00.000Z"', '"windowEnd":"2026-11-30T00:00:00.000Z"']) {
+test('one transaction scopes every tenant purge and never commits early', () => {
+  const statement = retentionTransaction(RUN_ID, WINDOW_START, WINDOW_END, [TENANT]);
+  assert.equal([...statement.matchAll(/^BEGIN;$/gm)].length, 1);
+  assert.equal([...statement.matchAll(/^COMMIT;$/gm)].length, 1);
+  assert.ok(statement.startsWith('BEGIN;'));
+  assert.ok(statement.trimEnd().endsWith('COMMIT;'));
+  for (const fragment of ['SET LOCAL ROLE authority_pro_owner', `app.tenant_id = '${TENANT}'`,
+    'app.user_id', "interval '90 days'", 'RETURNING 1', `tenant_id = '${TENANT}'`,
+    'CREATE TEMP TABLE retention_purged', 'ON COMMIT DROP']) {
     assert.ok(statement.includes(fragment), `Missing ${fragment}`);
   }
-  assert.ok(!statement.includes('tenant_id'));
-  assert.throws(() => retentionEvidenceStatement("x' OR 1=1", '2026-09-01T00:00:00.000Z',
-    '2026-11-30T00:00:00.000Z', 1), /Run identity/);
-  assert.throws(() => retentionEvidenceStatement(runId, '2026-09-01', '2026-11-30T00:00:00.000Z', 1),
-    /Window start/);
-  assert.throws(() => retentionEvidenceStatement(runId, '2026-09-01T00:00:00.000Z',
-    '2026-11-30T00:00:00.000Z', -1), /Removed count/);
-  assert.throws(() => retentionEvidenceStatement(runId, '2026-09-01T00:00:00.000Z',
-    '2026-11-30T00:00:00.000Z', 1.5), /Removed count/);
+  assert.throws(() => retentionTransaction(RUN_ID, WINDOW_START, WINDOW_END, ["x' OR 1=1"]), /Tenant scope/);
+  assert.throws(() => retentionTransaction(RUN_ID, WINDOW_START, WINDOW_END, [TENANT, TENANT]), /unique/);
+});
+
+test('purges and their durable retention proof share one transaction', () => {
+  const statement = retentionTransaction(RUN_ID, WINDOW_START, WINDOW_END, [TENANT]);
+  const proof = statement.indexOf('INSERT INTO audit.control_plane_records');
+  const commit = statement.lastIndexOf('COMMIT;');
+  assert.ok(proof > 0 && proof < commit);
+  assert.ok(!statement.slice(statement.indexOf('BEGIN;') + 'BEGIN;'.length, proof).includes('COMMIT;'));
+  for (const table of ['control_plane_records', 'security_attempts']) {
+    const line = statement.split('\n').find(value => value.includes(`DELETE FROM audit.${table}`));
+    assert.ok(line.includes('RETURNING 1'));
+    assert.ok(!line.includes('tenant_id ='));
+  }
+  for (const fragment of [`SELECT '${RUN_ID}', 'audit.retention.executed'`, `'${RUN_ID}'`, "'service', 'retention'",
+    "'policyRevision', 1", `'windowStart', '${WINDOW_START}'`, `'windowEnd', '${WINDOW_END}'`,
+    "'removedCount', (SELECT coalesce(sum(removed), 0) FROM retention_purged)",
+    'SELECT table_name, removed FROM retention_purged']) {
+    assert.ok(statement.includes(fragment), `Missing ${fragment}`);
+  }
+});
+
+test('the transaction reports exactly one non-negative count per audit table', () => {
+  assert.deepEqual(parseDeletedCounts('SET\ncontrol_plane_records|2\nsecurity_attempts|0\ntenant_records|10\nCOMMIT'), {
+    tenant_records: 10, control_plane_records: 2, security_attempts: 0,
+  });
+  assert.throws(() => parseDeletedCounts('control_plane_records|1\nsecurity_attempts|1'), /purge result missing/);
+  assert.throws(() => parseDeletedCounts('tenant_records|1\ntenant_records|2\n'
+    + 'control_plane_records|1\nsecurity_attempts|1'), /duplicate purge result/);
+  assert.throws(() => parseDeletedCounts('tenant_records|999999999999999999999999\n'
+    + 'control_plane_records|1\nsecurity_attempts|1'), /invalid purge count/);
+});
+
+test('the transaction refuses malformed identities, windows and tenants', () => {
+  assert.throws(() => retentionTransaction("x' OR 1=1", WINDOW_START, WINDOW_END, []), /Run identity/);
+  assert.throws(() => retentionTransaction(RUN_ID, '2026-09-01', WINDOW_END, []), /Window start/);
+  assert.throws(() => retentionTransaction(RUN_ID, WINDOW_START, '2026-11-30', []), /Window end/);
+  assert.throws(() => retentionTransaction(RUN_ID, WINDOW_START, WINDOW_END, TENANT), /Tenant list/);
 });

@@ -19,6 +19,10 @@ import org.springframework.modulith.core.ApplicationModules;
 /** The production checks and their adversarial fixtures use these same rules. */
 final class BoundaryRules {
     static final Set<String> L02_ROOTS = Set.of("identity", "tenancy", "access", "audit", "runtime");
+    static final String ATTEMPT_ADMISSION = "audit::attempt-admission";
+    private static final String ADMISSION_CONSUMER = "access";
+    private static final String ADMISSION_OWNER = "audit";
+    private static final String ADMISSION_PACKAGE = "audit.admission";
 
     private BoundaryRules() {}
 
@@ -50,11 +54,30 @@ final class BoundaryRules {
         assertTrue(edges.isEmpty(), "Expected zero intermodule dependencies, found: " + edges);
     }
 
+    /** One approved graph edge, and every access-to-audit type must target the named export. */
+    static void assertApprovedGraph(ApplicationModules modules, String base) {
+        var edges = modules.stream()
+                .flatMap(module -> module.getDirectDependencies(modules).stream()
+                        .map(edge -> module.getIdentifier() + " -> "
+                                + edge.getTargetModule().getIdentifier()))
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertEquals(Set.of(ADMISSION_CONSUMER + " -> " + ADMISSION_OWNER), edges, "Approved module graph differs");
+        modules.forEach(module -> module.getDirectDependencies(modules).stream().forEach(edge -> {
+            assertEquals(ADMISSION_CONSUMER, module.getIdentifier().toString(), "Unexpected source module");
+            assertEquals(
+                    ADMISSION_OWNER, edge.getTargetModule().getIdentifier().toString(), "Unexpected target module");
+            assertEquals(
+                    base + "." + ADMISSION_PACKAGE,
+                    edge.getTargetType().getPackageName(),
+                    "Access may only import the attempt-admission named export");
+        }));
+    }
+
     static ArchRule noCrossRootDependencies(String base) {
-        return dependencyRule("have zero cross-root dependencies", (source, target) -> {
+        return dependencyRule("use only the approved attempt-admission edge", (source, target) -> {
             String from = root(base, source);
             String to = root(base, target);
-            return from != null && to != null && !from.equals(to)
+            return from != null && to != null && !from.equals(to) && !isAttemptAdmissionEdge(base, source, target)
                     ? "Forbidden intermodule edge " + from + " -> " + to
                     : null;
         });
@@ -64,10 +87,20 @@ final class BoundaryRules {
         return dependencyRule("keep non-api packages private to their owner", (source, target) -> {
             String from = root(base, source);
             String to = root(base, target);
-            return from != null && to != null && !from.equals(to) && !inLayer(base, target, "api")
+            return from != null
+                            && to != null
+                            && !from.equals(to)
+                            && !inLayer(base, target, "api")
+                            && !isAttemptAdmissionEdge(base, source, target)
                     ? "Cross-module private import " + from + " -> " + to
                     : null;
         });
+    }
+
+    private static boolean isAttemptAdmissionEdge(String base, JavaClass source, JavaClass target) {
+        return ADMISSION_CONSUMER.equals(root(base, source))
+                && ADMISSION_OWNER.equals(root(base, target))
+                && target.getPackageName().equals(base + "." + ADMISSION_PACKAGE);
     }
 
     // These guards do not require empty domain/application/api packages to be invented.

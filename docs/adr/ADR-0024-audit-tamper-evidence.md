@@ -31,7 +31,7 @@ role or a superuser, directly or through a restored or altered backup.
 | Runtime application | No `UPDATE`/`DELETE` on audit tables | Prevention already met; detection adds defence in depth |
 | Guarded operator tools | Retention deletes inside the 90-day window only, audited | Legitimate change; must remain distinguishable from tampering |
 | Owner role / superuser | Can rewrite, delete or reorder committed rows and rewrite any in-database anchor | Detection only; prevention is impossible inside the same database |
-| Backup holder | Can alter an archive | Already detected by the AES-256-GCM sealed archive and SHA-256 manifest |
+| Backup holder | Can alter an archive or its sidecar | AES-256-GCM authenticates the encrypted dump; the external JSON manifest is plaintext and unauthenticated, so its fingerprints and source labels need a separately trusted copy |
 | Off-host attacker without database access | Cannot reach the database | Out of scope |
 
 Goal: at verification time, detect that committed audit rows changed, disappeared
@@ -45,7 +45,7 @@ retaining every version of a row.
 | Option | Description | Strengths | Limits |
 |---|---|---|---|
 | A — per-row hash chain | `previous_hash` and `record_hash` per stream (tenant, control plane, attempts), recomputed on verification | Localizes the first altered row; incremental verification | Serializes appends per stream; retention deletes break chains; needs backfill |
-| B — anchored digests | Periodic SHA-256 over canonical ordered rows per window, plus row count; anchor written as an audit control-plane record and copied into the sealed backup manifest and evidence file | Cheap; retention-friendly because each activated run produces a new anchor; verifiable offline from the sealed manifest | Detects changes only from anchor to anchor; in-database anchor alone is rewritable |
+| B — anchored digests | Periodic SHA-256 over canonical ordered rows per window, plus row count; anchor written as an audit control-plane record and copied into the external backup manifest and evidence file | Cheap; retention-friendly because each activated run produces a new anchor; recomputable after restore | Detects changes only against a trusted reference; database anchors and external plaintext manifests are rewritable |
 | C — append-only trigger | Trigger refuses `UPDATE`/`DELETE` on audit tables for every role except a retention path | Simple; blocks accidents and casual owner mistakes | A superuser can drop the trigger; retention needs an explicit bypass |
 | D — external WORM/notary | Ship anchors to an immutable store or third-party notary | Strongest against a database administrator | New provider, cost, availability and key decisions |
 
@@ -67,8 +67,9 @@ Slice B would require:
 - A guarded verification tool that recomputes the digest for a qualification
   database, compares it with the anchor held outside the database and reports
   equal or drifted without printing row contents.
-- Backup `create`/`verify` including the anchor digest in the sealed manifest and
-  comparing it after restore, so the archive carries its own integrity statement.
+- Backup `create`/`verify` including the anchor digest in the external manifest and
+  comparing it after restore. This sidecar is not authenticated by the dump's
+  AES-256-GCM envelope; a trusted retained copy is required.
 - Tests for canonical ordering, window boundaries, retention-induced changes,
   missing or mismatched anchors and refusal of the main database.
 
@@ -77,10 +78,34 @@ rows and every external copy can forge it. An HMAC would add authenticity only
 with a key-escrow decision, which remains open with the backup passphrase
 question.
 
-## Consequences of the proposal
+## Implementation qualification — 2026-12-04
 
-- R-008 redaction tests are now covered by explicit rejection tests; tamper
-  evidence stays open until an option is approved and executed.
+- Canonical rows use PostgreSQL JSONB arrays (`jsonb-array-v1`), including nulls,
+  `outcome` and microsecond UTC timestamps, instead of ambiguous raw delimiters.
+  Only tenant and control-plane records are included; security attempts are not.
+- Enumeration and row reads import one exported read-only repeatable-read
+  snapshot. Backup catalog, Flyway, audit reads and `pg_dump --snapshot` share
+  that snapshot; the exporter is kept open until consumers finish.
+- Anchor evidence version 2 binds database, command, serialization and window;
+  the inserted record identifier matches the `auditRecord` reference in evidence.
+  Calendar-normalized invalid instants and future windows are refused before
+  database access. Previous anchor formats are refused, not silently rehashed.
+- New backup manifests are version 3. V1 has no audit schema, so its audit block
+  is omitted; migrated sources include the serialization tag. Version-2 archives
+  without an audit block remain catalog/Flyway-verifiable. Version-2 audit blocks
+  are explicitly refused as legacy unsupported digests: no compatible historical
+  verifier is supplied. Do not relabel their version, add a serialization tag or
+  delete the audit block to bypass the refusal; retain the original pair.
+- Unit tests and simulated SQL/client runners cover these corrections. No real
+  snapshot import, concurrent-write dump or corrected anchor/restore round trip
+  has run. Qualification requires an explicitly authorized disposable-database run.
+- External reference files and sidecar metadata are still unauthenticated. These
+  corrections do not add a signing key, escrow, WORM provider or authenticity claim.
+
+## Consequences of the decision
+
+- R-008 redaction tests are covered by explicit rejection tests; slice B is
+  approved, but tamper evidence stays open until its end-to-end qualification.
 - No claim changes today: the audit engine still offers no tamper-proof storage.
 - Approving B introduces one audit action code, one guarded tool, backup manifest
   fields and a qualification evidence set, without touching the main database.

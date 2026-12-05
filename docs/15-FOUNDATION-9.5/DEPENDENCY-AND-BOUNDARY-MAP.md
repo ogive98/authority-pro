@@ -3,6 +3,8 @@
 **Decision status:** N/A — read-only audit output.
 **Delivery status:** PHASE 0 OUTPUT describing the current build, not a target design.
 **Document validation status:** DRAFT — awaiting Gate G0 owner approval.
+**Factual alignment:** 2026-12-05; observed boundaries and delivery following the
+approved ADR-0025 edge only.
 
 ## 1. Runtime topology (observed)
 
@@ -22,25 +24,68 @@ request header.
 
 ## 2. Backend module boundaries
 
-Today the Modulith contract is intentionally empty: five closed roots with zero
-allowed dependencies.
+As of 2026-12-05, the Java Modulith contract has five `CLOSED` roots and exactly one
+approved edge: `access -> audit::attempt-admission`, decided by
+[ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md). Audit publishes the
+`com.authoritypro.platform.audit.admission` package as its only named interface; all
+other inter-root dependencies remain forbidden and unexported.
 
 | Root | Owns | Migrations |
 |---|---|---|
 | `tenancy` | tenants, companies, sites, memberships | V1 |
-| `audit` | tenant records, control-plane records, security attempts | V2 |
-| `identity` | users, credentials, session store, provisioning | V3, V4 |
-| `access` | roles, role permissions, membership roles, scoped grants | V5 |
-| `inventory` | compiled component descriptors and protected read model | consumes V5 permission |
+| `audit` | tenant records, control-plane records, security attempts and retention enumeration | V2, V9, V10 |
+| `identity` | users, credentials, session store, provisioning, durable login throttle, account lifecycle and password reset | V3, V4, V6, V7, V8 |
+| `access` | roles, role permissions, membership roles, scoped grants | V3, V5 |
+| `runtime` | compiled component descriptors, protected technical inventory and runtime validation | consumes the V5 inventory permission; no inventory schema |
 
-Support packages outside the roots: `runtime` (application shell, configuration
-validation, datasource bootstrap, HTTP problem advice), `persistence`, `openapi`
-(test scope), `launch` (startup refusal and packaged boundary).
+Inventory is a technical Runtime capability, not stock management or a sixth root.
+Support packages outside the roots include `persistence`, `openapi` (test scope)
+and `launch` (startup refusal and packaged boundary); `runtime` is not support
+outside the module graph.
 
 Enforcement: `PlatformArchitectureTest` asserts exact root names, `CLOSED` module type,
-explicit empty `allowedDependencies`, no named interfaces, no cross-root bytecode
-edges, private package ownership and inward layer direction. Adding any inter-module
-edge today requires an approved ADR and a deliberate test change.
+`access` declaring only `audit::attempt-admission`, the other roots declaring no
+dependencies, exactly one named interface and one graph edge, no other cross-root
+bytecode edges, private package ownership and inward layer direction. Adding any further
+inter-module edge requires an approved ADR and a deliberate test change.
+
+This is a Java/bytecode boundary, not proof of SQL ownership isolation. Composition-root
+wiring and JDBC adapters still couple contexts through cross-schema SQL. H07 mapped
+every schema-qualified access in backend source on 2026-12-05; the map below is
+inspection evidence (E2), not a delivered ownership guarantee.
+
+### 2.1 Observed cross-schema SQL map (2026-12-05)
+
+| Caller | Adapter or path | Target tables | Direction | Purpose and current guard |
+|---|---|---|---|---|
+| `access` | `JdbcAuthorizationCatalog.activeMembershipRevision`, `assignments` | `tenancy.memberships`, `identity.users` | read | Active membership/revision for grant resolution; runtime `SELECT` plus RLS |
+| `access` | `JdbcScopedGrantResolver.companyExists`, `JdbcScopedAccessReader.companyName` | `tenancy.companies` | read | Company existence and label for the selected scope |
+| `access` | `JdbcScopedAccessReader.tenantName` | `tenancy.memberships`, `tenancy.tenants`, `identity.users` | read | Tenant label only after an active membership is found |
+| `access` | `JdbcAuditAccessPolicy`, `JdbcInventoryAccessPolicy` via `AttemptAdmission` | `audit.security_attempts` | write | Approved `audit::attempt-admission` export, same caller transaction (ADR-0025); the only Java edge |
+| `identity` | `JdbcIdentityGateway.read` | `tenancy.memberships`, `tenancy.tenants`, `tenancy.companies`, `access.membership_roles` | read | Own profile memberships, companies and roles; HTTP selector never trusted |
+| `identity` | `JdbcProvisioningAudit`, `JdbcAccountLifecycleAudit`, `JdbcPasswordResetAudit`, `JdbcSessionRevocationAudit` | `audit.control_plane_records` | write | Operator control-plane audit; direct `INSERT` in the caller transaction, no export and no Java edge |
+| `audit` | `JdbcAuditStore.requireMembership` | `tenancy.memberships` | read | Verify the actor membership before a tenant-family append |
+| `runtime` | `LocalDatabase` startup/qualification validators | `access.roles`, `access.role_permissions`; privilege probes over `identity` and `access` | read | Schema, seed and grant expectations; not business data |
+| maintenance | V9/V10 grants and `tools/audit-retention.mjs` | `tenancy.tenants` (`tenant_id` only) and audit tables | read/purge | Owner-gated qualification retention through the migrator role |
+| maintenance | `tools/backup-run.mjs` | All application schemas via `pg_dump` | read | Guarded backup of a disposable or approved source |
+
+Decision points, none of them repaired by this map:
+
+1. `identity -> audit.control_plane_records` is the largest gap: four dedicated
+   adapters duplicate audit table and metadata knowledge, while audit's validated append
+   contract is bypassed. Keeping it needs a documented control-plane exception; routing
+   it through audit needs a second approved export/edge. That choice belongs to the owner
+   and is not made here.
+2. The read couplings (`access`/`identity` to tenancy and identity tables, `audit` to
+   membership) are owner-data projections under runtime grants and RLS, not published
+   read contracts. They can remain reviewed SQL projections or move behind exports; no
+   boundary change is proposed by this document.
+3. Runtime validation reads check schema and grants, not business records. Maintenance
+   tools run under separate roles and explicit activation, never as the serving path.
+
+The runtime role's `SELECT` grants and RLS constrain these queries but do not establish
+exclusive module ownership. No machine-checked ownership map exists yet, and adding one
+requires review.
 
 ## 3. HTTP surface
 
@@ -53,8 +98,8 @@ edge today requires an approved ADR and a deliberate test change.
 | `/api/v1/auth/sessions/revoke` | POST | identity | Authenticated; revokes one owned session by reference |
 | `/api/v1/auth/sessions/revoke-others` | POST | identity | Authenticated; revokes other sessions |
 | `/api/v1/auth/me` | GET | identity | Profile and memberships |
-| `/api/v1/access/bootstrap` | GET | access | Requires `X-Authority-Tenant` and `X-Authority-Company`; 401/403/422 |
-| `/api/v1/platform/inventory` | GET | inventory | Requires `platform.inventory.read` |
+| `/api/v1/access/bootstrap` | GET | access | `X-Authority-Tenant` required, `X-Authority-Company` optional; site scope rejected. Invalid scope 400, unauthorized scope 403, unauthenticated 401; not 422 |
+| `/api/v1/platform/inventory` | GET | runtime | Protected technical inventory; requires `platform.inventory.read` |
 | `/api/v1/audit/tenant-records` | GET | audit | Cursor paging, permissioned |
 | `/actuator/health/liveness` | GET | runtime | Only probe exposed |
 | `/actuator/health/readiness` | GET | runtime | 503 until the nucleus is complete |
@@ -70,9 +115,16 @@ Errors follow a bounded problem model with `no-store` and `nosniff` headers.
 | V3 `identity_access_foundation.sql` | identity/access | Not applied |
 | V4 `session_store_and_provisioning.sql` | identity | Not applied |
 | V5 `platform_inventory_permission.sql` | access | Not applied |
+| V6 `login_throttle_store.sql` | identity | Not applied |
+| V7 `identity_account_lifecycle.sql` | identity | Not applied |
+| V8 `identity_password_reset.sql` | identity | Not applied |
+| V9 `audit_retention_tenant_enumeration.sql` | audit (maintenance access to tenancy identifiers) | Not applied |
+| V10 `audit_orphan_tenant_enumeration.sql` | audit | Not applied |
 
-This gap is risk X-01 in the [open risks](OPEN-RISKS-AND-UNKNOWNs.md). The application
-code already expects V2–V5 whenever it runs with a data-capable mode. X-01 is decided
+As of 2026-12-04, V1–V10 exist in source; the main database remains unchanged at V1.
+The later chain serves bounded isolated qualification, not permission to migrate main.
+This gap is risk X-01 in the [open risks](OPEN-RISKS-AND-UNKNOWNs.md). Data-capable
+modes require the later schema and refuse main V1. X-01 is decided
 ([ADR-0015](../adr/ADR-0015-main-database-level.md), option B): the main database stays
 at V1 and those modes refuse it. The restore drill that triggers a revisit passed on
 2026-11-30; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the preconditions and
@@ -107,14 +159,23 @@ client exists; request and response shapes are hand-typed and covered by unit te
 | Node.js | 24 (engines `>=24 <25`) | `package.json` |
 | npm | 11.17.0 (frontend `packageManager`) | `frontend/package.json` |
 | Angular | 22.3.0 | `frontend/package.json` |
-| GitHub Actions | `checkout@v4`, `setup-node@v4` unpinned; `setup-java` pinned by SHA | `foundation.yml` |
+| GitHub Actions | `checkout`, `setup-node` and `setup-java` all pinned by immutable SHA | `foundation.yml`, observed 2026-12-04 |
+
+The current workflow defines five jobs: documentation, frontend, backend, migrations
+and security. This definition is distinct from the historical two-job baseline and
+from evidence of an individual remote run.
 
 ## 7. Boundary risks
 
-- The empty dependency graph protects boundaries but also blocks legitimate reuse;
-  Phase 2 must define named exports deliberately rather than open modules.
-- Table ownership is enforced by naming and grants, not by a machine-checked map;
-  Phase 2 should publish an ownership matrix that ArchUnit or a migration lint can read.
+- The single approved Java edge protects bytecode boundaries, not composition or SQL
+  dependencies. The 2026-12-05 map records ten caller/target paths; any further named
+  export or edge remains separately approval-gated.
+- `identity` still writes `audit.control_plane_records` directly from four adapters.
+  This is a known, mapped exception, not an approved contract; it needs an owner decision
+  between a documented exception and a new audit append export.
+- Cross-schema SQL is observed despite the narrow Java graph. Grants constrain database
+  access but do not establish exclusive module ownership; a machine-checked ownership
+  map remains a proposal.
 - The frontend has no generated contract types, so API drift is caught only by unit
   tests with fixtures.
 

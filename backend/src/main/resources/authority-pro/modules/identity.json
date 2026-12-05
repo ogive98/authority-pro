@@ -16,6 +16,7 @@
       { "name": "users", "scope": "control-plane" },
       { "name": "password_credentials", "scope": "control-plane" },
       { "name": "provisioning_guard", "scope": "control-plane" },
+      { "name": "login_throttle", "scope": "control-plane" },
       { "name": "spring_session", "scope": "control-plane" },
       { "name": "spring_session_attributes", "scope": "control-plane" }
     ]

@@ -1,7 +1,10 @@
 # Backup and restore runbook (ADR-0016)
 
-**Status:** DRAFT procedure under ADR-0016. The tooling exists and is tested; no
-backup and no timed restore has been executed, so no objective is proven.
+**Status:** DRAFT procedure under ADR-0016. A synthetic V9 demo archive was created
+and restored on 2026-12-03 (668 ms restore, matching catalog and Flyway fingerprints,
+local destination, not acceptance evidence). The main backup source and off-host
+drill have never been executed. Snapshot/serialization corrections dated 2026-12-04
+are unit-tested only; no RPO/RTO objective is proven.
 **Scope:** Lite tier (dedicated single node), manual cadence, first destination on
 a local test folder. The Standard tier stays inactive until a WAL/PITR design and
 a hosting decision exist.
@@ -35,8 +38,8 @@ Not covered:
 |---|---|---|
 | RPO target | 24 h | Decided, not proven |
 | RTO target | 4 h | Decided, not proven |
-| Archive protection | AES-256-GCM, scrypt N=32768 | Tested, never run |
-| Retention | 30 newest archives | Tested, never run |
+| Archive protection | AES-256-GCM, scrypt N=32768 | Unit-tested and exercised by the synthetic demo; external JSON manifest unauthenticated |
+| Retention | 30 newest archives per series | Selection/deletion rules unit-tested; demo create exercised the retention phase, not a full 31-archive rotation |
 | Destination | Local test folder | Not off-host; acceptance blocked |
 
 ## 3. Cadence and retention
@@ -47,13 +50,31 @@ Not covered:
   `authority_pro-v1-<UTC>-<hex>.dump.apb` and deletes only its own archive and
   manifest files. Foreign files are never deleted. Demo archives
   (`authority_pro-demo-v7-...`) form a separate series with their own 30-archive
-  retention; main and demo runs never prune each other's files.
+  retention; main and demo runs never prune each other's files. The 2026-12-04
+  local correction prevalidates every matching archive/manifest pair before any
+  removal: missing, malformed, oversized, non-regular or inconsistent files block
+  rotation for that series. Partial and foreign files are ignored. Preserve an
+  incomplete pair for inspection; never delete it automatically to clear the guard.
+  Publication of the two files is still not atomic or power-loss-qualified, and
+  concurrent modification between validation and deletion is not covered.
 - The manifest (`<archive>.json`) travels with its archive and must be copied with
-  it. An archive without its manifest is refused by `verify`. New archives also
-  carry an `audit` block (SHA-256 digest, row count and window over the canonical
-  audit rows, ADR-0024 slice B); `verify` recomputes it after restore and fails on
-  a mismatch. Archives created before this field remain verifiable on the catalog
-  and Flyway fingerprints only, and the evidence records `match.audit: null`.
+  it. An archive without its manifest is refused by `verify`. New manifests use
+  version 3 and carry an `audit` block only when the source has the V2 audit schema
+  (SHA-256 digest, row count, window and `jsonb-array-v1` serialization, ADR-0024
+  slice B). V1 deliberately omits this block rather than querying absent tables.
+  `verify` recomputes an included block after restore and fails on a mismatch.
+  Version-2 archives without this field remain catalog/Flyway-verifiable and record
+  `match.audit: null`. Version-2 manifests with old audit digests are refused with
+  `MANIFEST_AUDIT_LEGACY_UNSUPPORTED`; there is no legacy audit verifier. Keep the
+  original archive/manifest pair; never relabel or remove fields to bypass refusal.
+- The encrypted dump is authenticated by AES-256-GCM; the external JSON manifest
+  is neither encrypted nor authenticated. SHA-256 comparisons do not authenticate
+  its declared source, dates or anchor. Keep a trusted reference copy; authenticity
+  remains an unresolved limitation rather than a delivered signing feature.
+- Corrected `create` shares one exported read-only repeatable-read snapshot between
+  catalog, Flyway, audit reads and `pg_dump --snapshot`. The exporter remains open
+  until all reads finish. This path is covered by unit/simulated tests only; it
+  has not yet been exercised against PostgreSQL or concurrent writers.
 
 ## 4. Key management
 
@@ -85,15 +106,17 @@ present; no other backup command is running.
    folder that never replicates does not satisfy the acceptance condition. See
    the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md).
 
-Refusals exit with code 2 and print `BACKUP_REFUSED <category>` before any
-container or database contact.
+Argument/path preflight refusals occur before container or database contact.
+Later create/rotation/verification failures can occur after resources or an archive
+were created; inspect the reported phase and evidence before retrying.
 
 Demo source: `npm run backup:demo -- --destination "<absolute-directory>"` archives the
 disposable
 `authority_pro_l07_ui_test` database only and prints `BACKUP_DEMO_OK ...
 acceptance=false`. The tool refuses with `DEMO_SOURCE_NOT_PROVISIONED` while that
-database does not exist, and its manifest can never validate as main acceptance
-evidence. The demo series is for the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md)
+database does not exist. Consistent demo metadata is refused as main acceptance
+evidence, but coherent archive renaming and sidecar rewriting are not prevented
+cryptographically; this check is not a provenance guarantee. The demo series is for the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md)
 only.
 
 ## 6. Procedure B — verify by timed restore
@@ -116,12 +139,52 @@ only.
 | ADR-0016 condition | Where it stands |
 |---|---|
 | Failure model, cadence, retention and restore procedure recorded | This runbook; cadence is manual |
-| Timed drill inside the RTO with an archive younger than the RPO | Not executed; checklist in the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md) |
-| Off-host copy and real-volume data | Destination undecided; synthetic DÉMO volume planned — the guarded demo source exists but its database does not, and synthetic data is not real data |
-| Evidence at the required level | Tool tests only; no drill evidence yet |
+| Timed drill inside the RTO with an archive younger than the RPO | Synthetic local demo restore measured at 668 ms; no accepted main/off-host drill; checklist in the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md) |
+| Off-host copy and real-volume data | Off-host destination deferred; the disposable source was last qualified at V10 on 2026-12-03, but the executed demo used synthetic V9 data and a local folder |
+| Evidence at the required level | Same-cluster V1 drill and synthetic demo evidence exist; corrected snapshot/audit paths have unit tests only; operational acceptance remains open |
 
 Acceptance also requires key escrow and a repeated drill on a schedule; both are
 open. Until then the Lite targets remain policy, not a verified objective.
+
+## 8. Qualification protocol and unresolved integrity limits — 2026-12-04
+
+**PROPOSED / NOT RUN.** Keep Lite 24 h / 4 h and Standard 15 min / 1 h as approved
+targets. Archive publication age and `pg_restore` duration are only partial metrics:
+RPO measures the latest durable business state lost at the incident, and RTO spans
+incident detection through a verified usable application, including keys, transfer,
+restore, compatibility checks and authorized startup.
+
+| Stage | Required isolated evidence |
+|---|---|
+| Identity and fixtures | Approved disposable source/target identity, pinned app/tool/schema versions, migration checksums, synthetic volume and deterministic known rows; main and other projects excluded |
+| Consistency | Concurrent synthetic writes during exported-snapshot fingerprinting and dump; restored fingerprints and cutoff equal the source snapshot, never later reads; exporter loss aborts without a successful backup claim |
+| Protection | Record archive size and dump/seal/verify timings; reject wrong key, modified ciphertext, truncation and malformed manifest. Demonstrate the current sidecar-relabeling limit separately; do not claim authenticated source or date |
+| Restore | Isolated target only, actual restricted-role queries, expected row/content counts, constraints/indexes/functions and migration checksum comparison, audit verification and app golden/denied paths after restore |
+| Interruptions | Inject stop/disk-full/transfer failure before and between archive/manifest publication and during rotation; valid older pairs survive. Interrupted restore retains enough identity/evidence for guarded recovery; process-kill cleanup is not guaranteed by `finally` |
+| Retention | More than 30 valid synthetic pairs, incomplete/corrupt pairs, foreign files and separate demo/main series; confirm intended removals and retained recoverable pairs, not only filename sorting |
+| Host loss | Recover from a separately approved off-host destination with controlled key access and no dependence on the lost machine; record transfer delay, incident-to-service duration and actually lost committed markers |
+| PITR | Remains absent until a WAL/archive retention design, hosting and recovery authority are approved; qualify gaps, corrupt WAL and exact recovery time before Standard acceptance |
+
+Current catalog/Flyway fingerprints are narrower than complete schema integrity:
+Flyway history used by backup omits checksums and the catalog does not capture every
+column/index/constraint/function definition. The old restore-drill migration digest
+helper is bounded to V1–V5; it is not a general V1–V10 schema verifier. Main backup
+creation, corrected snapshot round-trip and representative-volume recovery remain
+unexecuted. Strict canonical UTC date validation now rejects impossible/future dates,
+but cannot prove freshness when a mutable manifest contains a plausible false date.
+
+Recommended design review: bind versioned manifest identity, source, snapshot time,
+schema/migration fingerprints and optional audit requirements to authenticated archive
+metadata; choose key custody and independent reference storage explicitly. An AEAD tag
+or local hash alone cannot defend against a key owner or database administrator. Do not
+silently strip old audit fields to recover legacy archives; preserve originals and
+review a separate recovery procedure if such archives actually exist.
+
+Multiple destinations should share a small copy/read/verify contract reporting digest,
+size, completion/replication time and receipt, with an explicit failure state. Start with
+an approved filesystem/off-host adapter; do not select a cloud vendor or implement
+unused adapters. No real backup, restore, retention, key change or destination setup
+was executed during this audit.
 
 ## Related
 

@@ -73,12 +73,16 @@ out of scope here.
   the RPO/RTO question and remains unknown for the hosting topology.
 - Scheduled backup automation, an off-host copy, PITR and a timed real-volume
   drill remain to be implemented and are the proof DEC-006 still owes. A manual
-  guarded backup tool exists but has never run. DEC-006 closes as "targets
-  decided", not as "objectives achieved".
+  guarded backup tool has run only on the synthetic demo source (2026-12-03,
+  local destination); the main backup source has never run. DEC-006 closes as
+  "targets decided", not as "objectives achieved".
 - X-01 is unaffected: no migration, no main-database write and no container
   action follows from this decision.
 
-## Implementation evidence (2026-11-30)
+## Implementation evidence (2026-11-30, historical)
+
+This table preserves the original qualification boundary; later demo execution
+and local corrections are recorded below, without upgrading acceptance.
 
 | Check | Result |
 |---|---|
@@ -104,13 +108,31 @@ package, and nothing was executed; a synthetic volume is representative but not
 real operational data, so condition 3 stays open until the owner supplies a
 destination and decides how it is met.
 
+## Subsequent bounded evidence (2026-12-03–04)
+
+- The disposable database was qualified through V10 on 2026-12-03. A synthetic V9
+  demo archive (54,484 bytes) was created and restored that day: dump 646 ms,
+  restore 668 ms, matching catalog and Flyway fingerprints, target dropped.
+  Evidence `tmp/backup-run/a696a647-...json` and `...41fbb1b9-...json` is ignored;
+  both records carry `acceptanceEvidence: false` and the destination was local.
+- Local corrections on 2026-12-04 make dump and fingerprints consume one exported
+  snapshot, omit audit reads at V1 and version the canonical audit representation.
+  New manifests are version 3; legacy audit blocks are explicitly refused while
+  old no-audit archives remain supported. The suite has 174 passing tooling checks,
+  including 18 backup tests; no corrected path has run against PostgreSQL.
+- The encrypted dump is authenticated; the external JSON manifest is plaintext
+  and unauthenticated. A SHA-256 field does not authenticate source or timing
+  metadata. Trusted reference custody/signing remains unresolved.
+
 ## Not proven
 
-- No off-host backup copy, PITR, real-volume timing or timed drill has been
-  executed; U-03 must be re-measured before any production claim.
-- Backup remains manual: a cadence and a runbook are recorded, but nothing
-  schedules them, and the tested 30-archive retention has never run against a
-  destination; these are acceptance prerequisites, not deliverables of this ADR.
+- No off-host copy, PITR or real-volume timed drill has been executed; U-03 must
+  be re-measured before any production claim. Main backup has never run.
+- Backup remains manual: cadence and a runbook exist, but no scheduler does. Demo
+  creation exercised retention selection on a local destination, not a complete
+  31-archive deletion rotation. These limits do not establish operational acceptance.
+- Exported-snapshot consistency, concurrent-write behavior and audit verification
+  after restore still require an explicitly authorized disposable-database run.
 - The Standard tier has no WAL/PITR design or hosting topology; its values are
   approved policy only.
 

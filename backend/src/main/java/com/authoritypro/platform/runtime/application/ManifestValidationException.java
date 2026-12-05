@@ -25,6 +25,7 @@ public final class ManifestValidationException extends RuntimeException {
         CAPABILITY_AMBIGUOUS,
         CAPABILITY_MISSING,
         CAPABILITY_VERSION_MISMATCH,
+        CAPABILITY_TYPE_MISMATCH,
         CAPABILITY_SELF_REQUIRED,
         PERMISSION_DUPLICATE,
         RESOURCE_DUPLICATE,

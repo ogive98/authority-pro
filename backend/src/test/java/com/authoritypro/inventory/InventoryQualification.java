@@ -9,11 +9,14 @@ import com.authoritypro.platform.access.domain.RoleCode;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcAuditAccessPolicy;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcInventoryAccessPolicy;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcScopedAccessReader;
+import com.authoritypro.platform.audit.admission.AttemptAdmission;
 import com.authoritypro.platform.audit.application.AuditRecordReader;
 import com.authoritypro.platform.audit.domain.AuditAction;
 import com.authoritypro.platform.audit.domain.AuditQuery;
 import com.authoritypro.platform.audit.domain.AuditRecordView;
+import com.authoritypro.platform.audit.domain.FailedAttemptLimiter;
 import com.authoritypro.platform.audit.infrastructure.persistence.JdbcAuditRecordReader;
+import com.authoritypro.platform.audit.infrastructure.persistence.JdbcAuditStore;
 import com.authoritypro.platform.runtime.infrastructure.persistence.LocalDatabase;
 import com.zaxxer.hikari.HikariDataSource;
 import java.io.BufferedReader;
@@ -163,6 +166,7 @@ public final class InventoryQualification {
             try (HikariDataSource runtime = LocalDatabase.runtimeDataSource(DATABASE, runtimePassword)) {
                 runtime.setMaximumPoolSize(1);
                 runtime.setMinimumIdle(0);
+                var admission = new AttemptAdmission(new FailedAttemptLimiter(), new JdbcAuditStore());
                 check("production_runtime_validation", () -> LocalDatabase.verifyRuntime(runtime));
                 check(
                         "runtime_reads_permission_catalogue",
@@ -186,18 +190,18 @@ public final class InventoryQualification {
                             return null;
                         }));
                 check("policy_grants_inventory_owner", () -> {
-                    require(new JdbcInventoryAccessPolicy(runtime).decide(USER_OWNER)
+                    require(new JdbcInventoryAccessPolicy(runtime, admission).decide(USER_OWNER)
                             == InventoryAccessPolicy.Decision.GRANTED);
                 });
                 check("policy_denies_auditor_and_records_attempt", () -> {
                     long before = attempts(migrator);
-                    require(new JdbcInventoryAccessPolicy(runtime).decide(USER_AUDITOR)
+                    require(new JdbcInventoryAccessPolicy(runtime, admission).decide(USER_AUDITOR)
                             == InventoryAccessPolicy.Decision.DENIED);
                     eq(before + 1, attempts(migrator));
                 });
                 check("policy_denies_member_and_records_attempt", () -> {
                     long before = attempts(migrator);
-                    require(new JdbcInventoryAccessPolicy(runtime).decide(USER_MEMBER)
+                    require(new JdbcInventoryAccessPolicy(runtime, admission).decide(USER_MEMBER)
                             == InventoryAccessPolicy.Decision.DENIED);
                     eq(before + 1, attempts(migrator));
                 });
@@ -240,20 +244,20 @@ public final class InventoryQualification {
                             .isEmpty());
                 });
                 check("audit_policy_grants_owner_and_auditor", () -> {
-                    AuditAccessPolicy policy = new JdbcAuditAccessPolicy(runtime);
+                    AuditAccessPolicy policy = new JdbcAuditAccessPolicy(runtime, admission);
                     require(policy.decide(USER_OWNER, TENANT, null) == AuditAccessPolicy.Decision.GRANTED);
                     require(policy.decide(USER_OWNER, TENANT, COMPANY) == AuditAccessPolicy.Decision.GRANTED);
                     require(policy.decide(USER_AUDITOR, TENANT, null) == AuditAccessPolicy.Decision.GRANTED);
                 });
                 check("audit_policy_denies_member_and_records_attempt", () -> {
                     long before = auditAttempts(migrator);
-                    require(new JdbcAuditAccessPolicy(runtime).decide(USER_MEMBER, TENANT, null)
+                    require(new JdbcAuditAccessPolicy(runtime, admission).decide(USER_MEMBER, TENANT, null)
                             == AuditAccessPolicy.Decision.DENIED);
                     eq(before + 1, auditAttempts(migrator));
                 });
                 check("audit_policy_denies_unknown_company_and_records_attempt", () -> {
                     long before = auditAttempts(migrator);
-                    require(new JdbcAuditAccessPolicy(runtime).decide(USER_OWNER, TENANT, UUID.randomUUID())
+                    require(new JdbcAuditAccessPolicy(runtime, admission).decide(USER_OWNER, TENANT, UUID.randomUUID())
                             == AuditAccessPolicy.Decision.DENIED);
                     eq(before + 1, auditAttempts(migrator));
                 });

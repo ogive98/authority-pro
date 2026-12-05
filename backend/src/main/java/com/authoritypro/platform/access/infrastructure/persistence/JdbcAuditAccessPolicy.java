@@ -4,6 +4,8 @@ import com.authoritypro.platform.access.application.AccessStoreUnavailableExcept
 import com.authoritypro.platform.access.application.AuditAccessPolicy;
 import com.authoritypro.platform.access.application.ScopedGrant;
 import com.authoritypro.platform.access.domain.Permission;
+import com.authoritypro.platform.audit.admission.AdmissionReason;
+import com.authoritypro.platform.audit.admission.AttemptAdmission;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -12,18 +14,20 @@ import java.util.UUID;
 import javax.sql.DataSource;
 
 /**
- * Resolves {@code audit.read.tenant} for one selected scope. A refusal is recorded in
- * {@code audit.security_attempts} in the same transaction; any failure fails closed.
+ * Resolves {@code audit.read.tenant} for one selected scope. A refusal is admitted through
+ * the narrow audit export in the same transaction; any failure fails closed.
  */
 public final class JdbcAuditAccessPolicy implements AuditAccessPolicy {
     private static final String SOURCE_CLASS = "audit";
 
     private final DataSource dataSource;
+    private final AttemptAdmission admission;
     private final JdbcScopedGrantResolver resolver = new JdbcScopedGrantResolver();
 
-    public JdbcAuditAccessPolicy(DataSource dataSource) {
-        if (dataSource == null) throw new IllegalArgumentException("DATA_SOURCE_REQUIRED");
+    public JdbcAuditAccessPolicy(DataSource dataSource, AttemptAdmission admission) {
+        if (dataSource == null || admission == null) throw new IllegalArgumentException("DATA_SOURCE_REQUIRED");
         this.dataSource = dataSource;
+        this.admission = admission;
     }
 
     @Override
@@ -35,7 +39,9 @@ public final class JdbcAuditAccessPolicy implements AuditAccessPolicy {
                 installUserContext(connection, userId);
                 Optional<ScopedGrant> grant = resolver.resolve(connection, userId, tenantId, companyId);
                 boolean granted = grant.isPresent() && grant.get().permissions().contains(Permission.AUDIT_READ_TENANT);
-                if (!granted) recordAttempt(connection);
+                if (!granted) {
+                    admission.admit(connection, AdmissionReason.AUTHORIZATION_DENIED, null, SOURCE_CLASS);
+                }
                 connection.commit();
                 return granted ? Decision.GRANTED : Decision.DENIED;
             } catch (SQLException | RuntimeException failure) {
@@ -54,17 +60,6 @@ public final class JdbcAuditAccessPolicy implements AuditAccessPolicy {
             statement.setQueryTimeout(5);
             statement.setString(1, userId.toString());
             statement.execute();
-        }
-    }
-
-    private static void recordAttempt(Connection connection) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO audit.security_attempts (attempt_id, reason_code, source_class) "
-                        + "VALUES (?, 'authorization_denied', ?)")) {
-            statement.setQueryTimeout(5);
-            statement.setObject(1, UUID.randomUUID());
-            statement.setString(2, SOURCE_CLASS);
-            statement.executeUpdate();
         }
     }
 

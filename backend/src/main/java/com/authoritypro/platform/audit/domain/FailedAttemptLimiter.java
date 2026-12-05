@@ -44,20 +44,29 @@ public final class FailedAttemptLimiter {
         this.clock = clock;
     }
 
+    /** Synchronous admission: applies the frequency windows without retaining a queue entry. */
+    public synchronized boolean admit(FailedAttempt attempt) {
+        return reserve(attempt, false);
+    }
+
     public synchronized boolean offer(FailedAttempt attempt) {
+        return reserve(attempt, true);
+    }
+
+    private boolean reserve(FailedAttempt attempt, boolean enqueue) {
         if (attempt == null) throw new IllegalArgumentException("AUDIT_ATTEMPT_INVALID");
         Instant now = clock.instant();
         prune(now);
         ArrayDeque<Instant> source =
                 admittedBySource.computeIfAbsent(attempt.sourceClass(), ignored -> new ArrayDeque<>());
-        if (source.size() >= perSource || admittedGlobal.size() >= global || queue.size() >= capacity) {
+        if (source.size() >= perSource || admittedGlobal.size() >= global || (enqueue && queue.size() >= capacity)) {
             suppressedBySource.merge(attempt.sourceClass(), 1L, Long::sum);
             suppressedTotal++;
             return false;
         }
         source.addLast(now);
         admittedGlobal.addLast(now);
-        queue.addLast(attempt);
+        if (enqueue) queue.addLast(attempt);
         return true;
     }
 

@@ -55,6 +55,31 @@ class FailedAttemptLimiterTest {
     }
 
     @Test
+    void synchronousAdmissionAppliesWindowsWithoutQueueing() {
+        MutableClock clock = new MutableClock();
+        FailedAttemptLimiter limiter = new FailedAttemptLimiter(2, 10, 10, clock);
+        assertTrue(limiter.admit(attempt("inventory")));
+        assertTrue(limiter.admit(attempt("inventory")));
+        assertFalse(limiter.admit(attempt("inventory")));
+        assertEquals(0, limiter.queued());
+        assertEquals(1L, limiter.suppressedTotal());
+        assertTrue(limiter.admit(attempt("audit")));
+        clock.advance(Duration.ofSeconds(61));
+        assertTrue(limiter.admit(attempt("inventory")));
+        assertEquals(0, limiter.queued());
+    }
+
+    @Test
+    void synchronousAdmissionAppliesTheGlobalWindow() {
+        FailedAttemptLimiter limiter = new FailedAttemptLimiter(100, 2, 10, Clock.systemUTC());
+        assertTrue(limiter.admit(attempt("inventory")));
+        assertTrue(limiter.admit(attempt("audit")));
+        assertFalse(limiter.admit(attempt("other")));
+        assertEquals(1L, limiter.suppressedTotal());
+        assertEquals(0, limiter.queued());
+    }
+
+    @Test
     void windowIsOneMinuteAndSuppressionIsVisible() {
         MutableClock clock = new MutableClock();
         FailedAttemptLimiter limiter = new FailedAttemptLimiter(2, 2, 10, clock);

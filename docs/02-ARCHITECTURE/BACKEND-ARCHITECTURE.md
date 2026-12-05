@@ -59,7 +59,7 @@ Tests remain under Maven's test source tree, mirroring responsibilities as neede
 
 A future Orders capability requesting an Inventory reservation calls the Inventory-owned command contract; it cannot import Inventory entities/repositories or change stock tables. This is a design example only: neither module is authorized now. In-process typed calls preserve the modular monolith; a broker, dynamic registry or generic dispatcher is not required to make every call. Ports are dependency abstractions, not a promise of runtime adapter interchangeability.
 
-Architecture acceptance must discover real modules and reject deliberate fixtures for domain-to-framework dependence, private intermodule imports, undeclared exports and cycles. Later declared API dependencies replace the empty graph only through their approved slice; the twelve-layer view does not authorize them. Such new acceptance cases are requirements, not tests executed by this documentation update.
+Architecture acceptance must discover real modules and reject deliberate fixtures for domain-to-framework dependence, private intermodule imports, undeclared exports and cycles. The first declared API dependency replaced the empty graph only through its approved slice (`access -> audit::attempt-admission`, ADR-0025); any further dependency requires the same approval, and the twelve-layer view authorizes none by itself.
 
 ## Future authentication proposal (L05, not L02)
 

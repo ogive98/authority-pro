@@ -1,12 +1,12 @@
 # Audit Engine
 
-**Document status: Approved critical-change/audit atomicity; detailed L04 contract section 9 with D1–D6 APPROVED 2026-11-21; isolated test-database implementation VERIFIED 2026-11-21 (36 checks); main migration NOT AUTHORIZED.**\
-**Capability status: IMPLEMENTED and VERIFIED in isolation — the audit schema, append port, bounded reader and read endpoint exist and passed the L04 qualifier (36 checks, 2026-11-21); ADR-0024 slice B adds an unkeyed anchored-digest tool implemented at unit level; main-database migration and retention execution remain NOT AUTHORIZED.**  
+**Document status — aligned 2026-12-04: Approved critical-change/audit atomicity; L04 D1–D6 APPROVED 2026-11-21; isolated implementation VERIFIED 2026-11-21 (36 checks); main migration NOT AUTHORIZED. ADR-0024 slice B ACCEPTED 2026-12-04; slices A/C/D deferred. ADR-0025 attempt admission APPROVED 2026-12-05 and implemented locally (one `audit::attempt-admission` edge).**\
+**Capability status: BOUNDED ISOLATED DELIVERY — schema, append port, bounded reader and later protected HTTP/UI consumers exist; coverage is not complete. The 90-day isolated retention qualification ran on 2026-12-03 under ADR-0018 and related approvals. No unapproved purge or main-database purge/migration is authorized here. Slice B and its local snapshot/jsonb corrections have code/unit evidence only, with no corrected PostgreSQL anchor/verify run.**\
 **Governance: N0. Proposed owners: audit maintainer and security lead; approval authority: project owner.**
 
 ## 1. Purpose, source, scope and non-scope
 
-Provide durable evidence of protected platform changes without creating a cross-tenant information channel or copying sensitive payloads into logs. Locked principles derive from [MASTER-BLUEPRINT](../MASTER-BLUEPRINT.md), sections 5, 6, 8, 20, 23–26 and 30. The [owner-confirmed foundation orientations](../00-GOVERNANCE/DECISION-MANAGEMENT.md#owner-confirmation-of-foundation-orientations) approve the invariant that critical sensitive changes and their durable audit both commit or both roll back. Detailed transaction/session integration, schemas, grants, taxonomy, retention and failed-attempt handling remain **PROPOSED** under the [Core status convention](../03-CORE/THUNDER-CORE.md); approval of the invariant is not approval or delivery of every mechanism below.
+Provide durable evidence of protected platform changes without creating a cross-tenant information channel or copying sensitive payloads into logs. Locked principles derive from [MASTER-BLUEPRINT](../MASTER-BLUEPRINT.md), sections 5, 6, 8, 20, 23–26 and 30. The [owner-confirmed foundation orientations](../00-GOVERNANCE/DECISION-MANAGEMENT.md#owner-confirmation-of-foundation-orientations) approve the invariant that critical sensitive changes and their durable audit both commit or both roll back. Sections 1–8 retain the initial design requirements under the [Core status convention](../03-CORE/THUNDER-CORE.md); the dated L04 decisions and later bounded approvals in section 9 refine them. Unapproved extensions remain **PROPOSED**. Approval of the invariant is not delivery or qualification of every mechanism or critical event below.
 
 Scope: atomic audit of critical identity/access, tenant settings and runtime administrative changes; scoped audit reading; and a distinct bounded path for failed authentication/security attempts.
 
@@ -14,7 +14,7 @@ Non-scope: business audit events, full request/response capture, a data warehous
 
 ## 2. Ownership and dependencies
 
-`audit` owns its persistence, record vocabulary, append API and bounded read contract. Producers call its explicitly named API and never write audit tables directly. Audit accepts validated immutable actor/scope facts; it does not query another module's repositories or cause dependency cycles back into its producers.
+`audit` owns its persistence, record vocabulary, append port and bounded read contract. The proposed owner-published API boundary requires producers to use that contract rather than write audit tables directly. Observed on 2026-12-05: the five Java roots remain `CLOSED`; four keep an empty `allowedDependencies` array, and the single approved edge `access -> audit::attempt-admission` (ADR-0025) carries denial admission through the owner-published facade instead of direct inserts. Composition wiring and cross-schema JDBC reads still exist; the boundary is not yet a delivered SQL-ownership guarantee. Audit's contract accepts validated immutable actor/scope facts without a dependency cycle back into producers.
 
 A guarded application boundary authorizes reads and supplies verified scope. The audit engine does not grant tenant access to a platform operator. The [Identity and Access](IDENTITY-AND-ACCESS.md) contract supplies actor, membership and transaction context; the producer owns the protected operation and transaction boundary.
 
@@ -89,7 +89,7 @@ Failed authentication has no protected tenant write to join. It therefore uses a
 
 The runtime DB role is non-owner, non-superuser and `NOBYPASSRLS`; tenant audit reads/writes remain under transaction-local tenant context. An operator with control-plane audit access cannot read tenant audit. Company-restricted audit readers must also pass company/resource checks within the tenant.
 
-Operational application paths are append-only for audit. Runtime privileges must exclude normal update/delete of audit records; retention uses a separately authorized, reviewed process and scope, never blanket application elevation. Administrative database ownership can still modify data, so this proposal does not claim tamper-proof storage. Stronger integrity chains or external immutable copies require a separate threat model and ADR; [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md) prepares that threat model and a staged design, but is PROPOSED and authorizes no implementation.
+Operational application paths are append-only for audit. Runtime privileges must exclude normal update/delete of audit records; retention uses a separately authorized, reviewed process and scope, never blanket application elevation. Administrative database ownership can still modify data, so no tamper-proof storage is claimed. [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md) slice B was **ACCEPTED on 2026-12-04** for an unkeyed SHA-256 anchored-digest tool; slices A/C/D remain deferred. Code and unit evidence, including local shared-snapshot/jsonb serialization corrections, do not establish a corrected PostgreSQL anchor/verify qualification. The external JSON anchor is mutable and unauthenticated: it is neither a signature nor WORM storage, and an attacker able to replace data and anchor can defeat the comparison.
 
 Retention must be explicit for each record family, including backups, access logs and security-attempt aggregation. Legal/privacy requirements, retention durations and deletion evidence are owner/security decisions. No automatic purge or export is enabled merely because this document exists. Restores must preserve record/operation identities and avoid falsely replaying already committed audit actions.
 
@@ -97,7 +97,7 @@ Retention must be explicit for each record family, including backups, access log
 
 Metrics: critical append latency, append failures, atomic rollback count, rejected metadata, audit-read denials, security-attempt suppression/drop counts, storage growth and retention-job failures. Use bounded action/outcome labels, not actor or tenant IDs. Restricted logs contain correlation IDs and safe failure categories, never payload copies.
 
-Required future tests:
+Required coverage (some bounded cases have historical evidence in §9.11; the full matrix is not qualified):
 
 - Audit insert failure rolls back tenant settings, role/grant changes and initial provisioning; protected-write failure leaves no committed success audit.
 - Read tests under actual runtime credentials prove tenant isolation, platform-owner denial and company-level restrictions.
@@ -110,11 +110,11 @@ Required future tests:
 
 Acceptance requires an approved action taxonomy, safe metadata schema, complete RLS/privilege design, same-transaction fault-injection evidence, approved retention policy and a tested bounded failed-authentication path. Session/audit coordination must be demonstrated against the chosen Spring Security/Session versions before claiming critical login atomicity.
 
-Owner gates: critical-action classification (including login/session events), transaction integration, retention/destination/access policy, company audit visibility, record limits and security-attempt suppression thresholds. No critical audit capability is implemented or tested by publishing this proposal.
+Owner gates govern critical-action classification (including login/session events), transaction integration, retention/destination/access policy, company audit visibility, record limits and security-attempt suppression thresholds. Existing approvals below remain binding; extensions require separate review. Publication alone is not test evidence: §9.11 records the historical isolated qualification and §9.12 its current coverage limits.
 
 ## 9. L04 detailed contract proposal — 2026-11-21
 
-**Status: contract v1, with D1–D6 approved on 2026-11-21 and [isolated test-database implementation authorized](../00-GOVERNANCE/DECISION-MANAGEMENT.md#l04-isolated-implementation-authorization--2026-11-21). The main database, serving modes and deployment remain unauthorized.** This section still describes no executed capability; it converts the preceding sketches into one reviewable v1. Where this section is more specific than earlier sections, it refines them rather than creating a second contract.
+**Status: D1–D6 approved on 2026-11-21 and [isolated test-database implementation authorized](../00-GOVERNANCE/DECISION-MANAGEMENT.md#l04-isolated-implementation-authorization--2026-11-21).** The initial contract preceded execution; §9.11 records the later isolated evidence. Subsequent bounded HTTP/UI and retention delivery does not authorize main migration or production deployment. Where this section is more specific than earlier sketches, it refines them rather than creating a second contract.
 
 ### 9.1 Action taxonomy v1
 
@@ -221,13 +221,15 @@ Actor identity, scope and permissions are derived from the authenticated boundar
 
 ### 9.7 Retention, privileges and recovery
 
-| Family | Proposed retention | Access |
+| Family | Historical D2 policy approved 2026-11-21 | Access |
 |---|---|---|
 | A — Tenant critical | 24 months | Tenant/company-permitted audit readers; runtime INSERT/SELECT only |
 | B — Control-plane critical | 24 months | Control-plane audit readers; runtime INSERT/SELECT only under control-plane authority |
 | C — Security attempts | 30 days raw; aggregates 90 days | Restricted security operations |
 
-Retention durations are proposals (decision D2); no automatic purge is enabled by this document. A separately approved retention role performs reviewed deletions, records `audit.retention.executed` evidence outside the purged window, and never receives blanket runtime elevation. Runtime roles have no UPDATE/DELETE on A or B. Restores preserve `recordId`, `operationId` and timestamps and must not replay already committed actions. Administrative database ownership can still alter data; no tamper-proof claim is made.
+These durations preserve the historical D2 decision, not a new policy choice. The initial isolated implementation retained records indefinitely because purge was deferred; that delivery behavior was not a replacement for the approved durations. The later [ADR-0018](../adr/ADR-0018-audit-retention.md) separately established the guarded tool's 90-day window (§9.7.1). This alignment changes neither decision and enables no automatic purge.
+
+A separately approved retention role must perform reviewed deletions and record `audit.retention.executed` evidence outside the purged window, without blanket runtime elevation. The tool now commits all deletions and that proof in one transaction (2026-12-05 local correction); neither the historical isolated run nor structural tests establish PostgreSQL interruption/fault proof. Runtime roles have no UPDATE/DELETE on A or B. Restores preserve `recordId`, `operationId` and timestamps and must not replay already committed actions. Administrative database ownership can still alter data; no tamper-proof claim is made.
 
 ### 9.7.1 Guarded retention execution — 2026-12-03
 
@@ -250,11 +252,11 @@ preserved, repeat observed 0/0/0, record verified. The orphan proof seeded two
 rows for an absent tenant: the dry run reported `orphans=2`, the activated run
 removed both (record `6d7271de-f76c-45f5-9614-3a50419e3eb9`, `removedCount: 2`),
 the recent orphan row was preserved and repeats observed and deleted 0/0/0.
-Activation on any main database is still an owner decision. Metadata is rejected unless it matches the action allowlist, and credential-like values are covered by explicit rejection tests; tamper evidence awaits the owner decision on [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md).
+Activation on any main database still requires a separate owner decision. Metadata is rejected unless it matches the action allowlist, and credential-like values are covered by explicit rejection tests. **December 4 correction:** [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md) slice B is accepted, not awaiting that decision; its local snapshot/jsonb corrections remain code/unit-only without a corrected PostgreSQL anchor/verify run. **December 5 correction:** an activated run now issues all tenant/global purges and the retention proof in one transaction, with the evidence run ID as record ID; the ten-test retention suite covers the ordering and failures, but no PostgreSQL fault/interruption injection has run. The December 3 retention results above predate that correction and are historical isolated execution evidence, not authorization to rerun it. No retention command was executed in this session.
 
 ### 9.8 HTTP and UI boundary
 
-L04 may expose no public audit screen. The first consumer may be an internal read contract plus tests; an Angular audit page belongs to L07 under existing permission and accessibility rules. Audit failure responses never include SQL, class names, metadata or stack traces. An activity feed, logs or notifications cannot substitute for family A/B.
+The historical L04 scope did not authorize a public audit screen. By 2026-12-04, the protected tenant-record endpoint and L07 Angular audit page exist within bounded isolated delivery, under permission and accessibility rules; they do not establish production qualification. Audit failure responses must never include SQL, class names, metadata or stack traces. An activity feed, logs or notifications cannot substitute for family A/B.
 
 ### 9.9 Owner decisions before implementation
 
@@ -284,7 +286,7 @@ L04 may expose no public audit screen. The first consumer may be an internal rea
 | Pagination/filter bounds | Page >100, unbounded export and free-text search rejected |
 | Secrets/PII probe in metadata | Token-like, oversize and unknown keys rejected or redacted per allowlist |
 
-These are future tests, not executed evidence. Fault injection must use the actual transaction manager and restricted role, not mocks alone, before any G4 claim.
+This is an acceptance matrix, not evidence that every case has run. The historical isolated subset is recorded below; remaining paths still require fault injection with the actual transaction manager and restricted role, not mocks alone, before any G4 claim.
 
 ### 9.11 Isolated implementation evidence — 2026-11-21
 
@@ -300,7 +302,35 @@ The authorized isolated scope is implemented in the existing technical `audit` r
 
 Observed evidence: backend unit/slice suite 89 tests green; the qualifier executed against the dedicated `authority_pro_l04_audit_test` database and printed `AUDIT_QUALIFICATION_OK checks=36`, covering migration/ownership, runtime schema validation, append/read in the caller transaction, tenant and company isolation, cross-tenant and non-member denial, rollback of protected write plus audit, duplicate-operation conflict, control-plane records without tenant data, cursor pagination and page bound, minimal failed-attempt records, and runtime UPDATE/DELETE/TRUNCATE/RLS/history denials. The runner verified the main `authority_pro` database (V1 history, four empty tenancy tables), every other database and the protected container snapshot unchanged before and after the run.
 
-Still open: the main-database V2 migration, L05 consumers (identity/access wiring), the HTTP/UI boundary, purge/retention execution, and any G3/G4 or production claim remain unauthorized. L03 tooling `migrate-main`/`recover-main` must not be rerun, and its V1-only qualification phases are now expected to fail against a V2 database.
+Open at that historical November 21 checkpoint: main V2 migration, L05 consumers, HTTP/UI and retention execution, plus G3/G4 and production qualification. Later bounded L05–L07 delivery and the December 3 isolated retention run do not rewrite that evidence or qualify the whole platform. Main remains V1; L03 tooling `migrate-main`/`recover-main` must not be rerun, and its V1-only qualification phases are expected to fail against a V2 database.
+
+### 9.12 Reviewed limitations — 2026-12-04
+
+- Critical-change/audit atomicity remains binding, but only selected implemented paths
+  have qualification evidence; the taxonomy is not proof that every critical event
+  is covered. Login paths lack durable audit coverage (successful login remains
+  non-critical under D3), and self-service session revocations are not durably audited
+  despite revocation remaining critical. These gaps are not fixed here.
+- `JdbcAuditAccessPolicy` and `JdbcInventoryAccessPolicy` now admit denials through
+  `AttemptAdmission` in `audit.admission` inside the caller's transaction; they no
+  longer insert directly into `audit.security_attempts`. The synchronous limiter applies
+  20/source/minute and 600/global/minute without queue growth, while `offer`/`drain`
+  retains the 2,000 bound for a future asynchronous consumer.
+  [ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md) is approved with exactly one
+  edge, `access -> audit::attempt-admission`. Unit/architecture tests pass; real
+  repeated-denial and store-outage qualification remains pending in L08, and login's
+  durable V6 throttle is a different control.
+- `tools/audit-retention.mjs` originally committed each tenant/table purge batch before
+  writing the aggregate `audit.retention.executed` proof. The 2026-12-05 correction puts
+  every purge and the proof in one transaction, uses the evidence run ID as record ID,
+  and reports post-commit file failure honestly; the ten-test suite covers these cases. PostgreSQL
+  fault/interruption qualification remains pending, and this session neither activates
+  nor executes the tool.
+- ADR-0024 slice B is accepted and implemented at code/unit level. Local exported
+  repeatable-read snapshot and jsonb-array serialization corrections have no
+  corrected PostgreSQL anchor/verify run. SHA-256 comparisons depend on a trusted
+  reference; the external JSON anchor is unauthenticated, mutable and not WORM.
+  Slices A/C/D remain deferred; no stronger integrity or production claim follows.
 
 ## Related contracts
 

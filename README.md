@@ -6,10 +6,15 @@ modular monolith, DDD, hexagonal architecture and Plugin-Based Components.
 **Current state: L02, bounded closed L03, the L04 audit engine, the L05
 identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
-tables; L04–L06 run only against their isolated test databases (V1→V5 for L06).
-The backend verifies 245 unit/architecture/contract tests and 8 packaged
-integration tests locally (2026-12-03); the last green Foundation run verified
-244 and 8 at `bc2b012` (2026-12-03, run 47135086475). The Angular application
+tables; L04–L06 run only against their isolated test databases (the L06 rerun
+on 2026-12-03 used its retained V1–V10 history with the V5 script pinned).
+The backend verifies 257 unit/architecture/contract tests and 8 packaged
+integration tests locally (clean verify 2026-12-05, including the
+attempt-admission facade/limiter, five session-lifetime tests and the
+contract-type capability fixture; 251 earlier on 2026-12-05, 245 on 2026-12-04). Foundation run 47289429609 at `7e93b02` was confirmed
+successful with `gh run watch` on 2026-12-04; it predates the local session-lifetime
+correction and the H04 attempt-admission edge and does not qualify them or the
+earlier local audit-integrity and backup corrections. The Angular application
 passes 113 unit tests, also run in those checks. Authenticated browser journeys
 remain local-only.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
@@ -65,7 +70,7 @@ by themselves approve application pins or prove backend/database/browser accepta
 The subsequent L02 approval and implementation are recorded below; the remaining G1
 decisions stay open. PostgreSQL was untouched during L01/L02; the later environment
 preparation below is separate evidence. The later L07 implementation resolved the
-frontend selection with Angular 22.3.0, which builds and passes 100 unit tests; the
+frontend selection with Angular 22.3.0, initially with 100 unit tests (113 now); the
 earlier Angular 21 fallback remains the historical L01 finding.
 
 ## L02 backend skeleton — 2026-11-18
@@ -73,8 +78,9 @@ earlier Angular 21 fallback remains the historical L01 finding.
 [Execution evidence](docs/PACK-INVENTORY.md#l02-execution-evidence--2026-11-18) records
 65 unit/HTTP/architecture/contract tests and four packaged-JAR integration tests,
 all passing both a clean build and an offline clean repeat with the same JAR hash.
-These are the historical L02 counts; the current backend verifies 245 unit tests and
-8 packaged integration tests in the same clean verify locally (2026-12-03). This is
+These are the historical L02 counts; the current backend verifies 257
+unit/architecture/contract tests and 8 packaged integration tests in the same clean
+verify locally (2026-12-05). This is
 a closed technical skeleton, not a usable tenant application.
 
 Requirements: Node.js 24 and publisher-verified **Temurin 21.0.13+9** (release 21).

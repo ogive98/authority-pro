@@ -9,8 +9,11 @@ import {
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import pg from 'pg';
 import { accessLocalEnvironment } from './local-environment.mjs';
-import { canonicalLines, digestLines, windowIsValid } from './audit-integrity.mjs';
+import {
+  SERIALIZATION, canonicalLines, digestLines, snapshotStatement, windowIsValid, withDatabaseSnapshot,
+} from './audit-integrity.mjs';
 import { catalogSql, dumpHeaderValid, fingerprintDigest, flywaySql } from './restore-drill.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -94,11 +97,15 @@ export function validateArchive(value, repositoryRoot = root) {
   assert.ok(existsSync(resolved), 'ARCHIVE_MISSING');
   const stat = lstatSync(resolved);
   assert.ok(stat.isFile() && !stat.isSymbolicLink(), 'ARCHIVE_NOT_A_FILE');
+  assert.ok(stat.size <= maxDump + magic.length + 16 + 12 + 16, 'ARCHIVE_BOUNDS');
   const name = basename(resolved);
   const kind = sourceKindOf(name);
   assert.ok(kind, 'ARCHIVE_NAME_INVALID');
   const manifestPath = `${resolved}.json`;
   assert.ok(existsSync(manifestPath), 'ARCHIVE_MANIFEST_MISSING');
+  const manifestStat = lstatSync(manifestPath);
+  assert.ok(manifestStat.isFile() && !manifestStat.isSymbolicLink(), 'ARCHIVE_MANIFEST_NOT_A_FILE');
+  assert.ok(manifestStat.size <= 1024 * 1024, 'ARCHIVE_MANIFEST_BOUNDS');
   return { path: resolved, name, manifestPath, kind };
 }
 
@@ -135,9 +142,19 @@ export function retentionPlan(names, keep = RETAIN, kind = 'main') {
   return { kept: archives.slice(0, keep), removed: archives.slice(keep) };
 }
 
+export function validatedRetentionPlan(destination, keep = RETAIN, kind = 'main') {
+  const plan = retentionPlan(readdirSync(destination), keep, kind);
+  for (const name of [...plan.kept, ...plan.removed]) {
+    const info = validateArchive(join(destination, name));
+    validateManifest(JSON.parse(readFileSync(info.manifestPath, 'utf8')), name, readFileSync(info.path));
+  }
+  return plan;
+}
+
 export function validateManifest(manifest, name, archive) {
   assert.ok(manifest && typeof manifest === 'object', 'MANIFEST_INVALID');
-  assert.equal(manifest.version, 2, 'MANIFEST_VERSION');
+  assert.ok(manifest.version === 2 || manifest.version === 3, 'MANIFEST_VERSION');
+  assert.ok(manifest.version !== 2 || manifest.audit === undefined, 'MANIFEST_AUDIT_LEGACY_UNSUPPORTED');
   assert.equal(manifest.archive, name, 'MANIFEST_NAME');
   const kind = sourceKindOf(name);
   assert.ok(kind, 'MANIFEST_NAME');
@@ -152,10 +169,11 @@ export function validateManifest(manifest, name, archive) {
     && Number.isInteger(manifest.catalog.entries) && manifest.catalog.entries >= 0, 'MANIFEST_CATALOG');
   assert.ok(manifest.flyway && Number.isInteger(manifest.flyway.rows) && Array.isArray(manifest.flyway.history),
     'MANIFEST_FLYWAY');
-  assert.ok(!Number.isNaN(Date.parse(manifest.createdAt)), 'MANIFEST_DATE');
+  recoveryWindows(manifest.createdAt);
   if (manifest.audit !== undefined) {
     assert.ok(manifest.audit && typeof manifest.audit === 'object', 'MANIFEST_AUDIT');
     assert.equal(manifest.audit.algorithm, 'sha256', 'MANIFEST_AUDIT_ALGORITHM');
+    assert.equal(manifest.audit.serialization, SERIALIZATION, 'MANIFEST_AUDIT_SERIALIZATION');
     assert.match(String(manifest.audit.digest), /^[0-9a-f]{64}$/, 'MANIFEST_AUDIT_DIGEST');
     assert.ok(Number.isInteger(manifest.audit.rowCount) && manifest.audit.rowCount >= 0,
       'MANIFEST_AUDIT_ROWS');
@@ -165,9 +183,12 @@ export function validateManifest(manifest, name, archive) {
 }
 
 export function recoveryWindows(createdAt, now = new Date()) {
+  assert.equal(typeof createdAt, 'string', 'MANIFEST_DATE');
   const created = Date.parse(createdAt);
-  assert.ok(!Number.isNaN(created), 'MANIFEST_DATE');
-  const ageMs = Math.max(0, now.getTime() - created);
+  assert.ok(Number.isFinite(created) && new Date(created).toISOString() === createdAt, 'MANIFEST_DATE');
+  assert.ok(now instanceof Date && Number.isFinite(now.getTime()), 'RECOVERY_DATE');
+  assert.ok(created <= now.getTime(), 'MANIFEST_DATE_FUTURE');
+  const ageMs = now.getTime() - created;
   return { ageMs, withinRpo: ageMs <= LITE.rpoMs };
 }
 
@@ -257,13 +278,13 @@ function psql(passwords, database, text, timeout = 30000, asRole = admin) {
   }
 }
 
-function dump(passwords, database) {
+function dump(passwords, database, snapshot) {
   assert.ok(projectDatabases.includes(database), 'Unknown project database');
   const input = Buffer.from(`${passwords[admin]}\n`);
   try {
     return docker(['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
       container, 'sh', '-c', shellScript, 'sh', 'pg_dump', '--no-password', '--host=127.0.0.1',
-      '--port=5432', `--username=${admin}`, `--dbname=${database}`, '--format=custom'], input);
+      '--port=5432', `--username=${admin}`, `--dbname=${database}`, '--format=custom', `--snapshot=${snapshot}`], input);
   } finally {
     input.fill(0);
   }
@@ -316,14 +337,14 @@ function writeArchive(destination, passphrase, body, catalog, flyway, kind, audi
     throw error;
   }
   const manifest = {
-    version: 2,
+    version: 3,
     archive: name,
     createdAt: new Date().toISOString(),
     source: sourceNames[kind],
     sourceKind: sourceKinds[kind],
     sourceState: kind === 'main'
       ? 'main database at V1; dump is read-only'
-      : 'disposable synthetic demo database at V5; dump is read-only',
+      : `disposable synthetic demo database at V${flyway.rows}; dump is read-only`,
     acceptanceEvidence: kind === 'main',
     cipher: 'aes-256-gcm',
     kdf: { algorithm: kdf.algorithm, N: kdf.N, r: kdf.r, p: kdf.p, keyBytes: kdf.keyBytes },
@@ -405,6 +426,33 @@ export function validateSourceHistory(kind, lines) {
   return versions;
 }
 
+export function backupFingerprints(kind, runSql, snapshot, windowEnd = new Date().toISOString()) {
+  const flywayLines = runSql(snapshotStatement(flywaySql, snapshot)).split('\n').filter(Boolean);
+  const versions = validateSourceHistory(kind, flywayLines);
+  const catalogLines = runSql(snapshotStatement(catalogSql, snapshot)).split('\n');
+  let audit;
+  if (versions.includes('2')) {
+    const lines = canonicalLines(runSql, auditEpoch, windowEnd, snapshot).lines;
+    audit = {
+      algorithm: 'sha256', serialization: SERIALIZATION, digest: digestLines(lines), rowCount: lines.length,
+      windowStart: auditEpoch, windowEnd,
+    };
+  }
+  return {
+    catalog: { sha256: fingerprintDigest(catalogLines), entries: catalogLines.length },
+    flyway: { rows: flywayLines.length, history: flywayLines },
+    audit,
+  };
+}
+
+function snapshotConnection(passwords, database) {
+  return new pg.Client({
+    host: '127.0.0.1', port: 5434, database, user: admin, password: passwords[admin], ssl: false,
+    application_name: 'authority-pro-backup-snapshot', connectionTimeoutMillis: 5000, query_timeout: 15000,
+    options: '-c statement_timeout=15000 -c idle_in_transaction_session_timeout=300000 -c search_path=pg_catalog',
+  });
+}
+
 async function executeCreate(destination, passphrase, kind = 'main') {
   const { state, passwords } = accessLocalEnvironment();
   const record = {
@@ -425,6 +473,7 @@ async function executeCreate(destination, passphrase, kind = 'main') {
   };
   let started = false;
   let primary;
+  let body;
   const startedAt = Date.now();
   try {
     started = await ensureRunning(state.id);
@@ -436,39 +485,30 @@ async function executeCreate(destination, passphrase, kind = 'main') {
     assert.equal(present, '1', kind === 'main'
       ? 'The main database is missing'
       : 'DEMO_SOURCE_NOT_PROVISIONED');
-    record.phase = 'dump';
-    let mark = Date.now();
-    const body = dump(passwords, database);
-    record.durationsMs = { dump: Date.now() - mark };
-    assert.ok(Buffer.isBuffer(body) && body.length > 5 && body.length <= maxDump, 'DUMP_BOUNDS');
-    assert.ok(dumpHeaderValid(body), 'The dump is not a bounded PostgreSQL custom archive');
-    record.phase = 'fingerprint';
-    const catalogLines = psql(passwords, database, catalogSql).split('\n');
-    const flywayLines = psql(passwords, database, flywaySql).split('\n').filter(Boolean);
-    validateSourceHistory(kind, flywayLines);
-    const catalog = { sha256: fingerprintDigest(catalogLines), entries: catalogLines.length };
-    const flyway = { rows: flywayLines.length, history: flywayLines };
-    const auditWindowEnd = new Date().toISOString();
-    const auditRun = (text, timeout) => psql(passwords, database, text, timeout, 'authority_pro_migrator');
-    const auditLines = canonicalLines(auditRun, auditEpoch, auditWindowEnd).lines;
-    const audit = {
-      algorithm: 'sha256',
-      digest: digestLines(auditLines),
-      rowCount: auditLines.length,
-      windowStart: auditEpoch,
-      windowEnd: auditWindowEnd,
-    };
+    record.phase = 'snapshot';
+    const runSql = (text, timeout) => psql(passwords, database, text, timeout);
+    const { catalog, flyway, audit } = await withDatabaseSnapshot(snapshotConnection(passwords, database), snapshot => {
+      record.phase = 'fingerprint';
+      const fingerprints = backupFingerprints(kind, runSql, snapshot);
+      record.phase = 'dump';
+      const mark = Date.now();
+      body = dump(passwords, database, snapshot);
+      record.durationsMs = { dump: Date.now() - mark };
+      assert.ok(Buffer.isBuffer(body) && body.length > 5 && body.length <= maxDump, 'DUMP_BOUNDS');
+      assert.ok(dumpHeaderValid(body), 'The dump is not a bounded PostgreSQL custom archive');
+      return fingerprints;
+    });
     record.dump = { bytes: body.length, sha256: sha(body) };
     record.catalog = catalog;
-    record.audit = { digest: audit.digest, rowCount: audit.rowCount };
+    record.audit = audit ? { digest: audit.digest, rowCount: audit.rowCount } : null;
     record.phase = 'seal';
-    mark = Date.now();
+    const mark = Date.now();
     const written = writeArchive(destination, passphrase, body, catalog, flyway, kind, audit);
     body.fill(0);
     record.durationsMs.seal = Date.now() - mark;
     record.archive = { name: written.name, bytes: written.archive.length, sha256: sha(written.archive) };
     record.phase = 'retain';
-    const plan = retentionPlan(readdirSync(destination), RETAIN, kind);
+    const plan = validatedRetentionPlan(destination, RETAIN, kind);
     for (const name of plan.removed) removeArchive(destination, name);
     record.retention = { kept: plan.kept.length, removed: plan.removed };
     record.result = 'passed';
@@ -476,6 +516,7 @@ async function executeCreate(destination, passphrase, kind = 'main') {
   } catch (error) {
     primary = error;
   } finally {
+    body?.fill(0);
     const cleanup = stopStarted(started);
     record.durationsMs = { ...record.durationsMs, total: Date.now() - startedAt };
     if (cleanup.length) {
@@ -552,8 +593,9 @@ async function executeVerify(archiveInfo, passphrase) {
     assert.ok(record.match.catalog, 'The restored catalog differs from the manifest');
     assert.ok(record.match.flyway, 'The restored Flyway history differs from the manifest');
     if (manifest.audit) {
-      const auditRun = (text, timeout) => psql(passwords, target, text, timeout, 'authority_pro_migrator');
-      const restoredAudit = canonicalLines(auditRun, manifest.audit.windowStart, manifest.audit.windowEnd).lines;
+      const auditRun = (text, timeout) => psql(passwords, target, text, timeout);
+      const restoredAudit = await withDatabaseSnapshot(snapshotConnection(passwords, target), snapshot =>
+        canonicalLines(auditRun, manifest.audit.windowStart, manifest.audit.windowEnd, snapshot).lines);
       record.match.audit = digestLines(restoredAudit) === manifest.audit.digest
         && restoredAudit.length === manifest.audit.rowCount;
       assert.ok(record.match.audit, 'The restored audit digest differs from the manifest');

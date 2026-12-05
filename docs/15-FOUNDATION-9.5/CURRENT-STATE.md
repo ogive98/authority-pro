@@ -1,13 +1,13 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Authoritative status snapshot dated 2026-12-04. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `b954548` by green run 47286291662 (documentation, frontend, backend, security and migrations jobs); and the latest local backend clean verify ran on 2026-12-04 with 245 unit and 8
-packaged tests plus the Spotless formatting check. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
-**Document validation status:** DRAFT — awaiting Gate G0 owner approval. Until approved, the Pack Inventory remains the historical evidence record and this document is a proposed single source of truth.
+**Delivery status:** Evidence-based status snapshot dated 2026-12-05. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `b954548` by green run 47286291662 (documentation, frontend, backend, security and migrations jobs); the latest local backend clean verify ran on 2026-12-05 with 257 unit and 8
+packaged tests plus the Spotless formatting check, and the last remote run (`7e93b02`, 2026-12-04) reported 245 and 8. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
+**Document validation status:** DRAFT — G0 approval is not established by the inspected records. This is the working status index, the Pack Inventory preserves historical requirements/evidence, the evidence matrix qualifies claims, and explicit owner decisions/ADRs govern authorization. Neither publication nor this reconciliation approves G0.
 
 ## 1. Purpose
 
-This is the one place that states what is true today. Every other document should link
+This is the consolidated working index of dated observations, not an approval authority. Every other document should link
 here instead of restating delivery status. When a status changes, this file changes in
 the same package, with its evidence link and date.
 
@@ -21,13 +21,13 @@ the same package, with its evidence link and date.
 | L04 audit | APPROVED (contract D1–D6) | IMPLEMENTED | TESTED in isolation (E5 isolated, 36 checks, rerun 2026-12-03) | Audit Engine §9.11 |
 | L05 identity and access | APPROVED (contract) | IMPLEMENTED | TESTED in isolation (E5 isolated, 47 checks, rerun 2026-12-03 after the version-aware schema fix) | Identity and Access §10.13 |
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-12-03 on its retained V1–V10 database) | Pack Inventory L06 section |
-| L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two authenticated journeys passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8, V9 and V10 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json`, `tmp/l07-ui/journey-14ad8bcc-7259-4a14-b044-7cdcf351cef6.json` and `tmp/l07-ui/journey-2335c55e-1a20-4834-b7aa-1ca2c2209a85.json` (ignored) |
+| L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two browser journeys (one anonymous, one authenticated) passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8, V9 and V10 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json`, `tmp/l07-ui/journey-14ad8bcc-7259-4a14-b044-7cdcf351cef6.json` and `tmp/l07-ui/journey-2335c55e-1a20-4834-b7aa-1ca2c2209a85.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
-| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance and orphan enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md), [ADR-0023](../adr/ADR-0023-audit-orphan-tenant-enumeration.md)) | IMPLEMENTED (V9/V10 identifier-only grants, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests inside 163 tool tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified; orphan proof reported `tenants=3 orphans=2 observed=2/0/0` and removed exactly `2/0/0` with the recent orphan row preserved) | `ADR-0018`, `ADR-0022`, `ADR-0023`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
-| Audit tamper evidence (ADR-0024 slice B) | APPROVED 2026-12-04 (owner, slice B only; slices C, A and D deferred) | IMPLEMENTED at unit level (new `audit.integrity.anchored` taxonomy, guarded `tools/audit-integrity.mjs`, manifest `audit` block) | TESTED locally 2026-12-04 (nine audit-integrity tests, backend metadata acceptance and rejection tests; 245 unit and 8 packaged tests; 163 tool tests); end-to-end anchor and verify on a qualification database NOT EXECUTED | [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md); tool and backup tests; detection only from anchor to anchor |
+| Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance and orphan enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md), [ADR-0023](../adr/ADR-0023-audit-orphan-tenant-enumeration.md)) | IMPLEMENTED (V9/V10 identifier-only grants, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified; orphan proof reported `tenants=3 orphans=2 observed=2/0/0` and removed exactly `2/0/0` with the recent orphan row preserved). The 2026-12-05 correction makes every purge and the proof one transaction with the evidence run ID as record ID; the ten-test retention suite covers it, but real PostgreSQL fault injection is NOT EXECUTED | `ADR-0018`, `ADR-0022`, `ADR-0023`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
+| Audit tamper evidence (ADR-0024 slice B) | APPROVED 2026-12-04 (owner, slice B only; slices C, A and D deferred) | IMPLEMENTED at unit level (new `audit.integrity.anchored` taxonomy, guarded `tools/audit-integrity.mjs`, manifest `audit` block) | TESTED locally 2026-12-04 (17 audit-integrity tests and 22 backup tests, including simulated snapshot/refusal regressions; backend metadata acceptance and rejection tests; 245 unit and 8 packaged tests; 178 tool tests); end-to-end anchor and verify on a qualification database NOT EXECUTED | [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md); tool and backup tests; detection only from anchor to anchor |
 | Master directive Phase 0 audit (T7) | PRODUCED 2026-12-02 against the owner's final-socle vision | AUDIT COMPLETE, implementation gated | REVIEWED against source, tools, tests and CI; classification uses IMPLEMENTED / PARTIAL / DOCUMENTED ONLY / ABSENT / OWNER DECISION | [Phase 0 audit and roadmap](MASTER-DIRECTIVE-PHASE-0-AUDIT.md); increments G1–G13 proposed |
-| Self-service session revocation (G2a) | IMPLEMENTED 2026-12-02 without a new permission or schema | IMPLEMENTED | TESTED locally 2026-12-02 (4 controller tests, 2 service tests, 3 preferences tests; 208 unit and 8 packaged backend tests; 105 frontend tests) | `POST /api/v1/auth/sessions/revoke-others`; administrative enable/disable and purge on account disable remain open |
+| Self-service session revocation (G2a) | IMPLEMENTED 2026-12-02 without a new permission or schema | IMPLEMENTED | TESTED locally 2026-12-02 (4 controller tests, 2 service tests, 3 preferences tests; 208 unit and 8 packaged backend tests; 105 frontend tests) | `POST /api/v1/auth/sessions/revoke-others`; guarded operator enable/disable and forced session purge were subsequently delivered under ADR-0019 |
 | Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs succeeded at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics |
 | Administrative account lifecycle (G2b) | DECIDED 2026-12-03 (owner tranche, [ADR-0019](../adr/ADR-0019-guarded-account-lifecycle.md)): guarded operator command, no administrative HTTP API | IMPLEMENTED (V7, operator tool) | TESTED locally 2026-12-03 (8 lifecycle unit tests, 7 guarded-tool tests; 226 unit and 8 packaged backend tests; E2E disable/enable with forced session purge on the disposable `authority_pro_l07_ui_test` database); V1–V8 green remotely at `da8b02c` (run 47089002369) | `tools/identity-lifecycle.mjs`, `disable-local`/`enable-local`, action codes `identity.account.disabled`/`identity.account.enabled`; V7 adds only column-level provisioner grants |
 | Operator-assisted password reset (G2b) | DECIDED 2026-12-03 (owner tranche, [ADR-0020](../adr/ADR-0020-guarded-password-reset.md)): guarded stdin mode, no email and no HTTP API | IMPLEMENTED (V8, operator tool) | TESTED locally 2026-12-03 (11 reset unit tests, 8 guarded-tool tests; 237 unit and 8 packaged backend tests; E2E reset with hash rewrite, revision bump, forced session purge and audit row on the disposable `authority_pro_l07_ui_test` database); V1–V8 green remotely at `da8b02c` (run 47089002369) | `tools/password-reset.mjs`, `reset-local`, action code `identity.password.reset`; V8 adds only column-level hash-write grants plus `user_id` `SELECT` |
@@ -42,17 +42,21 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 245 unit/architecture/contract tests plus 8 packaged
-  integration tests (local clean verify 2026-12-03; 237 earlier on 2026-12-03, 218 on 2026-12-02, 204 on
-  2026-12-01, and before that 182 at `131eb81` and in CI at `841914b`), with five
-  closed Modulith roots and zero inter-module edges. The clean verify also enforces
+- The backend builds and passes 257 unit/architecture/contract tests plus 8 packaged
+  integration tests (local clean verify 2026-12-05, including five session-lifetime
+  regression tests, the capability contract-type fixture and the attempt-admission
+  tests; 251 earlier on 2026-12-05, 245 on 2026-12-04, 237 on 2026-12-03, 218 on
+  2026-12-02, 204 on 2026-12-01, and before that 182 at `131eb81` and in CI at
+  `841914b`), with five closed Modulith roots and the single approved
+  `access -> audit::attempt-admission` edge. The clean verify also enforces
   JaCoCo line and branch coverage (55% / 53%; measured 63.49% / 56.16% on 2026-12-01)
   and deterministic Java formatting: Spotless 2.44.3 with Palantir Java Format 2.50.0
   checks every source at `process-sources`, and its first application normalized 214
-  files on 2026-12-04 (local clean verify green with 245 unit and 8 packaged tests;
-  the qualification run 47276326538 at `4c875ff` on 2026-12-04 included the check).
+  files on 2026-12-04 (local clean verify green with 245 unit and 8 packaged tests at
+  that checkpoint; the qualification run 47276326538 at `4c875ff` on 2026-12-04
+  included the check).
 - All five Foundation checks jobs are green in GitHub Actions at `b954548`
-  (run 47286291662, 2026-12-04): documentation (90 documents, 163 tool tests),
+  (run 47286291662, 2026-12-04): documentation (90 documents, 163 checks in the then-current tooling suite),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
   build), backend (245 unit and 8 packaged tests, JaCoCo gate and the Spotless
   Palantir formatting check), `security`
@@ -64,14 +68,17 @@ the same package, with its evidence link and date.
   V9 maintenance and V10 orphan-tenant enumeration privileges asserted). The V1–V7 qualification was `10746ce` (run 47055847250);
   the earlier qualification of 2026-12-01 remains run 46880003252 at `c3be4b9`
   (V1–V6), and the first remote V1–V6 qualification was `d00b7df` (run
-  46832991435). The main database was not contacted. Every earlier
-  run in the programme failed before the backend step on an unavailable Java
-  version string (`21.0.13+9` instead of the published `21.0.13+9.0.LTS`).
-- The frontend builds and passes 100 unit tests across 16 files, with FR/EN/IT/AR and
+  46832991435). The main database was not contacted. The earlier Java-setup
+  failures used an unavailable version string (`21.0.13+9` instead of the
+  published `21.0.13+9.0.LTS`); this does not describe every earlier run.
+  Run 47289429609 at the later committed revision `7e93b02` was also confirmed
+  successful with `gh run watch` on 2026-12-04. Neither remote run qualifies the
+  subsequent local snapshot/serialization corrections.
+- The frontend builds and passes 113 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
-  87.93% / 82.11% / 89.65% / 91.1% on 2026-12-01).
-- Authenticated browser journeys passed locally on 2026-12-01 (tranche T4) and
+  88.01% / 82.28% / 89.72% / 90.55% in the local rerun on 2026-12-04).
+- Two browser journeys (one anonymous, one authenticated) passed locally on 2026-12-01 (tranche T4) and
   again on 2026-12-03 after V8 (including with a credential rewritten by the guarded reset): the guarded `tools/l07-ui.mjs run` executes two
   Playwright 1.65.1 Chromium journeys against the disposable
   `authority_pro_l07_ui_test` database, covering login, company-scope
@@ -102,9 +109,10 @@ the same package, with its evidence link and date.
   are both provided. It refuses the main database by name and every database
   outside the four qualification targets, purges `tenant_records` one tenant at
   a time under the forced row-security context, and writes non-secret evidence.
-  No scheduler exists and nothing was deleted. Seven tests cover refusal of
-  arguments, databases, activation and unsafe statements; rows of tenants absent
-  from `tenancy.tenants`, redaction and tamper evidence remain open.
+  No scheduler exists. Ten retention tests cover refusals and statements; guarded
+  purges and orphan-tenant coverage were executed on the disposable database on
+  2026-12-03, as detailed below. Metadata redaction has explicit rejection tests;
+  tamper evidence still lacks an executed anchor/verify qualification.
 - The master directive Phase 0 audit is complete (2026-12-02, tranche T7): it
   compares the real repository with the owner's final-socle vision (N0–N7 plus
   eleven transversal mechanisms) and classifies each capability with evidence.
@@ -120,8 +128,8 @@ the same package, with its evidence link and date.
   store is unavailable. No permission, migration or scheduler was added. The
   Preferences screen exposes the action in all four languages; four controller,
   two service and three component tests cover success, zero, unauthenticated,
-  missing-session and store-failure paths. Administrative enable/disable and
-  session purge when an account is disabled remain open. The increment is green
+  missing-session and store-failure paths. Guarded operator enable/disable and
+  session purge were subsequently delivered under ADR-0019. The increment is green
   remotely at `febf67e` (run 46861371057).
 - Administrative account lifecycle is delivered behind a guard (2026-12-03, G2b):
   no administrative HTTP endpoint exists. The packaged launcher gains the
@@ -163,8 +171,8 @@ the same package, with its evidence link and date.
   and the caller's own session is 409 `SESSION_CURRENT`; store failures remain
   503. The Preferences screen lists the sessions, marks the current one and
   closes an individual session in all four languages. No migration, permission
-  or scheduler was added. Administrative enable/disable and the purge triggered
-  by disabling an account remain open.
+  or scheduler was added. The later guarded operator lifecycle covers account
+  enable/disable and forced session purge; an administrative HTTP API stays absent.
 - Operator-issued global session revocation is delivered behind a guard (2026-12-03,
   G2b extension, `ADR-0021`): no administrative HTTP endpoint exists. The packaged
   `revoke-sessions-local` mode reads a bounded two-line stdin stream (operator
@@ -206,13 +214,22 @@ the same package, with its evidence link and date.
   row-security context and orphan tenants are enumerated through V10. It writes
   one bounded anchor record only when `AUTHORITY_PRO_AUDIT_INTEGRITY=execute`,
   refuses the main database, and verifies an external evidence file without
-  printing row contents. The sealed backup manifest now carries an `audit` block
-  whose digest and row count are recomputed after restore when present. The tool
-  statements, digest, refusals and manifest shape are unit-tested; no anchor or
-  verification was executed end to end on a qualification database, so no
-  tamper-proof claim is made and R-008 stays partially closed.
-- Documentation checks pass with 0 errors: 90 documents, 1061 links, 12 diagrams, plus
-  163 tool tests.
+  printing row contents. Local corrections dated 2026-12-04 serialize fields as
+  JSONB arrays (`jsonb-array-v1`, including nulls and outcome), reject impossible
+  dates and future windows, and bind version-2 anchor evidence to its database,
+  command and window before database access. Enumeration and all row reads share
+  one exported read-only repeatable-read snapshot; backup fingerprints and
+  `pg_dump --snapshot` use that same snapshot. New backup manifests are version 3
+  and include an `audit` block only from schema V2 onward, avoiding absent audit
+  tables in V1. Legacy no-audit archives remain catalog/Flyway-verifiable; old
+  audit digests are explicitly refused, not reinterpreted or silently discarded.
+  The external JSON manifest is plaintext and unauthenticated: AES-256-GCM
+  authenticates the dump, not its sidecar. Seventeen integrity and twenty-two backup
+  tests cover statements, mocked snapshot lifecycle, V1 behavior and refusals.
+  No corrected path was executed against PostgreSQL, and no anchor/verify ran end
+  to end; no tamper-proof claim is made and R-008 stays partially closed.
+- Documentation checks pass with 0 errors: 91 documents, 1138 links, 12 diagrams, plus
+  178 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and
@@ -221,7 +238,7 @@ the same package, with its evidence link and date.
   memory, GC and process metrics; `deploy/observability` ships six Prometheus alert
   rules and a scrape template, and the integration test rejects any rule that
   references a family the scrape does not emit. No Prometheus server, delivery
-  channel or latency baseline exists.
+  channel or representative database-backed latency baseline exists.
 - A skeleton-scope performance smoke measures the packaged artifact without a
   database (2026-12-01, T3): 20 warm-up then 200 requests each on liveness,
   readiness and a denied path, ceilinged at 1 s p95 / 2 s p99, cross-checked
@@ -287,17 +304,19 @@ the same package, with its evidence link and date.
   grant, a disabled membership loses its scope, and `/auth/me` ends the session when
   the profile is empty (unit test). `environment:verify` confirms the main database,
   the public catalogue and the protected containers of other projects were unchanged.
-  These runs do not cover throttling across instances, and revoked sessions are only
-  ended at the next profile read, not purged from the store.
+  These historical L04–L06 runs do not qualify the later JDBC throttle or operator
+  lifecycle. Two-instance throttle durability has separate V6 evidence; the guarded
+  V7 lifecycle purges stored sessions immediately, as recorded above.
 - The main database remains at V1; V2–V10 exist only as migrations and in isolated
   qualification databases. X-01 is decided
   ([ADR-0015](../adr/ADR-0015-main-database-level.md), option B): the main database
   stays at V1, `data-local`, `migrate-local` and `provision-local` refuse to start with
   `MAIN_DATABASE_NOT_QUALIFIED` unless `AUTHORITY_PRO_DATABASE` selects the disposable
   database, and the decision is revisited after a successful restore drill (P4).
-- No production deployment, TLS termination, performance measurement or
-  authenticated browser evidence exists. The production HTTP profile and the proxy
-  template are implemented but cannot be launched as a deployment yet.
+- No production deployment or TLS/proxy rehearsal exists. Performance evidence
+  covers only packaged skeleton probes/denials; authenticated browser evidence
+  covers only the owner-gated disposable database. The production HTTP profile
+  and proxy template are implemented but not qualified as a deployment.
 - The restore drill passed on 2026-11-30: `authority_pro` (V1) was dumped read-only
   (16,223 bytes, 282 ms), restored into `authority_pro_restore_drill` (199 ms), and the
   18 catalog entries and the Flyway history compared equal; the target database was
@@ -308,11 +327,12 @@ the same package, with its evidence link and date.
   ([ADR-0016](../adr/ADR-0016-backup-recovery-targets.md)): Lite RPO 24 h / RTO 4 h
   and Standard RPO 15 min / RTO 1 h, the latter conditional on a WAL/PITR design and
   a hosting decision, with acceptance conditioned on a timed off-host drill on
-  real-volume data; no backup automation, retention policy or timed drill exists and
-  no target is verified. The X-01 revisit trigger is met; reopening the migration
+  real-volume data. Manual backups retain the newest 30 archives per series, but
+  no scheduler or timed off-host drill exists and no target is verified. The X-01
+  revisit trigger is met; reopening the migration
   decision remains an owner choice.
 - A guarded manual backup tool exists (`tools/backup-run.mjs`, npm scripts
-  `backup:run`, `backup:demo` and `backup:verify`, twelve tool tests): `create` accepts only an
+  `backup:run`, `backup:demo` and `backup:verify`, twenty-two backup tests): `create` accepts only an
   absolute destination outside the repository, dumps `authority_pro` read-only,
   records catalog and Flyway fingerprints, seals the archive with AES-256-GCM
   under an owner passphrase typed at each run and never stored (a synthetic demo
@@ -326,7 +346,8 @@ the same package, with its evidence link and date.
   `authority_pro_l07_ui_test` database, names its archives
   `authority_pro-demo-v7-...`, keeps a separate retention series and marks the
   manifest `sourceKind: synthetic-demo` with `acceptanceEvidence: false`; the
-  manifest check refuses a demo archive as main evidence, and creation refuses
+  manifest check rejects inconsistent demo/main labels but does not authenticate
+  source metadata; coherent sidecar/name changes remain unprotected. Creation refuses
   with `DEMO_SOURCE_NOT_PROVISIONED` while that database is absent. The database
   exists for the L07 qualification (now V10). On 2026-12-03 the demo source was
   executed end to end: `create` produced a 54,484-byte sealed archive of the V9
@@ -340,8 +361,8 @@ the same package, with its evidence link and date.
   V1–V5 list, which had made the demo path unusable once V6–V10 landed; a tool
   test pins the acceptance and the refusals. The owner's first
   destination is a local test folder, which
-  is not off-host, so the ADR-0016 acceptance condition is not met; no archive,
-  RPO or RTO is claimed. The
+  is not off-host, so the ADR-0016 acceptance condition is not met; no main archive
+  or verified RPO/RTO is claimed. The
   [backup and restore runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md) records the
   failure model, manual cadence, 30-archive retention, both procedures, the
   passphrase-loss limit and the acceptance mapping; key escrow and the timed
@@ -351,11 +372,98 @@ the same package, with its evidence link and date.
   the owner deferred the destination on 2026-11-30, so nothing in it has been
   executed and a synthetic volume is not real data.
 
+### Audit delta and local correction — 2026-12-04
+
+The workshop review recovered five relevant conversations through supported session
+history, with bounded/truncated windows, not an exhaustive chat archive. Current
+source and executed evidence prevail over older estimates and plans. The
+[consolidated mission report](MASTER-DIRECTIVE-PHASE-0-AUDIT.md#9-foundation-hardening-alignment-report--2026-12-04)
+records the A–H findings and fourteen deliverable mappings.
+
+Local baseline: 174 tooling tests, followed by 178 after four backup regressions;
+22 focused backup tests pass. Rotation now fails closed on any missing, malformed,
+unsafe or hash-inconsistent matching archive/manifest pair before deleting older
+pairs; impossible, noncanonical and future manifest dates are refused. The policy
+still keeps 30 per series. These tests use temporary synthetic files, not PostgreSQL,
+a real backup, crash-safe publication or authenticated provenance. Earlier uncommitted
+snapshot/JSONB corrections were preserved. Except for the later local session-lifetime
+correction described below, backend/frontend source, migrations, workflows and approved
+decisions were not changed in this audit.
+
+Local security correction after that audit — 2026-12-05: absolute eight-hour expiry is
+now enforced in the common session load, `CappedSessionRepository.findById`, which
+deletes the expired session and returns none before any protected route can use it;
+`AuthController.me` retains its explicit check. Both use the approved `SessionPolicy`
+lifetime, and the 30-minute idle / 8-hour absolute / three-session policy is unchanged.
+Five focused unit tests cover just-before, exact-boundary and later lookup, recent
+activity not extending the deadline, missing sessions and creation-time preservation.
+The full backend clean verify passed with 257 unit/architecture/contract and 8 packaged
+tests, coverage met and Spotless clean on Temurin 21.0.13+9. This is local
+repository-level evidence only: no JDBC/filter route matrix and no remote CI run qualify
+the correction, so R-018 remains open to that extent.
+
+Local audit-retention correction after that audit — 2026-12-05: every tenant/global purge
+and the `audit.retention.executed` insert now run in one SQL transaction, with the
+evidence run ID used as the audit record ID. A failed statement rolls back all deletions;
+a file-write failure after commit is reported as committed, never as “no row removed”.
+The retention suite has ten tooling tests, four of which focus on one BEGIN/COMMIT,
+proof ordering, count parsing and refusals. This is unit/structural evidence only: no PostgreSQL fault injection, commit
+interruption or real purge was executed, so R-019 remains open to that extent.
+
+Local identity-descriptor correction after that audit — 2026-12-05: `identity.json`
+now declares the V6-owned `identity.login_throttle` relation as a control-plane
+resource, and `ModuleCatalogueTest` pins that ownership. Global duplicate ownership
+was already rejected by `ModuleManifestValidator`; no schema migration or live
+schema-to-manifest comparison was added. R-024 is closed at descriptor scope only.
+
+Local capability-type correction after that audit — 2026-12-05: provider resolution now
+retains `contractType` and a requirement whose same-ID/same-version provider declares a
+different command/query/event type is refused with `CAPABILITY_TYPE_MISMATCH`. One
+negative and one positive fixture cover the comparison; the delivered manifests still
+publish empty capability lists, so no dynamic provider is admitted by this correction.
+
+Important confirmed residual defects override any broader historical delivery claim
+(the session-expiry, retention-proof, identity-descriptor and capability-type defects are
+corrected locally but remain open to their runtime qualification):
+
+- External manifest source/date/audit metadata is unauthenticated (R-020).
+- Access/inventory denies now pass through the bounded `audit.admission` facade and the
+  direct SQL was removed; [ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md) is
+  approved for exactly one edge. Unit/architecture evidence is local only: repeated
+  denial, suppression and store-outage through real JDBC/filters remain for L08, and
+  login/self-service revocation audit integration is still incomplete (R-022).
+- Capability resolution now requires matching command/query/event types (R-023 corrected
+  locally 2026-12-05); Identity's resource descriptor declares `login_throttle` (R-024
+  corrected locally 2026-12-05).
+- One narrow Java edge does not prove independent SQL ownership or absence of other
+  functional coupling. The 2026-12-05 H07 map records ten cross-schema paths, including
+  identity's four direct `audit.control_plane_records` writers; owner contract review is
+  pending. Catalog fingerprints do not prove complete schema integrity (R-025).
+
+The [risk register](OPEN-RISKS-AND-UNKNOWNs.md) and
+[remediation plan](FOUNDATION-9.5-ADAPTED-PLAN.md) specify closure evidence. These are
+source-confirmed gaps, not attacks or newly observed production failures. No overall
+quality score, user-capacity number, G0 approval or L08 acceptance follows from green
+unit tests.
+
+### Production readiness disposition — 2026-12-04
+
+| Control group | State and remaining proof |
+|---|---|
+| HTTP profile, cookies, CSRF, HSTS, CSP, security headers | PARTIAL code/slice and local-HTTP browser evidence; actual TLS/proxy/application/browser topology UNVERIFIED |
+| Authentication, permissions, isolation | PARTIAL bounded tests; all-route absolute expiry repair and integrated negative-path evidence required |
+| CORS, trusted forwarding, secret custody | Closed-default/slice controls present; no qualified public topology, rotation/escrow or end-to-end proxy proof |
+| Logs, metrics, health and errors | PARTIAL instrumentation and sanitization; readiness deliberately closed; operational collection/alert delivery not qualified |
+| Graceful stop, pools, RAM, timeouts and retries | Configuration/limited tests only; authenticated load, global connection budgets, saturation and recovery UNVERIFIED |
+| Jobs and durable event queues | ABSENT implementation; proposed contracts cannot be marked healthy or qualified |
+| Backup, disaster recovery and capacity | PARTIAL synthetic/same-cluster evidence; off-host recovery, real RPO/RTO and authenticated baseline UNVERIFIED |
+| Production opening | NOT AUTHORIZED; repairs and explicit readiness/operational decisions required before exposure |
+
 ## 4. What is not true, despite older documents
 
 - The project is not called AUTHORITY ONLINE. The blueprint title is historical.
 - The repository is not frontend-free. L07 screens exist and are unit-tested.
-- Test counts of 65/4 or 69 are obsolete.
+- Test counts of 65/4 or 69 describe historical revisions, not the current suite.
 - The main database is not migrated to V5.
 
 Detailed contradictions and their corrections are in the
@@ -368,8 +476,8 @@ Detailed contradictions and their corrections are in the
 | X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`. The P4 trigger is met; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the five preconditions and options, and option B remains in force |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
-| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered 2026-11-30 (ADR-0017): gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and disposable V1–V7 qualification (V1–V6 green remotely at `d00b7df`, run 46832991435); all five jobs succeeded remotely at `d00b7df`. The main database stays at V1 under ADR-0015 and no upgrade path is proven |
-| U-04 | Audit retention policy | Audit cannot be released |
+| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered under ADR-0017: gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and empty-database V1–V10 qualification; five jobs green at the qualified snapshot `b954548` (run 47286291662). Main stays V1 and no upgrade-from-existing-data path is proven |
+| U-04 | Audit retention activation and main scope | The 90-day policy was decided on 2026-12-02 (ADR-0018); qualified purges and orphan coverage exist. Scheduling, broader activation and main-database scope remain owner decisions |
 
 ## 6. Update rule
 

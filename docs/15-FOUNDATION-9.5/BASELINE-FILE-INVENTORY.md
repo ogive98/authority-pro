@@ -44,25 +44,35 @@ none is evidence by itself.
 
 ## 4. Backend map
 
-Main packages under `backend/src/main/java/com/authoritypro/platform/`:
+**Erratum — 2026-12-04:** the original map incorrectly called `inventory` a root
+and placed `runtime` outside the roots. The corrected classification below does not
+refresh the 2026-11-28 revision, counts, V1–V5 resource snapshot, test evidence or
+historical CI description. For moving state, see [Current state](CURRENT-STATE.md).
+
+Modulith roots under `backend/src/main/java/com/authoritypro/platform/`
+(migration references retain the November 28 snapshot):
 
 | Root | Responsibility (observed code) | Persistence / migration |
 |---|---|---|
 | `tenancy` | Tenant, company, site, membership model | V1 `tenancy_foundation.sql` |
 | `audit` | Tenant records and control-plane audit, security attempts | V2 `audit_foundation.sql` |
 | `identity` | Users, credentials, sessions, provisioning, authentication HTTP surface | V3 `identity_access_foundation.sql`, V4 `session_store_and_provisioning.sql` |
-| `access` | Roles, scoped grants, authorization decisions, bootstrap read model | V5 `platform_inventory_permission.sql` |
-| `inventory` | Protected first-party component inventory | Module descriptors in `resources` |
-| `runtime` | Application shell, configuration guard, datasource bootstrap, HTTP problem advice | `authority-skeleton.properties` |
-| `openapi` | Test-only contract probe, absent from the production JAR | none |
-| `persistence` | Shared persistence support | none |
-| `launch` | Packaged launch boundary and startup refusal rules | none |
+| `access` | Roles, scoped grants, authorization decisions, bootstrap read model | V3 `identity_access_foundation.sql`, V5 `platform_inventory_permission.sql` |
+| `runtime` | Compiled component descriptors, protected technical inventory and runtime validation | Module descriptors in `resources`; inventory permission in V5 |
 
-Architecture evidence: `backend/src/test/java/com/authoritypro/architecture/PlatformArchitectureTest.java`
-asserts exactly five closed roots (`access`, `audit`, `identity`, `inventory`,
-`tenancy`), zero allowed inter-module dependencies and inward-pointing layers. The
-`runtime`, `openapi`, `persistence` and `launch` trees sit outside the Modulith roots
-and are covered by bytecode boundary rules.
+Support outside the roots includes `openapi` (test-only contract probe, absent from
+the production JAR), `persistence` and `launch` (packaged launch/startup refusal).
+Inventory is a technical Runtime capability, not stock management or a sixth root.
+
+Architecture evidence at the observed baseline revision `27e9b14`:
+`backend/src/test/java/com/authoritypro/architecture/PlatformArchitectureTest.java`
+asserted exactly five `CLOSED` roots (`identity`, `tenancy`, `access`, `audit`,
+`runtime`), zero allowed inter-root Java dependencies, no named exports and
+inward-pointing layers. This is a baseline snapshot. Since 2026-12-05, ADR-0025 adds
+exactly one named export (`audit::attempt-admission`) and one declared edge
+(`access -> audit`), asserted by the same test at its current revision. These
+bytecode rules do not prove SQL ownership isolation; composition wiring and
+cross-schema JDBC queries remain distinct concerns.
 
 Resources: migrations V1–V5, `authority-skeleton.properties`, module descriptor JSON
 files and `META-INF/services` registrations. Toolchain: Maven wrapper 3.9.16 pinned by

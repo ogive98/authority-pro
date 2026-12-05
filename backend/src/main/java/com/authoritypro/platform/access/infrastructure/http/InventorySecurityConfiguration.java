@@ -2,6 +2,7 @@ package com.authoritypro.platform.access.infrastructure.http;
 
 import com.authoritypro.platform.access.application.InventoryAccessPolicy;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcInventoryAccessPolicy;
+import com.authoritypro.platform.audit.admission.AttemptAdmission;
 import jakarta.servlet.Filter;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -36,8 +37,8 @@ public class InventorySecurityConfiguration {
     }
 
     @Bean
-    InventoryAccessPolicy inventoryAccessPolicy(DataSource dataSource) {
-        return new JdbcInventoryAccessPolicy(dataSource);
+    InventoryAccessPolicy inventoryAccessPolicy(DataSource dataSource, AttemptAdmission admission) {
+        return new JdbcInventoryAccessPolicy(dataSource, admission);
     }
 
     @Bean

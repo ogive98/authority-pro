@@ -4,6 +4,8 @@ import com.authoritypro.platform.access.application.InventoryAccessPolicy;
 import com.authoritypro.platform.access.application.InventoryStoreUnavailableException;
 import com.authoritypro.platform.access.domain.Permission;
 import com.authoritypro.platform.access.domain.PermissionEvaluator;
+import com.authoritypro.platform.audit.admission.AdmissionReason;
+import com.authoritypro.platform.audit.admission.AttemptAdmission;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -12,18 +14,20 @@ import javax.sql.DataSource;
 
 /**
  * Resolves {@code platform.inventory.read} from the database-loaded catalogue and active assignments.
- * A denial is recorded in {@code audit.security_attempts} in the same transaction; any read or
+ * A denial is admitted through the narrow audit export in the same transaction; any read or
  * record failure fails closed as unavailable, never as granted.
  */
 public final class JdbcInventoryAccessPolicy implements InventoryAccessPolicy {
     private static final String SOURCE_CLASS = "inventory";
 
     private final DataSource dataSource;
+    private final AttemptAdmission admission;
     private final JdbcAuthorizationCatalog catalog = new JdbcAuthorizationCatalog();
 
-    public JdbcInventoryAccessPolicy(DataSource dataSource) {
-        if (dataSource == null) throw new IllegalArgumentException("DATA_SOURCE_REQUIRED");
+    public JdbcInventoryAccessPolicy(DataSource dataSource, AttemptAdmission admission) {
+        if (dataSource == null || admission == null) throw new IllegalArgumentException("DATA_SOURCE_REQUIRED");
         this.dataSource = dataSource;
+        this.admission = admission;
     }
 
     @Override
@@ -36,7 +40,9 @@ public final class JdbcInventoryAccessPolicy implements InventoryAccessPolicy {
                 PermissionEvaluator evaluator = new PermissionEvaluator(catalog.catalogue(connection));
                 boolean granted = evaluator.anyAllows(
                         catalog.assignments(connection, userId), Permission.PLATFORM_INVENTORY_READ);
-                if (!granted) recordAttempt(connection);
+                if (!granted) {
+                    admission.admit(connection, AdmissionReason.AUTHORIZATION_DENIED, null, SOURCE_CLASS);
+                }
                 connection.commit();
                 return granted ? Decision.GRANTED : Decision.DENIED;
             } catch (SQLException | RuntimeException failure) {
@@ -53,17 +59,6 @@ public final class JdbcInventoryAccessPolicy implements InventoryAccessPolicy {
             statement.setQueryTimeout(5);
             statement.setString(1, userId.toString());
             statement.execute();
-        }
-    }
-
-    private static void recordAttempt(Connection connection) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO audit.security_attempts (attempt_id, reason_code, source_class) "
-                        + "VALUES (?, 'authorization_denied', ?)")) {
-            statement.setQueryTimeout(5);
-            statement.setObject(1, UUID.randomUUID());
-            statement.setString(2, SOURCE_CLASS);
-            statement.executeUpdate();
         }
     }
 

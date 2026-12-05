@@ -262,6 +262,24 @@ class ManifestValidatorTest {
     }
 
     @Test
+    void capabilityTypesMustMatchTheRequiredContract() {
+        String queryProvider = BASE.replace("\"id\": \"identity\"", "\"id\": \"tenancy\"")
+                .replace(
+                        "\"provides\": []",
+                        "\"provides\": [{ \"id\": \"tenancy.membership.read\", \"version\": \"0.1.0\","
+                                + " \"contractType\": \"query\" }]");
+        String commandConsumer = module("identity")
+                .replace("\"dependencies\": [],", "\"dependencies\": [" + dependency("tenancy", "0.1.0") + "],")
+                .replace(
+                        "\"requires\": []",
+                        "\"requires\": [{ \"id\": \"tenancy.membership.read\", \"version\": \"0.1.0\","
+                                + " \"contractType\": \"command\" }]");
+        assertEquals(Code.CAPABILITY_TYPE_MISMATCH, rejected(commandConsumer, queryProvider));
+        String commandProvider = queryProvider.replace("\"contractType\": \"query\"", "\"contractType\": \"command\"");
+        assertEquals(2, assemble(commandConsumer, commandProvider).modules().size());
+    }
+
+    @Test
     void rejectsUnresolvedUiReferences() {
         String withPermission = BASE.replace(
                 "\"permissions\": [],",

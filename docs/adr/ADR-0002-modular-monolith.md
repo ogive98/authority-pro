@@ -6,6 +6,7 @@
 - **Record reviewed:** 2026-11-17; this is not an approval date for proposed details.
 - **Accountable owner / approval authority:** Project owner.
 - **Application delivery:** L02 no-database skeleton and five-root/zero-edge boundary checks IMPLEMENTED / TESTED only; see [execution evidence](../PACK-INVENTORY.md#l02-execution-evidence--2026-11-18). No functional module APIs or release are delivered.
+- **Amended by:** [ADR-0025](ADR-0025-bounded-attempt-admission.md) (2026-12-05) approves exactly one named export (`audit::attempt-admission`) and one declared edge (`access -> audit`). The modular-monolith decision and every other boundary rule above are unchanged.
 
 ## Context
 

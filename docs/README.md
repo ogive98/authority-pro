@@ -8,12 +8,15 @@ choices are approved; other technical recommendations remain PROPOSED. See the
 [current state](15-FOUNDATION-9.5/CURRENT-STATE.md) and the
 [L02 execution evidence](PACK-INVENTORY.md#l02-execution-evidence--2026-11-18)
 for the historical clean verification of 65 unit tests and 4 packaged integration
-tests. The current revision verifies 204 backend unit tests, plus 100 Angular unit
-tests; the eight packaged integration tests were verified in the latest clean
-verification (2026-12-01). No PostgreSQL was touched by those test runs; no
-business feature is implemented. The main database remains at V1, while identity,
-audit and protected inventory run against isolated databases. Local document checks
-are not runtime tests; the integrated foundation and deployment gates remain open.
+tests. Dated evidence for exact HEAD `7e93b02` (2026-12-04): the remote backend
+run passed 245 unit tests and 8 packaged integration tests (`gh run watch 47289429609`
+verified). Local frontend tests passed 113 and local tooling tests passed 178 on
+2026-12-04. These are dated results, not counters for every later working-tree change;
+see [CURRENT-STATE](15-FOUNDATION-9.5/CURRENT-STATE.md) for moving counters and
+qualification limits. No business feature is implemented. The main database remains
+at V1, while identity, audit and protected technical inventory run against isolated
+databases. Local document checks are not runtime tests; the integrated foundation
+and deployment gates remain open.
 
 ## Start here
 
@@ -154,6 +157,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0022 — Maintenance tenant enumeration for audit retention (V9)](adr/ADR-0022-maintenance-tenant-enumeration.md)
 - [0023 — Orphan-tenant enumeration for audit retention (V10)](adr/ADR-0023-audit-orphan-tenant-enumeration.md)
 - [0024 — Audit tamper evidence: threat model (proposed)](adr/ADR-0024-audit-tamper-evidence.md)
+- [0025 — Accepted bounded security-attempt admission for access denials](adr/ADR-0025-bounded-attempt-admission.md)
 
 ## Reference
 

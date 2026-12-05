@@ -1,12 +1,12 @@
 # Module Runtime
 
 **Document status: Bounded L02 discovery/boundary design APPROVED; other contracts PROPOSED.**\
-**Capability status: L02 five-root/zero-edge structure IMPLEMENTED / TESTED only; L06 protected compiled inventory IMPLEMENTED / TESTED against an isolated V5 database on 2026-11-24; lifecycle remains NOT IMPLEMENTED.** See [L06 evidence](../PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24) and [execution evidence](../PACK-INVENTORY.md#l02-execution-evidence--2026-11-18).\
+**Capability status: L02 five-root structure with one approved `access -> audit::attempt-admission` edge IMPLEMENTED / TESTED; L06 protected compiled inventory IMPLEMENTED / TESTED against an isolated V5 database on 2026-11-24; lifecycle remains NOT IMPLEMENTED.** See [L06 evidence](../PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24) and [execution evidence](../PACK-INVENTORY.md#l02-execution-evidence--2026-11-18).\
 **Governance: N0. Proposed owner: runtime maintainer; approval authority: project owner.**
 
 ## 1. Purpose, source and scope
 
-Define enforceable PBC boundaries and a deliberately small manifest for the Authority Pro foundation. Locked principles come from [MASTER-BLUEPRINT](../MASTER-BLUEPRINT.md), sections 2, 5, 6.1, 10, 24–27 and 29–30. The bounded L02 root/discovery and boundary-tool design is approved under [ADR-0002](../adr/ADR-0002-modular-monolith.md#l02-boundary-approval--2026-11-18) and has passed skeleton verification only. Manifest schema, lifecycle and functional inventory choices remain pending owner approval under the [Core status convention](THUNDER-CORE.md).
+Define enforceable PBC boundaries and a deliberately small manifest for the Authority Pro foundation. Locked principles come from [MASTER-BLUEPRINT](../MASTER-BLUEPRINT.md), sections 2, 5, 6.1, 10, 24–27 and 29–30. The bounded L02 root/discovery and boundary-tool design is approved under [ADR-0002](../adr/ADR-0002-modular-monolith.md#l02-boundary-approval--2026-11-18) and has passed skeleton verification only. The L06 frozen manifest and read-only inventory subset was subsequently approved on 2026-11-24 (§8); broader lifecycle and registry evolution remain proposed under the [Core status convention](THUNDER-CORE.md).
 
 Scope: trusted first-party platform modules compiled into a single Spring Boot application; static contract discovery, dependency verification, immutable inventory, and a foundation JSON manifest contract.
 
@@ -24,7 +24,7 @@ The [approved L02 application package](../adr/ADR-0002-modular-monolith.md#l02-b
 | `audit` | `com.authoritypro.platform.audit` | Audit append/read contracts and record persistence |
 | `runtime` | `com.authoritypro.platform.runtime` | Catalogue, descriptor validation, readiness and lifecycle coordination |
 
-Modulith 2.1.2 and ArchUnit 1.4.2 are approved and tested for L02 structural verification: discovery identifies exactly the five compiled `package-info` closed roots, the dependency graph has zero edges, and positive/negative boundary fixtures are exercised. No functional API exports are implemented; later consumed contracts need explicit approval. With default direct-subpackage discovery, placing the application at `com.authoritypro` would discover `platform` rather than automatically discover the five nested roots. That layout MUST NOT be assumed to work. Any deviation requires explicit discovery configuration and a test proving exactly the expected modules.
+Modulith 2.1.2 and ArchUnit 1.4.2 are approved and tested for L02 structural verification: discovery identifies exactly the five compiled `package-info` closed roots, the graph contains only the approved `access -> audit::attempt-admission` edge, audit publishes that single named interface, and positive/negative boundary fixtures are exercised. No other functional API export is implemented; later contracts need explicit approval. With default direct-subpackage discovery, placing the application at `com.authoritypro` would discover `platform` rather than automatically discover the five nested roots. That layout MUST NOT be assumed to work. Any deviation requires explicit discovery configuration and a test proving exactly the expected modules.
 
 Inside each root, `domain`, `application`, `api` and `infrastructure` are layers of that module, not automatically independent modules. The domain MUST NOT depend on Spring MVC, JPA or infrastructure. An API contains named, deliberately exported interfaces, immutable DTOs and contract schemas; it does not expose JPA entities, repositories, `ApplicationContext`, security sessions, or arbitrary implementation classes.
 
@@ -124,7 +124,7 @@ Named APIs must perform or require verified application authorization at every r
 
 Publish protected inventory views containing module ID/version, descriptor digest, supported capability versions, dependency edges, lifecycle/availability reason and build revision. Do not expose filesystem paths, secrets, tenant data or stack traces to catalogue viewers. Record validation counts, startup duration and required-module failures with bounded labels; administrative transitions require [Audit](../04-PLATFORM-ENGINES/AUDIT-ENGINE.md).
 
-Required tests include valid/invalid fixtures, unknown top-level and nested fields, unsupported `kind`/`execution`, duplicate IDs, cyclic and absent dependencies, wrong versions, permission/route linkage, duplicate ownership, oversized input, and duplicate JSON keys. Architecture tests must prove discovery of exactly the five roots and reject an import of another module's repository, JPA entity, private application service or unnamed API. Restart/update tests must distinguish compiled presence from company enablement and prove no data loss on rejection.
+Required tests include valid/invalid fixtures, unknown top-level and nested fields, unsupported `kind`/`execution`, duplicate IDs, cyclic and absent dependencies, wrong versions, permission/route linkage, duplicate ownership, oversized input, and duplicate JSON keys. Architecture tests must prove discovery of exactly the five roots and reject an import of another module's repository, JPA entity, private application service or unnamed API outside the approved `audit::attempt-admission` export. Restart/update tests must distinguish compiled presence from company enablement and prove no data loss on rejection.
 
 ## 8. Acceptance and approval gates
 
@@ -289,6 +289,49 @@ Before implementation, approve model/catalogue ownership, dialects, budgets, com
 Model development, feature rollback and package rollback retain separate data/schema compatibility and recovery gates. Shared currency/unit primitives cover typed amounts, units, precision and approved conversions, not accounting, tax or valuation rules. Application Studio orchestrates existing model contracts; analytical Intelligence and common AI assistance remain distinct responsibilities even when sharing a workspace. Universal/Unified Application Model is one composition model, not a second source for registry facts or provider state.
 
 The [catalogue/layer acceptance matrix](../11-QUALITY-AND-TESTING/TEST-STRATEGY.md#catalogue-and-layer-acceptance) links these contracts to future positive/negative tests. Existing eleven-field foundation manifests, five closed roots and execution rights are unchanged; no catalogue assertion alone proves runtime support.
+
+## 12. Capability registry availability proposal — 2026-12-04
+
+**PARTIAL existing catalogue; PROPOSED operational availability.** The registry is
+not another Core module, entitlement store or documentation catalogue. Runtime
+assembles immutable declarations from provider-owned contracts and projects actual
+installation/lifecycle/health state; Access and provider contracts retain invocation
+authority. The frozen `0.1.0` manifest stays unchanged. A separately versioned
+availability projection is recommended for review rather than adding unsupported
+fields or claiming live state from `REGISTERED`.
+
+| Fact | Authority / proposed minimum |
+|---|---|
+| Declaration | Provider capability ID, contract version and command/query/event type; input/output schema references; module and artifact version/digest |
+| Provenance | Controlled build origin, publisher/package reference and signature-verification result under a selected trust policy; current `first-party` string alone is not proof |
+| Installation and lifecycle | Runtime-observed installed version, activation/draining state, supported profile and dependency resolution with source revision |
+| Compatibility | Explicit tested platform/module/contract/schema tuple; current exact-version rules, no inferred range compatibility |
+| Authorization | Required permission codes and scope; discovery filtered to the actor, current provider authorization repeated at invocation |
+| Entitlements and configuration | Owner-controlled observed eligibility and configuration revision; neither grants permission nor installs a package |
+| Health and freshness | Observation timestamp/revision, dependency health, freshness bound and explicit unavailable/degraded/unknown reason |
+
+A proposed `availability` query accepts capability ID/version/type and the verified
+actor/scope/profile, and returns the selected provider plus revision, observed-at time
+and a bounded reason, not an executable class/bean name or bearer authority. Missing,
+stale, ambiguous, incompatible, disabled, unconfigured, unentitled or unhealthy required
+inputs cannot yield `available`. The provider must recheck relevant state and current
+permissions at execution; successful discovery is never a reservation or grant.
+
+Existing code resolves static dependency IDs, exact module/capability versions,
+provider uniqueness, cycles and, since 2026-12-05, command/query/event type matching.
+The five compiled manifests publish no capabilities, so no nonempty provider has been
+exercised. Identity's ownership list now declares `login_throttle` (corrected 2026-12-05
+and pinned by the catalogue test); no live schema-to-manifest check exists. A static graph
+is not absent, but it is not install/activation or health orchestration.
+
+Proposed acceptance uses inert providers: a valid native capability is discoverable;
+unknown, type/version-mismatched, cyclic, ambiguous or missing dependencies refuse;
+revocation between discovery and use denies; stale health or failed entitlement lookup
+cannot enable access; tenant metadata does not leak; package digest/signature mismatch
+blocks admission. UI and AI must display unavailable/unknown rather than inventing
+features. Test compatible update, draining, failed activation and data-preserving
+recovery only after lifecycle approval. No dynamic loader, new schema or provider is
+implemented by this proposal.
 
 ## Related contracts
 

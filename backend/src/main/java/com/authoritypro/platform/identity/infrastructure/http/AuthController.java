@@ -8,6 +8,7 @@ import com.authoritypro.platform.identity.application.OwnProfileReader;
 import com.authoritypro.platform.identity.application.SessionDirectory;
 import com.authoritypro.platform.identity.application.SessionLimiter;
 import com.authoritypro.platform.identity.application.SessionRevocation;
+import com.authoritypro.platform.identity.domain.SessionPolicy;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -46,7 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 public final class AuthController {
-    private static final Duration ABSOLUTE_LIFETIME = Duration.ofHours(8);
+    private static final Duration ABSOLUTE_LIFETIME = SessionPolicy.standard().absoluteLifetime();
 
     private final AuthenticationService authentication;
     private final OwnProfileReader profiles;

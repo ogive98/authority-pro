@@ -9,6 +9,9 @@ import com.authoritypro.platform.access.domain.RoleCode;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcAuditAccessPolicy;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcAuthorizationCatalog;
 import com.authoritypro.platform.access.infrastructure.persistence.JdbcScopedAccessReader;
+import com.authoritypro.platform.audit.admission.AttemptAdmission;
+import com.authoritypro.platform.audit.domain.FailedAttemptLimiter;
+import com.authoritypro.platform.audit.infrastructure.persistence.JdbcAuditStore;
 import com.authoritypro.platform.identity.application.IdentityAccessException;
 import com.authoritypro.platform.identity.application.OperatorProvisioning;
 import com.authoritypro.platform.identity.domain.CredentialAuthenticator;
@@ -1212,7 +1215,8 @@ public final class IdentityQualification {
 
     private static void revocationChecks(HikariDataSource runtime, HikariDataSource migrator) throws Exception {
         var gateway = new JdbcIdentityGateway(runtime);
-        var audit = new JdbcAuditAccessPolicy(runtime);
+        var audit = new JdbcAuditAccessPolicy(
+                runtime, new AttemptAdmission(new FailedAttemptLimiter(), new JdbcAuditStore()));
         var scoped = new JdbcScopedAccessReader(runtime);
         var catalog = new JdbcAuthorizationCatalog();
         check("revoked_account_denies_all_access", () -> {

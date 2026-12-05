@@ -88,7 +88,7 @@ Those six orientations alone did not approve numeric versions, SQL/grants, ident
 | ADR | Decision | Decision status | Delivery status |
 |---|---|---|---|
 | 0001 | Angular + Spring Boot | APPROVED stack; L02 backend subset approved through ADR-0010, other numeric versions PROPOSED | L02 backend qualified; Angular NOT IMPLEMENTED |
-| 0002 | Modular monolith | APPROVED style and bounded L02 package graph/Modulith/ArchUnit selection; future functional dependencies separately gated | Five closed roots/zero edges qualified; functional services NOT IMPLEMENTED |
+| 0002 | Modular monolith | APPROVED style and bounded L02 package graph/Modulith/ArchUnit selection; future functional dependencies separately gated | Five closed roots qualified; ADR-0025 later approved the single `access -> audit::attempt-admission` edge; other functional services NOT IMPLEMENTED |
 | 0003 | Shared PostgreSQL, `tenant_id`, RLS | APPROVED strategy and bounded closed L03 technical integration; authenticated authorization and broader policies remain separately gated; dedicated instance, other applications untouched | Bounded local technical integration QUALIFIED: V1 applied, four empty technical tables, packaged no-op and data-local launches; user-authenticated isolation remains open |
 | 0004 | One monorepo | APPROVED organization | Existing private repository and locally qualified L02 backend |
 | 0005 | Spring Security + Spring Session JDBC; browser cookie sessions and CSRF; local operator bootstrap | APPROVED orientations; detailed policies/integration PROPOSED | L02 deny-all/CSRF boundary tested; identity/JDBC sessions/provisioning NOT IMPLEMENTED |
@@ -98,6 +98,7 @@ Those six orientations alone did not approve numeric versions, SQL/grants, ident
 | 0009 | Script engine language and sandbox | PROPOSED | PLANNED / NOT IMPLEMENTED |
 | 0010 | Numeric Java / Spring Boot version baseline | APPROVED L02 subset; database/frontend matrix remains gated | Portable target JDK/wrapper and online/offline clean L02 verification passed |
 | 0011 | URI API versioning and tenant selection/header contract | APPROVED orientations plus bounded L02 local probes/error envelope; tenant headers, identity integration and hosted exposure remain PROPOSED | L02 probes/errors qualified; functional API/tenant selection NOT IMPLEMENTED |
+| 0025 | Bounded security-attempt admission for access denials | APPROVED 2026-12-05 — option A, synchronous admission, one named export | Implemented locally; `access -> audit::attempt-admission` is the only Java edge; isolated JDBC burst/store-outage proof pending in L08 |
 
 ### L02 skeleton decisions — 2026-11-18
 
@@ -270,12 +271,47 @@ Two authorized items are not yet started because they require an external change
 The owner approved slice B of [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md)
 only: unkeyed anchored SHA-256 digests over canonical ordered audit rows, an
 `audit.integrity.anchored` control-plane record, a guarded verification tool and
-the anchor block carried by the sealed backup manifest. Slices C (append-only
-trigger), A (per-row hash chains) and D (external WORM/notary) remain deferred.
-The approved scope is implemented at unit level (taxonomy, metadata validation,
-tool statements and manifest shape, 163 tool tests green locally on 2026-12-04,
-245 unit and 8 packaged backend tests) and has not been executed end to end on a
-qualification database. No tamper-proof claim follows from this approval.
+the anchor block carried by the backup manifest. Slices C (append-only trigger),
+A (per-row hash chains) and D (external WORM/notary) remain deferred.
+The initial unit-level implementation passed 163 tooling checks on 2026-12-04,
+with 245 unit and 8 packaged backend tests. Local serialization, snapshot,
+reference-identity and V1 backup corrections subsequently pass 174 tooling checks;
+no anchor/verify or corrected backup round trip has run on PostgreSQL.
+The external JSON manifest is not sealed or authenticated by the encrypted dump;
+trusted reference custody remains necessary. This clarification records the actual
+implementation, not a new signing or provider decision. No tamper-proof claim
+follows from the approval.
+
+### Autonomous audit alignment scope — 2026-12-04
+
+The current mission was initially read-only; the owner subsequently requested eight
+autonomous steps and delegated recommended choices. The acknowledged execution scope
+was historical reconstruction, technical audit, safe validation, local reversible
+corrections, documentary reconciliation, proposed constitution/contracts, qualification
+plans and final verification. Real databases, approved policies/ADR decisions,
+deployments and commit/push remained excluded. Historical Git permissions in older
+conversations do not expand this mission's explicitly retained boundaries.
+
+The local recommendation adopted is to reuse the existing fourteen document roles,
+retain all five closed roots and the frozen manifest, repair backup rotation/date
+validation without executing backups, and prioritize confirmed security defects before
+new engines. This records an execution scope, not blanket N0 approval or G0 acceptance.
+
+| Pending authorization | Recommended disposition, not an approval | Evidence needed before execution/closure |
+|---|---|---|
+| G0 and documentary authority | Keep working status/evidence/requirements/approval roles separate; do not infer G0 from implemented slices | Explicit bounded owner acceptance and unresolved-risk disposition |
+| Security repair slice | Enforce existing eight-hour policy in the common session path; review audit admission/coverage and atomic purge proof without changing retention policy | H01 common-session correction implemented locally 2026-12-05 with five focused tests; JDBC/filter all-route evidence still required. H03 purge/proof now shares one transaction, covered by the ten-test retention suite; PostgreSQL fault proof remains pending. H04 admission implemented locally under [ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md) (one edge, 257+8 tests); isolated repeated-denial/store-failure proof still required. H07 mapped ten cross-schema SQL paths; identity's four direct control-plane audit writes need an owner exception/export decision |
+| L08 and E2E CI | Adopt the proposed fourteen-case plan; use an isolated synthetic environment, never main; review a portable harness before workflow changes | Explicit destination/runner scope, event non-applicability decision or approved technical event slice, retained sanitized artifacts |
+| Backup provenance and off-host recovery | Select authenticated manifest binding and independent reference/key custody; then choose an off-host destination | Trust model, controlled key recovery, interruption/restore/RPO/RTO qualification; ADR-0016 targets unchanged |
+| Production rehearsal/capacity | First qualify actual TLS/proxy/application in isolation; measure authenticated workload before any opening | Topology, workload/resource budget, approved isolated destination and readiness acceptance |
+| Contract/registry evolution | Prefer a separately versioned availability projection for review; keep `0.1.0` frozen and no new exports now | Specialized schemas, owner/consumer graph, compatibility/authorization tests and selected N0 changes |
+| AI, ecosystem and CONNECT | Retain existing target design; defer execution until contracts, trust and authority are reviewed | Provider/data-egress/quotas, signing/isolation, installation identity and offline/replay decisions |
+
+Already decided: ADR-0015 option B, ADR-0013 application-side production parameters,
+ADR-0016 recovery targets, ADR-0017 CI scope, ADR-0018 90-day retention, and ADR-0024
+slice B. Do not ask for these decisions again; activation, enlarged scope and actual
+qualification are separate. No engine, migration, purge or production launch is
+approved by this table.
 
 ## 4. Open decisions
 
@@ -291,10 +327,10 @@ silently as though approved. Phase references are planning suggestions only.
 | O5 | Which operations are local-only, online-only or synchronized; what write authority, validity window, conflict/tombstone/checkpoint policy and schema/revocation behavior apply? | Data integrity, privacy, disconnection and recovery | Before a selected hybrid slice; see deployment consistency contract, not general table replication |
 | O6 | Is any staged language rollout acceptable? FR/EN/IT/AR with RTL remain required; FR/EN-only is not approved | Accessibility, acceptance | Before language scope changes |
 | O7 | AI providers and data-sharing policy | Compliance, cost | Future vision |
-| O8 | L02 JDK/build and boundary-tool subset approved and historically qualified; closed L03 candidate dependencies approved and locally qualified. Frontend selection remains gated | Compatibility and maintenance; bounded earlier evidence cannot qualify changed inputs | Fresh backend/dependency checks before any new migration or release; never replay the claimed commands; frontend review before L07 |
-| O9 | Sessions/CSRF and local operator CLI approved as orientations; exact cookie/expiry/recovery/MFA policies, guard, role model and grants remain open | Security, authorization | Before corresponding implementation or production readiness |
-| O10 | Dedicated environment and closed L03 technical integration are locally qualified, including the bounded main migration/restore; authenticated membership context belongs to L05; a fresh clean-machine qualification remains open; all other projects untouched | Data isolation and coexistence | No scratch-to-application acceptance inference; do not repeat claimed commands; authenticated isolation in L05 and clean-machine gates separately |
-| O11 | Critical sensitive-state/audit atomicity approved; action taxonomy, framework integration, retention and measurable budgets including password-hash cost remain open | Integrity, capacity | Before corresponding implementation and acceptance |
+| O8 | Earlier JDK/build/boundary choices and Angular 22.3.0 selection have implementation evidence; future version changes and clean-machine qualification remain gated | Compatibility and maintenance; dated evidence cannot qualify changed inputs | Fresh compatibility evidence for changed inputs, not another L07 frontend selection |
+| O9 | L05 session/CSRF, guard, role/grant and 30-minute idle / 8-hour absolute / 3-session policies are decided; ADR-0013 production parameters are decided. The common session path now refuses absolute-expired sessions (local unit evidence 2026-12-05), but all-route JDBC/filter proof, MFA and broader recovery/production acceptance remain open | Security, authorization | Qualify the existing policy across protected routes; separately approve unresolved production policies |
+| O10 | Dedicated environment and bounded L03 integration have historical local evidence; L05 authenticated membership context has isolated evidence. Fresh clean-machine and integrated L08 qualification remain open; main stays at V1 under ADR-0015 option B | Data isolation and coexistence | No scratch-to-main acceptance inference; never replay the historical main migration/recovery commands |
+| O11 | Critical sensitive-state/audit atomicity, ADR-0018 90-day retention and ADR-0024 slice B are decided; retention purge/proof now shares one transaction locally, while framework audit coverage, PostgreSQL fault proof, broader integrity slices and measured resource budgets remain open | Integrity, capacity | Qualify the existing approved scope and separately review extensions; no main purge or retention-policy change |
 | O12 | Which bounded workflow dialect/engine, definition/instance ownership, task/deadline rules and running-version/external-effect protocol satisfy the deferred execution contracts? | Durability, tenant isolation, operating and migration cost | Before any selected L3 workflow/automation slice; not an L02 blocker |
 | O13 | What agent/service identity, attenuated delegation, exact-action approval, memory/provenance and execution-budget policies apply, alongside O7 provider/export decisions? | Authority, privacy, audit and human control | Before selected L3 agent tools or memory; no approval through model confidence |
 | O14 | Which governed UI schema dialect, compiled widgets, API bindings and publication/version rules are supported? Runtime entity/table/code generation remains outside this proposal | Contract evolution, accessibility and data ownership | Before C12/C38/C39 schema support in L2/L11; visual/AI builders remain L3 |
