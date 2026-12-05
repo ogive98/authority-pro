@@ -172,8 +172,10 @@ from evidence of an individual remote run.
   dependencies. The 2026-12-05 map records ten caller/target paths; any further named
   export or edge remains separately approval-gated.
 - `identity` still writes `audit.control_plane_records` directly from four adapters.
-  This is a known, mapped exception, not an approved contract; it needs an owner decision
-  between a documented exception and a new audit append export.
+  [ADR-0026](../adr/ADR-0026-identity-control-plane-audit-append.md) approves this as a
+  documented exception under option A: no new module edge or named export, the writer
+  inventory and action-code/status allowlists are pinned by tests, and option B (an
+  `audit::control-plane-append` export) remains future owner work.
 - Cross-schema SQL is observed despite the narrow Java graph. Grants constrain database
   access but do not establish exclusive module ownership; a machine-checked ownership
   map remains a proposal.
