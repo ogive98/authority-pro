@@ -343,6 +343,30 @@ class ControlPlaneAuditContractTest {
     }
 
     @Test
+    void aMissingReturnedTimestampIsRefused() {
+        Capture capture = new Capture(false);
+
+        assertThrows(SQLException.class, () -> new JdbcProvisioningAudit()
+                .operatorProvisioned(capture.connection, OPERATOR, OPERATION));
+        assertThrows(SQLException.class, () -> new JdbcAccountLifecycleAudit()
+                .accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        "active",
+                        "disabled",
+                        1,
+                        0,
+                        OPERATION));
+        assertThrows(SQLException.class, () -> new JdbcPasswordResetAudit()
+                .credentialReset(capture.connection, OPERATOR, ACCOUNT, 1, 0, OPERATION));
+        assertThrows(SQLException.class, () -> new JdbcSessionRevocationAudit()
+                .sessionsRevoked(capture.connection, OPERATOR, ACCOUNT, 0, OPERATION));
+        assertEquals(4, capture.statements.size());
+    }
+
+    @Test
     void onlyTheFourApprovedAdaptersAndTheAuditStoreInsertControlPlaneRecords() throws IOException {
         Path sourceRoot = Path.of("src/main/java/com/authoritypro/platform");
         try (Stream<Path> files = Files.walk(sourceRoot)) {
@@ -352,14 +376,19 @@ class ControlPlaneAuditContractTest {
                     .map(file -> sourceRoot.relativize(file).toString().replace('\\', '/'))
                     .sorted()
                     .toList();
+            assertEquals(APPROVED_WRITERS, writers);
+        }
+    }
+
+    @Test
+    void eachApprovedWriterContainsExactlyOneControlPlaneInsert() throws IOException {
+        Path sourceRoot = Path.of("src/main/java/com/authoritypro/platform");
+        for (String writer : APPROVED_WRITERS) {
+            String source = Files.readString(sourceRoot.resolve(writer));
             assertEquals(
-                    List.of(
-                            "audit/infrastructure/persistence/JdbcAuditStore.java",
-                            "identity/infrastructure/persistence/JdbcAccountLifecycleAudit.java",
-                            "identity/infrastructure/persistence/JdbcPasswordResetAudit.java",
-                            "identity/infrastructure/persistence/JdbcProvisioningAudit.java",
-                            "identity/infrastructure/persistence/JdbcSessionRevocationAudit.java"),
-                    writers);
+                    1,
+                    occurrences(source, "INSERT INTO audit.control_plane_records"),
+                    writer + " must keep exactly one control-plane insert");
         }
     }
 
@@ -396,12 +425,26 @@ class ControlPlaneAuditContractTest {
     }
 
     private static final String ACTION_CODE = "identity.operator.provisioned";
+    private static final List<String> APPROVED_WRITERS = List.of(
+            "audit/infrastructure/persistence/JdbcAuditStore.java",
+            "identity/infrastructure/persistence/JdbcAccountLifecycleAudit.java",
+            "identity/infrastructure/persistence/JdbcPasswordResetAudit.java",
+            "identity/infrastructure/persistence/JdbcProvisioningAudit.java",
+            "identity/infrastructure/persistence/JdbcSessionRevocationAudit.java");
     private static final String CONTROL_COLUMNS =
             "INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id,"
                     + " actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata)";
 
     private static void assertControlColumns(String sql) {
         assertTrue(sql.contains(CONTROL_COLUMNS), "Control-plane insert column list changed");
+    }
+
+    private static int occurrences(String text, String token) {
+        int count = 0;
+        for (int index = text.indexOf(token); index >= 0; index = text.indexOf(token, index + token.length())) {
+            count++;
+        }
+        return count;
     }
 
     private static boolean contains(Path file, String text) {
@@ -428,10 +471,18 @@ class ControlPlaneAuditContractTest {
         private final List<String> statements = new ArrayList<>();
         private final Map<Integer, Object> params = new LinkedHashMap<>();
         private final int[] queryTimeout = new int[1];
-        private final Connection connection = (Connection) Proxy.newProxyInstance(
-                ControlPlaneAuditContractTest.class.getClassLoader(),
-                new Class<?>[] {Connection.class},
-                new ConnectionHandler(statements, params, queryTimeout));
+        private final Connection connection;
+
+        Capture() {
+            this(true);
+        }
+
+        Capture(boolean returnedRow) {
+            this.connection = (Connection) Proxy.newProxyInstance(
+                    ControlPlaneAuditContractTest.class.getClassLoader(),
+                    new Class<?>[] {Connection.class},
+                    new ConnectionHandler(statements, params, queryTimeout, returnedRow));
+        }
 
         Object param(int index) {
             return params.get(index);
@@ -442,7 +493,8 @@ class ControlPlaneAuditContractTest {
         }
     }
 
-    private record ConnectionHandler(List<String> statements, Map<Integer, Object> params, int[] queryTimeout)
+    private record ConnectionHandler(
+            List<String> statements, Map<Integer, Object> params, int[] queryTimeout, boolean returnedRow)
             implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) {
@@ -452,7 +504,7 @@ class ControlPlaneAuditContractTest {
                     return Proxy.newProxyInstance(
                             ControlPlaneAuditContractTest.class.getClassLoader(),
                             new Class<?>[] {PreparedStatement.class},
-                            new StatementHandler(params, queryTimeout));
+                            new StatementHandler(params, queryTimeout, returnedRow));
                 case "close":
                     return null;
                 default:
@@ -461,7 +513,8 @@ class ControlPlaneAuditContractTest {
         }
     }
 
-    private record StatementHandler(Map<Integer, Object> params, int[] queryTimeout) implements InvocationHandler {
+    private record StatementHandler(Map<Integer, Object> params, int[] queryTimeout, boolean returnedRow)
+            implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) {
             switch (method.getName()) {
@@ -480,7 +533,7 @@ class ControlPlaneAuditContractTest {
                     return Proxy.newProxyInstance(
                             ControlPlaneAuditContractTest.class.getClassLoader(),
                             new Class<?>[] {ResultSet.class},
-                            new ResultSetHandler());
+                            new ResultSetHandler(returnedRow));
                 }
                 default -> throw new UnsupportedOperationException(method.getName());
             }
@@ -488,13 +541,18 @@ class ControlPlaneAuditContractTest {
     }
 
     private static final class ResultSetHandler implements InvocationHandler {
+        private final boolean returnedRow;
         private boolean consumed;
+
+        ResultSetHandler(boolean returnedRow) {
+            this.returnedRow = returnedRow;
+        }
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) {
             switch (method.getName()) {
                 case "next":
-                    if (consumed) return false;
+                    if (!returnedRow || consumed) return false;
                     consumed = true;
                     return true;
                 case "close":

@@ -8,10 +8,10 @@ identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (the L06 rerun
 on 2026-12-03 used its retained V1–V10 history with the V5 script pinned).
-The backend verifies 265 unit/architecture/contract tests and 8 packaged
+The backend verifies 267 unit/architecture/contract tests and 8 packaged
 integration tests locally (clean verify 2026-12-05, including the
 attempt-admission facade/limiter, five session-lifetime tests, the
-contract-type capability fixture and eight control-plane audit contract tests;
+contract-type capability fixture and ten control-plane audit contract tests;
 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04). Foundation run 47289429609 at `7e93b02` was confirmed
 successful with `gh run watch` on 2026-12-04; it predates the local session-lifetime
 correction and the H04 attempt-admission edge. Run 47509419764 at `058bedd` then
@@ -80,7 +80,7 @@ earlier Angular 21 fallback remains the historical L01 finding.
 [Execution evidence](docs/PACK-INVENTORY.md#l02-execution-evidence--2026-11-18) records
 65 unit/HTTP/architecture/contract tests and four packaged-JAR integration tests,
 all passing both a clean build and an offline clean repeat with the same JAR hash.
-These are the historical L02 counts; the current backend verifies 265
+These are the historical L02 counts; the current backend verifies 267
 unit/architecture/contract tests and 8 packaged integration tests in the same clean
 verify locally (2026-12-05). This is
 a closed technical skeleton, not a usable tenant application.

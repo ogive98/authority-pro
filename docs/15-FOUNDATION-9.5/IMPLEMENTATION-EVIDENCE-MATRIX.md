@@ -58,7 +58,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 
 | Suite | Result | Command |
 |---|---|---|
-| Backend unit/architecture/contract | 265 passing, 0 failures (local clean verify 2026-12-05, including eight control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
+| Backend unit/architecture/contract | 267 passing, 0 failures (local clean verify 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 113 passing across 16 files (local rerun 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 178 passing (local 2026-12-04, including corrected integrity and backup paths) | `npm test` |

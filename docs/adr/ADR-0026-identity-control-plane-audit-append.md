@@ -105,9 +105,10 @@ database metadata checks, tests that reject credential-shaped values, and the so
 scan that fixes the writer set.
 
 Executed locally on 2026-12-05: the new `ControlPlaneAuditContractTest` contributes
-eight passing tests covering provisioning, both lifecycle actions, password reset,
+ten passing tests covering provisioning, both lifecycle actions, password reset,
 operator session revocation, null/malformed field and count refusal, the five-second
-query bound, writer inventory and the V2 column contract. Formatting passed. No
+query bound, writer inventory, single-insert-per-writer enforcement and the V2
+column contract. Formatting passed. No
 PostgreSQL instance, main database, production data, deployment or migration was
 involved.
 
@@ -125,7 +126,7 @@ authorized by this approval.
 - **Approver:** Project owner (session instruction to continue with recommended
   decisions; second-edge acceptance absent).
 - **Scope approved:** option A only, four direct writers, no new module edge.
-- **Evidence:** eight local contract/schema/inventory tests, the 265/8 full local clean
+- **Evidence:** ten local contract/schema/inventory tests, the 267/8 full local clean
   verify, Spotless and coverage gates.
 - **Not authorized:** option B, schema change, grant change, main-database access,
   deployment or suppression of critical audit.
