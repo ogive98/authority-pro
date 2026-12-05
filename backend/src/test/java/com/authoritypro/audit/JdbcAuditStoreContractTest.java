@@ -43,6 +43,7 @@ class JdbcAuditStoreContractTest {
     private static final UUID TENANT = UUID.fromString("10000000-0000-0000-0000-000000000001");
     private static final UUID OPERATION = UUID.randomUUID();
     private static final UUID CORRELATION = UUID.randomUUID();
+    private static final UUID ROW_RECORD = UUID.fromString("30000000-0000-0000-0000-000000000001");
     private static final Instant OCCURRED_AT = Instant.parse("2026-12-05T12:00:00Z");
     private static final AuditMetadata MODULE_METADATA = AuditMetadata.of(
             AuditAction.RUNTIME_MODULE_LIFECYCLE_CHANGED,
@@ -173,6 +174,100 @@ class JdbcAuditStoreContractTest {
         assertEquals(List.of(), rejected.statements);
     }
 
+    @Test
+    void aTenantReadAppliesTheCursorAndEveryFilterInOrderThenMapsTheRow() throws SQLException {
+        Capture capture = Capture.reading(true);
+        Instant from = OCCURRED_AT.minusSeconds(3600);
+        Instant to = OCCURRED_AT.plusSeconds(60);
+        AuditQuery query = new AuditQuery(
+                AuditAction.TENANCY_SETTINGS_UPDATED,
+                "settings",
+                "settings-1",
+                ACTOR,
+                from,
+                to,
+                TENANT,
+                OCCURRED_AT,
+                ROW_RECORD,
+                10);
+
+        List<AuditRecordView> records = new JdbcAuditStore().read(capture.connection, AuditFamily.TENANT, query);
+
+        String sql = normalized(capture, 0);
+        assertTrue(sql.contains("FROM audit.tenant_records WHERE 1 = 1"));
+        assertTrue(sql.contains("AND (occurred_at, record_id) < (?, ?)"));
+        assertTrue(sql.contains("AND action_code = ?"));
+        assertTrue(sql.contains("AND target_type = ? AND target_id = ?"));
+        assertTrue(sql.contains("AND actor_id = ?"));
+        assertTrue(sql.contains("AND occurred_at >= ?"));
+        assertTrue(sql.contains("AND occurred_at <= ?"));
+        assertTrue(sql.contains("AND company_id = ?"));
+        assertTrue(sql.contains("ORDER BY occurred_at DESC, record_id DESC LIMIT ?"));
+        assertEquals(10, occurrences(sql, "?"));
+        assertEquals(OffsetDateTime.ofInstant(OCCURRED_AT, ZoneOffset.UTC), capture.param(1));
+        assertEquals(ROW_RECORD, capture.param(2));
+        assertEquals(AuditAction.TENANCY_SETTINGS_UPDATED.code(), capture.param(3));
+        assertEquals("settings", capture.param(4));
+        assertEquals("settings-1", capture.param(5));
+        assertEquals(ACTOR, capture.param(6));
+        assertEquals(OffsetDateTime.ofInstant(from, ZoneOffset.UTC), capture.param(7));
+        assertEquals(OffsetDateTime.ofInstant(to, ZoneOffset.UTC), capture.param(8));
+        assertEquals(TENANT, capture.param(9));
+        assertEquals(10, capture.param(10));
+
+        AuditRecordView view = records.get(0);
+        assertEquals(ROW_RECORD, view.recordId());
+        assertEquals(OCCURRED_AT, view.occurredAt());
+        assertEquals(AuditAction.TENANCY_SETTINGS_UPDATED.code(), view.actionCode());
+        assertEquals(AuditAction.TENANCY_SETTINGS_UPDATED.version(), view.actionVersion());
+        assertEquals(ACTOR, view.actorId());
+        assertEquals(AuditActorKind.USER, view.actorKind());
+        assertEquals("settings", view.targetType());
+        assertEquals("settings-1", view.targetId());
+        assertEquals(OPERATION, view.operationId());
+        assertEquals(CORRELATION, view.correlationId());
+        assertEquals(AuditEvent.SCHEMA_VERSION, view.schemaVersion());
+        assertEquals(SETTINGS_METADATA.encoded(), view.metadata());
+        assertEquals("committed", view.outcome());
+        assertEquals(TENANT, view.tenantId());
+        assertNull(view.companyId());
+        assertNull(view.siteId());
+    }
+
+    @Test
+    void aControlPlaneReadLeavesTheTenantColumnsNull() throws SQLException {
+        Capture capture = Capture.reading(false);
+
+        List<AuditRecordView> records =
+                new JdbcAuditStore().read(capture.connection, AuditFamily.CONTROL_PLANE, AuditQuery.firstPage(5));
+
+        String sql = normalized(capture, 0);
+        assertTrue(sql.contains("NULL::uuid, NULL::uuid, NULL::uuid FROM audit.control_plane_records WHERE 1 = 1"));
+        assertEquals(1, occurrences(sql, "?"));
+        assertEquals(5, capture.param(1));
+        AuditRecordView view = records.get(0);
+        assertEquals(AuditActorKind.OPERATOR, view.actorKind());
+        assertNull(view.tenantId());
+        assertNull(view.companyId());
+        assertNull(view.siteId());
+    }
+
+    @Test
+    void aReadFailureIsTranslatedAndNullReadInputsAreRefused() {
+        Capture failing = new Capture(true);
+        AuditRejectedException failure = assertThrows(AuditRejectedException.class, () -> new JdbcAuditStore()
+                .read(failing.connection, AuditFamily.TENANT, AuditQuery.firstPage(5)));
+        assertEquals(AuditErrorCode.AUDIT_PERSISTENCE_FAILED, failure.code());
+        assertInstanceOf(SQLException.class, failure.getCause());
+
+        JdbcAuditStore store = new JdbcAuditStore();
+        assertThrows(
+                IllegalArgumentException.class, () -> store.read(null, AuditFamily.TENANT, AuditQuery.firstPage(5)));
+        assertThrows(
+                IllegalArgumentException.class, () -> store.read(failing.connection, null, AuditQuery.firstPage(5)));
+        assertThrows(IllegalArgumentException.class, () -> store.read(failing.connection, AuditFamily.TENANT, null));
+    }
+
     private static AuditEvent controlEvent() {
         return new AuditEvent(
                 AuditAction.RUNTIME_MODULE_LIFECYCLE_CHANGED,
@@ -224,10 +319,18 @@ class JdbcAuditStoreContractTest {
         }
 
         Capture(boolean failOnQuery, int updateCount) {
+            this(failOnQuery, updateCount, false);
+        }
+
+        static Capture reading(boolean tenantRow) {
+            return new Capture(false, 1, tenantRow);
+        }
+
+        private Capture(boolean failOnQuery, int updateCount, boolean tenantRow) {
             this.connection = (Connection) Proxy.newProxyInstance(
                     JdbcAuditStoreContractTest.class.getClassLoader(),
                     new Class<?>[] {Connection.class},
-                    new ConnectionHandler(statements, statementParams, params, failOnQuery, updateCount));
+                    new ConnectionHandler(statements, statementParams, params, failOnQuery, updateCount, tenantRow));
         }
 
         Object param(int index) {
@@ -244,7 +347,8 @@ class JdbcAuditStoreContractTest {
             List<Map<Integer, Object>> statementParams,
             Map<Integer, Object> params,
             boolean failOnQuery,
-            int updateCount)
+            int updateCount,
+            boolean tenantRow)
             implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) throws SQLException {
@@ -256,7 +360,7 @@ class JdbcAuditStoreContractTest {
                     return Proxy.newProxyInstance(
                             JdbcAuditStoreContractTest.class.getClassLoader(),
                             new Class<?>[] {PreparedStatement.class},
-                            new StatementHandler(statement, params, failOnQuery, updateCount));
+                            new StatementHandler(statement, params, failOnQuery, updateCount, tenantRow));
                 case "close":
                     return null;
                 default:
@@ -266,7 +370,11 @@ class JdbcAuditStoreContractTest {
     }
 
     private record StatementHandler(
-            Map<Integer, Object> statement, Map<Integer, Object> params, boolean failOnQuery, int updateCount)
+            Map<Integer, Object> statement,
+            Map<Integer, Object> params,
+            boolean failOnQuery,
+            int updateCount,
+            boolean tenantRow)
             implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) throws SQLException {
@@ -284,7 +392,7 @@ class JdbcAuditStoreContractTest {
                     return Proxy.newProxyInstance(
                             JdbcAuditStoreContractTest.class.getClassLoader(),
                             new Class<?>[] {ResultSet.class},
-                            new ResultSetHandler());
+                            new ResultSetHandler(tenantRow));
                 }
                 case "executeUpdate" -> {
                     if (failOnQuery) throw new SQLException("down");
@@ -296,24 +404,64 @@ class JdbcAuditStoreContractTest {
     }
 
     private static final class ResultSetHandler implements InvocationHandler {
+        private final boolean tenantRow;
         private boolean consumed;
+
+        ResultSetHandler(boolean tenantRow) {
+            this.tenantRow = tenantRow;
+        }
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) {
-            switch (method.getName()) {
-                case "next":
-                    if (consumed) return false;
+            return switch (method.getName()) {
+                case "next" -> {
+                    if (consumed) yield false;
                     consumed = true;
-                    return true;
-                case "getObject":
-                    return OffsetDateTime.ofInstant(OCCURRED_AT, ZoneOffset.UTC);
-                case "getLong":
-                    return 1L;
-                case "close":
-                    return null;
-                default:
-                    throw new UnsupportedOperationException(method.getName());
-            }
+                    yield true;
+                }
+                case "getObject" -> {
+                    if (arguments.length > 1 && arguments[1] == UUID.class) {
+                        yield uuid((Integer) arguments[0]);
+                    }
+                    yield OffsetDateTime.ofInstant(OCCURRED_AT, ZoneOffset.UTC);
+                }
+                case "getString" -> string((Integer) arguments[0]);
+                case "getInt" -> integer((Integer) arguments[0]);
+                case "getLong" -> 1L;
+                case "close" -> null;
+                default -> throw new UnsupportedOperationException(method.getName());
+            };
+        }
+
+        private Object uuid(int column) {
+            return switch (column) {
+                case 1 -> ROW_RECORD;
+                case 5 -> ACTOR;
+                case 9 -> OPERATION;
+                case 10 -> CORRELATION;
+                case 14 -> tenantRow ? TENANT : null;
+                default -> null;
+            };
+        }
+
+        private String string(int column) {
+            return switch (column) {
+                case 3 -> AuditAction.TENANCY_SETTINGS_UPDATED.code();
+                case 6 -> tenantRow ? AuditActorKind.USER.databaseValue() : AuditActorKind.OPERATOR.databaseValue();
+                case 7 -> "settings";
+                case 8 -> "settings-1";
+                case 12 -> SETTINGS_METADATA.encoded();
+                case 13 -> "committed";
+                default -> null;
+            };
+        }
+
+        private int integer(int column) {
+            return switch (column) {
+                case 4 -> AuditAction.TENANCY_SETTINGS_UPDATED.version();
+                case 11 -> AuditEvent.SCHEMA_VERSION;
+                default -> 0;
+            };
         }
     }
 }

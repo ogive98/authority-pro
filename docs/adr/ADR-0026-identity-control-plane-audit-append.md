@@ -126,7 +126,7 @@ authorized by this approval.
 - **Approver:** Project owner (session instruction to continue with recommended
   decisions; second-edge acceptance absent).
 - **Scope approved:** option A only, four direct writers, no new module edge.
-- **Evidence:** ten local contract/schema/inventory tests, the 277/8 full local clean
+- **Evidence:** ten local contract/schema/inventory tests, the 280/8 full local clean
   verify, Spotless and coverage gates.
 - **Not authorized:** option B, schema change, grant change, main-database access,
   deployment or suppression of critical audit.
