@@ -72,6 +72,7 @@ class JdbcAuditStoreContractTest {
                 + " actor_id, actor_kind, target_type, target_id, operation_id, correlation_id, schema_version,"
                 + " metadata)"));
         assertTrue(sql.contains("VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+        assertTrue(sql.contains("RETURNING occurred_at"));
         assertFalse(sql.contains("tenant_id"));
         assertEquals(11, occurrences(sql, "?"));
         assertEquals(AuditAction.RUNTIME_MODULE_LIFECYCLE_CHANGED.code(), capture.param(2));
@@ -104,12 +105,14 @@ class JdbcAuditStoreContractTest {
         AuditRecordView view = new JdbcAuditStore().appendCritical(capture.connection, event);
 
         assertEquals(2, capture.statements.size());
-        assertTrue(normalized(capture, 0).contains("SELECT count(*) FROM tenancy.memberships"));
+        assertTrue(normalized(capture, 0)
+                .contains("SELECT count(*) FROM tenancy.memberships WHERE user_id = ? AND tenant_id = ? AND active"));
         assertEquals(ACTOR, capture.param(0, 1));
         assertEquals(TENANT, capture.param(0, 2));
         String insert = normalized(capture, 1);
         assertTrue(insert.contains("INSERT INTO audit.tenant_records"));
         assertTrue(insert.contains("tenant_id, company_id, site_id"));
+        assertTrue(insert.contains("RETURNING occurred_at"));
         assertEquals(14, occurrences(insert, "?"));
         assertEquals(TENANT, capture.param(1, 12));
         assertNull(capture.param(1, 13));
