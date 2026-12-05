@@ -15,6 +15,7 @@ public final class JdbcPasswordResetAudit implements PasswordResetAudit {
     public void credentialReset(
             Connection connection, UUID operatorId, UUID accountId, int revision, int sessionsRevoked, UUID operationId)
             throws SQLException {
+        if (revision < 1 || sessionsRevoked < 0) throw new SQLException("AUDIT_COUNT_INVALID");
         String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"credentialScheme\":\"bcrypt\"" + ",\"revision\":\""
                 + revision + "\",\"sessionsRevoked\":\"" + sessionsRevoked + "\"}";
         try (PreparedStatement statement = connection.prepareStatement(

@@ -97,11 +97,13 @@ class ControlPlaneAuditContractTest {
     }
 
     @Test
-    void unknownLifecycleCodesAreRefusedBeforeAnyStatement() {
+    void malformedLifecycleFieldsAreRefusedBeforeAnyStatement() {
         Capture capture = new Capture();
+        JdbcAccountLifecycleAudit adapter = new JdbcAccountLifecycleAudit();
 
-        assertThrows(SQLException.class, () -> new JdbcAccountLifecycleAudit()
-                .accountChanged(
+        assertThrows(
+                SQLException.class,
+                () -> adapter.accountChanged(
                         capture.connection,
                         OPERATOR,
                         ACCOUNT,
@@ -110,6 +112,42 @@ class ControlPlaneAuditContractTest {
                         "disabled",
                         1,
                         0,
+                        OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> adapter.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        "unknown",
+                        "disabled",
+                        1,
+                        0,
+                        OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> adapter.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        "active",
+                        "disabled",
+                        0,
+                        0,
+                        OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> adapter.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        "active",
+                        "disabled",
+                        1,
+                        -1,
                         OPERATION));
         assertEquals(List.of(), capture.statements);
         assertTrue(capture.params.isEmpty());
@@ -131,6 +169,16 @@ class ControlPlaneAuditContractTest {
         assertTrue(metadata.contains("\"revision\":\"7\""));
         assertTrue(metadata.contains("\"sessionsRevoked\":\"3\""));
         assertTrue(!metadata.contains("password") && !metadata.contains("$2"));
+
+        Capture invalid = new Capture();
+        JdbcPasswordResetAudit adapter = new JdbcPasswordResetAudit();
+        assertThrows(
+                SQLException.class,
+                () -> adapter.credentialReset(invalid.connection, OPERATOR, ACCOUNT, 0, 0, OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> adapter.credentialReset(invalid.connection, OPERATOR, ACCOUNT, 1, -1, OPERATION));
+        assertEquals(List.of(), invalid.statements);
     }
 
     @Test
@@ -148,6 +196,11 @@ class ControlPlaneAuditContractTest {
         String metadata = capture.param(5).toString();
         assertTrue(metadata.contains("\"subjectRef\":\"" + ACCOUNT + "\""));
         assertTrue(metadata.contains("\"sessionsRevoked\":\"5\""));
+
+        Capture invalid = new Capture();
+        assertThrows(SQLException.class, () -> new JdbcSessionRevocationAudit()
+                .sessionsRevoked(invalid.connection, OPERATOR, ACCOUNT, -1, OPERATION));
+        assertEquals(List.of(), invalid.statements);
     }
 
     @Test

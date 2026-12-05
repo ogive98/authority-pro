@@ -15,6 +15,7 @@ public final class JdbcSessionRevocationAudit implements SessionRevocationAudit 
     public void sessionsRevoked(
             Connection connection, UUID operatorId, UUID subjectId, int sessionsRevoked, UUID operationId)
             throws SQLException {
+        if (sessionsRevoked < 0) throw new SQLException("AUDIT_COUNT_INVALID");
         String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"subjectRef\":\"" + subjectId
                 + "\",\"sessionsRevoked\":\"" + sessionsRevoked + "\"}";
         try (PreparedStatement statement = connection.prepareStatement(

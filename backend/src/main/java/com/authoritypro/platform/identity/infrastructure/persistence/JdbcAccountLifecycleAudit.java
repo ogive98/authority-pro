@@ -13,6 +13,7 @@ import java.util.UUID;
  */
 public final class JdbcAccountLifecycleAudit implements AccountLifecycleAudit {
     private static final Set<String> ALLOWED_ACTIONS = Set.of("identity.account.disabled", "identity.account.enabled");
+    private static final Set<String> ALLOWED_STATUSES = Set.of("active", "disabled");
 
     @Override
     public void accountChanged(
@@ -27,6 +28,10 @@ public final class JdbcAccountLifecycleAudit implements AccountLifecycleAudit {
             UUID operationId)
             throws SQLException {
         if (!ALLOWED_ACTIONS.contains(actionCode)) throw new SQLException("AUDIT_ACTION_INVALID");
+        if (!ALLOWED_STATUSES.contains(previousStatus) || !ALLOWED_STATUSES.contains(status)) {
+            throw new SQLException("AUDIT_STATUS_INVALID");
+        }
+        if (revision < 1 || sessionsRevoked < 0) throw new SQLException("AUDIT_COUNT_INVALID");
         String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"previousStatus\":\"" + previousStatus
                 + "\",\"status\":\"" + status + "\",\"revision\":\"" + revision
                 + "\",\"sessionsRevoked\":\"" + sessionsRevoked + "\"}";

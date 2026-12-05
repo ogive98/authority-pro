@@ -89,7 +89,9 @@ Option A is approved with these constraints:
    refuses any other value before opening a statement.
 4. Metadata remains limited to operator and subject UUID references, fixed status
    values, revision/session counts and the fixed `bcrypt` scheme marker; no login,
-   password, hash, token or free-text value is added.
+   password, hash, token or free-text value is added. Adapters refuse any status other
+   than `active`/`disabled`, a revision below 1 or a negative session count before
+   opening a statement.
 5. No new Java edge, named export, schema migration or grant is introduced.
 6. Contract tests pin the INSERT column list to the V2 `control_plane_records`
    declaration. Any future audit schema change must update these tests and this ADR.
@@ -103,8 +105,8 @@ scan that fixes the writer set.
 
 Executed locally on 2026-12-05: the new `ControlPlaneAuditContractTest` contributes
 seven passing tests covering provisioning, both lifecycle actions, password reset,
-operator session revocation, unknown-code refusal, writer inventory and the V2 column
-contract. Formatting passed. No PostgreSQL instance, main database, production data,
+operator session revocation, malformed field/count refusal, writer inventory and the
+V2 column contract. Formatting passed. No PostgreSQL instance, main database, production data,
 deployment or migration was involved.
 
 ## 6. Residual risk and review
