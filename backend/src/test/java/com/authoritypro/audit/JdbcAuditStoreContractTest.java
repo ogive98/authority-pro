@@ -3,10 +3,12 @@ package com.authoritypro.audit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.authoritypro.platform.audit.domain.AttemptReason;
 import com.authoritypro.platform.audit.domain.AuditAction;
 import com.authoritypro.platform.audit.domain.AuditActorKind;
 import com.authoritypro.platform.audit.domain.AuditErrorCode;
@@ -16,6 +18,7 @@ import com.authoritypro.platform.audit.domain.AuditMetadata;
 import com.authoritypro.platform.audit.domain.AuditQuery;
 import com.authoritypro.platform.audit.domain.AuditRecordView;
 import com.authoritypro.platform.audit.domain.AuditRejectedException;
+import com.authoritypro.platform.audit.domain.FailedAttempt;
 import com.authoritypro.platform.audit.infrastructure.persistence.JdbcAuditStore;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -93,6 +96,53 @@ class JdbcAuditStoreContractTest {
     }
 
     @Test
+    void aTenantAppendChecksMembershipThenWritesTheTenantColumns() throws SQLException {
+        Capture capture = new Capture(false);
+        AuditEvent event = tenantEvent(AuditActorKind.USER);
+
+        AuditRecordView view = new JdbcAuditStore().appendCritical(capture.connection, event);
+
+        assertEquals(2, capture.statements.size());
+        assertTrue(normalized(capture, 0).contains("SELECT count(*) FROM tenancy.memberships"));
+        assertEquals(ACTOR, capture.param(0, 1));
+        assertEquals(TENANT, capture.param(0, 2));
+        String insert = normalized(capture, 1);
+        assertTrue(insert.contains("INSERT INTO audit.tenant_records"));
+        assertTrue(insert.contains("tenant_id, company_id, site_id"));
+        assertEquals(14, occurrences(insert, "?"));
+        assertEquals(TENANT, capture.param(1, 12));
+        assertNull(capture.param(1, 13));
+        assertNull(capture.param(1, 14));
+        assertEquals(TENANT, view.tenantId());
+        assertEquals("committed", view.outcome());
+    }
+
+    @Test
+    void recordFailedAttemptWritesTheAttemptAndRefusesANonSingleInsert() {
+        Capture capture = new Capture(false);
+        UUID attemptId = new JdbcAuditStore()
+                .recordFailedAttempt(
+                        capture.connection, new FailedAttempt(AttemptReason.INVALID_CREDENTIALS, CORRELATION, "login"));
+
+        assertNotNull(attemptId);
+        String sql = normalized(capture, 0);
+        assertTrue(sql.contains(
+                "INSERT INTO audit.security_attempts (attempt_id, reason_code, correlation_id, source_class)"));
+        assertEquals(4, occurrences(sql, "?"));
+        assertEquals(attemptId, capture.param(1));
+        assertEquals(AttemptReason.INVALID_CREDENTIALS.code(), capture.param(2));
+        assertEquals(CORRELATION, capture.param(3));
+        assertEquals("login", capture.param(4));
+
+        Capture mismatched = new Capture(false, 0);
+        AuditRejectedException failure = assertThrows(AuditRejectedException.class, () -> new JdbcAuditStore()
+                .recordFailedAttempt(
+                        mismatched.connection,
+                        new FailedAttempt(AttemptReason.INVALID_CREDENTIALS, CORRELATION, "login")));
+        assertEquals(AuditErrorCode.AUDIT_PERSISTENCE_FAILED, failure.code());
+    }
+
+    @Test
     void nullInputsAndAControlPlaneCompanyFilterAreRefusedBeforeAnyStatement() {
         Capture capture = new Capture(false);
         JdbcAuditStore store = new JdbcAuditStore();
@@ -116,17 +166,7 @@ class JdbcAuditStoreContractTest {
         assertInstanceOf(SQLException.class, failure.getCause());
 
         Capture rejected = new Capture(false);
-        AuditEvent tenantEvent = new AuditEvent(
-                AuditAction.TENANCY_SETTINGS_UPDATED,
-                ACTOR,
-                AuditActorKind.OPERATOR,
-                "settings-1",
-                OPERATION,
-                CORRELATION,
-                TENANT,
-                null,
-                null,
-                SETTINGS_METADATA);
+        AuditEvent tenantEvent = tenantEvent(AuditActorKind.OPERATOR);
         AuditRejectedException scope = assertThrows(AuditRejectedException.class, () -> new JdbcAuditStore()
                 .appendCritical(rejected.connection, tenantEvent));
         assertEquals(AuditErrorCode.AUDIT_SCOPE_MISMATCH, scope.code());
@@ -147,6 +187,24 @@ class JdbcAuditStoreContractTest {
                 MODULE_METADATA);
     }
 
+    private static AuditEvent tenantEvent(AuditActorKind actorKind) {
+        return new AuditEvent(
+                AuditAction.TENANCY_SETTINGS_UPDATED,
+                ACTOR,
+                actorKind,
+                "settings-1",
+                OPERATION,
+                CORRELATION,
+                TENANT,
+                null,
+                null,
+                SETTINGS_METADATA);
+    }
+
+    private static String normalized(Capture capture, int index) {
+        return capture.statements.get(index).replaceAll("\\s+", " ");
+    }
+
     private static int occurrences(String text, String token) {
         int count = 0;
         for (int index = text.indexOf(token); index >= 0; index = text.indexOf(token, index + token.length())) {
@@ -157,32 +215,48 @@ class JdbcAuditStoreContractTest {
 
     private static final class Capture {
         private final List<String> statements = new ArrayList<>();
+        private final List<Map<Integer, Object>> statementParams = new ArrayList<>();
         private final Map<Integer, Object> params = new LinkedHashMap<>();
         private final Connection connection;
 
         Capture(boolean failOnQuery) {
+            this(failOnQuery, 1);
+        }
+
+        Capture(boolean failOnQuery, int updateCount) {
             this.connection = (Connection) Proxy.newProxyInstance(
                     JdbcAuditStoreContractTest.class.getClassLoader(),
                     new Class<?>[] {Connection.class},
-                    new ConnectionHandler(statements, params, failOnQuery));
+                    new ConnectionHandler(statements, statementParams, params, failOnQuery, updateCount));
         }
 
         Object param(int index) {
             return params.get(index);
         }
+
+        Object param(int statement, int index) {
+            return statementParams.get(statement).get(index);
+        }
     }
 
-    private record ConnectionHandler(List<String> statements, Map<Integer, Object> params, boolean failOnQuery)
+    private record ConnectionHandler(
+            List<String> statements,
+            List<Map<Integer, Object>> statementParams,
+            Map<Integer, Object> params,
+            boolean failOnQuery,
+            int updateCount)
             implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) throws SQLException {
             switch (method.getName()) {
                 case "prepareStatement":
                     statements.add((String) arguments[0]);
+                    Map<Integer, Object> statement = new LinkedHashMap<>();
+                    statementParams.add(statement);
                     return Proxy.newProxyInstance(
                             JdbcAuditStoreContractTest.class.getClassLoader(),
                             new Class<?>[] {PreparedStatement.class},
-                            new StatementHandler(params, failOnQuery));
+                            new StatementHandler(statement, params, failOnQuery, updateCount));
                 case "close":
                     return null;
                 default:
@@ -191,11 +265,14 @@ class JdbcAuditStoreContractTest {
         }
     }
 
-    private record StatementHandler(Map<Integer, Object> params, boolean failOnQuery) implements InvocationHandler {
+    private record StatementHandler(
+            Map<Integer, Object> statement, Map<Integer, Object> params, boolean failOnQuery, int updateCount)
+            implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) throws SQLException {
             switch (method.getName()) {
                 case "setObject", "setString", "setInt" -> {
+                    statement.put((Integer) arguments[0], arguments[1]);
                     params.put((Integer) arguments[0], arguments[1]);
                     return null;
                 }
@@ -208,6 +285,10 @@ class JdbcAuditStoreContractTest {
                             JdbcAuditStoreContractTest.class.getClassLoader(),
                             new Class<?>[] {ResultSet.class},
                             new ResultSetHandler());
+                }
+                case "executeUpdate" -> {
+                    if (failOnQuery) throw new SQLException("down");
+                    return updateCount;
                 }
                 default -> throw new UnsupportedOperationException(method.getName());
             }
@@ -226,6 +307,8 @@ class JdbcAuditStoreContractTest {
                     return true;
                 case "getObject":
                     return OffsetDateTime.ofInstant(OCCURRED_AT, ZoneOffset.UTC);
+                case "getLong":
+                    return 1L;
                 case "close":
                     return null;
                 default:
