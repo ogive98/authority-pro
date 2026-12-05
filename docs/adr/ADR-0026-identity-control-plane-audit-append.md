@@ -1,9 +1,10 @@
 # ADR-0026 — Identity control-plane audit append boundary
 
-**Decision status:** PROPOSED 2026-12-05 — no option selected, no boundary changed.  
-**Capability status:** OBSERVED coupling only. `identity` writes
-`audit.control_plane_records` directly from four adapters today; the audit append
-contract is not used.  
+**Decision status:** APPROVED 2026-12-05 — option A selected: documented
+control-plane SQL exception, no new module edge.  
+**Capability status:** IMPLEMENTED locally 2026-12-05 at exception scope with contract,
+schema-drift and writer-inventory tests. No boundary, schema or grant change.  
+**Proposal date:** 2026-12-05.  
 **Proposal owner:** Architecture/audit maintainers.  
 **Decision authority:** Project owner (N0 foundation security).  
 **Governance level:** N0.  
@@ -12,14 +13,18 @@ contract is not used.
 [ADR-0002](ADR-0002-modular-monolith.md); [ADR-0014](ADR-0014-named-module-exports.md);
 [ADR-0025](ADR-0025-bounded-attempt-admission.md).  
 **Related evidence:** [Dependency map §2.1](../15-FOUNDATION-9.5/DEPENDENCY-AND-BOUNDARY-MAP.md#21-observed-cross-schema-sql-map-2026-12-05)
-and R-025.
+and R-025.  
+**Approval evidence:** Owner instruction on 2026-12-05 to continue the next autonomous
+steps using the recommended decisions. ADR-0026 recommended option B only if a second
+declared module edge was explicitly accepted; that acceptance was not given, so the
+documented exception A applies.
 
 ## 1. Context and problem
 
 Four identity adapters write audit rows directly:
 
 - `JdbcProvisioningAudit` — `identity.operator.provisioned`;
-- `JdbcAccountLifecycleAudit` — account disable/enable actions;
+- `JdbcAccountLifecycleAudit` — `identity.account.disabled` / `identity.account.enabled`;
 - `JdbcPasswordResetAudit` — `identity.password.reset`;
 - `JdbcSessionRevocationAudit` — `identity.sessions.revoked_all`.
 
@@ -37,11 +42,12 @@ In scope: how `identity` delivers these four control-plane audit records.
 Out of scope: login-success audit, self-service session revocation audit, tenant-family
 audit, retention, schema changes, new tables, email flows and any HTTP administrative
 surface. `audit` remains the owner of its records; `identity` remains the owner of the
-operator action and its transaction.
+operator action and its transaction. Option B remains a future possibility but is not
+approved here.
 
 ## 3. Options and trade-offs
 
-### Option A — Documented control-plane SQL exception (no new edge)
+### Option A — Documented control-plane SQL exception (SELECTED)
 
 Keep the four direct inserts, declare them as an approved exception in the dependency
 map, and pin the audit table shape, action codes and metadata with identity-side tests.
@@ -51,47 +57,71 @@ unchanged. Costs: audit schema knowledge stays duplicated; a future audit column
 validation change must update identity separately; the exception must be reviewed at
 each schema version.
 
-### Option B — Narrow named export `audit::control-plane-append` (recommended if a second edge is acceptable)
+### Option B — Narrow named export `audit::control-plane-append` (NOT SELECTED)
 
-`audit` publishes a dedicated package containing only a typed append facade and a
+`audit` would publish a dedicated package containing only a typed append facade and a
 bounded request type (action code, actor/target references, operation ID, schema level
-and an allow-listed metadata map). `identity` declares exactly that dependency and calls
-the facade on the caller's `Connection`; audit validates the action code, schema level
-and metadata before inserting.
+and an allow-listed metadata map). `identity` would declare exactly that dependency and
+call the facade on the caller's `Connection`; audit would validate before inserting.
 
 Benefits: removes duplicated SQL and metadata construction; centralises validation;
-keeps the identity transaction and fail-closed behavior; mirrors the approved ADR-0025
-precedent. Costs: one additional named export and one additional Java edge
+keeps the identity transaction and fail-closed behavior; mirrors the ADR-0025 precedent.
+Costs: one additional named export and one additional Java edge
 (`identity -> audit`), both requiring explicit owner approval and architecture-test
-updates.
+updates. The existing audit taxonomy and schema-version-2 metadata would also need a
+bounded compatibility contract.
 
-### Option C — Asynchronous or outbox delivery
+### Option C — Asynchronous or outbox delivery (REJECTED)
 
-Not recommended for this slice. Critical audit must commit with the protected change;
-an asynchronous path would weaken the atomicity invariant unless a durable outbox
-contract is first approved, which is out of scope.
+Critical audit must commit with the protected change; an asynchronous path would weaken
+the atomicity invariant unless a durable outbox contract is first approved, which is out
+of scope.
 
-## 4. Proposal
+## 4. Decision and reasons
 
-Recommend Option B only if the owner accepts a second declared module edge; otherwise
-adopt Option A as an explicit, tested exception. Either choice needs no database
-migration.
+Option A is approved with these constraints:
 
-Required decisions: the owner selects A or B; for B, the exact exported package,
-request fields and action-code allow-list; for A, the review cadence tying identity
-tests to the audit schema version.
+1. Only the four named identity adapters may insert control-plane audit rows; the
+   writer-inventory test fails on any fifth writer.
+2. Each adapter keeps its existing action code, schema version and bounded metadata
+   shape; provisioning remains version 1 and the three operator flows remain version 2.
+3. `JdbcAccountLifecycleAudit` accepts only the two approved lifecycle action codes and
+   refuses any other value before opening a statement.
+4. Metadata remains limited to operator and subject UUID references, fixed status
+   values, revision/session counts and the fixed `bcrypt` scheme marker; no login,
+   password, hash, token or free-text value is added.
+5. No new Java edge, named export, schema migration or grant is introduced.
+6. Contract tests pin the INSERT column list to the V2 `control_plane_records`
+   declaration. Any future audit schema change must update these tests and this ADR.
 
-## 5. Consequences and required evidence
+## 5. Security and evidence
 
-- No schema migration and no data rewrite in either option.
-- Architecture test must assert the exact graph: one edge under A, two under B.
-- Contract tests must refuse malformed action codes, unbounded or sensitive metadata,
-  wrong schema levels and null references.
-- An isolated JDBC run must prove atomic rollback when the audit append fails, with the
-  identity change rolled back too.
-- No implementation, boundary change or ADR approval is granted by this proposal.
+Threats: forged action codes, unbounded metadata, credential leakage into audit, and a
+silent fifth writer bypassing review. Controls: the two-code allowlist, the existing
+database metadata checks, tests that reject credential-shaped values, and the source
+scan that fixes the writer set.
 
-## 6. Decision record
+Executed locally on 2026-12-05: the new `ControlPlaneAuditContractTest` contributes
+seven passing tests covering provisioning, both lifecycle actions, password reset,
+operator session revocation, unknown-code refusal, writer inventory and the V2 column
+contract. Formatting passed. No PostgreSQL instance, main database, production data,
+deployment or migration was involved.
 
-Proposed 2026-12-05. Awaiting the owner's choice between Option A and Option B. No code,
-grant, migration or module declaration was changed by this document.
+## 6. Residual risk and review
+
+The exception duplicates audit table and metadata knowledge inside identity. It is
+reviewed whenever `audit.control_plane_records`, its constraints, or the four action
+codes change. Runtime ownership/privilege proof remains part of the broader R-025/L08
+qualification, not this ADR. Moving to option B requires a new owner decision and is not
+authorized by this approval.
+
+## 7. Decision record
+
+- **Decision date:** 2026-12-05.
+- **Approver:** Project owner (session instruction to continue with recommended
+  decisions; second-edge acceptance absent).
+- **Scope approved:** option A only, four direct writers, no new module edge.
+- **Evidence:** seven local contract/schema/inventory tests, Spotless and the existing
+  backend suite at the next full run.
+- **Not authorized:** option B, schema change, grant change, main-database access,
+  deployment or suppression of critical audit.

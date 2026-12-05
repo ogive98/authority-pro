@@ -4,6 +4,7 @@ import com.authoritypro.platform.identity.application.AccountLifecycleAudit;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -11,6 +12,8 @@ import java.util.UUID;
  * module, and only controlled values enter the bounded metadata object.
  */
 public final class JdbcAccountLifecycleAudit implements AccountLifecycleAudit {
+    private static final Set<String> ALLOWED_ACTIONS = Set.of("identity.account.disabled", "identity.account.enabled");
+
     @Override
     public void accountChanged(
             Connection connection,
@@ -23,6 +26,7 @@ public final class JdbcAccountLifecycleAudit implements AccountLifecycleAudit {
             int sessionsRevoked,
             UUID operationId)
             throws SQLException {
+        if (!ALLOWED_ACTIONS.contains(actionCode)) throw new SQLException("AUDIT_ACTION_INVALID");
         String metadata = "{\"operatorRef\":\"" + operatorId + "\",\"previousStatus\":\"" + previousStatus
                 + "\",\"status\":\"" + status + "\",\"revision\":\"" + revision
                 + "\",\"sessionsRevoked\":\"" + sessionsRevoked + "\"}";

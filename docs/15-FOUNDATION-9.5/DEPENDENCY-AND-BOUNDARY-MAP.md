@@ -73,10 +73,10 @@ Decision points, none of them repaired by this map:
 
 1. `identity -> audit.control_plane_records` is the largest gap: four dedicated
    adapters duplicate audit table and metadata knowledge, while audit's validated append
-   contract is bypassed. Keeping it needs a documented control-plane exception; routing
-   it through audit needs a second approved export/edge. That choice belongs to the owner
-   and is not made here; [ADR-0026](../adr/ADR-0026-identity-control-plane-audit-append.md)
-   is PROPOSED.
+   contract is bypassed. [ADR-0026](../adr/ADR-0026-identity-control-plane-audit-append.md)
+   approves the documented control-plane exception: the four writers remain, pinned by
+   an action-code allowlist, contract/schema-drift/writer-inventory tests and no new
+   edge. A second export remains future owner work.
 2. The read couplings (`access`/`identity` to tenancy and identity tables, `audit` to
    membership) are owner-data projections under runtime grants and RLS, not published
    read contracts. They can remain reviewed SQL projections or move behind exports; no

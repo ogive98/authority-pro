@@ -1,8 +1,9 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Evidence-based status snapshot dated 2026-12-05. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `058bedd` by green run 47509419764 (documentation, frontend, backend, security and migrations jobs); the latest local backend clean verify ran on 2026-12-05 with 257 unit and 8
-packaged tests plus the Spotless formatting check; run 47509419764 covers those corrections remotely. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
+**Delivery status:** Evidence-based status snapshot dated 2026-12-05. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `058bedd` by green run 47509419764 (documentation, frontend, backend, security and migrations jobs); the latest local backend clean verify ran on 2026-12-05 with 264 unit and 8
+packaged tests plus the Spotless formatting check; run 47509419764 covered the prior
+257-unit corrections remotely. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — G0 approval is not established by the inspected records. This is the working status index, the Pack Inventory preserves historical requirements/evidence, the evidence matrix qualifies claims, and explicit owner decisions/ADRs govern authorization. Neither publication nor this reconciliation approves G0.
 
 ## 1. Purpose
@@ -42,10 +43,11 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 257 unit/architecture/contract tests plus 8 packaged
+- The backend builds and passes 264 unit/architecture/contract tests plus 8 packaged
   integration tests (local clean verify 2026-12-05, including five session-lifetime
-  regression tests, the capability contract-type fixture and the attempt-admission
-  tests; 251 earlier on 2026-12-05, 245 on 2026-12-04, 237 on 2026-12-03, 218 on
+  regression tests, the capability contract-type fixture, the attempt-admission
+  tests and seven control-plane audit contract/schema/writer tests; 257 earlier on
+  2026-12-05, 251 before that, 245 on 2026-12-04, 237 on 2026-12-03, 218 on
   2026-12-02, 204 on 2026-12-01, and before that 182 at `131eb81` and in CI at
   `841914b`), with five closed Modulith roots and the single approved
   `access -> audit::attempt-admission` edge. The clean verify also enforces
@@ -396,8 +398,9 @@ deletes the expired session and returns none before any protected route can use 
 lifetime, and the 30-minute idle / 8-hour absolute / three-session policy is unchanged.
 Five focused unit tests cover just-before, exact-boundary and later lookup, recent
 activity not extending the deadline, missing sessions and creation-time preservation.
-The full backend clean verify passed with 257 unit/architecture/contract and 8 packaged
-tests, coverage met and Spotless clean on Temurin 21.0.13+9. This is local
+The full backend clean verify passed with 264 unit/architecture/contract and 8 packaged
+tests (including the seven control-plane audit tests), coverage met and Spotless clean on
+Temurin 21.0.13+9. This is local
 repository-level evidence only: no JDBC/filter route matrix and no remote CI run qualify
 the correction, so R-018 remains open to that extent.
 
@@ -436,9 +439,12 @@ corrected locally but remain open to their runtime qualification):
   corrected locally 2026-12-05).
 - One narrow Java edge does not prove independent SQL ownership or absence of other
   functional coupling. The 2026-12-05 H07 map records ten cross-schema paths, including
-  identity's four direct `audit.control_plane_records` writers; owner contract review is
-  pending under [ADR-0026](../adr/ADR-0026-identity-control-plane-audit-append.md)
-  (PROPOSED). Catalog fingerprints do not prove complete schema integrity (R-025).
+  identity's four direct `audit.control_plane_records` writers, now a documented
+  exception under [ADR-0026](../adr/ADR-0026-identity-control-plane-audit-append.md)
+  (option A, no second edge) pinned by an action-code allowlist, seven
+  contract/schema-drift/writer-inventory tests and the V2 column contract; runtime
+  ownership/privilege proof is still pending. Catalog fingerprints do not prove complete
+  schema integrity (R-025).
 
 The [risk register](OPEN-RISKS-AND-UNKNOWNs.md) and
 [remediation plan](FOUNDATION-9.5-ADAPTED-PLAN.md) specify closure evidence. These are
