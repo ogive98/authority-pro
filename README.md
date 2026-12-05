@@ -13,8 +13,9 @@ integration tests locally (clean verify 2026-12-05, including the
 attempt-admission facade/limiter, five session-lifetime tests and the
 contract-type capability fixture; 251 earlier on 2026-12-05, 245 on 2026-12-04). Foundation run 47289429609 at `7e93b02` was confirmed
 successful with `gh run watch` on 2026-12-04; it predates the local session-lifetime
-correction and the H04 attempt-admission edge and does not qualify them or the
-earlier local audit-integrity and backup corrections. The Angular application
+correction and the H04 attempt-admission edge. Run 47509419764 at `058bedd` then
+passed all five jobs on 2026-12-05 with 257 + 8 and the reconciled documents, so it
+qualifies them and the earlier local audit-integrity and backup corrections. The Angular application
 passes 113 unit tests, also run in those checks. Authenticated browser journeys
 remain local-only.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),

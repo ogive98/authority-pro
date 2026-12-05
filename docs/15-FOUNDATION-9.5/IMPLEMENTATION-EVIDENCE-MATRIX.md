@@ -44,7 +44,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID, structured JSON access logs, bounded request counter; a Prometheus scrape exposed read-only and reachable only by a direct loopback GET without forwarding headers; six alert rules that may reference only families the scrape emits | Source inspection, unit coverage, `HttpBoundaryTest` scrape tests (loopback 200, other peer/method/header 403, rules consistency), [observability gate](phase-3/01-OBSERVABILITY-GATE.md) | E3 local | No Prometheus server, Alertmanager, delivery channel or representative database-backed latency baseline; pool rule verified structurally only |
 | Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 178/178 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
-| CI | Documentation, frontend, backend, security and migrations jobs defined, and all five green remotely | `Foundation checks` run 47286291662 at `b954548` (2026-12-04, V1–V10) | E4 remote | No required-check branch policy |
+| CI | Documentation, frontend, backend, security and migrations jobs defined, and all five green remotely | `Foundation checks` run 47509419764 at `058bedd` (2026-12-05, V1–V10) | E4 remote | No required-check branch policy |
 | Backend quality gates | Compiler, ArchUnit, unit and packaged tests; JaCoCo gate at 55% line / 53% branch (measured 60.42% / 55.35% on 2026-12-05); Spotless 2.44.3 with Palantir Java Format 2.50.0 checks all 222 Java sources at `process-sources` | Clean verify | E4 local | No mutation threshold |
 | Frontend quality gates | TypeScript build, Vitest, ESLint, Prettier and coverage thresholds (87/80/88/90; measured 88.01/82.28/89.72/90.55 locally on 2026-12-04) | `ng build`, `npm run test:coverage`, `npm run lint`, `npm run format:check` in the CI frontend job | E3/E4 | No E2E or Angular template linting |
 | Supply chain | Version pins in manifests, Maven wrapper checksum, SHA-pinned actions, weekly Dependabot; gitleaks and Trivy scans, license report and CycloneDX SBOM in CI ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)) | Manifest inspection, `dependabot.yml`, `security` job green at `8160d1e` | E4 remote | Ignore list untested against a real finding; SBOM unsigned and 90-day retention |
@@ -62,7 +62,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 113 passing across 16 files (local rerun 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 178 passing (local 2026-12-04, including corrected integrity and backup paths) | `npm test` |
-| Documentation validation | 0 errors, 91 documents, 1138 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 91 documents, 1141 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 | Browser journeys (one anonymous, one authenticated) | 2 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-01 and on 2026-12-03 after V8 and V9; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
 
@@ -72,6 +72,10 @@ in some documents; the drift is recorded in the
 
 ### Verification provenance — audit session 2026-12-04
 
+- Remote follow-up 2026-12-05: `gh run watch 47509419764 --repo ogive98/authority-pro
+  --exit-status` confirmed run 47509419764 at `058bedd` green across all five jobs.
+  That revision carries the local H01/H03–H07 corrections and the reconciled
+  documents; the backend job ran 257 unit/architecture/contract and 8 packaged tests.
 - Inspected committed HEAD: `7e93b02a325a5031e504fab1a30e547f28625cb5`.
   `gh run watch 47289429609 --repo ogive98/authority-pro --exit-status` and run/job
   details confirm all five jobs successful for that exact revision. Backend logs

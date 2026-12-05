@@ -1,8 +1,8 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Evidence-based status snapshot dated 2026-12-05. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `b954548` by green run 47286291662 (documentation, frontend, backend, security and migrations jobs); the latest local backend clean verify ran on 2026-12-05 with 257 unit and 8
-packaged tests plus the Spotless formatting check, and the last remote run (`7e93b02`, 2026-12-04) reported 245 and 8. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
+**Delivery status:** Evidence-based status snapshot dated 2026-12-05. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `058bedd` by green run 47509419764 (documentation, frontend, backend, security and migrations jobs); the latest local backend clean verify ran on 2026-12-05 with 257 unit and 8
+packaged tests plus the Spotless formatting check; run 47509419764 covers those corrections remotely. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — G0 approval is not established by the inspected records. This is the working status index, the Pack Inventory preserves historical requirements/evidence, the evidence matrix qualifies claims, and explicit owner decisions/ADRs govern authorization. Neither publication nor this reconciliation approves G0.
 
 ## 1. Purpose
@@ -35,7 +35,7 @@ the same package, with its evidence link and date.
 | Production HTTP profile (ADR-0013) | APPROVED 2026-11-30 (four owner parameters) | IMPLEMENTED (application side) | TESTED at unit/slice level (204 tests, 2026-12-01); no deployment | ADR-0013, phase 3 gate |
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
-| CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `b954548` (run 47286291662, 2026-12-04, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
+| CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `058bedd` (run 47509419764, 2026-12-05, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
 | Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (synthetic V9 archive created and verified 2026-12-03; main source never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
@@ -55,10 +55,10 @@ the same package, with its evidence link and date.
   files on 2026-12-04 (local clean verify green with 245 unit and 8 packaged tests at
   that checkpoint; the qualification run 47276326538 at `4c875ff` on 2026-12-04
   included the check).
-- All five Foundation checks jobs are green in GitHub Actions at `b954548`
-  (run 47286291662, 2026-12-04): documentation (90 documents, 163 checks in the then-current tooling suite),
+- All five Foundation checks jobs are green in GitHub Actions at `058bedd`
+  (run 47509419764, 2026-12-05): documentation (91 documents, 178 tooling tests),
   frontend (Vitest, ESLint, Prettier, coverage thresholds and the production
-  build), backend (245 unit and 8 packaged tests, JaCoCo gate and the Spotless
+  build), backend (257 unit and 8 packaged tests, JaCoCo gate and the Spotless
   Palantir formatting check), `security`
   (gitleaks, Trivy dependency scan blocking on fixable HIGH and CRITICAL, a
   non-blocking license report and a CycloneDX SBOM kept 90 days) and `migrations`
@@ -71,9 +71,8 @@ the same package, with its evidence link and date.
   46832991435). The main database was not contacted. The earlier Java-setup
   failures used an unavailable version string (`21.0.13+9` instead of the
   published `21.0.13+9.0.LTS`); this does not describe every earlier run.
-  Run 47289429609 at the later committed revision `7e93b02` was also confirmed
-  successful with `gh run watch` on 2026-12-04. Neither remote run qualifies the
-  subsequent local snapshot/serialization corrections.
+  Run 47289429609 at `7e93b02` was confirmed on 2026-12-04 before the H01/H03–H07
+  corrections; run 47509419764 at `058bedd` covers them.
 - The frontend builds and passes 113 unit tests across 16 files, with FR/EN/IT/AR and
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
@@ -228,7 +227,7 @@ the same package, with its evidence link and date.
   tests cover statements, mocked snapshot lifecycle, V1 behavior and refusals.
   No corrected path was executed against PostgreSQL, and no anchor/verify ran end
   to end; no tamper-proof claim is made and R-008 stays partially closed.
-- Documentation checks pass with 0 errors: 91 documents, 1138 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 91 documents, 1141 links, 12 diagrams, plus
   178 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -476,7 +475,7 @@ Detailed contradictions and their corrections are in the
 | X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`. The P4 trigger is met; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the five preconditions and options, and option B remains in force |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
-| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered under ADR-0017: gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and empty-database V1–V10 qualification; five jobs green at the qualified snapshot `b954548` (run 47286291662). Main stays V1 and no upgrade-from-existing-data path is proven |
+| DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered under ADR-0017: gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and empty-database V1–V10 qualification; five jobs green at the qualified snapshot `058bedd` (run 47509419764). Main stays V1 and no upgrade-from-existing-data path is proven |
 | U-04 | Audit retention activation and main scope | The 90-day policy was decided on 2026-12-02 (ADR-0018); qualified purges and orphan coverage exist. Scheduling, broader activation and main-database scope remain owner decisions |
 
 ## 6. Update rule

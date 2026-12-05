@@ -186,6 +186,28 @@ an approved filesystem/off-host adapter; do not select a cloud vendor or impleme
 unused adapters. No real backup, restore, retention, key change or destination setup
 was executed during this audit.
 
+### 8.1 H02 provenance options — PROPOSED, not selected
+
+The adversary model must be chosen before the mechanism. A writer who can modify the
+destination can relabel or replace a coherent archive and sidecar; a signing-key holder
+can forge a new pair; a database administrator can alter state before the dump. The
+archive AES-GCM tag authenticates dump bytes only, and a local SHA-256 cannot establish
+source, date or origin.
+
+| Option | Mechanism | Strengths | Limits |
+|---|---|---|---|
+| A — detached signature | Sign canonical v3 manifest bytes (source, snapshot time, fingerprints, audit/anchor block) with Ed25519 or ECDSA P-256; private key outside the destination; public key pinned in configuration | Offline verification; rejects relabeling, substitution and forged dates; no database dependency | Signing-key custody, rotation and revocation; does not protect against a holder of the signing key |
+| B — AEAD metadata | Encrypt or authenticate the sidecar with a separate metadata key, or bind it as additional authenticated data | Reuses symmetric key operations; optional confidentiality | Verifier needs the key; compromise forges both archive and manifest; not publicly verifiable |
+| C — external reference | Publish archive digest, identity and time to a separately controlled append-only reference or hash chain | Detects rollback and substitution relative to the destination; supports freshness | Second store, availability and receipt handling; not standalone without A or B |
+
+Recommended for owner review: A as the primary binding, with C only if rollback or
+freshness must be detected against an attacker who can rewrite the destination; B is a
+fallback when signing-key custody is impractical. Required owner decisions: adversary
+model, key custody/escrow/rotation, whether an external reference is mandatory, and
+negative acceptance cases (relabel, removed audit block, forged date, rollback to an
+older valid pair, wrong key). This section selects nothing and changes no ADR; a
+provenance design needs a new ADR or an explicit owner-approved amendment.
+
 ## Related
 
 - [Off-site drill plan](01-OFFSITE-DRILL-PLAN.md)
