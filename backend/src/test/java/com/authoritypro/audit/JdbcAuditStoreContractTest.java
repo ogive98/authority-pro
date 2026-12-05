@@ -119,6 +119,23 @@ class JdbcAuditStoreContractTest {
     }
 
     @Test
+    void aTenantAppendRequiresExactlyOneActiveMembership() {
+        for (long count : new long[] {0L, 2L}) {
+            Capture capture = Capture.membership(count);
+            AuditRejectedException failure = assertThrows(AuditRejectedException.class, () -> new JdbcAuditStore()
+                    .appendCritical(capture.connection, tenantEvent(AuditActorKind.USER)));
+            assertEquals(AuditErrorCode.AUDIT_SCOPE_MISMATCH, failure.code());
+            assertEquals(1, capture.statements.size());
+        }
+
+        Capture failing = new Capture(true);
+        AuditRejectedException outage = assertThrows(AuditRejectedException.class, () -> new JdbcAuditStore()
+                .appendCritical(failing.connection, tenantEvent(AuditActorKind.USER)));
+        assertEquals(AuditErrorCode.AUDIT_PERSISTENCE_FAILED, outage.code());
+        assertInstanceOf(SQLException.class, outage.getCause());
+    }
+
+    @Test
     void recordFailedAttemptWritesTheAttemptAndRefusesANonSingleInsert() {
         Capture capture = new Capture(false);
         UUID attemptId = new JdbcAuditStore()
@@ -319,18 +336,23 @@ class JdbcAuditStoreContractTest {
         }
 
         Capture(boolean failOnQuery, int updateCount) {
-            this(failOnQuery, updateCount, false);
+            this(failOnQuery, updateCount, false, 1L);
         }
 
         static Capture reading(boolean tenantRow) {
-            return new Capture(false, 1, tenantRow);
+            return new Capture(false, 1, tenantRow, 1L);
         }
 
-        private Capture(boolean failOnQuery, int updateCount, boolean tenantRow) {
+        static Capture membership(long count) {
+            return new Capture(false, 1, false, count);
+        }
+
+        private Capture(boolean failOnQuery, int updateCount, boolean tenantRow, long membershipCount) {
             this.connection = (Connection) Proxy.newProxyInstance(
                     JdbcAuditStoreContractTest.class.getClassLoader(),
                     new Class<?>[] {Connection.class},
-                    new ConnectionHandler(statements, statementParams, params, failOnQuery, updateCount, tenantRow));
+                    new ConnectionHandler(
+                            statements, statementParams, params, failOnQuery, updateCount, tenantRow, membershipCount));
         }
 
         Object param(int index) {
@@ -348,7 +370,8 @@ class JdbcAuditStoreContractTest {
             Map<Integer, Object> params,
             boolean failOnQuery,
             int updateCount,
-            boolean tenantRow)
+            boolean tenantRow,
+            long membershipCount)
             implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) throws SQLException {
@@ -360,7 +383,8 @@ class JdbcAuditStoreContractTest {
                     return Proxy.newProxyInstance(
                             JdbcAuditStoreContractTest.class.getClassLoader(),
                             new Class<?>[] {PreparedStatement.class},
-                            new StatementHandler(statement, params, failOnQuery, updateCount, tenantRow));
+                            new StatementHandler(
+                                    statement, params, failOnQuery, updateCount, tenantRow, membershipCount));
                 case "close":
                     return null;
                 default:
@@ -374,7 +398,8 @@ class JdbcAuditStoreContractTest {
             Map<Integer, Object> params,
             boolean failOnQuery,
             int updateCount,
-            boolean tenantRow)
+            boolean tenantRow,
+            long membershipCount)
             implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) throws SQLException {
@@ -392,7 +417,7 @@ class JdbcAuditStoreContractTest {
                     return Proxy.newProxyInstance(
                             JdbcAuditStoreContractTest.class.getClassLoader(),
                             new Class<?>[] {ResultSet.class},
-                            new ResultSetHandler(tenantRow));
+                            new ResultSetHandler(tenantRow, membershipCount));
                 }
                 case "executeUpdate" -> {
                     if (failOnQuery) throw new SQLException("down");
@@ -405,10 +430,12 @@ class JdbcAuditStoreContractTest {
 
     private static final class ResultSetHandler implements InvocationHandler {
         private final boolean tenantRow;
+        private final long membershipCount;
         private boolean consumed;
 
-        ResultSetHandler(boolean tenantRow) {
+        ResultSetHandler(boolean tenantRow, long membershipCount) {
             this.tenantRow = tenantRow;
+            this.membershipCount = membershipCount;
         }
 
         @Override
@@ -427,7 +454,7 @@ class JdbcAuditStoreContractTest {
                 }
                 case "getString" -> string((Integer) arguments[0]);
                 case "getInt" -> integer((Integer) arguments[0]);
-                case "getLong" -> 1L;
+                case "getLong" -> membershipCount;
                 case "close" -> null;
                 default -> throw new UnsupportedOperationException(method.getName());
             };
