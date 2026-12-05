@@ -15,6 +15,9 @@ public final class JdbcProvisioningAudit implements ProvisioningAudit {
 
     @Override
     public void operatorProvisioned(Connection connection, UUID operatorUserId, UUID operationId) throws SQLException {
+        if (connection == null || operatorUserId == null || operationId == null) {
+            throw new SQLException("AUDIT_INPUT_INVALID");
+        }
         try (PreparedStatement statement = connection.prepareStatement(
                 """
                 INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id,

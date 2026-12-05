@@ -44,7 +44,8 @@ class ControlPlaneAuditContractTest {
         new JdbcProvisioningAudit().operatorProvisioned(capture.connection, OPERATOR, OPERATION);
 
         String sql = normalized(capture.statements);
-        assertTrue(sql.contains("INSERT INTO audit.control_plane_records"));
+        assertControlColumns(sql);
+        assertEquals(5, capture.queryTimeout());
         assertTrue(sql.contains("'operator', 'operator'"));
         assertTrue(sql.contains("NULL, 1, ?::jsonb"));
         assertEquals(ACTION_CODE, capture.param(2));
@@ -72,6 +73,8 @@ class ControlPlaneAuditContractTest {
                         2,
                         OPERATION);
         String disabledSql = normalized(disabled.statements);
+        assertControlColumns(disabledSql);
+        assertEquals(5, disabled.queryTimeout());
         assertTrue(disabledSql.contains("'operator', 'account'"));
         assertTrue(disabledSql.contains("NULL, 2, ?::jsonb"));
         assertEquals("identity.account.disabled", disabled.param(2));
@@ -100,6 +103,106 @@ class ControlPlaneAuditContractTest {
         assertEquals("identity.account.enabled", enabled.param(2));
         assertTrue(enabledSql.contains("NULL, 2, ?::jsonb"));
         assertTrue(enabled.param(6).toString().contains("\"status\":\"active\""));
+    }
+
+    @Test
+    void nullReferencesAreRefusedBeforeAnyStatement() {
+        Capture capture = new Capture();
+        JdbcProvisioningAudit provisioning = new JdbcProvisioningAudit();
+        assertThrows(SQLException.class, () -> provisioning.operatorProvisioned(null, OPERATOR, OPERATION));
+        assertThrows(SQLException.class, () -> provisioning.operatorProvisioned(capture.connection, null, OPERATION));
+        assertThrows(SQLException.class, () -> provisioning.operatorProvisioned(capture.connection, OPERATOR, null));
+
+        JdbcAccountLifecycleAudit lifecycle = new JdbcAccountLifecycleAudit();
+        assertThrows(
+                SQLException.class,
+                () -> lifecycle.accountChanged(
+                        null, OPERATOR, ACCOUNT, "identity.account.disabled", "active", "disabled", 1, 0, OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> lifecycle.accountChanged(
+                        capture.connection,
+                        null,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        "active",
+                        "disabled",
+                        1,
+                        0,
+                        OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> lifecycle.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        null,
+                        "identity.account.disabled",
+                        "active",
+                        "disabled",
+                        1,
+                        0,
+                        OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> lifecycle.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        "active",
+                        "disabled",
+                        1,
+                        0,
+                        null));
+        assertThrows(
+                SQLException.class,
+                () -> lifecycle.accountChanged(
+                        capture.connection, OPERATOR, ACCOUNT, null, "active", "disabled", 1, 0, OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> lifecycle.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        null,
+                        "disabled",
+                        1,
+                        0,
+                        OPERATION));
+        assertThrows(
+                SQLException.class,
+                () -> lifecycle.accountChanged(
+                        capture.connection,
+                        OPERATOR,
+                        ACCOUNT,
+                        "identity.account.disabled",
+                        "active",
+                        null,
+                        1,
+                        0,
+                        OPERATION));
+
+        JdbcPasswordResetAudit reset = new JdbcPasswordResetAudit();
+        assertThrows(SQLException.class, () -> reset.credentialReset(null, OPERATOR, ACCOUNT, 1, 0, OPERATION));
+        assertThrows(
+                SQLException.class, () -> reset.credentialReset(capture.connection, null, ACCOUNT, 1, 0, OPERATION));
+        assertThrows(
+                SQLException.class, () -> reset.credentialReset(capture.connection, OPERATOR, null, 1, 0, OPERATION));
+        assertThrows(
+                SQLException.class, () -> reset.credentialReset(capture.connection, OPERATOR, ACCOUNT, 1, 0, null));
+
+        JdbcSessionRevocationAudit revocation = new JdbcSessionRevocationAudit();
+        assertThrows(SQLException.class, () -> revocation.sessionsRevoked(null, OPERATOR, ACCOUNT, 0, OPERATION));
+        assertThrows(
+                SQLException.class, () -> revocation.sessionsRevoked(capture.connection, null, ACCOUNT, 0, OPERATION));
+        assertThrows(
+                SQLException.class, () -> revocation.sessionsRevoked(capture.connection, OPERATOR, null, 0, OPERATION));
+        assertThrows(
+                SQLException.class, () -> revocation.sessionsRevoked(capture.connection, OPERATOR, ACCOUNT, 0, null));
+
+        assertEquals(List.of(), capture.statements);
+        assertTrue(capture.params.isEmpty());
     }
 
     @Test
@@ -190,6 +293,8 @@ class ControlPlaneAuditContractTest {
         new JdbcPasswordResetAudit().credentialReset(capture.connection, OPERATOR, ACCOUNT, 7, 3, OPERATION);
 
         String sql = normalized(capture.statements);
+        assertControlColumns(sql);
+        assertEquals(5, capture.queryTimeout());
         assertTrue(sql.contains("'identity.password.reset'"));
         assertTrue(sql.contains("NULL, 2, ?::jsonb"));
         assertEquals(OPERATOR, capture.param(2));
@@ -219,6 +324,8 @@ class ControlPlaneAuditContractTest {
         new JdbcSessionRevocationAudit().sessionsRevoked(capture.connection, OPERATOR, ACCOUNT, 5, OPERATION);
 
         String sql = normalized(capture.statements);
+        assertControlColumns(sql);
+        assertEquals(5, capture.queryTimeout());
         assertTrue(sql.contains("'identity.sessions.revoked_all'"));
         assertTrue(sql.contains("'operator', 'subject'"));
         assertTrue(sql.contains("NULL, 2, ?::jsonb"));
@@ -289,6 +396,13 @@ class ControlPlaneAuditContractTest {
     }
 
     private static final String ACTION_CODE = "identity.operator.provisioned";
+    private static final String CONTROL_COLUMNS =
+            "INSERT INTO audit.control_plane_records (record_id, action_code, action_version, actor_id,"
+                    + " actor_kind, target_type, target_id, operation_id, correlation_id, schema_version, metadata)";
+
+    private static void assertControlColumns(String sql) {
+        assertTrue(sql.contains(CONTROL_COLUMNS), "Control-plane insert column list changed");
+    }
 
     private static boolean contains(Path file, String text) {
         try {
@@ -313,17 +427,22 @@ class ControlPlaneAuditContractTest {
     private static final class Capture {
         private final List<String> statements = new ArrayList<>();
         private final Map<Integer, Object> params = new LinkedHashMap<>();
+        private final int[] queryTimeout = new int[1];
         private final Connection connection = (Connection) Proxy.newProxyInstance(
                 ControlPlaneAuditContractTest.class.getClassLoader(),
                 new Class<?>[] {Connection.class},
-                new ConnectionHandler(statements, params));
+                new ConnectionHandler(statements, params, queryTimeout));
 
         Object param(int index) {
             return params.get(index);
         }
+
+        int queryTimeout() {
+            return queryTimeout[0];
+        }
     }
 
-    private record ConnectionHandler(List<String> statements, Map<Integer, Object> params)
+    private record ConnectionHandler(List<String> statements, Map<Integer, Object> params, int[] queryTimeout)
             implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) {
@@ -333,7 +452,7 @@ class ControlPlaneAuditContractTest {
                     return Proxy.newProxyInstance(
                             ControlPlaneAuditContractTest.class.getClassLoader(),
                             new Class<?>[] {PreparedStatement.class},
-                            new StatementHandler(params));
+                            new StatementHandler(params, queryTimeout));
                 case "close":
                     return null;
                 default:
@@ -342,7 +461,7 @@ class ControlPlaneAuditContractTest {
         }
     }
 
-    private record StatementHandler(Map<Integer, Object> params) implements InvocationHandler {
+    private record StatementHandler(Map<Integer, Object> params, int[] queryTimeout) implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] arguments) {
             switch (method.getName()) {
@@ -350,7 +469,11 @@ class ControlPlaneAuditContractTest {
                     params.put((Integer) arguments[0], arguments[1]);
                     return null;
                 }
-                case "setQueryTimeout", "close" -> {
+                case "setQueryTimeout" -> {
+                    queryTimeout[0] = (Integer) arguments[0];
+                    return null;
+                }
+                case "close" -> {
                     return null;
                 }
                 case "executeQuery" -> {

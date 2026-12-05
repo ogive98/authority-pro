@@ -27,6 +27,15 @@ public final class JdbcAccountLifecycleAudit implements AccountLifecycleAudit {
             int sessionsRevoked,
             UUID operationId)
             throws SQLException {
+        if (connection == null
+                || operatorId == null
+                || accountId == null
+                || operationId == null
+                || actionCode == null
+                || previousStatus == null
+                || status == null) {
+            throw new SQLException("AUDIT_INPUT_INVALID");
+        }
         if (!ALLOWED_ACTIONS.contains(actionCode)) throw new SQLException("AUDIT_ACTION_INVALID");
         if (!ALLOWED_STATUSES.contains(previousStatus) || !ALLOWED_STATUSES.contains(status)) {
             throw new SQLException("AUDIT_STATUS_INVALID");
