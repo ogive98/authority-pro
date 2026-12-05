@@ -227,7 +227,7 @@ the same package, with its evidence link and date.
   tests cover statements, mocked snapshot lifecycle, V1 behavior and refusals.
   No corrected path was executed against PostgreSQL, and no anchor/verify ran end
   to end; no tamper-proof claim is made and R-008 stays partially closed.
-- Documentation checks pass with 0 errors: 92 documents, 1152 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 92 documents, 1153 links, 12 diagrams, plus
   178 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -437,7 +437,8 @@ corrected locally but remain open to their runtime qualification):
 - One narrow Java edge does not prove independent SQL ownership or absence of other
   functional coupling. The 2026-12-05 H07 map records ten cross-schema paths, including
   identity's four direct `audit.control_plane_records` writers; owner contract review is
-  pending. Catalog fingerprints do not prove complete schema integrity (R-025).
+  pending under [ADR-0026](../adr/ADR-0026-identity-control-plane-audit-append.md)
+  (PROPOSED). Catalog fingerprints do not prove complete schema integrity (R-025).
 
 The [risk register](OPEN-RISKS-AND-UNKNOWNs.md) and
 [remediation plan](FOUNDATION-9.5-ADAPTED-PLAN.md) specify closure evidence. These are
