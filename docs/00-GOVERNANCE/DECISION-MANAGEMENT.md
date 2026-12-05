@@ -99,6 +99,7 @@ Those six orientations alone did not approve numeric versions, SQL/grants, ident
 | 0010 | Numeric Java / Spring Boot version baseline | APPROVED L02 subset; database/frontend matrix remains gated | Portable target JDK/wrapper and online/offline clean L02 verification passed |
 | 0011 | URI API versioning and tenant selection/header contract | APPROVED orientations plus bounded L02 local probes/error envelope; tenant headers, identity integration and hosted exposure remain PROPOSED | L02 probes/errors qualified; functional API/tenant selection NOT IMPLEMENTED |
 | 0025 | Bounded security-attempt admission for access denials | APPROVED 2026-12-05 — option A, synchronous admission, one named export | Implemented locally; `access -> audit::attempt-admission` is the only Java edge; isolated JDBC burst/store-outage proof pending in L08 |
+| 0026 | Identity control-plane audit append boundary | PROPOSED 2026-12-05 — no option selected | Four identity adapters still write `audit.control_plane_records` directly; owner choice between a documented exception and a second narrow audit export is pending |
 
 ### L02 skeleton decisions — 2026-11-18
 

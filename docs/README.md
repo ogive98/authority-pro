@@ -158,6 +158,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0023 — Orphan-tenant enumeration for audit retention (V10)](adr/ADR-0023-audit-orphan-tenant-enumeration.md)
 - [0024 — Audit tamper evidence: threat model (proposed)](adr/ADR-0024-audit-tamper-evidence.md)
 - [0025 — Accepted bounded security-attempt admission for access denials](adr/ADR-0025-bounded-attempt-admission.md)
+- [0026 — Proposed identity control-plane audit append boundary](adr/ADR-0026-identity-control-plane-audit-append.md)
 
 ## Reference
 

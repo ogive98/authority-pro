@@ -75,7 +75,8 @@ Decision points, none of them repaired by this map:
    adapters duplicate audit table and metadata knowledge, while audit's validated append
    contract is bypassed. Keeping it needs a documented control-plane exception; routing
    it through audit needs a second approved export/edge. That choice belongs to the owner
-   and is not made here.
+   and is not made here; [ADR-0026](../adr/ADR-0026-identity-control-plane-audit-append.md)
+   is PROPOSED.
 2. The read couplings (`access`/`identity` to tenancy and identity tables, `audit` to
    membership) are owner-data projections under runtime grants and RLS, not published
    read contracts. They can remain reviewed SQL projections or move behind exports; no
