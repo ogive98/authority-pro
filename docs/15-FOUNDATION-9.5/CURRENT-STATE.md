@@ -39,7 +39,7 @@ the same package, with its evidence link and date.
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `058bedd` (run 47509419764, 2026-12-05, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
-| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (2026-12-03; re-run 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms); FIRST MAIN ARCHIVE EXECUTED (2026-12-07: 16,273-byte V1 archive, local restore 232 ms); OFF-SITE COPY VERIFIED (external `D:\AUTHORITY-BACKUPS`, archive SHA-256 equal, restored from the copy four times at 312, 223, 252 and 333 ms); ESCROW FIRST RECOVERY TEST PASSED (ADR-0028: sealed off-site envelope, 393 ms from the copy) | Same-cluster V1 drill passed; off-site copy verified; host-loss drill NOT EXECUTED | ADR-0016; ADR-0028; tool tests; restore drill evidence; backup evidence |
+| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (2026-12-03; re-run 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms); FIRST MAIN ARCHIVE EXECUTED (2026-12-07: 16,273-byte V1 archive, local restore 232 ms); OFF-SITE COPY VERIFIED (external `D:\AUTHORITY-BACKUPS`, archive SHA-256 equal, restored from the copy four times at 312, 223, 252 and 333 ms); ESCROW FIRST RECOVERY TEST PASSED (ADR-0028: sealed off-site envelope, 393 ms from the copy) | Same-cluster V1 drill passed; off-site copy verified; host-loss protocol prepared, drill NOT EXECUTED | ADR-0016; ADR-0028; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
 
 ## 3. What is true at this revision
@@ -263,7 +263,7 @@ the same package, with its evidence link and date.
   interaction occurred. Evidence: `tmp/dev-up-live/live.log` and
   `tmp/dev-up-live/evidence-2026-12-07.json` (ignored). A real JDK download remains
   NOT EXECUTED.
-- Documentation checks pass with 0 errors: 95 documents, 1177 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 95 documents, 1179 links, 12 diagrams, plus
   204 tool tests.- Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and
@@ -424,11 +424,12 @@ the same package, with its evidence link and date.
   later or after any custodian change. The external-drive copy has only been
   read by the same host and container, so the
   ADR-0016 acceptance condition is not met: the tool-level timings are not an
-  operational RPO/RTO acceptance and no host-loss rehearsal exists. The
+  operational RPO/RTO acceptance and no host-loss rehearsal exists (its protocol
+  is prepared in the off-site drill plan). The
   [backup and restore runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md) records the
   failure model, manual cadence, 30-archive retention, both procedures, the
-  passphrase-loss limit and the acceptance mapping; the host-loss drill and the
-  six-month escrow retest remain open. The
+  passphrase-loss limit and the acceptance mapping; the host-loss rehearsal
+  (protocol prepared) and the six-month escrow retest remain open. The
   [off-site drill plan](phase-8/01-OFFSITE-DRILL-PLAN.md) adds the prepared
   checklist (destination contract, synthetic DÉMO volume, command templates):
   on 2026-12-07 the owner supplied the external drive destination and the main

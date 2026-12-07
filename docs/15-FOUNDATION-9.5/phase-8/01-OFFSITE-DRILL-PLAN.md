@@ -5,7 +5,8 @@ external drive (`D:\AUTHORITY-BACKUPS`); the sealed main V1 archive was copied
 there hash-equal (archive SHA-256 `b0863862…`) and restored from that copy five
 times (312, 223, 252, 333 and 393 ms), the last one being the first escrow
 recovery test from the sealed envelope. No synthetic DÉMO volume,
-host-loss rehearsal, escrow schedule or recurring drill exists; every new
+host-loss rehearsal, escrow schedule or recurring drill exists — a host-loss
+protocol is prepared in §9 — and every new
 execution still requires a separate owner go.
 
 **Owner decisions recorded 2026-11-30:**
@@ -125,7 +126,7 @@ must stay in the off-host destination for the retention window.
 | ADR-0016 condition | Where it stands after this plan |
 |---|---|
 | Failure model, cadence, retention and procedure recorded | Met by the runbook and this plan |
-| Timed drill inside the RTO with an archive younger than the RPO | Partially: the external-drive copy restored in 312 ms and 223 ms with an archive within the RPO (2026-12-07, same host); the host-loss stage is not executed |
+| Timed drill inside the RTO with an archive younger than the RPO | Partially: five restores from the external-drive copy (312–393 ms, 2026-12-07) with the archive within the RPO, all on the same host; the escrow recovery test passed; the host-loss stage has a prepared protocol (§9) but is not executed |
 | Off-host copy and real-volume data | The main V1 archive has a hash-equal copy on the external drive and was restored from it; the data is the V1 skeleton, not real volume |
 | Evidence at the required level | Five off-site-copy restore evidences (ignored `tmp/backup-run/5607661c`, `9fe6f12e`, `f9862dd5`, `a48e215c`, `ade0ac6f` — the last from the sealed envelope) and hash records; no host-loss evidence |
 
@@ -133,9 +134,9 @@ must stay in the off-host destination for the retention window.
 
 - A hash-equal off-site copy now exists on the external drive
   `D:\AUTHORITY-BACKUPS` and was restored from twice, but no host-loss
-  recovery or real-volume timing exists; the escrow envelope is sealed off-site
-  and its first recovery test passed on 2026-12-07
-  ([ADR-0028](../../adr/ADR-0028-backup-passphrase-escrow.md)).
+  recovery or real-volume timing exists; a host-loss protocol is prepared (§9);
+  the escrow envelope is sealed off-site and its first recovery test passed on
+  2026-12-07 ([ADR-0028](../../adr/ADR-0028-backup-passphrase-escrow.md)).
 - The demo database now exists at V10 through the authorized L07 qualification. On
   2026-12-03 a synthetic demo archive was created locally (54,484 bytes) and
   restored in 668 ms with equal fingerprints; it was re-created on 2026-12-07 with
@@ -145,6 +146,56 @@ must stay in the off-host destination for the retention window.
   acceptance evidence.
 - Nothing here authorizes migrating or backing up the main database; it stays at
   V1 under [ADR-0015](../../adr/ADR-0015-main-database-level.md).
+
+## 9. Host-loss rehearsal protocol — PREPARED 2026-12-07, NOT EXECUTED
+
+Purpose: prove that the off-site pair and the sealed passphrase recover the data
+on a **second machine** that never held the source database or its Docker
+volumes, with controlled key access and no dependence on the lost host. An
+isolated VM with its own Docker daemon and no shared volumes is acceptable in
+place of a physical second PC.
+
+Pass criteria (all required):
+
+- `BACKUP_VERIFY_OK` with `match.catalog` and `match.flyway` true.
+- `withinRpo=true`: the verify starts less than 24 h after the archive was
+  created; otherwise take a fresh backup first under the same owner gate, or
+  record the miss as a finding.
+- The second machine never contacts the source host's Docker daemon, network
+  shares or DPAPI store.
+
+Steps on the second machine (prerequisites: Windows 10/11, Node.js 24, Docker
+Desktop with its local daemon, Git, free space at least twice the archive):
+
+```powershell
+git clone https://github.com/ogive98/authority-pro.git
+Set-Location authority-pro
+git checkout 76d7afe        # or a later commit; record the exact one
+npm ci --ignore-scripts     # installs the root tooling dependency pg
+npm run environment:prepare # creates this machine's own dedicated container and DPAPI secrets
+npm run environment:verify
+npm run backup:verify -- --archive "<path to the off-site archive on this machine>"
+```
+
+Read the passphrase from the **sealed envelope only**. Do not attach the source
+host's volumes, do not point `DOCKER_HOST` anywhere else, do not reuse this
+repository's `tmp/` from another machine.
+
+Evidence to record (non-secret): hostname, OS, commit, drill start and end,
+archive name and SHA-256, archive age at verify, `restoreMs`, `withinRpo`,
+`withinRto`, fingerprint match, evidence UUID. Copy the evidence JSON back or
+transcribe it; never copy credentials or the passphrase.
+
+Teardown: stop the disposable machine's container when finished; keep the
+archive and manifest untouched on the medium.
+
+Stop conditions: any refusal category; fingerprint mismatch; a container from an
+unexpected image; passphrase unavailable or rejected; `withinRpo=false` at
+start. On failure, preserve evidence and inspect per runbook §6.5; never delete
+the target database blindly.
+
+Forbidden in this rehearsal: migrations, application data creation, restoring
+over `authority_pro`, touching this host's dedicated volumes or DPAPI files.
 
 ## Related
 
