@@ -2,10 +2,10 @@
 
 **Status:** PARTIALLY EXERCISED — 2026-12-07. The owner supplied a removable
 external drive (`D:\AUTHORITY-BACKUPS`); the sealed main V1 archive was copied
-there hash-equal (archive SHA-256 `b0863862…`) and restored from that copy twice
-(312 ms and 223 ms) on the same host. No synthetic DÉMO volume, host-loss
-rehearsal, escrow or schedule exists; every new execution still requires a
-separate owner go.
+there hash-equal (archive SHA-256 `b0863862…`) and restored from that copy four
+times (312, 223, 252, 333 ms) on the same host. No synthetic DÉMO volume,
+host-loss rehearsal, escrow or schedule exists; every new execution still
+requires a separate owner go.
 
 **Owner decisions recorded 2026-11-30:**
 
@@ -126,7 +126,7 @@ must stay in the off-host destination for the retention window.
 | Failure model, cadence, retention and procedure recorded | Met by the runbook and this plan |
 | Timed drill inside the RTO with an archive younger than the RPO | Partially: the external-drive copy restored in 312 ms and 223 ms with an archive within the RPO (2026-12-07, same host); the host-loss stage is not executed |
 | Off-host copy and real-volume data | The main V1 archive has a hash-equal copy on the external drive and was restored from it; the data is the V1 skeleton, not real volume |
-| Evidence at the required level | Two off-site-copy restore evidences (ignored `tmp/backup-run/5607661c`, `9fe6f12e`) and hash records; no host-loss or escrowed-key evidence |
+| Evidence at the required level | Four off-site-copy restore evidences (ignored `tmp/backup-run/5607661c`, `9fe6f12e`, `f9862dd5`, `a48e215c`) and hash records; no host-loss or escrowed-key evidence |
 
 ## 8. Not proven
 

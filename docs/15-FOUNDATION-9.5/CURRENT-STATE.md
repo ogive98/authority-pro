@@ -39,7 +39,7 @@ the same package, with its evidence link and date.
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `058bedd` (run 47509419764, 2026-12-05, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
-| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (2026-12-03; re-run 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms); FIRST MAIN ARCHIVE EXECUTED (2026-12-07: 16,273-byte V1 archive, local restore 232 ms); OFF-SITE COPY VERIFIED (external `D:\AUTHORITY-BACKUPS`, archive SHA-256 equal, restored from the copy twice in 312 ms and 223 ms); ESCROW DECIDED (ADR-0028, not set up) | Same-cluster V1 drill passed; off-site copy verified; host-loss drill NOT EXECUTED | ADR-0016; ADR-0028; tool tests; restore drill evidence; backup evidence |
+| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (2026-12-03; re-run 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms); FIRST MAIN ARCHIVE EXECUTED (2026-12-07: 16,273-byte V1 archive, local restore 232 ms); OFF-SITE COPY VERIFIED (external `D:\AUTHORITY-BACKUPS`, archive SHA-256 equal, restored from the copy four times at 312, 223, 252 and 333 ms); ESCROW DECIDED (ADR-0028, not set up) | Same-cluster V1 drill passed; off-site copy verified; host-loss drill NOT EXECUTED | ADR-0016; ADR-0028; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
 
 ## 3. What is true at this revision
@@ -406,9 +406,10 @@ the same package, with its evidence link and date.
   not off-host (`tmp/backup-run/0dbf990b-...json` and `...466fb910-...json`,
   ignored). On the same day the owner copied the sealed pair to the external
   drive `D:\AUTHORITY-BACKUPS` (archive SHA-256 equal, `b0863862…`; manifest
-  SHA-256 `8c7f5e18…`), and `verify` restored the off-site copy twice in 312 ms
-  and 223 ms with equal catalog and Flyway fingerprints, within RPO/RTO at tool
-  level (`tmp/backup-run/5607661c-...json` and `...9fe6f12e-...json`, ignored).
+  SHA-256 `8c7f5e18…`), and `verify` restored the off-site copy four times at
+  312, 223, 252 and 333 ms with equal catalog and Flyway fingerprints, within
+  RPO/RTO at tool level (`tmp/backup-run/5607661c-...json`, `...9fe6f12e-...json`,
+  `f9862dd5-...json` and `a48e215c-...json`, ignored).
   The restore still runs on the same host and container and each record keeps
   the scope text "local test scope; not off-host", so this is an off-site copy,
   not a host-loss rehearsal. The demo source history check accepts any contiguous released
