@@ -59,7 +59,10 @@ Not covered:
 ## 3. Cadence and retention
 
 - Cadence is manual: at least one backup per 24 h while the Lite tier holds data.
-  No scheduler exists; scheduling is a separate owner decision.
+  Owner decision 2026-12-07 (delegated): no scheduler is built until the host-loss
+  drill has passed; scheduling is revisited at that milestone alongside real-volume
+  qualification. Until then the manual cadence and the 30-archive retention stay in
+  force.
 - The tool keeps the 30 newest archives matching
   `authority_pro-v1-<UTC>-<hex>.dump.apb` and deletes only its own archive and
   manifest files. Foreign files are never deleted. Demo archives
@@ -235,7 +238,10 @@ pair remains undetected. The guarded library and its refusal tests (canonical by
 missing/tampered signature, unknown or revoked key, relabel, removed audit block,
 future date, malformed sidecar, key-path guards) are delivered locally with ephemeral
 test keys. No production key was generated, no signature was produced over a real
-archive, and no destination was set up or written.
+archive, and no destination was set up or written. Owner decision 2026-12-07
+(delegated): no production signing key is generated before a real-volume archive
+and the host-loss drill exist; the registry stays empty and key custody, rotation
+and any trusted reference remain unresolved until that point.
 
 ## Related
 
