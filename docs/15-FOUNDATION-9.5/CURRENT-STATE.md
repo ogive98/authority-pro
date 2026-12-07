@@ -473,16 +473,18 @@ evidence run ID used as the audit record ID. A failed statement rolls back all d
 a file-write failure after commit is reported as committed, never as “no row removed”.
 The retention suite has ten tooling tests, four of which focus on one BEGIN/COMMIT,
 proof ordering, count parsing and refusals. Real PostgreSQL fault injection was
-EXECUTED on the disposable `authority_pro_l07_ui_test` on 2026-12-07 at `60f12bb`
-under an explicit owner go: a temporary BEFORE INSERT trigger raised on
-`audit.retention.executed`, the activated purge's proof insert failed, the whole
-transaction aborted, the tool reported `AUDIT_RETENTION_OUTCOME_UNCONFIRMED`
-(exit 2) and wrote no evidence file, the control-plane counts stayed `20/3/1`, the
-failed run left no record, and the trigger and function were removed with a
-following dry run green. Zero eligible rows existed, so restoration of removed rows
-is not demonstrated; commit-time and post-commit interruption remain unproven, and
-R-019 stays open to that extent
-(`tmp/audit-retention/qualification-r019-2026-12-07.json`, ignored).
+EXECUTED on the disposable `authority_pro_l07_ui_test` on 2026-12-07, first at
+`60f12bb` (proof insert failed, whole transaction aborted, no record or evidence
+file) and then at `1a9d5e0` with six synthetic rows dated 2026-01-01: the failed
+proof insert restored all six already-deleted rows; the following real purge
+deleted 2/2/2 with the durable proof record; an evidence-file failure after commit
+was reported as committed with the audit record present and no file written; and a
+backend terminated mid-transaction left `AUDIT_RETENTION_OUTCOME_UNCONFIRMED`,
+all rows restored and no proof. A fault exactly inside PostgreSQL COMMIT was not
+injected because it would require crashing the shared container, so that window
+remains unproven together with main-database scope, and R-019 stays open to that
+extent (`tmp/audit-retention/qualification-r019-complete-2026-12-07.json`,
+ignored).
 
 Local identity-descriptor correction after that audit — 2026-12-05: `identity.json`
 now declares the V6-owned `identity.login_throttle` relation as a control-plane
