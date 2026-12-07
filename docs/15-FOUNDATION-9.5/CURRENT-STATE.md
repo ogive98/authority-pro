@@ -230,7 +230,7 @@ the same package, with its evidence link and date.
   tests cover statements, mocked snapshot lifecycle, V1 behavior and refusals.
   No corrected path was executed against PostgreSQL, and no anchor/verify ran end
   to end; no tamper-proof claim is made and R-008 stays partially closed.
-- Documentation checks pass with 0 errors: 92 documents, 1154 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 93 documents, 1163 links, 12 diagrams, plus
   178 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only

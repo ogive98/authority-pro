@@ -206,7 +206,10 @@ fallback when signing-key custody is impractical. Required owner decisions: adve
 model, key custody/escrow/rotation, whether an external reference is mandatory, and
 negative acceptance cases (relabel, removed audit block, forged date, rollback to an
 older valid pair, wrong key). This section selects nothing and changes no ADR; a
-provenance design needs a new ADR or an explicit owner-approved amendment.
+provenance design needs a new ADR or an explicit owner-approved amendment. The option A
+design is drafted for owner review in
+[ADR-0027](../../adr/ADR-0027-authenticated-backup-manifest-provenance.md), which is
+PROPOSED and implements nothing.
 
 ## Related
 
