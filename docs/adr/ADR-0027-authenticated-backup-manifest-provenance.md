@@ -1,14 +1,15 @@
 # ADR-0027 — Authenticated backup-manifest provenance
 
 **Decision status:** APPROVED 2026-12-07 — option A selected by the owner.  
-**Capability status:** NOT IMPLEMENTED. No key, signature, destination or backup
-execution is authorized by this decision; key custody and the remaining owner inputs
-must be recorded before any code.  
+**Capability status:** GUARDED TOOLING DELIVERED — canonical-byte sign/verify and
+refusal paths are implemented and unit-tested with ephemeral keys. No production key,
+signature, destination or backup execution is authorized or performed; the pinned key
+list is empty and real verification fails closed. Rollback detection is out of scope.  
 **Proposal date:** 2026-12-07.  
 **Proposal owner:** Recovery tooling maintainer and security owner.  
 **Decision authority:** Project owner (N0 foundation security).  
 **Governance level:** N0.  
-**Source principles:** [Backup and restore runbook §8.1](../15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md#81-h02-provenance-options--proposed-not-selected);
+**Source principles:** [Backup and restore runbook §8.1](../15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md#81-h02-provenance--option-a-selected-and-refusal-tooling-delivered);
 [ADR-0016](ADR-0016-backup-recovery-targets.md); [ADR-0017](ADR-0017-ci-security-gates.md);
 [ADR-0024](ADR-0024-audit-tamper-evidence.md).  
 **Related evidence:** R-020 in [Open risks](../15-FOUNDATION-9.5/OPEN-RISKS-AND-UNKNOWNs.md);
@@ -49,7 +50,8 @@ destination; the public key is pinned in verifier configuration.
 
 Benefits: offline verification, no database dependency, rejects relabeling,
 substitution and forged dates. Limits: requires key custody, rotation and revocation
-procedures; a holder of the signing key can still forge a pair.
+procedures; a holder of the signing key can still forge a pair, and without option C an
+older validly signed pair cannot be distinguished from the current one.
 
 ### Option B — AEAD-authenticated metadata
 
@@ -67,9 +69,11 @@ receipt handling; not standalone without A or B.
 
 ## 4. Decision and reasons
 
-Option A is approved as the primary binding. C is added only if the owner also requires
-rollback or freshness detection against an attacker who can rewrite the destination; B
-is not selected and remains a fallback only through a future owner decision.
+Option A is approved as the primary and only binding for now. The owner has confirmed
+that C is not mandatory; B is not selected and remains a fallback only through a future
+owner decision. Because C is absent, a rollback to an older but validly signed manifest
+and archive pair is not detectable by this mechanism and is accepted as residual risk
+until C is separately approved.
 
 The implementation is constrained as follows:
 
@@ -77,10 +81,13 @@ The implementation is constrained as follows:
    reads and dump; no ad hoc field order or re-serialization is allowed.
 2. The signature is detached and stored beside the manifest. The verifier refuses a
    missing signature, an unknown or revoked key, a non-canonical payload, a relabeled
-   source, a removed audit block, a forged or future date and a rollback to an older
-   valid pair.
+   source, a removed audit block and a forged or future date. Rollback to an older
+   validly signed pair is outside A's detection scope.
 3. Private key material never enters the repository, logs, evidence files or command
-   output. The owner decides custody, escrow, rotation and revocation before code.
+   output. Custody is decided: the private key is a file outside the repository,
+   supplied by path at each signing execution, and the matching public key is pinned in
+   the guarded tool configuration. Escrow and a rotation schedule remain operational
+   inputs rather than preconditions for the refusal paths.
 4. Old unauthenticated manifests are refused or explicitly migrated only under a
    separately approved compatibility step; they are not silently trusted.
 5. Negative acceptance tests are written before the signing tool, using a fake signer
@@ -92,14 +99,18 @@ The implementation is constrained as follows:
 ## 5. Security and evidence
 
 Adversary model: an actor who can read and write the backup destination but does not
-hold the signing key. The owner still has to confirm whether that actor is assumed. Under that model A detects
-relabeling, substitution, audit-block removal, date rewriting and, with C, rollback.
+hold the signing key. Option A was selected on that model, so it is the assumed one;
+wider models such as a destination rollback against C require a later decision. Under
+that model A detects relabeling, substitution, audit-block removal and date rewriting.
 A does not protect against a database administrator altering state before the dump, a
-holder of the signing key, destination deletion or loss of the public key.
+holder of the signing key, destination deletion, loss of the public key or a rollback
+to an older validly signed pair.
 
-No signature, key or destination was created. No backup or restore was executed. No
-negative provenance test exists yet; this section defines the cases that must fail
-closed before implementation is claimed.
+No production signature, private key or destination was created by this decision. No
+backup or restore was executed. The refusal paths are implemented in the guarded library
+`tools/backup-provenance.mjs` and unit-tested with ephemeral test keys (14 cases); the
+pinned public-key list is empty until the owner supplies a key identity, so a real
+verification currently fails closed with `KEY_UNKNOWN`. No real archive was signed.
 
 ## 6. Residual risk and review
 
@@ -116,8 +127,16 @@ decision.
 - **Approver:** Project owner (option A selected in the working session).
 - **Scope approved:** detached signature over canonical v3 manifest bytes as the
   primary provenance binding; no other option selected.
-- **Owner inputs still required before code:** adversary-model confirmation, key
-  custody/escrow/rotation, whether C is mandatory, accepted negative cases and
-  old-manifest policy.
-- **Not authorized by this decision:** key generation, signing implementation, backup
-  or restore execution, destination setup, main-database access or deployment.
+- **Owner inputs recorded:** adversary model is the destination writer without the key
+  (the model A addresses); private key custody is a file outside the repository passed
+  by path per execution with the public key pinned; C is not mandatory; old
+  unauthenticated manifests are refused by default and migration needs a separate
+  approved step; the refusal cases are those enumerated in Section 4.
+- **Still open before a production signing run:** escrow and rotation schedule, and the
+  concrete pinned public key identity for the destination.
+- **Delivered under this decision:** canonical-byte sign/verify library, pinned-key
+  loader, key-path guards and refusal tests using ephemeral keys; the pinned key list
+  ships empty.
+- **Not authorized by this decision:** generating a real signing key, signing or
+  verifying a real archive against a destination, backup or restore execution,
+  destination setup, main-database access or deployment.

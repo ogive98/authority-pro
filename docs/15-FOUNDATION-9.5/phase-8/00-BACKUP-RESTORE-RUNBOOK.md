@@ -186,7 +186,7 @@ an approved filesystem/off-host adapter; do not select a cloud vendor or impleme
 unused adapters. No real backup, restore, retention, key change or destination setup
 was executed during this audit.
 
-### 8.1 H02 provenance options — PROPOSED, not selected
+### 8.1 H02 provenance — option A selected and refusal tooling delivered
 
 The adversary model must be chosen before the mechanism. A writer who can modify the
 destination can relabel or replace a coherent archive and sidecar; a signing-key holder
@@ -200,16 +200,16 @@ source, date or origin.
 | B — AEAD metadata | Encrypt or authenticate the sidecar with a separate metadata key, or bind it as additional authenticated data | Reuses symmetric key operations; optional confidentiality | Verifier needs the key; compromise forges both archive and manifest; not publicly verifiable |
 | C — external reference | Publish archive digest, identity and time to a separately controlled append-only reference or hash chain | Detects rollback and substitution relative to the destination; supports freshness | Second store, availability and receipt handling; not standalone without A or B |
 
-Recommended for owner review: A as the primary binding, with C only if rollback or
-freshness must be detected against an attacker who can rewrite the destination; B is a
-fallback when signing-key custody is impractical. Required owner decisions: adversary
-model, key custody/escrow/rotation, whether an external reference is mandatory, and
-negative acceptance cases (relabel, removed audit block, forged date, rollback to an
-older valid pair, wrong key). This section selects nothing and changes no ADR; a
-provenance design needs a new ADR or an explicit owner-approved amendment. The option A
-design was approved on 2026-12-07 in
-[ADR-0027](../../adr/ADR-0027-authenticated-backup-manifest-provenance.md); key custody
-and the remaining owner inputs are still required and nothing is implemented.
+Recommended and approved for A on 2026-12-07 in
+[ADR-0027](../../adr/ADR-0027-authenticated-backup-manifest-provenance.md). Recorded
+owner inputs: private key is a file outside the repository supplied by path per signing
+execution; the public key is pinned in `tools/backup-provenance-keys.json` (currently
+empty); external reference C is not mandatory, so rollback to an older validly signed
+pair remains undetected. The guarded library and its refusal tests (canonical bytes,
+missing/tampered signature, unknown or revoked key, relabel, removed audit block,
+future date, malformed sidecar, key-path guards) are delivered locally with ephemeral
+test keys. No production key was generated, no signature was produced over a real
+archive, and no destination was set up or written.
 
 ## Related
 

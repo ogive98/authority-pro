@@ -27,7 +27,8 @@
     "ui:l07:prepare": "node tools/l07-ui.mjs prepare",
     "ui:l07:run": "node tools/l07-ui.mjs run",
     "ui:l07:verify": "node tools/l07-ui.mjs verify",
-    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs tools/backup-run.test.mjs tools/observability.test.mjs tools/l07-ui.test.mjs tools/audit-retention.test.mjs tools/audit-integrity.test.mjs tools/identity-lifecycle.test.mjs tools/password-reset.test.mjs tools/operator-sessions.test.mjs"
+    "test": "node --test tools/validate-docs.test.mjs tools/local-environment.test.mjs tools/local-data.test.mjs tools/csp-hashes.test.mjs tools/restore-drill.test.mjs tools/backup-run.test.mjs tools/backup-provenance.test.mjs tools/observability.test.mjs tools/l07-ui.test.mjs tools/audit-retention.test.mjs tools/audit-integrity.test.mjs tools/identity-lifecycle.test.mjs tools/password-reset.test.mjs tools/operator-sessions.test.mjs",
+    "backup:provenance": "node tools/backup-provenance.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
