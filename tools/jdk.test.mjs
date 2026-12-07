@@ -106,6 +106,7 @@ test('a failed download is propagated and never installs', async () => {
       projectHome: join(temporary.directory, 'jdk'),
       archive: join(temporary.directory, 'absent.zip'),
       env: {},
+      platform: 'win32',
       inspect: () => ['JDK_MISSING'],
       resolveJdkFn: () => null,
       download: async () => { downloaded = true; throw new Error('JDK_DOWNLOAD_FAILED'); },

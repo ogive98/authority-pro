@@ -157,7 +157,7 @@ export function extractArchive(archive, destination, { platform = process.platfo
 
 export async function ensureJdk({ projectHome = join(INSTALL_ROOT, POLICY.directory), archive = join(INSTALL_ROOT, POLICY.fileName),
   env = process.env, policy = POLICY, inspect = jdkProblems, download = downloadArchive,
-  extract = extractArchive, resolveJdkFn = resolveJdk } = {}) {
+  extract = extractArchive, resolveJdkFn = resolveJdk, platform = process.platform } = {}) {
   validatePolicy(policy);
   const existing = resolveJdkFn({ projectHome, env, inspect });
   if (existing) return { ...existing, installed: false };
@@ -167,7 +167,7 @@ export async function ensureJdk({ projectHome = join(INSTALL_ROOT, POLICY.direct
     throw new Error(`JDK_ARCHIVE_REFUSED ${reasons.join(',')}`);
   }
   if (reasons.includes('JDK_ARCHIVE_MISSING')) {
-    if (process.platform !== 'win32') throw new Error('JDK_PLATFORM');
+    if (platform !== 'win32') throw new Error('JDK_PLATFORM');
     mkdirSync(INSTALL_ROOT, { recursive: true });
     await download(policy.url, archive, { policy });
     const refused = archiveProblems(archive, policy);
@@ -176,7 +176,7 @@ export async function ensureJdk({ projectHome = join(INSTALL_ROOT, POLICY.direct
   const scratch = join(INSTALL_ROOT, `.extract-${process.pid}-${Date.now()}`);
   mkdirSync(scratch);
   try {
-    const extracted = extract(archive, scratch);
+    const extracted = extract(archive, scratch, { platform });
     const problems = inspect(extracted);
     if (problems.length > 0) throw new Error(`JDK_EXTRACTED_REFUSED ${problems.join(',')}`);
     if (existsSync(projectHome)) throw new Error('JDK_INSTALLATION_COLLISION');
