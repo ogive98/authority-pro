@@ -126,7 +126,8 @@ must stay in the off-host destination for the retention window.
 
 ## 8. Not proven
 
-- No off-host copy, no real-volume timing and no key escrow exist.
+- No off-host copy, no real-volume timing and no key escrow exist. The first
+  main archive (2026-12-07) is likewise local and unescrowed.
 - The demo database now exists at V10 through the authorized L07 qualification. On
   2026-12-03 a synthetic demo archive was created locally (54,484 bytes) and
   restored in 668 ms with equal fingerprints; it was re-created on 2026-12-07 with

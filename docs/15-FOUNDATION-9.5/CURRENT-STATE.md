@@ -39,7 +39,7 @@ the same package, with its evidence link and date.
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `058bedd` (run 47509419764, 2026-12-05, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
-| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (synthetic V9 archive created and verified 2026-12-03; re-executed 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms; main source never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence; backup evidence |
+| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (2026-12-03; re-run 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms) and FIRST MAIN ARCHIVE EXECUTED (2026-12-07: 16,273-byte V1 archive, restore 232 ms, catalog/Flyway match; local destination, not off-host, no escrow) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
 
 ## 3. What is true at this revision
@@ -389,20 +389,29 @@ the same package, with its evidence link and date.
   restored it into `authority_pro_restore_drill` in 668 ms with equal catalog and
   Flyway fingerprints and dropped the target (evidence
   `tmp/backup-run/a696a647-...json` and `...41fbb1b9-...json`, ignored). Both
-  records carry `acceptanceEvidence: false`; the destination was a local test
-  folder, not off-host, and the main source has never been executed. On 2026-12-07
+  records carry `acceptanceEvidence: false` and the destination was a local test
+  folder, not off-host. On 2026-12-07
   the same guarded demo source was re-executed at `4761450`: `create` produced a
   55,696-byte archive whose manifest is `version: 3` with an `audit` block over 23
   canonical rows (`jsonb-array-v1`, window closed at dump time), and `verify`
   restored it in 453 ms with equal catalog and Flyway fingerprints and dropped the
   target (`tmp/backup-run/98966c18-...json` and `...62730a9d-...json`, ignored).
-  The demo source history check accepts any contiguous released
+  Also on 2026-12-07, at `879b459`, the main source was executed for the first
+  time: `create` sealed a 16,273-byte archive of the V1 main database (dump
+  410 ms, seal 130 ms, 18 catalog entries, Flyway V1, no audit block) into the
+  local `C:\Users\admin\AUTHORITY-BACKUPS` folder, and `verify` restored it into
+  `authority_pro_restore_drill` in 232 ms with equal catalog and Flyway
+  fingerprints, within the Lite RPO/RTO at tool level; both artifact records
+  carry tool-level `acceptanceEvidence: true` while their scope states local,
+  not off-host (`tmp/backup-run/0dbf990b-...json` and `...466fb910-...json`,
+  ignored). The demo source history check accepts any contiguous released
   history (V1–V10, at least one applied migration) instead of a hard-coded
   V1–V5 list, which had made the demo path unusable once V6–V10 landed; a tool
   test pins the acceptance and the refusals. The owner's first
   destination is a local test folder, which
-  is not off-host, so the ADR-0016 acceptance condition is not met; no main archive
-  or verified RPO/RTO is claimed. The
+  is not off-host and is unescrowed, so the ADR-0016 acceptance condition is not
+  met: the tool-level timings are not an operational RPO/RTO acceptance and no
+  main archive has an off-host copy. The
   [backup and restore runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md) records the
   failure model, manual cadence, 30-archive retention, both procedures, the
   passphrase-loss limit and the acceptance mapping; key escrow and the timed
@@ -510,7 +519,7 @@ unit tests.
 | Logs, metrics, health and errors | PARTIAL instrumentation and sanitization; readiness deliberately closed; operational collection/alert delivery not qualified |
 | Graceful stop, pools, RAM, timeouts and retries | Configuration/limited tests only; authenticated load, global connection budgets, saturation and recovery UNVERIFIED |
 | Jobs and durable event queues | ABSENT implementation; proposed contracts cannot be marked healthy or qualified |
-| Backup, disaster recovery and capacity | PARTIAL synthetic/same-cluster evidence; off-host recovery, real RPO/RTO and authenticated baseline UNVERIFIED |
+| Backup, disaster recovery and capacity | PARTIAL synthetic/same-cluster and first local main-archive evidence; off-host recovery, verified RPO/RTO and authenticated baseline UNVERIFIED |
 | Production opening | NOT AUTHORIZED; repairs and explicit readiness/operational decisions required before exposure |
 
 ## 4. What is not true, despite older documents
