@@ -38,13 +38,13 @@ A destination that fails any row stops the drill before any container contact.
 
 - The single demo source is the disposable `authority_pro_l07_ui_test` database
   already designated by [ADR-0015](../../adr/ADR-0015-main-database-level.md) as
-  the only authorized alternative to the main database. It does not exist yet;
-  its creation and migration stay inside a separate authorized L07 package.
+  the only authorized alternative to the main database. It has existed at V10
+  since the authorized L07 qualification (2026-12-03); recreating it stays
+  inside a separate authorized L07 package.
 - `npm run backup:demo -- --destination <absolute-directory>` accepts that
   database only. The tool refuses before any dump when it is absent
-  (`DEMO_SOURCE_NOT_PROVISIONED`), when
-  its Flyway history is not exactly V1–V5 successful, or when the dump leaves
-  its 64 MiB bound. `authority_pro` and any other database name are refused by
+  (`DEMO_SOURCE_NOT_PROVISIONED`), when its Flyway history is not a contiguous
+  successful V1–Vn sequence, or when the dump leaves its 64 MiB bound. `authority_pro` and any other database name are refused by
   construction.
 - A demo archive is named `authority_pro-demo-v7-<stamp>-<hash>.dump.apb`, and
   its manifest records `sourceKind: synthetic-demo` with
@@ -129,8 +129,10 @@ must stay in the off-host destination for the retention window.
 - No off-host copy, no real-volume timing and no key escrow exist.
 - The demo database now exists at V10 through the authorized L07 qualification. On
   2026-12-03 a synthetic demo archive was created locally (54,484 bytes) and
-  restored in 668 ms with equal fingerprints, but it used a local test folder, so
-  this plan's off-site destination is still unexercised and the archive is not
+  restored in 668 ms with equal fingerprints; it was re-created on 2026-12-07 with
+  a version-3 manifest and audit block and restored in 453 ms. Both runs used a
+  local test folder, so
+  this plan's off-site destination is still unexercised and the archives are not
   acceptance evidence.
 - Nothing here authorizes migrating or backing up the main database; it stays at
   V1 under [ADR-0015](../../adr/ADR-0015-main-database-level.md).

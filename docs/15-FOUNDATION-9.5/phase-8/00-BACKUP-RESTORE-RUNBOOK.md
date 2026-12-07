@@ -1,9 +1,13 @@
 # Backup and restore runbook (ADR-0016)
 
 **Status:** DRAFT procedure under ADR-0016. A synthetic V9 demo archive was created
-and restored on 2026-12-03 (668 ms restore, matching catalog and Flyway fingerprints,
-local destination, not acceptance evidence). The main backup source and off-host
-drill have never been executed. Snapshot/serialization corrections dated 2026-12-04
+and restored on 2026-12-03 (668 ms restore, matching catalog and Flyway
+fingerprints, local destination, not acceptance evidence), then re-created on
+2026-12-07 with a version-3 manifest and audit block (453 ms restore). The main
+backup source and off-host drill have never been executed; a non-interactive
+launch of the main source is refused (`PASSPHRASE_INTERACTIVE_REQUIRED`, exit 2,
+verified 2026-12-07), so the first main archive requires the owner at a terminal.
+Snapshot/serialization corrections dated 2026-12-04
 are unit-tested only; no RPO/RTO objective is proven.
 **Scope:** Lite tier (dedicated single node), manual cadence, first destination on
 a local test folder. The Standard tier stays inactive until a WAL/PITR design and
@@ -139,7 +143,7 @@ only.
 | ADR-0016 condition | Where it stands |
 |---|---|
 | Failure model, cadence, retention and restore procedure recorded | This runbook; cadence is manual |
-| Timed drill inside the RTO with an archive younger than the RPO | Synthetic local demo restore measured at 668 ms; no accepted main/off-host drill; checklist in the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md) |
+| Timed drill inside the RTO with an archive younger than the RPO | Synthetic local demo restores measured at 668 ms (2026-12-03) and 453 ms with a version-3 manifest and audit block (2026-12-07); no accepted main/off-host drill; checklist in the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md) |
 | Off-host copy and real-volume data | Off-host destination deferred; the disposable source was last qualified at V10 on 2026-12-03, but the executed demo used synthetic V9 data and a local folder |
 | Evidence at the required level | Same-cluster V1 drill and synthetic demo evidence exist; corrected snapshot/audit paths have unit tests only; operational acceptance remains open |
 
