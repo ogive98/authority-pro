@@ -7,8 +7,11 @@ fingerprints, local destination, not acceptance evidence), then re-created on
 source was executed once on 2026-12-07: a 16,273-byte V1 archive sealed into a
 local folder and restored in 232 ms with equal catalog and Flyway fingerprints;
 its records carry tool-level `acceptanceEvidence: true` but state a local,
-non-off-host scope. The off-host drill has never been executed, and no archive
-is escrowed. A non-interactive launch of the main source remains refused
+non-off-host scope. The sealed pair was then copied hash-equal to the external
+drive `D:\AUTHORITY-BACKUPS` and the copy was restored twice (312 ms and
+223 ms) from the same host. No host-loss rehearsal, schedule or key escrow
+exists, and the data remains the V1 skeleton. A non-interactive launch of the
+main source remains refused
 (`PASSPHRASE_INTERACTIVE_REQUIRED`, exit 2, verified 2026-12-07), so each main
 archive requires the owner at a terminal.
 Snapshot/serialization corrections dated 2026-12-04
@@ -48,7 +51,7 @@ Not covered:
 | RTO target | 4 h | Decided, not proven |
 | Archive protection | AES-256-GCM, scrypt N=32768 | Unit-tested and exercised by the synthetic demo; external JSON manifest unauthenticated |
 | Retention | 30 newest archives per series | Selection/deletion rules unit-tested; demo create exercised the retention phase, not a full 31-archive rotation |
-| Destination | Local test folder | Not off-host; acceptance blocked |
+| Destination | Local folder plus external drive `D:\AUTHORITY-BACKUPS` | Copy hash-equal and restored from; no escrow; host-loss rehearsal absent |
 
 ## 3. Cadence and retention
 
@@ -147,8 +150,8 @@ only.
 | ADR-0016 condition | Where it stands |
 |---|---|
 | Failure model, cadence, retention and restore procedure recorded | This runbook; cadence is manual |
-| Timed drill inside the RTO with an archive younger than the RPO | Synthetic local demo restores measured at 668 ms (2026-12-03) and 453 ms with a version-3 manifest and audit block (2026-12-07), and a first main V1 archive restored in 232 ms (2026-12-07); all local, not off-host; no accepted off-host drill; checklist in the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md) |
-| Off-host copy and real-volume data | Off-host destination deferred; the demo runs used synthetic data and a local folder, and the first main V1 archive also sits in a local folder without escrow |
+| Timed drill inside the RTO with an archive younger than the RPO | Synthetic local demo restores measured at 668 ms (2026-12-03) and 453 ms with a version-3 manifest and audit block (2026-12-07); a first main V1 archive restored in 232 ms and the external-drive copy restored twice in 312 ms and 223 ms (2026-12-07, same host); no host-loss drill; checklist in the [off-site drill plan](01-OFFSITE-DRILL-PLAN.md) |
+| Off-host copy and real-volume data | The main V1 archive now has a hash-equal copy on the external drive `D:\AUTHORITY-BACKUPS`, restored twice from that medium; the data is the V1 skeleton, not real volume, and no escrow exists |
 | Evidence at the required level | Same-cluster V1 drill and synthetic demo evidence exist; corrected snapshot/audit paths have unit tests only; operational acceptance remains open |
 
 Acceptance also requires key escrow and a repeated drill on a schedule; both are

@@ -1,13 +1,17 @@
 # Off-site timed drill plan (ADR-0016 acceptance)
 
-**Status:** PREPARED ONLY — 2026-11-30. No destination is chosen, no synthetic
-volume exists, no archive was produced, no container was started and no timing
-was measured. Every step below requires a separate owner "go".
+**Status:** PARTIALLY EXERCISED — 2026-12-07. The owner supplied a removable
+external drive (`D:\AUTHORITY-BACKUPS`); the sealed main V1 archive was copied
+there hash-equal (archive SHA-256 `b0863862…`) and restored from that copy twice
+(312 ms and 223 ms) on the same host. No synthetic DÉMO volume, host-loss
+rehearsal, escrow or schedule exists; every new execution still requires a
+separate owner go.
 
 **Owner decisions recorded 2026-11-30:**
 
-- The off-site destination is deferred; the drill stays blocked until an
-  absolute path is supplied.
+- The off-site destination was deferred; the drill stayed blocked until an
+  absolute path was supplied. Superseded 2026-12-07 by the external-drive path
+  `D:\AUTHORITY-BACKUPS`.
 - The first timed drill will use a synthetic, disposable volume marked DÉMO,
   never the main database.
 - Only preparation is authorized now; execution needs a new explicit go.
@@ -120,14 +124,15 @@ must stay in the off-host destination for the retention window.
 | ADR-0016 condition | Where it stands after this plan |
 |---|---|
 | Failure model, cadence, retention and procedure recorded | Met by the runbook and this plan |
-| Timed drill inside the RTO with an archive younger than the RPO | Not executed |
-| Off-host copy and real-volume data | Destination undecided; synthetic DÉMO volume planned, which is not real data |
-| Evidence at the required level | No drill evidence yet |
+| Timed drill inside the RTO with an archive younger than the RPO | Partially: the external-drive copy restored in 312 ms and 223 ms with an archive within the RPO (2026-12-07, same host); the host-loss stage is not executed |
+| Off-host copy and real-volume data | The main V1 archive has a hash-equal copy on the external drive and was restored from it; the data is the V1 skeleton, not real volume |
+| Evidence at the required level | Two off-site-copy restore evidences (ignored `tmp/backup-run/5607661c`, `9fe6f12e`) and hash records; no host-loss or escrowed-key evidence |
 
 ## 8. Not proven
 
-- No off-host copy, no real-volume timing and no key escrow exist. The first
-  main archive (2026-12-07) is likewise local and unescrowed.
+- A hash-equal off-site copy now exists on the external drive
+  `D:\AUTHORITY-BACKUPS` and was restored from twice, but no host-loss
+  recovery, real-volume timing or key escrow exists.
 - The demo database now exists at V10 through the authorized L07 qualification. On
   2026-12-03 a synthetic demo archive was created locally (54,484 bytes) and
   restored in 668 ms with equal fingerprints; it was re-created on 2026-12-07 with
