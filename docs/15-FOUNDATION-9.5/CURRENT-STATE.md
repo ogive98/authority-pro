@@ -27,7 +27,7 @@ the same package, with its evidence link and date.
 | Local developer experience (Lot 1) | DELIVERED 2026-12-07 under owner instruction; no architectural decision changed | IMPLEMENTED: `jdk:ensure`, `environment:start`, `dev:up`, quickstart | TESTED at unit level (12 tests: JDK policy, download refusal, environment/port/preflight guards) and EXECUTED live 2026-12-07 at `f74de19` under an explicit owner go: dedicated container started and healthy, backend liveness `200 {"status":"UP"}`, frontend `200` (`<title>AUTHORITY`), the three listeners loopback-only, protected containers unchanged by `environment:verify`; no browser interaction | [Local quick start](../LOCAL-QUICKSTART.md), `tools/jdk.mjs`, `tools/dev-up.mjs`; `tmp/dev-up-live/live.log` and `tmp/dev-up-live/evidence-2026-12-07.json` (ignored) |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
 | Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance and orphan enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md), [ADR-0023](../adr/ADR-0023-audit-orphan-tenant-enumeration.md)) | IMPLEMENTED (V9/V10 identifier-only grants, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified; orphan proof reported `tenants=3 orphans=2 observed=2/0/0` and removed exactly `2/0/0` with the recent orphan row preserved). The 2026-12-05 correction makes every purge and the proof one transaction with the evidence run ID as record ID; the ten-test retention suite covers it, but real PostgreSQL fault injection is NOT EXECUTED | `ADR-0018`, `ADR-0022`, `ADR-0023`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
-| Audit tamper evidence (ADR-0024 slice B) | APPROVED 2026-12-04 (owner, slice B only; slices C, A and D deferred) | IMPLEMENTED at unit level (new `audit.integrity.anchored` taxonomy, guarded `tools/audit-integrity.mjs`, manifest `audit` block) | TESTED locally 2026-12-04 (17 audit-integrity tests and 22 backup tests, including simulated snapshot/refusal regressions; backend metadata acceptance and rejection tests; 245 unit and 8 packaged tests; 204 tool tests); end-to-end anchor and verify on a qualification database NOT EXECUTED | [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md); tool and backup tests; detection only from anchor to anchor |
+| Audit tamper evidence (ADR-0024 slice B) | APPROVED 2026-12-04 (owner, slice B only; slices C, A and D deferred) | IMPLEMENTED (new `audit.integrity.anchored` taxonomy, guarded `tools/audit-integrity.mjs`, manifest `audit` block) | TESTED locally 2026-12-04 (17 audit-integrity tests and 22 backup tests, including simulated snapshot/refusal regressions; backend metadata acceptance and rejection tests) and EXECUTED 2026-12-07 on the disposable `authority_pro_l07_ui_test` at `4761450` under an explicit owner go: activated anchor over 22 canonical rows wrote record `76f1dc44` (schema_version 2, digest `013105ce…`, closed window), `verify` MATCH, tampered anchor DRIFT (exit 2), cross-database anchor refused before access, missing activation refused with no write, main database refused; a version-3 demo backup manifest with the `audit` block (23 rows) was created and restored in 453 ms | [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md); `tmp/audit-integrity/run-76f1dc44-…`, `run-d401de34-…`, `run-2156c9b3-…` and `tmp/backup-run/98966c18-…`, `62730a9d-…` (ignored); detection only from anchor to anchor |
 | Master directive Phase 0 audit (T7) | PRODUCED 2026-12-02 against the owner's final-socle vision | AUDIT COMPLETE, implementation gated | REVIEWED against source, tools, tests and CI; classification uses IMPLEMENTED / PARTIAL / DOCUMENTED ONLY / ABSENT / OWNER DECISION | [Phase 0 audit and roadmap](MASTER-DIRECTIVE-PHASE-0-AUDIT.md); increments G1–G13 proposed |
 | Self-service session revocation (G2a) | IMPLEMENTED 2026-12-02 without a new permission or schema | IMPLEMENTED | TESTED locally 2026-12-02 (4 controller tests, 2 service tests, 3 preferences tests; 208 unit and 8 packaged backend tests; 105 frontend tests) | `POST /api/v1/auth/sessions/revoke-others`; guarded operator enable/disable and forced session purge were subsequently delivered under ADR-0019 |
 | Session inventory and targeted revocation (G2b) | IMPLEMENTED 2026-12-02 without schema or new permission | IMPLEMENTED | TESTED locally 2026-12-02 (6 controller and 4 adapter tests, 4 service and 4 preferences tests; 218 unit and 8 packaged backend tests; 113 frontend tests); five Foundation jobs succeeded at `c3be4b9` (run 46880003252) | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`; derived SHA-256 reference, 404/409 semantics |
@@ -39,7 +39,7 @@ the same package, with its evidence link and date.
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `058bedd` (run 47509419764, 2026-12-05, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
-| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (synthetic V9 archive created and verified 2026-12-03; main source never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence; backup evidence |
+| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (synthetic V9 archive created and verified 2026-12-03; re-executed 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms; main source never executed) | Same-cluster V1 drill passed; timed off-host drill NOT EXECUTED | ADR-0016; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
 
 ## 3. What is true at this revision
@@ -228,9 +228,21 @@ the same package, with its evidence link and date.
   audit digests are explicitly refused, not reinterpreted or silently discarded.
   The external JSON manifest is plaintext and unauthenticated: AES-256-GCM
   authenticates the dump, not its sidecar. Seventeen integrity and twenty-two backup
-  tests cover statements, mocked snapshot lifecycle, V1 behavior and refusals.
-  No corrected path was executed against PostgreSQL, and no anchor/verify ran end
-  to end; no tamper-proof claim is made and R-008 stays partially closed.
+  tests cover statements, mocked snapshot lifecycle, V1 behavior and refusals. The
+  corrected path was EXECUTED on the disposable `authority_pro_l07_ui_test` on
+  2026-12-07 at `4761450` under an explicit owner go: an activated anchor over 22
+  canonical rows wrote `audit.integrity.anchored` record `76f1dc44` (schema_version 2
+  with the 64-hex digest, row count and closed window in metadata), `verify` reported
+  MATCH, a tampered anchor file reported DRIFT with exit 2, a cross-database anchor
+  was refused before database access, a missing activation refused with no write, and
+  the main database was refused by name. The same day, a demo backup of that database
+  produced a version-3 manifest carrying the `audit` block (23 rows,
+  `jsonb-array-v1`) and its restore into `authority_pro_restore_drill` passed in
+  453 ms with equal catalog and Flyway fingerprints (both records
+  `acceptanceEvidence: false`). No tamper-proof claim follows — detection is only
+  from anchor to anchor, the manifest stays unauthenticated, and R-008 stays
+  partially closed for main-database scope, trusted reference custody and slices C,
+  A and D.
 - Local developer experience delivered 2026-12-07 under owner instruction:
   `npm run jdk:ensure` reuses the pinned Temurin 21.0.13+9 JDK or installs the
   Adoptium archive after verifying its committed SHA-256 and size; `npm run dev:up`
@@ -378,7 +390,13 @@ the same package, with its evidence link and date.
   Flyway fingerprints and dropped the target (evidence
   `tmp/backup-run/a696a647-...json` and `...41fbb1b9-...json`, ignored). Both
   records carry `acceptanceEvidence: false`; the destination was a local test
-  folder, not off-host, and the main source has never been executed. The demo source history check accepts any contiguous released
+  folder, not off-host, and the main source has never been executed. On 2026-12-07
+  the same guarded demo source was re-executed at `4761450`: `create` produced a
+  55,696-byte archive whose manifest is `version: 3` with an `audit` block over 23
+  canonical rows (`jsonb-array-v1`, window closed at dump time), and `verify`
+  restored it in 453 ms with equal catalog and Flyway fingerprints and dropped the
+  target (`tmp/backup-run/98966c18-...json` and `...62730a9d-...json`, ignored).
+  The demo source history check accepts any contiguous released
   history (V1–V10, at least one applied migration) instead of a hard-coded
   V1–V5 list, which had made the demo path unusable once V6–V10 landed; a tool
   test pins the acceptance and the refusals. The owner's first
