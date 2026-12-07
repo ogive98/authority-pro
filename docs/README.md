@@ -159,7 +159,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0024 — Audit tamper evidence: threat model (proposed)](adr/ADR-0024-audit-tamper-evidence.md)
 - [0025 — Accepted bounded security-attempt admission for access denials](adr/ADR-0025-bounded-attempt-admission.md)
 - [0026 — Accepted identity control-plane audit append (documented exception, option A)](adr/ADR-0026-identity-control-plane-audit-append.md)
-- [0027 — Proposed authenticated backup-manifest provenance](adr/ADR-0027-authenticated-backup-manifest-provenance.md)
+- [0027 — Accepted authenticated backup-manifest provenance (option A)](adr/ADR-0027-authenticated-backup-manifest-provenance.md)
 
 ## Reference
 

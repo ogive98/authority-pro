@@ -100,7 +100,7 @@ Those six orientations alone did not approve numeric versions, SQL/grants, ident
 | 0011 | URI API versioning and tenant selection/header contract | APPROVED orientations plus bounded L02 local probes/error envelope; tenant headers, identity integration and hosted exposure remain PROPOSED | L02 probes/errors qualified; functional API/tenant selection NOT IMPLEMENTED |
 | 0025 | Bounded security-attempt admission for access denials | APPROVED 2026-12-05 — option A, synchronous admission, one named export | Implemented locally; `access -> audit::attempt-admission` is the only Java edge; isolated JDBC burst/store-outage proof pending in L08 |
 | 0026 | Identity control-plane audit append boundary | APPROVED 2026-12-05 — option A, documented exception, no second module edge | Four identity adapters keep direct writes, now pinned by action-code allowlist, contract, schema-drift and writer-inventory tests; option B remains future work |
-| 0027 | Authenticated backup-manifest provenance | PROPOSED 2026-12-07 — option A recommended, not selected; owner approval required | NOT IMPLEMENTED; no key, signature or backup execution; negative cases defined for later guarded tests |
+| 0027 | Authenticated backup-manifest provenance | APPROVED 2026-12-07 — option A, detached signature over canonical v3 manifest bytes | NOT IMPLEMENTED; key custody and remaining owner inputs still required before code; no key, signature or backup execution |
 
 ### L02 skeleton decisions — 2026-11-18
 

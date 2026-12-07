@@ -1,8 +1,9 @@
 # ADR-0027 — Authenticated backup-manifest provenance
 
-**Decision status:** PROPOSED 2026-12-07 — no option selected; owner approval required.  
+**Decision status:** APPROVED 2026-12-07 — option A selected by the owner.  
 **Capability status:** NOT IMPLEMENTED. No key, signature, destination or backup
-execution is authorized by this proposal.  
+execution is authorized by this decision; key custody and the remaining owner inputs
+must be recorded before any code.  
 **Proposal date:** 2026-12-07.  
 **Proposal owner:** Recovery tooling maintainer and security owner.  
 **Decision authority:** Project owner (N0 foundation security).  
@@ -64,13 +65,13 @@ reference or hash chain. Benefits: detects rollback and substitution relative to
 destination and supports freshness. Limits: a second store with availability and
 receipt handling; not standalone without A or B.
 
-## 4. Proposed decision
+## 4. Decision and reasons
 
-If approved, option A is the primary binding, C is added only if rollback or freshness
-must be detected against an attacker who can rewrite the destination, and B is the
-fallback when signing-key custody is impractical.
+Option A is approved as the primary binding. C is added only if the owner also requires
+rollback or freshness detection against an attacker who can rewrite the destination; B
+is not selected and remains a fallback only through a future owner decision.
 
-The implementation would be constrained as follows:
+The implementation is constrained as follows:
 
 1. The signed payload is the canonical v3 manifest byte sequence already exported for
    reads and dump; no ad hoc field order or re-serialization is allowed.
@@ -90,8 +91,8 @@ The implementation would be constrained as follows:
 
 ## 5. Security and evidence
 
-Adversary model to be confirmed by the owner: an actor who can read and write the
-backup destination but does not hold the signing key. Under that model A detects
+Adversary model: an actor who can read and write the backup destination but does not
+hold the signing key. The owner still has to confirm whether that actor is assumed. Under that model A detects
 relabeling, substitution, audit-block removal, date rewriting and, with C, rollback.
 A does not protect against a database administrator altering state before the dump, a
 holder of the signing key, destination deletion or loss of the public key.
@@ -111,8 +112,12 @@ decision.
 ## 7. Decision record
 
 - **Proposal date:** 2026-12-07.
-- **Status:** PROPOSED; no option selected and no approval implied.
-- **Owner inputs required:** adversary model, key custody/escrow/rotation, whether C
-  is mandatory, accepted negative cases and old-manifest policy.
-- **Not authorized by this proposal:** key generation, signing implementation, backup
+- **Decision date:** 2026-12-07.
+- **Approver:** Project owner (option A selected in the working session).
+- **Scope approved:** detached signature over canonical v3 manifest bytes as the
+  primary provenance binding; no other option selected.
+- **Owner inputs still required before code:** adversary-model confirmation, key
+  custody/escrow/rotation, whether C is mandatory, accepted negative cases and
+  old-manifest policy.
+- **Not authorized by this decision:** key generation, signing implementation, backup
   or restore execution, destination setup, main-database access or deployment.

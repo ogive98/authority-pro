@@ -207,9 +207,9 @@ model, key custody/escrow/rotation, whether an external reference is mandatory, 
 negative acceptance cases (relabel, removed audit block, forged date, rollback to an
 older valid pair, wrong key). This section selects nothing and changes no ADR; a
 provenance design needs a new ADR or an explicit owner-approved amendment. The option A
-design is drafted for owner review in
-[ADR-0027](../../adr/ADR-0027-authenticated-backup-manifest-provenance.md), which is
-PROPOSED and implements nothing.
+design was approved on 2026-12-07 in
+[ADR-0027](../../adr/ADR-0027-authenticated-backup-manifest-provenance.md); key custody
+and the remaining owner inputs are still required and nothing is implemented.
 
 ## Related
 
