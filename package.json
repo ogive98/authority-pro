@@ -34,10 +34,10 @@
     "dev:up": "node tools/dev-up.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "ajv": "8.20.0",
     "jsdom": "31.0.1",
-    "mermaid": "12.3.0",
+    "mermaid": "12.4.1",
     "pg": "8.23.1"
   }
 }
