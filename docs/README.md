@@ -161,6 +161,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0025 — Accepted bounded security-attempt admission for access denials](adr/ADR-0025-bounded-attempt-admission.md)
 - [0026 — Accepted identity control-plane audit append (documented exception, option A)](adr/ADR-0026-identity-control-plane-audit-append.md)
 - [0027 — Accepted authenticated backup-manifest provenance (option A)](adr/ADR-0027-authenticated-backup-manifest-provenance.md)
+- [0028 — Accepted backup passphrase escrow (offline vault)](adr/ADR-0028-backup-passphrase-escrow.md)
 
 ## Reference
 

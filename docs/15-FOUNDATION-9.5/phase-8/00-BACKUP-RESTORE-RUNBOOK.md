@@ -38,8 +38,8 @@ Not covered:
 - Point-in-time recovery: no WAL archiving exists.
 - Site loss while the only archive sits on the same host: the current destination
   is a local test folder and is not off-host.
-- Passphrase loss: it is never stored and has no escrow; a lost passphrase makes
-  every archive unreadable.
+- Passphrase loss before the ADR-0028 escrow is sealed and recovery-tested: a
+  lost passphrase makes every archive unreadable.
 - Tenant-selective restore, audit consistency across modules, reversible
   application migrations and cross-provider portability.
 
@@ -97,8 +97,16 @@ Not covered:
   to Docker or recorded.
 - Use at least 16 characters; keep it in the owner's password manager, not next to
   the archive or the destination.
-- There is no key escrow. Losing the passphrase means losing every archive; this
-  limitation must be resolved before the target is accepted.
+- Escrow is decided ([ADR-0028](../../adr/ADR-0028-backup-passphrase-escrow.md)):
+  the passphrase is kept in the owner's password manager plus one sealed,
+  tamper-evident off-site copy (bank safe or trusted custodian). Sealing that
+  copy and passing the first recovery test are owner actions; neither has been
+  executed. Recovery test every six months and after any custodian change:
+  reproduce the passphrase from the sealed copy only, run `backup:verify` on the
+  latest off-site archive, re-seal and record date, archive name and result (no
+  secret). A failed or unreadable test means the escrow is broken and must be
+  re-established before any acceptance claim. The secret never enters the
+  repository, logs, evidence or chat.
 
 ## 5. Procedure A — create a backup
 
@@ -154,8 +162,9 @@ only.
 | Off-host copy and real-volume data | The main V1 archive now has a hash-equal copy on the external drive `D:\AUTHORITY-BACKUPS`, restored twice from that medium; the data is the V1 skeleton, not real volume, and no escrow exists |
 | Evidence at the required level | Same-cluster V1 drill and synthetic demo evidence exist; corrected snapshot/audit paths have unit tests only; operational acceptance remains open |
 
-Acceptance also requires key escrow and a repeated drill on a schedule; both are
-open. Until then the Lite targets remain policy, not a verified objective.
+Acceptance also requires a sealed, recovery-tested escrow (ADR-0028) and a
+repeated drill on a schedule; both remain open. Until then the Lite targets
+remain policy, not a verified objective.
 
 ## 8. Qualification protocol and unresolved integrity limits — 2026-12-04
 

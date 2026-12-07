@@ -132,7 +132,9 @@ must stay in the off-host destination for the retention window.
 
 - A hash-equal off-site copy now exists on the external drive
   `D:\AUTHORITY-BACKUPS` and was restored from twice, but no host-loss
-  recovery, real-volume timing or key escrow exists.
+  recovery or real-volume timing exists; escrow is decided
+  ([ADR-0028](../../adr/ADR-0028-backup-passphrase-escrow.md)) but not sealed
+  or tested.
 - The demo database now exists at V10 through the authorized L07 qualification. On
   2026-12-03 a synthetic demo archive was created locally (54,484 bytes) and
   restored in 668 ms with equal fingerprints; it was re-created on 2026-12-07 with
