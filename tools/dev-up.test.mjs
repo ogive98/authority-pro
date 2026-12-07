@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import {
+  parseArguments, portIsFree, preflight, readEnvironmentState, sanitizedEnvironment,
+} from './dev-up.mjs';
+
+function temporaryDirectory() {
+  const directory = mkdtempSync(join(tmpdir(), 'authority-dev-up-'));
+  return { directory, dispose: () => rmSync(directory, { recursive: true, force: true }) };
+}
+
+const pinnedImage = 'postgres@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685';
+
+function stateFor(root, overrides = {}) {
+  return {
+    version: 1,
+    id: 'f7706f0d-91d2-4b75-832b-9c03f967c564',
+    root,
+    image: pinnedImage,
+    phase: 'verified',
+    ...overrides,
+  };
+}
+
+function fixture() {
+  const temporary = temporaryDirectory();
+  const jdk = join(temporary.directory, 'jdk');
+  mkdirSync(jdk);
+  const jar = join(temporary.directory, 'backend.jar');
+  const cli = join(temporary.directory, 'ng.js');
+  writeFileSync(jar, '');
+  writeFileSync(cli, '');
+  return { ...temporary, jdk, jar, cli };
+}
+
+test('dev:up accepts no arguments', () => {
+  assert.deepEqual(parseArguments([]), undefined);
+  assert.throws(() => parseArguments(['--background']), /no arguments/);
+});
+
+test('the backend child environment drops overrides and trusted-local shortcuts', () => {
+  const environment = sanitizedEnvironment({
+    PATH: 'C:\\Windows',
+    TEMP: 'C:\\Temp',
+    JAVA_HOME: 'C:\\old-jdk',
+    AUTHORITY_PRO_MODE: 'data-local',
+    AUTHORITY_PRO_TRUST_LOCAL: '1',
+    AUTHORITY_PRO_ENVIRONMENT_ID: 'f7706f0d',
+    SPRING_PROFILES_ACTIVE: 'private',
+    PGPASSWORD: 'private',
+    DB_NAME: 'private',
+    JAVA_TOOL_OPTIONS: '-Xrunjdwp',
+    COMPOSE_PROJECT_NAME: 'other',
+  }, 'C:\\jdk');
+  assert.deepEqual(environment, {
+    PATH: 'C:\\Windows',
+    TEMP: 'C:\\Temp',
+    COMPOSE_PROJECT_NAME: 'other',
+    JAVA_HOME: 'C:\\jdk',
+    AUTHORITY_PRO_MODE: 'skeleton-local',
+  });
+  assert.equal(environment.AUTHORITY_PRO_TRUST_LOCAL, undefined);
+});
+
+test('the environment state must be the verified environment of this checkout', () => {
+  const temporary = temporaryDirectory();
+  try {
+    const file = join(temporary.directory, 'environment.json');
+    writeFileSync(file, JSON.stringify(stateFor(temporary.directory)));
+    assert.equal(readEnvironmentState(file, temporary.directory).phase, 'verified');
+    writeFileSync(file, JSON.stringify(stateFor(temporary.directory, { phase: 'preparing' })));
+    assert.throws(() => readEnvironmentState(file, temporary.directory), /ENVIRONMENT_NOT_VERIFIED/);
+    writeFileSync(file, JSON.stringify(stateFor('C:\\other')));
+    assert.throws(() => readEnvironmentState(file, temporary.directory), /ENVIRONMENT_OTHER_CHECKOUT/);
+    writeFileSync(file, JSON.stringify(stateFor(temporary.directory, { image: 'postgres:latest' })));
+    assert.throws(() => readEnvironmentState(file, temporary.directory), /ENVIRONMENT_IMAGE_DRIFT/);
+    assert.throws(() => readEnvironmentState(join(temporary.directory, 'absent.json'), temporary.directory),
+      /ENVIRONMENT_NOT_PREPARED/);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('port detection reports a listener and releases it', async () => {
+  const server = createServer();
+  await new Promise(resolvePromise => server.listen({ host: '127.0.0.1', port: 0, exclusive: true }, resolvePromise));
+  const { port } = server.address();
+  try {
+    assert.equal(await portIsFree(port), false);
+  } finally {
+    await new Promise(resolvePromise => server.close(resolvePromise));
+  }
+  assert.equal(await portIsFree(port), true);
+});
+
+test('preflight names each missing prerequisite in order', async () => {
+  const f = fixture();
+  const base = { env: {}, inspect: () => [], jar: f.jar, cli: f.cli,
+    resolveJdkFn: () => ({ home: f.jdk, source: 'JAVA_HOME' }),
+    checkPort: async () => true, readState: () => ({}) };
+  try {
+    await assert.rejects(preflight({ ...base, resolveJdkFn: () => null }),
+      /JDK_MISSING run npm run jdk:ensure/);
+    await assert.rejects(preflight({ ...base, jar: join(f.directory, 'absent.jar') }),
+      /BACKEND_JAR_MISSING run npm run check:backend/);
+    await assert.rejects(preflight({ ...base, cli: join(f.directory, 'absent.js') }),
+      /FRONTEND_DEPS_MISSING run npm --prefix frontend ci/);
+    await assert.rejects(preflight({ ...base, checkPort: async port => port !== 8080 }),
+      /BACKEND_PORT_BUSY 127\.0\.0\.1:8080/);
+    await assert.rejects(preflight({ ...base, checkPort: async port => port !== 4200 }),
+      /FRONTEND_PORT_BUSY 127\.0\.0\.1:4200/);
+    await assert.rejects(preflight({ ...base, readState: () => { throw new Error('ENVIRONMENT_NOT_PREPARED'); } }),
+      /ENVIRONMENT_NOT_PREPARED/);
+    const ready = await preflight(base);
+    assert.equal(ready.jdk.home, f.jdk);
+    assert.equal(ready.jdk.source, 'JAVA_HOME');
+  } finally {
+    f.dispose();
+  }
+});

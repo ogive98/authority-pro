@@ -430,6 +430,32 @@ module or backup/restore drill is delivered by these environment checks. G2 stay
 open. Future application processes must receive only their own restricted secret,
 never the multi-role operator credential bundle.
 
+## Local developer experience — 2026-12-07
+
+Owner-instructed Lot 1 delivery, additive to every existing command; no security
+control, role, port, image, volume or database was changed.
+
+- `npm run jdk:ensure` (`tools/jdk.mjs`) reuses the approved Temurin 21.0.13+9 JDK from
+  `tmp/l02/tooling/` or a compatible `JAVA_HOME`, and otherwise downloads the pinned
+  Adoptium archive over HTTPS only from `github.com`/`*.githubusercontent.com`,
+  verifying the committed SHA-256 and size before extraction. The pinned checksum
+  `a4dbaa05…` matches Adoptium's published asset for `jdk-21.0.13+9`. No system-wide
+  Java change and no overwrite of an existing directory.
+- `npm run environment:start` exposes the existing guarded `start` action (start the
+  verified dedicated container if stopped, then run the full environment verify).
+- `npm run dev:up` (`tools/dev-up.mjs`) refuses on a missing/incompatible JDK, absent
+  environment state, missing backend JAR or frontend dependencies, occupied `8080`
+  or `4200`, or a drifted environment image. It then starts the environment through
+  the guarded tool, supervises the backend (`skeleton-local`) and the Angular dev
+  server, waits for readiness, and stops only the children it started on Ctrl+C.
+  The backend child environment strips every `SPRING_*`, `SERVER_*`, `PG*`, `DB_*`
+  and `AUTHORITY_PRO_*` variable, so no trust-local shortcut exists.
+- [Local quick start](LOCAL-QUICKSTART.md) is the short entry point; the stale
+  `.env.example` example port was corrected to the real dedicated `5434`.
+- Unit-level evidence only: 12 tooling tests cover the JDK policy and refusals,
+  archive hash/size, environment identity, port detection and preflight ordering.
+  A live `dev:up` startup and a real archive download were NOT EXECUTED.
+
 ## L03 isolated qualification evidence — 2026-11-19
 
 **Scope:** authorized technical qualification only, under the [isolated qualification decision](00-GOVERNANCE/DECISION-MANAGEMENT.md#l03-isolated-qualification-authorization--2026-11-19). This supplies partial C03/C04/C05/C43 isolation/persistence and C34 recovery evidence, not delivered application capabilities or closure of G2–G5. Working-tree documentation is uncommitted; scratch code and reports are retained under ignored `tmp/l03-qualification/`, not shipped in the L02 artifact or reproducible from a fresh clone alone.

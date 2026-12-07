@@ -20,6 +20,7 @@ and deployment gates remain open.
 
 ## Start here
 
+- [Local quick start](LOCAL-QUICKSTART.md)
 - [Coverage inventory and technical capability matrix](PACK-INVENTORY.md)
 - [Three delivery levels and proposed implementation lots](13-IMPLEMENTATION/IMPLEMENTATION-PHASES.md)
 - [Decision management and approval basis](00-GOVERNANCE/DECISION-MANAGEMENT.md)

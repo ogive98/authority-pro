@@ -61,6 +61,9 @@ These validate document links, index coverage, Mermaid syntax and proposed JSON
 manifest fixtures. They do not test an application, prove runtime security or
 render/visually review diagrams.
 
+For daily local development, follow the [local quick start](docs/LOCAL-QUICKSTART.md):
+`npm run jdk:ensure` and `npm run environment:prepare` once, then `npm run dev:up`.
+
 ## L01 compatibility checkpoint — 2026-11-17
 
 The [candidate matrix and probe evidence](docs/adr/ADR-0010-java-spring-versions.md)
