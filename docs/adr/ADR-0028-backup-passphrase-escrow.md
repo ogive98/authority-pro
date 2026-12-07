@@ -1,9 +1,10 @@
 # ADR-0028 — Backup passphrase escrow and recovery custody
 
 **Decision status:** APPROVED 2026-12-07 — offline-vault escrow selected by the owner.  
-**Capability status:** DECIDED, NOT SET UP — the custody procedure is defined; no
-escrow copy exists, no recovery test has been executed, and the guarded tools and
-their behavior are unchanged by this decision.  
+**Capability status:** DECIDED AND FIRST RECOVERY-TESTED 2026-12-07 — the sealed
+off-site envelope reproduced the passphrase and the off-site archive restored in
+393 ms (`tmp/backup-run/ade0ac6f`, ignored). The guarded tools and their behavior
+are unchanged by this decision; the six-month retest cadence continues.  
 **Proposal date:** 2026-12-07.  
 **Proposal owner:** Recovery tooling maintainer and security owner.  
 **Decision authority:** Project owner (N0 foundation security).  
@@ -13,7 +14,8 @@ their behavior are unchanged by this decision.
 [ADR-0027](ADR-0027-authenticated-backup-manifest-provenance.md).  
 **Related evidence:** first sealed main archive and the verified off-site copy of
 2026-12-07 (`tmp/backup-run/0dbf990b`, `466fb910`, `5607661c`, `9fe6f12e`,
-ignored); the passphrase policy in [`tools/backup-run.mjs`](../../tools/backup-run.mjs).
+`f9862dd5`, `a48e215c`, `ade0ac6f`, ignored); the passphrase policy in
+[`tools/backup-run.mjs`](../../tools/backup-run.mjs).
 
 ## 1. Context and problem
 
@@ -102,17 +104,21 @@ collusion or coercion, compromise of the password manager, and loss of the
 envelope before a recovery test (which returns the programme to today's
 unescrowed state).
 
-No escrow copy, envelope, custodian appointment or recovery test was created by
-this decision. The existing archive and copy evidence remains the only executed
-backup evidence.
+The envelope was sealed and stored off-site on 2026-12-07, and the first recovery
+test passed the same day: the passphrase was reproduced from the sealed copy only
+and `verify` restored the off-site archive in 393 ms
+(`tmp/backup-run/ade0ac6f`, ignored). The custodian and location stay in the
+owner's non-secret notes; the repository records only that the mechanism is
+decided and when the tests passed.
 
 ## 6. Residual risk and review
 
-Until the envelope is sealed and a recovery test passes, archives remain exposed
-to passphrase loss. The decision is reviewed after each recovery test, on any
-custodian or location change, on any passphrase rotation proposal, and whenever
-ADR-0027 key custody changes. Option D remains unavailable while ADR-0016
-acceptance depends on escrow.
+With the envelope sealed and the first recovery test passed, the remaining
+exposure is the loss of both the everyday passphrase and the single sealed copy.
+The decision is reviewed after each six-month recovery test, on any custodian or
+location change, on any passphrase rotation proposal, and whenever ADR-0027 key
+custody changes. Option D remains unavailable while ADR-0016 acceptance depends
+on escrow.
 
 ## 7. Decision record
 
@@ -125,7 +131,11 @@ acceptance depends on escrow.
 - **Owner inputs recorded:** mechanism A; semi-annual recovery test; custodian is
   the owner unless a trusted person or bank safe is appointed; evidence is
   non-secret (date, archive name, result).
-- **Still open before escrow is complete:** sealing the off-site copy, appointing
-  the custodian if any, and passing the first recovery test.
+- **First recovery test:** PASSED 2026-12-07 — the passphrase was reproduced from
+  the sealed off-site copy only and the off-site archive restored in 393 ms
+  (`tmp/backup-run/ade0ac6f`). Next test due six months later or after any
+  custodian change.
+- **Still open before escrow is scheduled:** nothing for setup; the six-month
+  retest cadence and any custodian change remain operational duties.
 - **Not authorized by this decision:** storing the passphrase or any share in the
   repository or tools, changing backup behavior, rotation, or any deployment.
