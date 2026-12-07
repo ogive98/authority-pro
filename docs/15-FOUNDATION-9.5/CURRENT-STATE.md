@@ -1,7 +1,7 @@
 # Authority Pro — Current State
 
 **Decision status:** Status snapshot; no new decision is taken here.
-**Delivery status:** Evidence-based status snapshot dated 2026-12-05. The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `058bedd` by green run 47509419764 (documentation, frontend, backend, security and migrations jobs); the latest local backend clean verify ran on 2026-12-05 with 281 unit and 8
+**Delivery status:** Evidence-based status snapshot dated 2026-12-07 (the 2026-12-07 entry is a local live `dev:up` run, see section 3). The Phase 0 baseline is revision `27e9b14`; the latest isolated qualification rerun is dated 2026-12-03 (L04 36, L05 47 and L06 19 checks, plus two L07 journeys); the snapshot is qualified at `058bedd` by green run 47509419764 (documentation, frontend, backend, security and migrations jobs); the latest local backend clean verify ran on 2026-12-05 with 281 unit and 8
 packaged tests plus the Spotless formatting check; run 47509419764 covered the prior
 257-unit corrections remotely. Revision numbers elsewhere in this package are evidence anchors, not the current HEAD.
 **Document validation status:** DRAFT — G0 approval is not established by the inspected records. This is the working status index, the Pack Inventory preserves historical requirements/evidence, the evidence matrix qualifies claims, and explicit owner decisions/ADRs govern authorization. Neither publication nor this reconciliation approves G0.
@@ -24,7 +24,7 @@ the same package, with its evidence link and date.
 | L06 protected inventory | APPROVED (three owner decisions) | IMPLEMENTED | TESTED in isolation (E5 isolated, 19 checks, rerun 2026-12-03 on its retained V1–V10 database) | Pack Inventory L06 section |
 | L07 Angular application | Per-slice approvals | IMPLEMENTED | 113 unit tests (E3); public screens checked in a browser (E4 local); two browser journeys (one anonymous, one authenticated) passed in Chromium against the disposable `authority_pro_l07_ui_test` database (E4 local, 2026-12-01) and again after V8, V9 and V10 on 2026-12-03 | Pack Inventory L07 section; journey evidence `tmp/l07-ui/journey-c2031b4c-55e3-4cab-a526-ce765d99ed3a.json`, `tmp/l07-ui/journey-cf33c026-f542-4eeb-9dda-822623ab07fe.json`, `tmp/l07-ui/journey-0416c7f7-ff97-4604-bf9a-54bf1e689813.json`, `tmp/l07-ui/journey-14ad8bcc-7259-4a14-b044-7cdcf351cef6.json` and `tmp/l07-ui/journey-2335c55e-1a20-4834-b7aa-1ca2c2209a85.json` (ignored) |
 | L08 integrated qualification | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Implementation phases |
-| Local developer experience (Lot 1) | DELIVERED 2026-12-07 under owner instruction; no architectural decision changed | IMPLEMENTED: `jdk:ensure`, `environment:start`, `dev:up`, quickstart | TESTED at unit level (12 tests: JDK policy, download refusal, environment/port/preflight guards); a live `dev:up` startup is NOT EXECUTED | [Local quick start](../LOCAL-QUICKSTART.md), `tools/jdk.mjs`, `tools/dev-up.mjs` |
+| Local developer experience (Lot 1) | DELIVERED 2026-12-07 under owner instruction; no architectural decision changed | IMPLEMENTED: `jdk:ensure`, `environment:start`, `dev:up`, quickstart | TESTED at unit level (12 tests: JDK policy, download refusal, environment/port/preflight guards) and EXECUTED live 2026-12-07 at `f74de19` under an explicit owner go: dedicated container started and healthy, backend liveness `200 {"status":"UP"}`, frontend `200` (`<title>AUTHORITY`), the three listeners loopback-only, protected containers unchanged by `environment:verify`; no browser interaction | [Local quick start](../LOCAL-QUICKSTART.md), `tools/jdk.mjs`, `tools/dev-up.mjs`; `tmp/dev-up-live/live.log` and `tmp/dev-up-live/evidence-2026-12-07.json` (ignored) |
 | Login throttle durability (T5) | DECIDED 2026-12-02 (owner tranche): unchanged thresholds, durable shared store | IMPLEMENTED (V6) | TESTED locally 2026-12-02 (204 unit tests; two browser journeys; JDBC draft at V6); V1–V6 green remotely at `d00b7df` (run 46832991435) | V6, `JdbcLoginThrottleQualification`, migrations job |
 | Audit retention (T6) | DECIDED 2026-12-02 (owner): 90-day window, guarded tool disabled; maintenance and orphan enumeration decided 2026-12-03 ([ADR-0022](../adr/ADR-0022-maintenance-tenant-enumeration.md), [ADR-0023](../adr/ADR-0023-audit-orphan-tenant-enumeration.md)) | IMPLEMENTED (V9/V10 identifier-only grants, tool, no scheduler) | TESTED locally 2026-12-03 (10 retention tests; dry run enumerated one tenant; activated runs purged 1/1/1 eligible rows, preserved newer rows, a repeat observed 0/0/0, and one `audit.retention.executed` record was verified; orphan proof reported `tenants=3 orphans=2 observed=2/0/0` and removed exactly `2/0/0` with the recent orphan row preserved). The 2026-12-05 correction makes every purge and the proof one transaction with the evidence run ID as record ID; the ten-test retention suite covers it, but real PostgreSQL fault injection is NOT EXECUTED | `ADR-0018`, `ADR-0022`, `ADR-0023`, `tools/audit-retention.mjs`; activation and main-database scope remain owner decisions |
 | Audit tamper evidence (ADR-0024 slice B) | APPROVED 2026-12-04 (owner, slice B only; slices C, A and D deferred) | IMPLEMENTED at unit level (new `audit.integrity.anchored` taxonomy, guarded `tools/audit-integrity.mjs`, manifest `audit` block) | TESTED locally 2026-12-04 (17 audit-integrity tests and 22 backup tests, including simulated snapshot/refusal regressions; backend metadata acceptance and rejection tests; 245 unit and 8 packaged tests; 204 tool tests); end-to-end anchor and verify on a qualification database NOT EXECUTED | [ADR-0024](../adr/ADR-0024-audit-tamper-evidence.md); tool and backup tests; detection only from anchor to anchor |
@@ -239,7 +239,17 @@ the same package, with its evidence link and date.
   guarded tool, then supervises backend `skeleton-local` and the Angular dev server
   with Ctrl+C cleanup. The backend child environment strips every override prefix;
   no trust-local shortcut exists, and `.env.example` now names the real `5434`.
-  Refusal paths are unit-tested; a live `dev:up` startup and a real download were
+  Refusal paths are unit-tested. A live `dev:up` startup was EXECUTED on 2026-12-07
+  at `f74de19` after an explicit owner go: preflight reused the pinned project JDK
+  (no download), the dedicated container reached `healthy` on `127.0.0.1:5434`, the
+  backend answered `200 {"status":"UP"}` on liveness, the frontend answered `200`
+  with `<title>AUTHORITY`, every listener bound loopback only, and a following
+  `environment:verify` reported the three protected containers unchanged and no
+  concurrent change. The run was stopped with the tool's win32 force fallback
+  because the scripted session has no shared console for Ctrl+C; ports were freed
+  and the container was left running as the quickstart states. No browser
+  interaction occurred. Evidence: `tmp/dev-up-live/live.log` and
+  `tmp/dev-up-live/evidence-2026-12-07.json` (ignored). A real JDK download remains
   NOT EXECUTED.
 - Documentation checks pass with 0 errors: 94 documents, 1168 links, 12 diagrams, plus
   204 tool tests.- Observability exposure is decided and tested (2026-12-01, tranche T2): the
