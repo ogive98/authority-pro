@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   installShutdownHandlers, parseArguments, portIsFree, preflight, readEnvironmentState, sanitizedEnvironment,
-  stopChild, waitFor,
+  stopChild, stopReport, waitFor, writeStopReport,
 } from './dev-up.mjs';
 
 function temporaryDirectory() {
@@ -315,4 +315,43 @@ test('disposing supervision removes every child and signal listener', () => {
   child.emit('exit', 1, null);
   emitter.emit('SIGINT');
   assert.deepEqual(calls, []);
+});
+
+test('a stop report names each child and keeps the reason', () => {
+  const report = stopReport({
+    startedAt: Date.parse('2026-12-08T10:00:00.000Z'),
+    stoppedAt: Date.parse('2026-12-08T10:00:05.000Z'),
+    code: 130,
+    reason: 'Stopping AUTHORITY PRO local processes.',
+    children: [{ spawnfile: 'java.exe' }, { spawnfile: 'node.exe' }],
+    results: [{ status: 'stopped' }, { status: 'forced' }],
+  });
+  assert.deepEqual(report, {
+    version: 1,
+    startedAt: '2026-12-08T10:00:00.000Z',
+    stoppedAt: '2026-12-08T10:00:05.000Z',
+    exitCode: 130,
+    reason: 'Stopping AUTHORITY PRO local processes.',
+    children: [
+      { label: 'backend', spawnfile: 'java.exe', status: 'stopped' },
+      { label: 'frontend', spawnfile: 'node.exe', status: 'forced' },
+    ],
+  });
+});
+
+test('a stop report is written as JSON under the evidence directory', () => {
+  const temporary = temporaryDirectory();
+  try {
+    const directory = join(temporary.directory, 'dev-up-live');
+    const file = writeStopReport(directory, stopReport({
+      startedAt: 1, stoppedAt: 2, code: 0, reason: null, children: [], results: [],
+    }));
+    assert.ok(file.startsWith(directory));
+    const stored = JSON.parse(readFileSync(file, 'utf8'));
+    assert.equal(stored.exitCode, 0);
+    assert.equal(stored.reason, null);
+    assert.deepEqual(stored.children, []);
+  } finally {
+    temporary.dispose();
+  }
 });

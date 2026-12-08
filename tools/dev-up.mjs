@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,6 +13,7 @@ const frontendPort = 4200;
 const backendJar = join(root, 'backend', 'target', 'authority-pro-backend-0.0.1-SNAPSHOT.jar');
 const angularCli = join(root, 'frontend', 'node_modules', '@angular', 'cli', 'bin', 'ng.js');
 const statePath = join(root, 'tmp', 'l03', 'environment.json');
+const evidenceDir = join(root, 'tmp', 'dev-up-live');
 const pinnedImage = 'postgres@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685';
 const forbiddenEnvironment = /^(SPRING_|SERVER_|MANAGEMENT_|PG|FLYWAY_|JDBC_|HIKARI_|DATABASE_|DB_|AUTHORITY_PRO_)/;
 const forbiddenOptions = ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS'];
@@ -168,6 +169,28 @@ export function stopChild(child, {
   });
 }
 
+export function stopReport({ startedAt, stoppedAt = Date.now(), code, reason, children = [], results = [] }) {
+  return {
+    version: 1,
+    startedAt: new Date(startedAt).toISOString(),
+    stoppedAt: new Date(stoppedAt).toISOString(),
+    exitCode: code,
+    reason: reason ?? null,
+    children: results.map((result, index) => ({
+      label: index === 0 ? 'backend' : index === 1 ? 'frontend' : `child-${index}`,
+      spawnfile: children[index]?.spawnfile ?? null,
+      status: result.status,
+    })),
+  };
+}
+
+export function writeStopReport(directory, report) {
+  mkdirSync(directory, { recursive: true });
+  const file = join(directory, `stop-${report.stoppedAt.replace(/[:.]/g, '-')}.json`);
+  writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+  return file;
+}
+
 export function installShutdownHandlers({
   children, shutdown, stopping = () => false, processEmitter = process,
 }) {
@@ -194,6 +217,7 @@ export function installShutdownHandlers({
 }
 
 async function main(args) {
+  const startedAt = Date.now();
   parseArguments(args);
   const { jdk, state } = await preflight();
   process.stdout.write(`Preflight OK: JDK ${jdk.home} (${jdk.source}), environment ${state.id}\n`);
@@ -220,6 +244,11 @@ async function main(args) {
     const results = await Promise.all(children.map(child => stopChild(child)));
     if (results.some(result => result.status === 'forced-unconfirmed')) {
       process.stderr.write('CHILD_STOP_INCOMPLETE a child process tree may still be running\n');
+    }
+    try {
+      writeStopReport(evidenceDir, stopReport({ startedAt, code, reason, children, results }));
+    } catch (error) {
+      process.stderr.write(`STOP_REPORT_FAILED ${error.message}\n`);
     }
     process.exit(code);
   };
