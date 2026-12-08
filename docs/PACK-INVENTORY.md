@@ -461,10 +461,10 @@ items are closed without rewriting it. A live `dev:up` startup was executed on
 2026-12-07 at `f74de19` (backend liveness and frontend readiness over loopback,
 protected containers unchanged; recorded in `15-FOUNDATION-9.5/CURRENT-STATE.md`),
 and the section below records the 2026-12-08 stop-helper and download hardening.
-The 12-test figure is the delivery baseline; the JDK/dev-up suite is now 45 tests
-within 237 tooling tests. A real archive download through the hardened downloader
-remains not rerun, and a console Ctrl+C delivery to `dev:up` itself remains the one
-unexercised stop path.
+The 12-test figure is the delivery baseline; the JDK/dev-up suite is now 46 tests
+within 238 tooling tests. The real 205,421,281-byte archive download and install were
+executed on 2026-12-08 (closing sub-section below), and a true interactive Ctrl+C
+delivery to `dev:up` itself remains the one unexercised stop path.
 
 ## Developer experience hardening — 2026-12-08
 
@@ -502,12 +502,22 @@ Stop-path correction to the Lot 1 delivery, under the read-only Lot 1.1 audit.
   downloader stages at a per-process `*.partial-<pid>` path, purges stale fragments
   from earlier runs before downloading, and adds an overall deadline on top of the
   idle timeout.
-- Tooling tests: the JDK/dev-up suite is now 45 tests (22 dev-up including 7
-  stop-helper, 4 readiness, 4 supervision and 2 stop-report cases; 23 JDK). `npm test`
-  ran 237 tests with zero failures; `npm run check:docs` reported 95 documents,
-  91 Markdown files, 1179 links, 12 Mermaid blocks and zero errors. A real
-  205,421,281-byte download through the hardened path was not rerun; installation was
-  exercised with injected extraction only, not with the real archive.
+- Tooling tests: the JDK/dev-up suite is now 46 tests (22 dev-up including 7
+  stop-helper, 4 readiness, 4 supervision and 2 stop-report cases; 24 JDK). `npm test`
+  ran 238 tests with zero failures; `npm run check:docs` reported 95 documents,
+  91 Markdown files, 1179 links, 12 Mermaid blocks and zero errors.
+- Operational exercise — 2026-12-08: `jdk:ensure` downloaded the pinned archive through
+  the hardened path (per-process `.partial` observed) and installed it for real once
+  the extractor was pinned to `%SystemRoot%\System32\tar.exe` (bsdtar); the first
+  attempt failed because Git-Bash resolves GNU tar, which cannot read the ZIP. After
+  the fix both problem lists were empty, `java -version` reported Temurin `21.0.13+9`
+  and a second run reported `JDK_READY … source=project`. A PowerShell drill started
+  `dev:up`, observed both endpoints ready and delivered `CTRL_C_EVENT`; with stdin
+  detached Node did not convert it to SIGINT, so the process survived and no stop
+  report was written. The drill was cleaned with `taskkill /T /F`, ports 8080/4200
+  were freed and the dedicated container stayed healthy. A true interactive Ctrl+C
+  remains the one unexercised stop path. Non-secret record:
+  `tmp/dev-up-live/exercise-2026-12-08.json` (ignored).
 
 ## L03 isolated qualification evidence — 2026-11-19
 

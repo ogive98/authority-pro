@@ -243,12 +243,21 @@ export function downloadArchive(url, destination, {
   });
 }
 
+export function tarExecutable(platform = process.platform, exists = existsSync) {
+  if (platform !== 'win32') return null;
+  const system = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+  return exists(system) ? system : 'tar.exe';
+}
+
 export function extractArchive(archive, destination, { platform = process.platform } = {}) {
   assert.ok(platform === 'win32', 'JDK_PLATFORM');
-  const result = spawnSync('tar.exe', ['-xf', archive, '-C', destination], {
+  const result = spawnSync(tarExecutable(platform), ['-xf', archive, '-C', destination], {
     encoding: 'utf8', windowsHide: true, timeout: 300000,
   });
-  if (result.status !== 0) throw new Error('JDK_EXTRACTION_FAILED');
+  if (result.status !== 0) {
+    const detail = String(result.stderr ?? '').trim().split(/\r?\n/).at(-1).slice(0, 200);
+    throw new Error(`JDK_EXTRACTION_FAILED ${result.error?.code ?? result.status} ${detail}`.trim());
+  }
   const entries = readdirSync(destination, { withFileTypes: true });
   assert.equal(entries.length, 1, 'JDK_ARCHIVE_LAYOUT');
   assert.ok(entries[0].isDirectory(), 'JDK_ARCHIVE_LAYOUT');

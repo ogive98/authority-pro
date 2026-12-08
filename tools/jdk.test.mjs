@@ -8,7 +8,7 @@ import { PassThrough, Readable } from 'node:stream';
 import { test } from 'node:test';
 import {
   POLICY, archiveProblems, downloadArchive, downloadHostAllowed, ensureJdk, extractArchive, jdkProblems,
-  parseRelease, purgeStalePartials, resolveJdk, validatePolicy,
+  parseRelease, purgeStalePartials, resolveJdk, tarExecutable, validatePolicy,
 } from './jdk.mjs';
 
 function temporaryDirectory() {
@@ -318,6 +318,12 @@ test('an approved redirect chain still downloads', async () => {
 
 test('archive extraction refuses a non-Windows host', () => {
   assert.throws(() => extractArchive('a.zip', 'dest', { platform: 'linux' }), /JDK_PLATFORM/);
+});
+
+test('extraction uses the Windows bsdtar rather than a PATH tar', () => {
+  assert.equal(tarExecutable('linux'), null);
+  assert.equal(tarExecutable('win32', () => false), 'tar.exe');
+  assert.match(tarExecutable('win32', () => true), /System32[\\/]tar\.exe$/);
 });
 
 function fakeExtract(destination) {
