@@ -456,6 +456,16 @@ control, role, port, image, volume or database was changed.
   archive hash/size, environment identity, port detection and preflight ordering.
   A live `dev:up` startup and a real archive download were NOT EXECUTED.
 
+**Dated update — 2026-12-08:** this section is the Lot 1 delivery snapshot; its open
+items are closed without rewriting it. A live `dev:up` startup was executed on
+2026-12-07 at `f74de19` (backend liveness and frontend readiness over loopback,
+protected containers unchanged; recorded in `15-FOUNDATION-9.5/CURRENT-STATE.md`),
+and the section below records the 2026-12-08 stop-helper and download hardening.
+The 12-test figure is the delivery baseline; the JDK/dev-up suite is now 37 tests
+within 229 tooling tests. A real archive download through the hardened downloader
+remains not rerun, and a console Ctrl+C delivery to `dev:up` itself remains the one
+unexercised stop path.
+
 ## Developer experience hardening — 2026-12-08
 
 Stop-path correction to the Lot 1 delivery, under the read-only Lot 1.1 audit.
