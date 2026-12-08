@@ -107,37 +107,114 @@ export function archiveProblems(path, policy = POLICY) {
   return [];
 }
 
-export function downloadArchive(url, destination, { policy = POLICY, get = httpGet } = {}) {
+const DOWNLOAD_IDLE_TIMEOUT_MS = 30000;
+
+export function downloadArchive(url, destination, {
+  policy = POLICY, get = httpGet, timeoutMs = DOWNLOAD_IDLE_TIMEOUT_MS,
+} = {}) {
   assert.ok(downloadHostAllowed(url), 'JDK_POLICY_URL');
+  const partial = `${destination}.partial`;
   return new Promise((resolvePromise, rejectPromise) => {
+    const hash = createHash('sha256');
+    let settled = false;
+    let finished = false;
+    let bytes = 0;
+    let output;
+    let activeRequest;
+    let activeResponse;
+    let timer;
+
+    const clearTimer = () => {
+      if (timer) clearTimeout(timer);
+      timer = undefined;
+    };
+    const discardPartial = () => {
+      if (output && !output.destroyed) output.destroy();
+      try {
+        rmSync(partial, { force: true });
+      } catch {
+        // Windows may still hold the handle; the next attempt truncates it.
+      }
+    };
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      clearTimer();
+      discardPartial();
+      activeResponse?.destroy?.();
+      activeRequest?.destroy?.();
+      rejectPromise(error instanceof Error ? error : new Error(String(error)));
+    };
+    const succeed = value => {
+      if (settled) return;
+      settled = true;
+      clearTimer();
+      resolvePromise(value);
+    };
+    const arm = () => {
+      if (settled) return;
+      clearTimer();
+      timer = setTimeout(() => fail(new Error('JDK_DOWNLOAD_TIMEOUT')), timeoutMs);
+    };
+
     const request = (current, redirects) => {
-      if (!downloadHostAllowed(current)) return rejectPromise(new Error('JDK_REDIRECT_REFUSED'));
-      get(current, { headers: { 'user-agent': 'authority-pro-jdk-ensure' } }, response => {
-        if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-          response.resume();
-          if (redirects <= 0) return rejectPromise(new Error('JDK_REDIRECT_LIMIT'));
-          return request(new URL(response.headers.location, current).href, redirects - 1);
-        }
-        if (response.statusCode !== 200) {
-          response.resume();
-          return rejectPromise(new Error('JDK_DOWNLOAD_HTTP'));
-        }
-        const hash = createHash('sha256');
-        let bytes = 0;
-        const output = createWriteStream(destination, { flag: 'wx' });
-        response.on('data', chunk => {
-          bytes += chunk.length;
-          if (bytes > policy.bytes) {
-            request.destroy?.();
-            output.destroy();
+      if (settled) return;
+      if (!downloadHostAllowed(current)) return fail(new Error('JDK_REDIRECT_REFUSED'));
+      arm();
+      let handle;
+      try {
+        handle = get(current, { headers: { 'user-agent': 'authority-pro-jdk-ensure' } }, response => {
+          if (settled) {
+            response.resume?.();
+            return;
           }
-          hash.update(chunk);
+          activeResponse = response;
+          arm();
+          const status = response.statusCode;
+          if (status >= 300 && status < 400 && response.headers?.location) {
+            response.resume?.();
+            if (redirects <= 0) return fail(new Error('JDK_REDIRECT_LIMIT'));
+            activeResponse = undefined;
+            return request(new URL(response.headers.location, current).href, redirects - 1);
+          }
+          if (status !== 200) {
+            response.resume?.();
+            return fail(new Error('JDK_DOWNLOAD_HTTP'));
+          }
+          output = createWriteStream(partial, { flags: 'w' });
+          output.on('error', fail);
+          output.on('finish', () => {
+            finished = true;
+          });
+          output.on('close', () => {
+            if (settled || !finished) return;
+            if (bytes !== policy.bytes) return fail(new Error('JDK_DOWNLOAD_BYTES'));
+            const digest = hash.digest('hex');
+            if (digest !== policy.sha256) return fail(new Error('JDK_DOWNLOAD_SHA256'));
+            try {
+              renameSync(partial, destination);
+            } catch (error) {
+              return fail(new Error(`JDK_DOWNLOAD_RENAME ${error.code ?? 'UNKNOWN'}`));
+            }
+            succeed({ bytes, sha256: digest });
+          });
+          response.on('data', chunk => {
+            if (settled) return;
+            bytes += chunk.length;
+            hash.update(chunk);
+            if (bytes > policy.bytes) return fail(new Error('JDK_DOWNLOAD_BYTES'));
+            arm();
+          });
+          response.on('error', fail);
+          response.on('aborted', () => fail(new Error('JDK_DOWNLOAD_INTERRUPTED')));
+          response.pipe(output);
         });
-        response.pipe(output);
-        output.on('finish', () => resolvePromise({ bytes, sha256: hash.digest('hex') }));
-        output.on('error', rejectPromise);
-        response.on('error', rejectPromise);
-      }).on('error', rejectPromise);
+      } catch (error) {
+        return fail(error);
+      }
+      activeRequest = handle;
+      handle?.on?.('error', fail);
+      handle?.setTimeout?.(timeoutMs, () => fail(new Error('JDK_DOWNLOAD_TIMEOUT')));
     };
     request(url, 5);
   });

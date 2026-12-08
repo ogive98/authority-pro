@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough, Readable } from 'node:stream';
 import { test } from 'node:test';
 import {
-  POLICY, archiveProblems, downloadHostAllowed, ensureJdk, jdkProblems, parseRelease,
+  POLICY, archiveProblems, downloadArchive, downloadHostAllowed, ensureJdk, jdkProblems, parseRelease,
   resolveJdk, validatePolicy,
 } from './jdk.mjs';
 
@@ -126,6 +128,184 @@ test('an install is refused before overwriting an existing directory', async () 
       projectHome, archive: join(temporary.directory, 'absent.zip'), env: {},
       resolveJdkFn: () => null, inspect: () => [],
     }), /JDK_INCOMPLETE_INSTALLATION/);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+const releaseUrl = 'https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/x.zip';
+
+function policyFor(body) {
+  return { ...POLICY, bytes: body.length, sha256: createHash('sha256').update(body).digest('hex') };
+}
+
+function fakeRequest() {
+  const request = new EventEmitter();
+  request.destroy = () => {};
+  return request;
+}
+
+function responseFor(statusCode, body, headers = {}) {
+  const chunks = body === undefined ? [] : (Array.isArray(body) ? body : [body]);
+  const response = Readable.from(chunks);
+  response.statusCode = statusCode;
+  response.headers = headers;
+  return response;
+}
+
+function getOnce(respond) {
+  return (url, options, callback) => {
+    const request = fakeRequest();
+    setImmediate(() => respond(url, callback, request));
+    return request;
+  };
+}
+
+test('a verified download is adopted atomically and leaves no partial file', async () => {
+  const temporary = temporaryDirectory();
+  const body = Buffer.from('approved archive bytes');
+  const policy = policyFor(body);
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const get = getOnce((url, callback) => callback(responseFor(200, [body.subarray(0, 5), body.subarray(5)])));
+    const result = await downloadArchive(releaseUrl, destination, { policy, get });
+    assert.deepEqual(result, { bytes: body.length, sha256: policy.sha256 });
+    assert.deepEqual(readFileSync(destination), body);
+    assert.equal(existsSync(`${destination}.partial`), false);
+    assert.deepEqual(archiveProblems(destination, policy), []);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('an interrupted download is refused and a retry can still succeed', async () => {
+  const temporary = temporaryDirectory();
+  const body = Buffer.from('approved archive bytes');
+  const policy = policyFor(body);
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const interrupted = new PassThrough();
+    interrupted.statusCode = 200;
+    interrupted.headers = {};
+    const interruptedGet = (url, options, callback) => {
+      const request = fakeRequest();
+      setImmediate(() => {
+        callback(interrupted);
+        interrupted.write(body.subarray(0, 4));
+        setImmediate(() => interrupted.destroy(new Error('socket hang up')));
+      });
+      return request;
+    };
+    await assert.rejects(downloadArchive(releaseUrl, destination, { policy, get: interruptedGet }));
+    assert.equal(existsSync(destination), false);
+    const get = getOnce((url, callback) => callback(responseFor(200, body)));
+    const result = await downloadArchive(releaseUrl, destination, { policy, get });
+    assert.equal(result.sha256, policy.sha256);
+    assert.deepEqual(readFileSync(destination), body);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('an oversized body is cut before the destination is touched', async () => {
+  const temporary = temporaryDirectory();
+  const policy = { ...POLICY, bytes: 3, sha256: createHash('sha256').update(Buffer.from('abc')).digest('hex') };
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const get = getOnce((url, callback) => callback(responseFor(200, Buffer.from('too long'))));
+    await assert.rejects(downloadArchive(releaseUrl, destination, { policy, get }), /JDK_DOWNLOAD_BYTES/);
+    assert.equal(existsSync(destination), false);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('a short body is refused instead of being adopted', async () => {
+  const temporary = temporaryDirectory();
+  const body = Buffer.from('short');
+  const policy = { ...policyFor(body), bytes: body.length + 1 };
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const get = getOnce((url, callback) => callback(responseFor(200, body)));
+    await assert.rejects(downloadArchive(releaseUrl, destination, { policy, get }), /JDK_DOWNLOAD_BYTES/);
+    assert.equal(existsSync(destination), false);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('a body with the right size but the wrong hash is refused', async () => {
+  const temporary = temporaryDirectory();
+  const body = Buffer.from('tampered');
+  const policy = { ...policyFor(body), sha256: 'f'.repeat(64) };
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const get = getOnce((url, callback) => callback(responseFor(200, body)));
+    await assert.rejects(downloadArchive(releaseUrl, destination, { policy, get }), /JDK_DOWNLOAD_SHA256/);
+    assert.equal(existsSync(destination), false);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('a stalled download times out without touching the destination', async () => {
+  const temporary = temporaryDirectory();
+  const temporaryPolicy = policyFor(Buffer.from('approved archive bytes'));
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const get = () => fakeRequest();
+    await assert.rejects(downloadArchive(releaseUrl, destination,
+      { policy: temporaryPolicy, get, timeoutMs: 25 }), /JDK_DOWNLOAD_TIMEOUT/);
+    assert.equal(existsSync(destination), false);
+    assert.equal(existsSync(`${destination}.partial`), false);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('a non-200 response is refused', async () => {
+  const temporary = temporaryDirectory();
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const get = getOnce((url, callback) => callback(responseFor(404, Buffer.from('nope'))));
+    await assert.rejects(downloadArchive(releaseUrl, destination,
+      { policy: policyFor(Buffer.from('approved')), get }), /JDK_DOWNLOAD_HTTP/);
+    assert.equal(existsSync(destination), false);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('a redirect to an unapproved host is refused', async () => {
+  const temporary = temporaryDirectory();
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const get = getOnce((url, callback) => callback(
+      responseFor(302, undefined, { location: 'https://example.com/x.zip' })));
+    await assert.rejects(downloadArchive(releaseUrl, destination,
+      { policy: policyFor(Buffer.from('approved')), get }), /JDK_REDIRECT_REFUSED/);
+    assert.equal(existsSync(destination), false);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('an approved redirect chain still downloads', async () => {
+  const temporary = temporaryDirectory();
+  const body = Buffer.from('approved archive bytes');
+  const policy = policyFor(body);
+  const destination = join(temporary.directory, 'jdk.zip');
+  try {
+    const get = (url, options, callback) => {
+      const request = fakeRequest();
+      setImmediate(() => callback(url.includes('objects.githubusercontent.com')
+        ? responseFor(200, body)
+        : responseFor(302, undefined, { location: 'https://objects.githubusercontent.com/x.zip' })));
+      return request;
+    };
+    const result = await downloadArchive(releaseUrl, destination, { policy, get });
+    assert.equal(result.sha256, policy.sha256);
+    assert.deepEqual(readFileSync(destination), body);
   } finally {
     temporary.dispose();
   }

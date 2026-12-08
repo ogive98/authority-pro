@@ -470,12 +470,18 @@ Stop-path correction to the Lot 1 delivery, under the read-only Lot 1.1 audit.
   `/F` returned 128 and left the console child alive; the forced variant returned 0
   and the child exited. End-to-end helper timing was about 0.8 s. A real console
   Ctrl+C delivery to `dev:up` itself was not exercised; that remains the open item.
-- Tooling tests: the JDK/dev-up suite is now 19 tests (7 new stop-helper cases:
-  already exited, never started, graceful stop, forced after the wait, survival
-  reporting, refused intent escalating without the full grace, failing intent still
-  reported). `npm test` ran 211 tests with zero failures; `npm run check:docs`
-  reported 95 documents, 91 Markdown files, 1179 links, 12 Mermaid blocks and zero
-  errors.
+- `downloadArchive` (`tools/jdk.mjs`) now stages the archive at a `*.partial` path,
+  verifies size and SHA-256 against the pinned policy, and only then renames it onto
+  the final destination, so a failed, truncated, oversized or tampered download never
+  blocks a retry behind a non-missing archive. The oversize guard now aborts the real
+  response instead of a no-op handle; an idle timeout bounds a stalled connection and
+  redirects still pass the host allowlist. New tests cover success, interruption and
+  retry, oversize, truncated, hash mismatch, timeout, non-200 and both redirect paths.
+- Tooling tests: the JDK/dev-up suite is now 28 tests (12 dev-up including 7
+  stop-helper cases, 16 JDK). `npm test` ran 220 tests with zero failures;
+  `npm run check:docs` reported 95 documents, 91 Markdown files, 1179 links,
+  12 Mermaid blocks and zero errors. A real 205,421,281-byte download through the
+  hardened path was not rerun.
 
 ## L03 isolated qualification evidence — 2026-11-19
 
