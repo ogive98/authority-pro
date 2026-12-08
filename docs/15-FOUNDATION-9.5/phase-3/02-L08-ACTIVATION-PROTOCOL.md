@@ -147,3 +147,68 @@ This protocol does not authorize: L08 activation, any runtime or database action
 injection, fixture creation, container control, CI editing or an E2E job, branch or
 deployment, main migration, production/TLS rehearsal, event-engine implementation, or
 any acceptance claim. It prepares the run; it does not perform it.
+
+## 10. Increment 1 phase B — HTTP tooling (2026-12-08)
+
+D1–D5 for the bounded increment are recorded in CURRENT-STATE section 5; they do
+not approve the full proposal above. The HTTP runner `tools/l08-http.mjs` and its
+matrix `tools/l08-http-matrix.mjs` are preparation, not evidence of execution.
+The command must be presented with its effects and receive a specific owner go
+before any database/container inspection or runtime launch.
+
+From the repository root, an offline preview (no connection, Docker or runtime):
+
+```powershell
+npm run l08:http -- plan --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z
+```
+
+The separately gated execution is:
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
+```
+
+Scope and guards:
+
+- Reuse the phase-A JAR hash, V1–V10 checksums and retained database marker. Freeze
+  tracked inputs and individually hash only the explicitly allowlisted local delta.
+- Connect exclusively to `authority_pro_l07_ui_test` on `127.0.0.1:5434`. Read the
+  shared database catalog through that connection; never connect to `authority_pro`
+  or call `environment:verify`, whose historical fingerprint reads main content.
+- Inspect the already-running dedicated container and protected containers without
+  starting, stopping or restarting any container. Refuse ownership/identity drift.
+- Refuse preexisting session/throttle rows and other clients on the disposable
+  database: the backend's session cleanup and login-throttle eviction must not purge
+  earlier evidence. The runner never clears these rows to make its own preflight pass.
+- Observe the durable login counter and its reset without reaching the five-failure
+  threshold: the block would poison the shared loopback source for the rest of the run
+  and leave a throttle row the next run refuses, since the runner never deletes rows.
+  `MAX_FAILURES` and the 429 refusal stay a backend unit claim.
+- Refuse ambient HTTP proxies and Node preloads; reject redirects and credential
+  header overrides, so authenticated calls cannot leave direct loopback.
+- Acquire the harness advisory lock; seed seven run-owned accounts, two tenants,
+  four companies and one site transactionally, reusing the already-provisioned
+  disposable operator's bcrypt credential without exporting it. No migration,
+  provisioning-guard reset, global grants, table/trigger creation or deletion.
+- Start one owned packaged backend on loopback port 8080 (refuse a busy port and
+  verify listener ownership before authenticated calls). No Angular or browser.
+  Budgets: 640 MiB free-memory floor, 256 MiB Java heap, 128 MiB metaspace,
+  10-minute run deadline, 600-request ceiling, 10-second HTTP timeout.
+- Keep passwords, cookies and session references in memory only. Each check writes
+  non-secret evidence immediately under a new `tmp/l08-integrated/http-<uuid>/`
+  directory; failures stop the sweep and are never retried into a green result.
+- Control only owned session timestamps. The just-before sample uses a five-second
+  margin and records timestamps; real HTTP cannot prove a one-millisecond equality
+  window. Exact inclusive comparison remains a fixed-clock unit-test claim.
+- Stop only the owned backend; record normal/forced/unconfirmed stop separately.
+  Disable run-owned accounts and expire their sessions transactionally; retain
+  fixtures, database and failed evidence. No destructive cleanup SQL.
+
+This HTTP slice does **not** close any whole L08 item: subcheck PASS/FAIL is distinct
+from the fourteen-item report, which keeps incomplete items NOT RUN and item 11
+ABSENT (D2). In particular browser semantics, store-outage injection, global
+admission saturation, the login-throttle threshold refusal, malformed descriptor
+fixtures and pooled JDBC/DML isolation remain unexecuted here. No main-content
+preservation inspection, production/TLS, CI enablement, RPO/RTO, event engine or
+full L08 acceptance follows from this tool.
+The phase-A item-14 evidence is preserved separately, not re-earned by phase B.

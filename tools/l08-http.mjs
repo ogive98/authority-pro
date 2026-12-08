@@ -1,0 +1,580 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { freemem } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+import { crc32 } from 'node:zlib';
+import pg from 'pg';
+import { accessLocalEnvironment, protectedContainerSnapshot } from './local-environment.mjs';
+import { sanitizedEnvironment, validateRelease } from './local-data.mjs';
+import { classifyCluster, classifyTarget, guardMemory, requireFreshArtifact, validateDatabaseName } from './l07-ui.mjs';
+import { portIsFree, stopChild } from './dev-up.mjs';
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+export const DATABASE = 'authority_pro_l07_ui_test';
+const baseUrl = 'http://127.0.0.1:8080';
+const jarPath = 'backend/target/authority-pro-backend-0.0.1-SNAPSHOT.jar';
+const jdkPath = 'tmp/l02/tooling/jdk-21.0.13+9';
+const migrationPath = 'backend/src/main/resources/db/migration';
+const roles = { admin: 'authority_pro_operator', owner: 'authority_pro_migrator', runtime: 'authority_pro_runtime' };
+const actorNames = ['owner', 'auditor', 'admin', 'noGrant', 'disabled', 'disabledMembership', 'staleRole'];
+const deltaAllowlist = new Set(['tools/l08-http.mjs', 'tools/l08-http.test.mjs', 'tools/l08-http-matrix.mjs',
+  'tools/l08-http-matrix.test.mjs', 'package.json',
+  'docs/15-FOUNDATION-9.5/phase-3/02-L08-ACTIVATION-PROTOCOL.md']);
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const hash = value => createHash('sha256').update(value).digest('hex');
+const refuse = code => { throw new Error(code); };
+const demand = (condition, code) => { if (!condition) refuse(code); };
+
+export function parseArguments(args) {
+  demand(args.length === 5 || args.length === 6, 'COMMAND_INVALID');
+  const [command, dbFlag, database, phaseFlag, phaseA, confirm] = args;
+  demand(['plan', 'run'].includes(command) && dbFlag === '--database' && phaseFlag === '--phase-a', 'COMMAND_INVALID');
+  validateDatabaseName(database);
+  demand(/^run-\d{8}T\d{6}Z$/.test(phaseA), 'PHASE_A_INVALID');
+  demand(command === 'run' ? confirm === '--confirm-disposable' : confirm === undefined, 'EXPLICIT_CONFIRMATION_REQUIRED');
+  return { command, database, phaseA };
+}
+
+export function connectionOptions(database, role, password) {
+  validateDatabaseName(database);
+  demand(Object.values(roles).includes(role), 'DATABASE_ROLE_INVALID');
+  return { host: '127.0.0.1', port: 5434, database, user: role, password, ssl: false,
+    application_name: 'authority-pro-l08-http', connectionTimeoutMillis: 5000, query_timeout: 15000,
+    options: '-c statement_timeout=15000 -c lock_timeout=2000 -c idle_in_transaction_session_timeout=20000'
+      + ' -c search_path=pg_catalog -c row_security=on'
+      + (role === roles.admin ? ' -c default_transaction_read_only=on' : '') };
+}
+
+export function validateEnvironment(environment, execArgs = process.execArgv) {
+  demand(!execArgs.some(arg => /^--(?:use-env-proxy|require|import|loader|experimental-loader)(?:=|$)/.test(arg)
+    || arg === '-r'), 'NODE_RUNTIME_OVERRIDE_REFUSED');
+  demand(!Object.keys(environment).some(key =>
+    /^(AUTHORITY_PRO_|SPRING_|SERVER_|MANAGEMENT_|PG|FLYWAY_|JDBC_|HIKARI_|DATABASE_|DB_|COMPOSE_)/i.test(key)
+      || /^(JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|JAVA_OPTS|CLASSPATH|NODE_OPTIONS|NODE_PATH|NODE_USE_ENV_PROXY|HTTP_PROXY|HTTPS_PROXY|ALL_PROXY)$/i.test(key)), 
+  'ENVIRONMENT_OVERRIDE_REFUSED');
+}
+
+export function validatePhaseA(header, items) {
+  demand(header?.version === 1 && header?.kind === 'l08-increment1-inputs', 'PHASE_A_HEADER_INVALID');
+  validateDatabaseName(header.target?.database);
+  demand(header.target.container === 'authority-pro-postgres' && /^[0-9a-f]{64}$/.test(header.target.containerId), 'PHASE_A_TARGET_INVALID');
+  demand(/^[0-9a-f]{64}$/.test(header.artifacts?.backendJar?.sha256), 'PHASE_A_ARTIFACT_INVALID');
+  const migration = items?.items?.['14'];
+  demand(migration?.status === 'PASS' && migration.values?.database === DATABASE
+    && migration.values.appliedMigrations === 10 && migration.values.newMigrations === 0
+    && /^l07-ui-[0-9a-f-]{36}$/.test(migration.values.marker), 'PHASE_A_MIGRATIONS_INVALID');
+  return migration.values.marker;
+}
+
+export function flywayChecksum(source) {
+  let checksum = 0;
+  for (const line of source.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)) checksum = crc32(Buffer.from(line), checksum);
+  return checksum | 0;
+}
+
+export function clockValues(now, testCase) {
+  demand(Number.isSafeInteger(now) && now > 28800000, 'CLOCK_INVALID');
+  demand(['idle', 'absolute'].includes(testCase?.kind) && [-5000, 0, 5000].includes(testCase.offsetMs), 'CLOCK_CASE_INVALID');
+  const creationTime = testCase.kind === 'absolute' ? now - 28800000 - testCase.offsetMs : now - 3600000;
+  const lastAccessTime = testCase.kind === 'idle' ? now - 1800000 - testCase.offsetMs : now - 1000;
+  return { referenceTime: now, creationTime, lastAccessTime, expiryTime: lastAccessTime + 1800000,
+    maxInactiveInterval: 1800, boundaryTime: testCase.kind === 'absolute' ? creationTime + 28800000 : lastAccessTime + 1800000 };
+}
+
+export function sessionIdentifier(cookie) {
+  demand(typeof cookie === 'string' && cookie.length < 128, 'SESSION_COOKIE_INVALID');
+  const id = Buffer.from(cookie, 'base64').toString('utf8');
+  demand(uuid.test(id), 'SESSION_COOKIE_INVALID');
+  return id;
+}
+
+export function validateEvidence(value, secrets = []) {
+  function walk(node) {
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    if (node && typeof node === 'object') {
+      for (const [key, child] of Object.entries(node)) {
+        demand(!/^(password|password_hash|cookie|set-cookie|authorization|session_?id|session_?primary_?id|reference|attribute_bytes|token|secret)$/i.test(key), 'EVIDENCE_SECRET_REFUSED');
+        walk(child);
+      }
+    }
+  }
+  walk(value);
+  const text = JSON.stringify(value);
+  demand(!secrets.some(secret => typeof secret === 'string' && secret.length >= 8 && text.includes(secret)), 'EVIDENCE_SECRET_REFUSED');
+  demand(!/\$2[aby]\$1[2-4]\$|Bearer\s|AUTHORITY_PRO_SESSION=|XSRF-TOKEN=/i.test(text), 'EVIDENCE_SECRET_REFUSED');
+  return text;
+}
+
+export function createClient({ fetchImpl = fetch, signal, secrets = [], budget = { count: 0, maximum: 600 } } = {}) {
+  const cookies = new Map();
+  let lastSessionCookie;
+  return {
+    cookie: name => cookies.get(name),
+    lastSessionCookie: () => lastSessionCookie,
+    async request(method, path, options = {}) {
+      demand(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'].includes(method), 'HTTP_METHOD_INVALID');
+      demand(/^\/(?:api\/v1\/|actuator\/health\/)[A-Za-z0-9/_?=&.-]*$/.test(path) && !path.includes('..'), 'HTTP_PATH_INVALID');
+      demand(++budget.count <= budget.maximum, 'HTTP_BUDGET_EXCEEDED');
+      const headers = new Headers(options.headers);
+      for (const key of ['host', 'cookie', 'authorization', 'x-xsrf-token']) demand(!headers.has(key), 'HTTP_HEADER_OVERRIDE_REFUSED');
+      if (cookies.size) headers.set('Cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+      const csrf = options.csrf ?? 'valid';
+      demand(['valid', 'missing', 'invalid'].includes(csrf), 'HTTP_CSRF_OPTION_INVALID');
+      if (csrf !== 'missing' && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+        const token = csrf === 'invalid' ? 'l08-invalid-csrf' : cookies.get('XSRF-TOKEN');
+        if (token) headers.set('X-XSRF-TOKEN', decodeURIComponent(token));
+      }
+      if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+      const signals = [AbortSignal.timeout(10000), ...(signal ? [signal] : [])];
+      let response;
+      try {
+        response = await fetchImpl(`${baseUrl}${path}`, { method, headers, redirect: 'error', signal: AbortSignal.any(signals),
+          body: options.body === undefined ? undefined : JSON.stringify(options.body) });
+      } catch { refuse('HTTP_TRANSPORT_FAILED'); }
+      const cookieMetadata = [];
+      for (const line of response.headers.getSetCookie()) {
+        const [pair, ...attributes] = line.split(';').map(part => part.trim());
+        const separator = pair.indexOf('=');
+        const name = pair.slice(0, separator);
+        const value = pair.slice(separator + 1);
+        demand(['AUTHORITY_PRO_SESSION', 'XSRF-TOKEN'].includes(name) && separator > 0, 'HTTP_COOKIE_UNEXPECTED');
+        if (value) {
+          secrets.push(value, decodeURIComponent(value));
+          if (name === 'AUTHORITY_PRO_SESSION') secrets.push(sessionIdentifier(value));
+        }
+        if (!value || attributes.some(attribute => /^max-age=0$/i.test(attribute))) cookies.delete(name);
+        else {
+          cookies.set(name, value);
+          if (name === 'AUTHORITY_PRO_SESSION') lastSessionCookie = value;
+        }
+        cookieMetadata.push({ name, httpOnly: attributes.some(attribute => /^httponly$/i.test(attribute)),
+          secure: attributes.some(attribute => /^secure$/i.test(attribute)),
+          sameSite: attributes.find(attribute => /^samesite=/i.test(attribute))?.split('=')[1] ?? null,
+          path: attributes.find(attribute => /^path=/i.test(attribute))?.split('=')[1] ?? null });
+      }
+      const chunks = [];
+      let bytes = 0;
+      if (response.body) {
+        for await (const chunk of response.body) {
+          bytes += chunk.byteLength;
+          demand(bytes <= 1024 * 1024, 'HTTP_BODY_TOO_LARGE');
+          chunks.push(chunk);
+        }
+      }
+      let body = null;
+      const text = Buffer.concat(chunks).toString('utf8');
+      if (text) {
+        try { body = JSON.parse(text); } catch { refuse('HTTP_BODY_NOT_JSON'); }
+      }
+      return { status: response.status, body, headers: response.headers, cookies: cookieMetadata };
+    },
+  };
+}
+
+export function validateQuietTarget(sessionCount, foreignConnectionCount, throttleCount) {
+  demand(sessionCount === 0, 'PREEXISTING_SESSIONS_REFUSED');
+  demand(foreignConnectionCount === 0, 'CONCURRENT_DATABASE_CLIENT_REFUSED');
+  demand(throttleCount === 0, 'PREEXISTING_THROTTLE_REFUSED');
+}
+
+export function recordCheck(check, checks, write) {
+  demand([1, 2, 3, 4, 5, 6, 7, 12].includes(check.item) && ['PASS', 'FAIL', 'NOT RUN'].includes(check.status), 'CHECK_RECORD_INVALID');
+  checks.push(check);
+  write(`check-${String(checks.length).padStart(4, '0')}.json`, { ...check, recordedAt: new Date().toISOString() });
+  if (check.status === 'FAIL') refuse('CHECK_FAILED');
+}
+
+export function summarizeItems(checks) {
+  return Object.fromEntries(Array.from({ length: 14 }, (_, i) => {
+    const item = i + 1;
+    const rows = checks.filter(check => check.item === item);
+    return [item, { status: item === 11 ? 'ABSENT' : rows.some(row => row.status === 'FAIL') ? 'FAIL' : 'NOT RUN',
+      passedChecks: rows.filter(row => row.status === 'PASS').length,
+      scope: item === 11 ? 'EXCLUDED (D2)' : 'HTTP subchecks only; full protocol item acceptance not asserted' }];
+  }));
+}
+
+function runText(command, args) {
+  const result = spawnSync(command, args, { cwd: root, env: sanitizedEnvironment(process.env),
+    encoding: 'utf8', windowsHide: true, timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
+  demand(!result.error && result.status === 0, 'LOCAL_COMMAND_FAILED');
+  return result.stdout.trim();
+}
+
+function tree(path) {
+  demand(!lstatSync(path).isSymbolicLink(), 'INPUT_SYMLINK_REFUSED');
+  return statSync(path).isDirectory() ? readdirSync(path).sort().flatMap(name => tree(join(path, name))) : [path];
+}
+
+function freezeInputs() {
+  const head = runText('git', ['rev-parse', 'HEAD']);
+  demand(runText('git', ['branch', '--show-current']) === 'main', 'BRANCH_INVALID');
+  const changed = runText('git', ['diff', '--name-only', 'HEAD', '-z']).split('\0').filter(Boolean);
+  const untracked = runText('git', ['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean);
+  demand([...changed, ...untracked].every(path => deltaAllowlist.has(path)), 'UNREVIEWED_DELTA_REFUSED');
+  const sources = runText('git', ['ls-files', '-z']).split('\0').filter(Boolean);
+  const inputs = [...new Set([...sources, ...untracked, jarPath, `${jdkPath}/release`])].sort();
+  const hashes = {};
+  for (const path of inputs) {
+    demand(existsSync(join(root, path)) && !lstatSync(join(root, path)).isSymbolicLink(), 'INPUT_MISSING');
+    hashes[path] = hash(readFileSync(join(root, path)));
+  }
+  const classFile = join(root, 'backend/target/classes/com/authoritypro/platform/AuthorityProApplication.class');
+  const newest = Math.max(...tree(join(root, 'backend/src/main')).map(path => statSync(path).mtimeMs), statSync(join(root, 'backend/pom.xml')).mtimeMs);
+  requireFreshArtifact(existsSync(classFile) ? statSync(classFile).mtimeMs : NaN, newest, 'backend build');
+  validateRelease(readFileSync(join(root, `${jdkPath}/release`), 'utf8'));
+  return { head, branch: 'main', delta: [...changed, ...untracked].sort(), hashes,
+    versions: { node: process.version, jdk: 'Temurin 21.0.13+9', maven: '3.9.16 (wrapper pin)',
+      npm: process.env.npm_config_user_agent?.split(' ')[0] ?? 'NOT OBSERVED: direct Node invocation' } };
+}
+
+function dockerState() {
+  return JSON.parse(runText('docker', ['container', 'inspect', '--format',
+    '{"id":{{json .Id}},"running":{{json .State.Running}},"health":{{json .State.Health.Status}},"startedAt":{{json .State.StartedAt}},"restarts":{{.RestartCount}}}', 'authority-pro-postgres']));
+}
+
+function decryptOperator() {
+  const encrypted = readFileSync(join(root, 'tmp/l07-ui/operator.dpapi'));
+  const script = 'Add-Type -AssemblyName System.Security; try { $b=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $v=[System.Security.Cryptography.ProtectedData]::Unprotect($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Out.Write([Convert]::ToBase64String($v)) } catch { exit 1 }';
+  const result = spawnSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script],
+    { input: encrypted.toString('base64'), encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  demand(!result.error && result.status === 0, 'DPAPI_FAILED');
+  const password = Buffer.from(result.stdout.trim(), 'base64').toString('utf8');
+  demand(/^[A-Za-z0-9_-]{32,256}$/.test(password), 'OPERATOR_CREDENTIAL_INVALID');
+  return password;
+}
+
+export async function transaction(connection, work) {
+  await connection.query('BEGIN');
+  try {
+    const result = await work(connection);
+    await connection.query('COMMIT');
+    return result;
+  } catch (error) {
+    await connection.query('ROLLBACK');
+    throw error;
+  }
+}
+
+async function context(connection, user, tenant) {
+  await connection.query("SELECT set_config('app.user_id',$1,true), set_config('app.tenant_id',$2,true)", [user, tenant]);
+}
+
+function fixturesFor(runId) {
+  const fixtures = Object.fromEntries(actorNames.map((name, index) => [name,
+    { id: randomUUID(), login: `l08-${runId.slice(0, 8)}-${index}` }]));
+  for (const name of ['tenantA', 'tenantB', 'companyA', 'companyA2', 'companyB', 'companyB2', 'siteA']) fixtures[name] = randomUUID();
+  return fixtures;
+}
+
+export async function seedFixtures(connection, fixtures) {
+  await transaction(connection, async () => {
+    const operator = await connection.query("SELECT user_id::text AS id FROM identity.users WHERE login_normalized='l07-ui-operator' AND status='active'");
+    demand(operator.rowCount === 1, 'OPERATOR_MISSING');
+    for (const name of actorNames) {
+      const actor = fixtures[name];
+      await connection.query('INSERT INTO identity.users(user_id,login_normalized,display_name,status) VALUES($1,$2,$3,$4)',
+        [actor.id, actor.login, `L08 ${name}`, name === 'disabled' ? 'disabled' : 'active']);
+      const result = await connection.query('INSERT INTO identity.password_credentials(user_id,password_hash,scheme) '
+        + 'SELECT $1,password_hash,scheme FROM identity.password_credentials WHERE user_id=$2', [actor.id, operator.rows[0].id]);
+      demand(result.rowCount === 1, 'FIXTURE_CREDENTIAL_MISSING');
+    }
+    for (const suffix of ['A', 'B']) {
+      const tenant = fixtures[`tenant${suffix}`];
+      await context(connection, fixtures.owner.id, tenant);
+      await connection.query('INSERT INTO tenancy.tenants(tenant_id,name) VALUES($1,$2)', [tenant, `L08 tenant ${suffix}`]);
+      for (const company of [fixtures[`company${suffix}`], fixtures[`company${suffix}2`]]) {
+        await connection.query('INSERT INTO tenancy.companies(tenant_id,company_id,name) VALUES($1,$2,$3)', [tenant, company, `L08 company ${suffix}`]);
+      }
+    }
+    await context(connection, fixtures.owner.id, fixtures.tenantA);
+    await connection.query("INSERT INTO tenancy.sites(tenant_id,company_id,site_id,name) VALUES($1,$2,$3,'L08 site')", [fixtures.tenantA, fixtures.companyA, fixtures.siteA]);
+    for (const name of actorNames.filter(name => !['disabled', 'noGrant'].includes(name))) {
+      const actor = fixtures[name];
+      for (const suffix of name === 'owner' ? ['A', 'B'] : ['A']) {
+        const tenant = fixtures[`tenant${suffix}`];
+        await context(connection, actor.id, tenant);
+        await connection.query('INSERT INTO tenancy.memberships(user_id,tenant_id,active) VALUES($1,$2,$3)', [actor.id, tenant, name !== 'disabledMembership']);
+        await connection.query('INSERT INTO access.membership_roles(user_id,tenant_id,role_code,company_id,authorization_revision) VALUES($1,$2,$3,$4,$5)',
+          [actor.id, tenant, name === 'auditor' ? 'TENANT_AUDITOR' : name === 'admin' ? 'TENANT_ADMIN' : 'TENANT_OWNER',
+            name === 'auditor' ? null : fixtures[`company${suffix}`], name === 'staleRole' ? 2 : 1]);
+      }
+    }
+  });
+}
+
+export function validateActor(fixtures, actor) {
+  demand(actorNames.some(name => fixtures[name]?.id === actor?.id && fixtures[name]?.login === actor?.login)
+    && uuid.test(actor.id), 'FIXTURE_OWNERSHIP_REFUSED');
+}
+
+export async function retireFixtures(connection, fixtures) {
+  const ids = actorNames.map(name => fixtures[name].id);
+  return transaction(connection, async () => {
+    const accounts = await connection.query("UPDATE identity.users SET status='disabled', authorization_revision=authorization_revision+1 WHERE user_id=ANY($1::uuid[])", [ids]);
+    const sessions = await connection.query('UPDATE identity.spring_session SET creation_time=0,last_access_time=0,expiry_time=0 WHERE principal_name=ANY($1::text[])', [ids]);
+    return { disabledAccounts: accounts.rowCount, expiredSessions: sessions.rowCount, fixturesRetained: true, databaseRetained: true };
+  });
+}
+
+export function sessionControls(connection, fixtures, secrets, record) {
+  const sessionId = jar => {
+    const id = sessionIdentifier(jar.cookie('AUTHORITY_PRO_SESSION') ?? jar.lastSessionCookie());
+    secrets.push(id);
+    return id;
+  };
+  return {
+    async clock(jar, actor, testCase) {
+      validateActor(fixtures, actor);
+      const values = clockValues(Date.now(), testCase);
+      await transaction(connection, async () => {
+        const result = await connection.query('UPDATE identity.spring_session SET creation_time=$1,last_access_time=$2,expiry_time=$3,max_inactive_interval=1800 '
+          + 'WHERE session_id=$4 AND principal_name=$5', [values.creationTime, values.lastAccessTime, values.expiryTime, sessionId(jar), actor.id]);
+        demand(result.rowCount === 1, 'SESSION_FIXTURE_MISSING');
+      });
+      record({ item: 3, name: `fixture-clock-${testCase.kind}-${testCase.offsetMs}`, status: 'PASS', observed: values });
+      return values;
+    },
+    async throttle() {
+      const result = await connection.query(
+        'SELECT source, failures FROM identity.login_throttle ORDER BY source LIMIT 5');
+      return result.rows.map(row => ({ source: String(row.source), failures: Number(row.failures) }));
+    },
+    async persisted(jar, actor) {
+      validateActor(fixtures, actor);
+      const result = await connection.query('SELECT creation_time,last_access_time,expiry_time FROM identity.spring_session WHERE session_id=$1 AND principal_name=$2', [sessionId(jar), actor.id]);
+      if (!result.rowCount) return { present: false, live: false };
+      const row = result.rows[0];
+      const now = Date.now();
+      return { present: true, live: Number(row.expiry_time) > now && Number(row.creation_time) + 28800000 > now,
+        creationTime: Number(row.creation_time), lastAccessTime: Number(row.last_access_time), expiryTime: Number(row.expiry_time) };
+    },
+    async mutate(actor, kind) {
+      validateActor(fixtures, actor);
+      demand(['revision', 'disabled', 'role', 'membership'].includes(kind), 'FIXTURE_MUTATION_INVALID');
+      const snapshot = await transaction(connection, async () => {
+        await context(connection, actor.id, fixtures.tenantA);
+        const users = (await connection.query('SELECT status,authorization_revision FROM identity.users WHERE user_id=$1', [actor.id])).rows[0];
+        const memberships = (await connection.query('SELECT active FROM tenancy.memberships WHERE user_id=$1 AND tenant_id=$2', [actor.id, fixtures.tenantA])).rows[0];
+        const grants = (await connection.query('SELECT role_code FROM access.membership_roles WHERE user_id=$1 AND tenant_id=$2', [actor.id, fixtures.tenantA])).rows;
+        if (kind === 'revision') await connection.query('UPDATE identity.users SET authorization_revision=authorization_revision+1 WHERE user_id=$1', [actor.id]);
+        if (kind === 'disabled') await connection.query("UPDATE identity.users SET status='disabled' WHERE user_id=$1", [actor.id]);
+        if (kind === 'membership') await connection.query('UPDATE tenancy.memberships SET active=false WHERE user_id=$1 AND tenant_id=$2', [actor.id, fixtures.tenantA]);
+        if (kind === 'role') {
+          demand(grants.length === 1 && grants[0].role_code === 'TENANT_OWNER', 'FIXTURE_ROLE_INVALID');
+          await connection.query("UPDATE access.membership_roles SET role_code='TENANT_ADMIN' WHERE user_id=$1 AND tenant_id=$2", [actor.id, fixtures.tenantA]);
+        }
+        return { users, memberships, grants };
+      });
+      return () => transaction(connection, async () => {
+        await context(connection, actor.id, fixtures.tenantA);
+        await connection.query('UPDATE identity.users SET status=$1,authorization_revision=$2 WHERE user_id=$3', [snapshot.users.status, snapshot.users.authorization_revision, actor.id]);
+        if (snapshot.memberships) await connection.query('UPDATE tenancy.memberships SET active=$1 WHERE user_id=$2 AND tenant_id=$3', [snapshot.memberships.active, actor.id, fixtures.tenantA]);
+        if (kind === 'role') await connection.query('UPDATE access.membership_roles SET role_code=$1 WHERE user_id=$2 AND tenant_id=$3', [snapshot.grants[0].role_code, actor.id, fixtures.tenantA]);
+      });
+    },
+  };
+}
+
+async function databaseSnapshot(connection) {
+  return (await connection.query("SELECT datname,pg_get_userbyid(datdba) AS db_owner,shobj_description(oid,'pg_database') AS marker,datacl::text,datallowconn,datconnlimit FROM pg_database ORDER BY datname")).rows;
+}
+
+async function validateTarget(connection, marker, phaseHeader) {
+  const identity = (await connection.query('SELECT current_database() AS name,system_identifier::text AS system_identifier FROM pg_control_system()')).rows[0];
+  validateDatabaseName(identity.name);
+  const rows = await databaseSnapshot(connection);
+  classifyCluster(rows.map(row => row.datname));
+  const target = rows.filter(row => row.datname === DATABASE);
+  demand(classifyTarget(target, true) === 'reusable' && target[0].marker === marker, 'TARGET_MARKER_DRIFT');
+  const history = (await connection.query('SELECT version,script,checksum,success FROM public.flyway_schema_history ORDER BY installed_rank')).rows;
+  const migrations = readdirSync(join(root, migrationPath)).filter(name => /^V\d+__.*\.sql$/.test(name)).sort((a, b) => Number(a.match(/^V(\d+)/)[1]) - Number(b.match(/^V(\d+)/)[1]));
+  demand(history.length === 10 && migrations.length === 10, 'MIGRATION_COUNT_INVALID');
+  for (const [index, file] of migrations.entries()) {
+    const source = readFileSync(join(root, migrationPath, file));
+    const row = history[index];
+    demand(row.version === String(index + 1) && row.script === file && row.success === true
+      && row.checksum === flywayChecksum(source.toString('utf8'))
+      && hash(source) === phaseHeader.data?.migrations?.[file], 'MIGRATION_HISTORY_DRIFT');
+  }
+  const flags = (await connection.query('SELECT rolname,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit FROM pg_roles WHERE rolname=ANY($1::text[]) ORDER BY rolname', [[roles.owner, roles.runtime]])).rows;
+  demand(flags.length === 2 && flags.every(row => ['rolsuper', 'rolcreatedb', 'rolcreaterole', 'rolreplication', 'rolbypassrls', 'rolinherit'].every(key => row[key] === false)), 'ROLE_PRIVILEGES_INVALID');
+  return { identity, catalog: rows, history, roles: flags };
+}
+
+function launch(password, directory, abort) {
+  const child = spawn(join(root, jdkPath, 'bin/java.exe'), ['-Xmx256m', '-XX:MaxMetaspaceSize=128m', '-Djava.awt.headless=true',
+    '-XX:-CreateCoredumpOnCrash', '-XX:ErrorFile=NUL', '-jar', join(root, jarPath)], {
+    cwd: directory, windowsHide: true, env: { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_MODE: 'data-local', AUTHORITY_PRO_DATABASE: DATABASE },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  child.stdout.resume();
+  child.stderr.resume();
+  child.on('error', () => abort.abort());
+  child.stdin.on('error', () => abort.abort());
+  const input = Buffer.from(`${password}\n`);
+  child.stdin.end(input, () => input.fill(0));
+  return child;
+}
+
+export function validateListener(pid, listeners) {
+  demand(Number.isSafeInteger(pid) && pid > 0 && listeners.length === 1 && listeners[0] === pid, 'BACKEND_LISTENER_NOT_OWNED');
+}
+
+function verifyListener(child) {
+  demand(child.exitCode === null && child.signalCode === null, 'BACKEND_STOPPED');
+  const result = runText('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+    "$ErrorActionPreference='Stop'; $p=@(Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction Stop | Select-Object -ExpandProperty OwningProcess -Unique); [Console]::Out.Write(($p -join ','))"]);
+  validateListener(child.pid, result.split(',').map(Number));
+}
+
+async function ready(child, signal, budget) {
+  const deadline = Date.now() + 90000;
+  while (Date.now() < deadline) {
+    demand(!signal.aborted && child.exitCode === null && child.signalCode === null, 'BACKEND_START_FAILED');
+    demand(++budget.count <= budget.maximum, 'HTTP_BUDGET_EXCEEDED');
+    try {
+      const result = await fetch(`${baseUrl}/actuator/health/liveness`, { redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(1500)]) });
+      await result.body?.cancel();
+      if (result.status === 200) return;
+    } catch { /* Connection refusal is expected only during startup. */ }
+    await delay(250, undefined, { signal });
+  }
+  refuse('BACKEND_START_TIMEOUT');
+}
+
+export async function main(args) {
+  const options = parseArguments(args);
+  if (options.command === 'plan') {
+    console.log(JSON.stringify({ database: DATABASE, phaseA: options.phaseA, port: 8080, profile: 'data-local',
+      maximumRequests: 600, deadlineMinutes: 10, minimumFreeMiB: 640, jvmHeapMiB: 256, jvmMetaspaceMiB: 128,
+      effects: ['read catalog via disposable database only', 'seed seven run-owned accounts and two tenants in one transaction',
+        'start one owned backend; HTTP checks and controlled session timestamps', 'disable run-owned accounts and expire their sessions; retain fixtures and evidence'],
+      excluded: ['main database connections', 'migrations', 'container lifecycle', 'browser', 'store fault injection', 'full L08 acceptance'],
+    }, null, 2));
+    return;
+  }
+  demand(process.platform === 'win32' && process.versions.node.split('.')[0] === '24', 'PLATFORM_UNSUPPORTED');
+  validateEnvironment(process.env);
+  guardMemory(freemem());
+  demand(await portIsFree(8080), 'PORT_OCCUPIED');
+  const phaseDirectory = join(root, 'tmp/l08-integrated', options.phaseA);
+  const phaseHeader = JSON.parse(readFileSync(join(phaseDirectory, 'header.json'), 'utf8'));
+  const phaseItems = JSON.parse(readFileSync(join(phaseDirectory, 'items.json'), 'utf8'));
+  const marker = validatePhaseA(phaseHeader, phaseItems);
+  const frozen = freezeInputs();
+  demand(frozen.hashes[jarPath] === phaseHeader.artifacts.backendJar.sha256, 'PHASE_A_JAR_DRIFT');
+  const runId = randomUUID();
+  const directory = join(root, 'tmp/l08-integrated', `http-${runId}`);
+  mkdirSync(directory, { recursive: false });
+  const secrets = [];
+  const checks = [];
+  const budget = { count: 0, maximum: 600 };
+  const evidence = (name, value) => writeFileSync(join(directory, name), `${validateEvidence(value, secrets)}\n`, { flag: 'wx', mode: 0o600 });
+  const record = check => {
+    validateEvidence(check, secrets);
+    recordCheck(check, checks, evidence);
+  };
+  const abort = new AbortController();
+  const timeout = setTimeout(() => abort.abort(), 600000);
+  const interrupt = () => abort.abort();
+  process.once('SIGINT', interrupt);
+  process.once('SIGTERM', interrupt);
+  let admin;
+  let owner;
+  let backend;
+  let stopping;
+  const stopBackend = () => { stopping ??= stopChild(backend); return stopping; };
+  const onAbort = () => { if (backend) void stopBackend(); };
+  abort.signal.addEventListener('abort', onAbort, { once: true });
+  let before;
+  let target;
+  let fixtures;
+  let failure = null;
+  const databaseFailure = () => { failure ??= 'DATABASE_CONNECTION_LOST'; abort.abort(); };
+  const cleanup = { databaseRetained: true, evidenceRetained: true, status: 'NOT RUN' };
+  try {
+    const { state, passwords } = accessLocalEnvironment();
+    secrets.push(...Object.values(passwords));
+    demand(state.containerId === phaseHeader.target.containerId, 'CONTAINER_ID_DRIFT');
+    const dedicated = dockerState();
+    demand(dedicated.running && dedicated.health === 'healthy', 'CONTAINER_NOT_HEALTHY');
+    before = { dedicated, protected: protectedContainerSnapshot() };
+    admin = new pg.Client(connectionOptions(DATABASE, roles.admin, passwords[roles.admin]));
+    admin.on('error', databaseFailure);
+    await admin.connect();
+    target = await validateTarget(admin, marker, phaseHeader);
+    owner = new pg.Client(connectionOptions(DATABASE, roles.owner, passwords[roles.owner]));
+    owner.on('error', databaseFailure);
+    await owner.connect();
+    await owner.query('SET ROLE authority_pro_owner');
+    demand((await owner.query("SELECT pg_try_advisory_lock(hashtextextended('authority-pro-l08-http',0)) AS acquired")).rows[0].acquired, 'CONCURRENT_RUN_REFUSED');
+    const quiet = (await admin.query('SELECT (SELECT count(*)::int FROM identity.spring_session) AS sessions, '
+      + '(SELECT count(*)::int FROM identity.login_throttle) AS throttle, '
+      + '(SELECT count(*)::int FROM pg_stat_activity WHERE datname=$1 AND pid<>pg_backend_pid() AND pid<>$2) AS other_clients',
+      [DATABASE, owner.processID])).rows[0];
+    evidence('quiet-target.json', quiet);
+    validateQuietTarget(quiet.sessions, quiet.other_clients, quiet.throttle);
+    evidence('header.json', { version: 1, kind: 'l08-http-phase-b', runId, phaseA: options.phaseA, phaseAHeader: hash(readFileSync(join(phaseDirectory, 'header.json'))),
+      startedAt: new Date().toISOString(), frozen, target, environment: before, profile: 'data-local', acceptance: false });
+    const password = decryptOperator();
+    secrets.push(password);
+    fixtures = fixturesFor(runId);
+    evidence('fixtures.json', { revision: 1, ...fixtures });
+    demand(!abort.signal.aborted, 'RUN_INTERRUPTED');
+    await seedFixtures(owner, fixtures);
+    evidence('seed.json', { committed: true, accounts: 7, tenants: 2, companies: 4, sites: 1 });
+    demand(!abort.signal.aborted, 'RUN_INTERRUPTED');
+    backend = launch(passwords[roles.runtime], directory, abort);
+    await ready(backend, abort.signal, budget);
+    verifyListener(backend);
+    const { runHttpMatrix } = await import('./l08-http-matrix.mjs');
+    await runHttpMatrix({ fixtures: { ...fixtures, password }, client: () => createClient({ signal: abort.signal, secrets, budget }),
+      ...sessionControls(owner, fixtures, secrets, record), record });
+    demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
+    evidence('http-summary.json', { completed: true, requests: budget.count, acceptance: false });
+  } catch (error) {
+    failure ??= /^([A-Z][A-Z0-9_]+)(?: |$)/.exec(error?.message ?? '')?.[1] ?? 'RUN_FAILED';
+  } finally {
+    clearTimeout(timeout);
+    process.removeListener('SIGINT', interrupt);
+    process.removeListener('SIGTERM', interrupt);
+    abort.signal.removeEventListener('abort', onAbort);
+    if (backend) {
+      cleanup.backend = await stopBackend();
+      cleanup.portFree = await portIsFree(8080);
+      if (cleanup.backend.status === 'forced-unconfirmed' || !cleanup.portFree) failure ??= 'BACKEND_STOP_UNCONFIRMED';
+    }
+    try {
+      if (owner && fixtures) cleanup.fixtures = await retireFixtures(owner, fixtures);
+      cleanup.status = 'PASS';
+    } catch { cleanup.status = 'FAIL'; failure ??= 'FIXTURE_RETIRE_FAILED'; }
+    try {
+      if (admin && target && before) {
+        const after = { dedicated: dockerState(), protected: protectedContainerSnapshot() };
+        const catalog = await databaseSnapshot(admin);
+        const preserved = JSON.stringify(after) === JSON.stringify(before) && JSON.stringify(catalog) === JSON.stringify(target.catalog);
+        evidence('preservation.json', { before, after, catalogUnchanged: JSON.stringify(catalog) === JSON.stringify(target.catalog),
+          mainConnectionMade: false, mainContentInspection: 'NOT RUN: prohibited', preserved });
+        if (!preserved) failure ??= 'PRESERVATION_DRIFT';
+      }
+      demand(JSON.stringify(freezeInputs()) === JSON.stringify(frozen), 'FROZEN_INPUT_DRIFT');
+    } catch { failure ??= 'PRESERVATION_CHECK_FAILED'; }
+    for (const connection of [owner, admin]) { try { await connection?.end(); } catch { failure ??= 'DATABASE_DISCONNECT_FAILED'; } }
+    evidence('cleanup.json', cleanup);
+    evidence('items.json', { version: 1, completedAt: new Date().toISOString(), failure, acceptance: false, items: summarizeItems(checks),
+      limitations: ['HTTP subchecks are not complete L08 item acceptance', 'no browser, store outage, global admission saturation or descriptor fault injection',
+        'no pooled JDBC/DML proof; no main content fingerprint', 'before expiry uses a 5-second margin; exact equality remains a fixed-clock unit proof',
+        'phase A item 14 evidence remains in its original bundle, not promoted here'] });
+  }
+  console.log(`L08_HTTP_EVIDENCE tmp/l08-integrated/http-${runId}`);
+  if (failure) refuse(failure);
+  console.log('L08_HTTP_CHECKS_COMPLETED acceptance=false');
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch(() => { console.error('L08_HTTP_REFUSED_OR_FAILED inspect non-secret evidence; no automatic retry'); process.exitCode = 1; });
+}
