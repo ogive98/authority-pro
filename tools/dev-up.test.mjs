@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  parseArguments, portIsFree, preflight, readEnvironmentState, sanitizedEnvironment, stopChild,
+  parseArguments, portIsFree, preflight, readEnvironmentState, sanitizedEnvironment, stopChild, waitFor,
 } from './dev-up.mjs';
 
 function temporaryDirectory() {
@@ -221,4 +221,40 @@ test('a failing termination intent still escalates and reports survival', async 
     terminate: () => { throw new Error('access denied'); },
   });
   assert.deepEqual(result, { status: 'forced-unconfirmed' });
+});
+
+test('waitFor resolves on the first ready response', async () => {
+  let calls = 0;
+  await waitFor('http://127.0.0.1:1/x', {
+    timeoutMs: 2000,
+    fetchImpl: async () => { calls += 1; return { ok: true, status: 200 }; },
+  });
+  assert.equal(calls, 1);
+});
+
+test('waitFor retries until the endpoint answers', async () => {
+  let calls = 0;
+  await waitFor('http://127.0.0.1:1/x', {
+    timeoutMs: 5000,
+    fetchImpl: async () => {
+      calls += 1;
+      return { ok: calls > 1, status: calls > 1 ? 200 : 503 };
+    },
+  });
+  assert.equal(calls, 2);
+});
+
+test('waitFor reports the last observed status when it gives up', async () => {
+  await assert.rejects(waitFor('http://127.0.0.1:1/x', {
+    timeoutMs: 10,
+    fetchImpl: async () => ({ ok: false, status: 503 }),
+  }), /READINESS_TIMEOUT http:\/\/127\.0\.0\.1:1\/x \(HTTP 503\)/);
+});
+
+test('waitFor names an aborted attempt as a timeout', async () => {
+  const failure = Object.assign(new Error('The operation was aborted'), { name: 'TimeoutError' });
+  await assert.rejects(waitFor('http://127.0.0.1:1/x', {
+    timeoutMs: 10,
+    fetchImpl: async () => { throw failure; },
+  }), /\(timeout\)/);
 });

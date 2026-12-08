@@ -93,7 +93,7 @@ function launch(label, command, args, options) {
   return child;
 }
 
-async function waitFor(url, { timeoutMs, fetchImpl = fetch }) {
+export async function waitFor(url, { timeoutMs, fetchImpl = fetch }) {
   const deadline = Date.now() + timeoutMs;
   let last = 'no response';
   while (Date.now() < deadline) {

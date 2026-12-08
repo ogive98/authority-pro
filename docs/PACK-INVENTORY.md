@@ -477,11 +477,18 @@ Stop-path correction to the Lot 1 delivery, under the read-only Lot 1.1 audit.
   response instead of a no-op handle; an idle timeout bounds a stalled connection and
   redirects still pass the host allowlist. New tests cover success, interruption and
   retry, oversize, truncated, hash mismatch, timeout, non-200 and both redirect paths.
-- Tooling tests: the JDK/dev-up suite is now 28 tests (12 dev-up including 7
-  stop-helper cases, 16 JDK). `npm test` ran 220 tests with zero failures;
-  `npm run check:docs` reported 95 documents, 91 Markdown files, 1179 links,
-  12 Mermaid blocks and zero errors. A real 205,421,281-byte download through the
-  hardened path was not rerun.
+- Readiness and installation coverage was completed from the same audit: `waitFor`
+  is exported and tested (first-try success, retry until ready, last-status report,
+  aborted attempt named as a timeout); `extractArchive` refuses a non-Windows host;
+  and `ensureJdk` is tested for a verified install, an inspection failure that removes
+  the scratch tree without installing, reuse of an existing compatible JDK, and a
+  corrupt on-disk archive refused before any extraction.
+- Tooling tests: the JDK/dev-up suite is now 37 tests (16 dev-up including 7
+  stop-helper and 4 readiness cases, 21 JDK). `npm test` ran 229 tests with zero
+  failures; `npm run check:docs` reported 95 documents, 91 Markdown files,
+  1179 links, 12 Mermaid blocks and zero errors. A real 205,421,281-byte download
+  through the hardened path was not rerun; installation was exercised with injected
+  extraction only, not with the real archive.
 
 ## L03 isolated qualification evidence — 2026-11-19
 

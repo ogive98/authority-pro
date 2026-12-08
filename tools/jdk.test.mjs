@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
 import { test } from 'node:test';
 import {
-  POLICY, archiveProblems, downloadArchive, downloadHostAllowed, ensureJdk, jdkProblems, parseRelease,
-  resolveJdk, validatePolicy,
+  POLICY, archiveProblems, downloadArchive, downloadHostAllowed, ensureJdk, extractArchive, jdkProblems,
+  parseRelease, resolveJdk, validatePolicy,
 } from './jdk.mjs';
 
 function temporaryDirectory() {
@@ -306,6 +306,97 @@ test('an approved redirect chain still downloads', async () => {
     const result = await downloadArchive(releaseUrl, destination, { policy, get });
     assert.equal(result.sha256, policy.sha256);
     assert.deepEqual(readFileSync(destination), body);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('archive extraction refuses a non-Windows host', () => {
+  assert.throws(() => extractArchive('a.zip', 'dest', { platform: 'linux' }), /JDK_PLATFORM/);
+});
+
+function fakeExtract(destination) {
+  const extracted = join(destination, 'jdk-21.0.13+9');
+  mkdirSync(join(extracted, 'bin'), { recursive: true });
+  writeFileSync(join(extracted, 'bin', 'java.exe'), '');
+  return extracted;
+}
+
+test('a verified archive is extracted, inspected and installed', async () => {
+  const temporary = temporaryDirectory();
+  const body = Buffer.from('archive');
+  const policy = policyFor(body);
+  const archive = join(temporary.directory, 'jdk.zip');
+  const projectHome = join(temporary.directory, 'jdk-21.0.13+9');
+  writeFileSync(archive, body);
+  let downloaded = false;
+  try {
+    const result = await ensureJdk({
+      installRoot: temporary.directory, projectHome, archive, env: {}, policy,
+      resolveJdkFn: () => null,
+      download: async () => { downloaded = true; },
+      extract: (source, destination) => fakeExtract(destination),
+      inspect: () => [],
+    });
+    assert.deepEqual(result, { home: projectHome, source: 'installed', installed: true });
+    assert.ok(existsSync(join(projectHome, 'bin', 'java.exe')));
+    assert.equal(downloaded, false);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('an extracted tree that fails inspection is removed and never installed', async () => {
+  const temporary = temporaryDirectory();
+  const body = Buffer.from('archive');
+  const archive = join(temporary.directory, 'jdk.zip');
+  const projectHome = join(temporary.directory, 'jdk-21.0.13+9');
+  writeFileSync(archive, body);
+  try {
+    await assert.rejects(ensureJdk({
+      installRoot: temporary.directory, projectHome, archive, env: {}, policy: policyFor(body),
+      resolveJdkFn: () => null, download: async () => {},
+      extract: (source, destination) => fakeExtract(destination),
+      inspect: () => ['JDK_IMPLEMENTOR'],
+    }), /JDK_EXTRACTED_REFUSED JDK_IMPLEMENTOR/);
+    assert.equal(existsSync(projectHome), false);
+    assert.deepEqual(readdirSync(temporary.directory).filter(name => name.startsWith('.extract-')), []);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('an existing compatible installation is reused without the archive', async () => {
+  const temporary = temporaryDirectory();
+  try {
+    const existing = { home: 'C:\\elsewhere\\jdk', source: 'JAVA_HOME' };
+    const result = await ensureJdk({
+      projectHome: join(temporary.directory, 'jdk'),
+      archive: join(temporary.directory, 'absent.zip'),
+      env: {}, resolveJdkFn: () => existing, inspect: () => [],
+    });
+    assert.deepEqual(result, { ...existing, installed: false });
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('a corrupt archive already on disk is refused before extraction', async () => {
+  const temporary = temporaryDirectory();
+  const archive = join(temporary.directory, 'jdk.zip');
+  writeFileSync(archive, 'short');
+  let downloaded = false;
+  try {
+    await assert.rejects(ensureJdk({
+      installRoot: temporary.directory,
+      projectHome: join(temporary.directory, 'jdk-21.0.13+9'),
+      archive, env: {}, policy: POLICY,
+      resolveJdkFn: () => null,
+      download: async () => { downloaded = true; },
+      extract: () => { throw new Error('must not extract'); },
+      inspect: () => [],
+    }), /JDK_ARCHIVE_REFUSED JDK_ARCHIVE_BYTES/);
+    assert.equal(downloaded, false);
   } finally {
     temporary.dispose();
   }

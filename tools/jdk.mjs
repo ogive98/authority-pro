@@ -232,7 +232,8 @@ export function extractArchive(archive, destination, { platform = process.platfo
   return join(destination, entries[0].name);
 }
 
-export async function ensureJdk({ projectHome = join(INSTALL_ROOT, POLICY.directory), archive = join(INSTALL_ROOT, POLICY.fileName),
+export async function ensureJdk({ installRoot = INSTALL_ROOT, projectHome = join(installRoot, POLICY.directory),
+  archive = join(installRoot, POLICY.fileName),
   env = process.env, policy = POLICY, inspect = jdkProblems, download = downloadArchive,
   extract = extractArchive, resolveJdkFn = resolveJdk, platform = process.platform } = {}) {
   validatePolicy(policy);
@@ -245,12 +246,12 @@ export async function ensureJdk({ projectHome = join(INSTALL_ROOT, POLICY.direct
   }
   if (reasons.includes('JDK_ARCHIVE_MISSING')) {
     if (platform !== 'win32') throw new Error('JDK_PLATFORM');
-    mkdirSync(INSTALL_ROOT, { recursive: true });
+    mkdirSync(installRoot, { recursive: true });
     await download(policy.url, archive, { policy });
     const refused = archiveProblems(archive, policy);
     if (refused.length > 0) throw new Error(`JDK_ARCHIVE_REFUSED ${refused.join(',')}`);
   }
-  const scratch = join(INSTALL_ROOT, `.extract-${process.pid}-${Date.now()}`);
+  const scratch = join(installRoot, `.extract-${process.pid}-${Date.now()}`);
   mkdirSync(scratch);
   try {
     const extracted = extract(archive, scratch, { platform });
