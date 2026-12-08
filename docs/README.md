@@ -112,6 +112,7 @@ controllers and fails the backend job when a path or HTTP method differs.
 
 - [Security headers gate (increment 1, implemented)](15-FOUNDATION-9.5/phase-3/00-SECURITY-HEADERS-GATE.md)
 - [Observability gate — protected metrics and alert rules](15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md)
+- [L08 activation protocol (prepared only, not run)](15-FOUNDATION-9.5/phase-3/02-L08-ACTIVATION-PROTOCOL.md)
 
 ### Phase 8 — recovery preparation
 

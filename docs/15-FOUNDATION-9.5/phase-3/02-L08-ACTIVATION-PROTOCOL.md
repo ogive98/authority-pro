@@ -1,0 +1,149 @@
+# L08 activation protocol — integrated qualification (prepared only)
+
+**PROPOSED / NOT APPROVED / NOT RUN.** This is the operational companion to the
+[fourteen-item qualification proposal](../../11-QUALITY-AND-TESTING/TEST-STRATEGY.md#l08-integrated-qualification-proposal).
+It authorizes nothing: no runtime, database, container, fault injection, CI edit or
+application change was made to produce it. Its purpose is to make a future activation
+decision executable and auditable without reinterpretation.
+
+## 1. Owner decision gates (all required before the first command)
+
+| Gate | Decision | Why it blocks |
+|---|---|---|
+| D1 — Activation | Explicit approval of L08 activation and of the exact isolated fixture/fault scope, citing this document | L08 is **NOT APPROVED**; a generic "continue" does not activate a runtime gate |
+| D2 — Row 11 | Either EXCLUDE event delivery from the bounded L08 claim as a named limitation, or approve a separate technical event slice with owned contracts | Event Engine/outbox are absent; absence is ABSENT, never PASS |
+| D3 — H09 | Explicit disposition: keep main/off-host recovery (RPO/RTO) outside L08, or order it before L08 | Item 14 only needs disposable migrations; H09 requires its own source/target/off-host decisions |
+| D4 — Findings | Disposition for any blocking session/audit/security finding found during the run; mandatory protection failures cannot become a green qualification | H01/H03/H04/H08 proofs are *in* L08 scope, not prerequisites to waive |
+| D5 — Boundaries | Confirmation that CI enablement (including any E2E job), main migration, production/TLS and capacity stay separate approvals | L08 acceptance must not be read as any of those |
+
+Record each decision as a dated line in [CURRENT-STATE](../CURRENT-STATE.md) with the
+approving owner statement. No gate is implied by a green local run.
+
+## 2. Frozen inputs (header of every evidence bundle)
+
+Capture before the first check and refuse the run on any mismatch afterwards:
+
+- source revision: `git rev-parse HEAD` plus `git status --porcelain`; an uncommitted
+  delta is refused unless each file is listed and SHA-256 hashed in the header;
+- artifacts: backend JAR (`backend/target/authority-pro-backend-0.0.1-SNAPSHOT.jar`),
+  frontend `dist/` entry and referenced assets, harness tools (`tools/l04-audit.mjs`,
+  `l05-identity.mjs`, `l06-inventory.mjs`, `l07-ui.mjs`), each SHA-256;
+- data inputs: migration checksums V1–V10, `package-lock.json`, backend `pom.xml` and
+  Maven wrapper checksum, pinned PostgreSQL image digest;
+- environment: Node, npm, JDK `21.0.13+9`, Maven `3.9.16`, Docker, profile name;
+- target identity: database name from the [ADR-0015](../../adr/ADR-0015-main-database-level.md)
+  allowlist, container ID, PostgreSQL `system_identifier`.
+
+A historical green CI run at another revision qualifies nothing here.
+
+## 3. Fixture matrix
+
+Existing building blocks (reused, not re-invented):
+
+| Fixture | Source | Content |
+|---|---|---|
+| L07 seed | `npm run ui:l07:prepare` (`tools/l07-ui.mjs` `seedFixtures`) | one tenant, one company, one site, operator `l07-ui-operator` with `TENANT_OWNER` scoped to that company |
+| L05 JDBC matrix | `npm run identity:l05` (`IdentityQualification`) | `TENANT_A/B`, `COMPANY_A/B`, `USER_A/B` with `TENANT_OWNER`/`TENANT_AUDITOR` roles, RLS and pool checks |
+| L04/L06 | `npm run audit:l04`, `npm run inventory:l06` | audit atomicity and compiled-inventory checks on their disposable databases |
+
+Required additions, implemented only at activation and only on a disposable target:
+
+- multi-membership user belonging to tenants A and B;
+- a second company per tenant;
+- a company-scoped role that grants nothing when the user selects tenant-only scope;
+- a disabled membership and a user whose authorization revision is stale;
+- a platform-operator application account with **no** tenant grant.
+
+Rules: fixtures are created only through the guarded provisioning path
+(`provision-local`/`migrate-local` packaged modes under `AUTHORITY_PRO_DATABASE`, as
+`ui:l07:prepare` already does) on `authority_pro_l07_ui_test` or another name added to
+the tools' allowlist by an approved change; never `authority_pro`; no ad hoc SQL outside
+a harness transaction; fixture IDs and the revised seed revision are recorded.
+
+## 4. Route and method matrix
+
+Derived from the controllers and the mechanically checked
+[observed OpenAPI contract](../phase-2/openapi/authority-pro-v1.yaml). "Session" means
+the session filter must reject stale, revoked, idle-expired and absolute-expired
+sessions **before** the controller, without a prior `/auth/me` call.
+
+| Route | Methods | Access | CSRF |
+|---|---|---|---|
+| `/api/v1/auth/csrf` | GET | anonymous | no |
+| `/api/v1/auth/login` | POST | anonymous | required |
+| `/api/v1/auth/logout` | POST | session | required |
+| `/api/v1/auth/me` | GET | session | no |
+| `/api/v1/auth/sessions` | GET | session | no |
+| `/api/v1/auth/sessions/revoke` | POST | session | required |
+| `/api/v1/auth/sessions/revoke-others` | POST | session | required |
+| `/api/v1/access/bootstrap` | GET | session | no |
+| `/api/v1/platform/inventory` | GET | session + permission | no |
+| `/api/v1/audit/tenant-records` | GET | session + permission | no |
+| `/actuator/health/liveness`, `/actuator/health/readiness` | GET | probe | no |
+
+The "every protected route" matrix is the eight session routes above. Each route is also
+probed with wrong methods (contract `405`), unknown paths (`404`, sanitized) and
+anonymous calls. Expected status sets are read from the committed contract; observed
+values are recorded, not assumed.
+
+## 5. Per-item run plan
+
+Each row is executed in this order; a failing prerequisite stops dependent rows.
+
+| Item | Execution | Evidence fields |
+|---|---|---|
+| 1 — Boot | `npm run ui:l07:prepare` then the packaged start used by `dev:up`; ready endpoints; stop report. Negatives: occupied port (preflight), wrong credentials/profile, store unavailable (readiness `503`, never "usable database") | start/stop timestamps, ports, health payloads, stop report path, refusal reasons |
+| 2 — Authentication | HTTP + browser: login rotates the session; authorized identity returned; cookie/CSRF semantics of the selected test profile recorded as observed. Negatives: unknown login, wrong password, disabled account (generic refusal), throttle threshold, store outage fail-closed, forged `Forwarded` headers, missing/invalid CSRF | request/response pairs (redacted), throttle counters, refusal bodies |
+| 3 — Sessions | The eight-route matrix with controlled timestamps: idle 30 min boundary, absolute 8 h inclusive boundary just-before/at/after with recent activity, no `/auth/me` first; current/foreign revocation; four concurrent logins retain three; store failure. This is the H01/R-018 integrated proof | per-route observed/served status, persisted session state, concurrency outcome |
+| 4 — Isolation | Tenant A/B and company A/B through API and pooled JDBC; reject cross-tenant/company/site identifiers, absent/malformed scope, foreign membership; DML policies and rollback cleanup (reuse L05 checks); operator without tenant grant sees nothing | per-case allowed/denied, row counts, context cleanup observations |
+| 5 — Permissions | Allowed roles gain exactly their scoped permissions; tenant-only selection cannot inherit the company-only grant; wrong/revoked role, disabled membership and stale revision deny at the API | role/context matrix with status and body |
+| 6 — Module access | Allowed caller discovers only the compiled scope; declared routes and permission checks agree; direct invocation without permission denies; malformed/missing/incompatible descriptor fixtures reject (L06 fixtures). No lifecycle-engine claim | descriptor revision, discovered set, refusal codes |
+| 7 — Inventory reads | Authorized scoped read returns real descriptors/versions/ownership; anonymous, foreign-scope and missing-permission deny; write/unknown-method cannot mutate; empty/error never fabricates capabilities | payload hash, status set, mutation check |
+| 8 — Audit correlation | For each implemented sensitive action correlate actor, scope, action, outcome and protected state; inject an audit-insert failure with a temporary trigger (R-019 precedent) and prove protected-mutation rollback and no success record; record login/self-service audit absence for owner disposition | action list, record IDs, rollback proof, absence note |
+| 9 — Error handling | Success and expected-empty conform to the API; store/timeout/validation/CSRF/filter failures carry safe correlation and stable status/body, no stack, credential or foreign-tenant existence; restore service and prove recovery | status/body samples, correlation IDs, recovery observation |
+| 10 — Transactions | Inert owned change and its critical audit commit together; faults before write, during audit and before commit leave no partial state; nested/pool reuse clears scope (L05 checks); H03 retention COMMIT-window fault on the disposable database, main scope explicitly excluded | fault point, outcome, retained rows, `OUTCOME_UNCONFIRMED` where applicable |
+| 11 — Events | **ABSENT** by construction; record the D2 disposition verbatim. An exclusion narrows the claim; it is never PASS | disposition text, named limitation |
+| 12 — Unauthorized access | Full route/method sweep: anonymous, foreign/forged scope, missing CSRF, denied roles; bounded denial under bursts (20 per source, 600 global) and admission refusal on store outage (H04); no state change, no leak | sweep table, denial counts, state checks |
+| 13 — Frontend | Extended journeys beyond L07: login, company selection, inventory, audit, preferences, revocation, logout against the real API; permitted role/context combinations, four locales and RTL, keyboard paths. Negatives: expired/revoked/denied, tenant-switch late responses, empty/unavailable API, CSRF failure — no stale tenant data | journey evidence IDs, screenshot/DOM hashes, late-response observations |
+| 14 — Migrations | Fresh disposable database, apply the pinned V1–V10 chain through the guarded path; checksums, schema, roles/RLS, second no-op, then application acceptance on that schema. Refusals: main or wrong target, checksum drift, incompatible history, over-privileged role; all preexisting databases preserved; recovery demonstrated only on authorized disposable fixtures | migration count, checksum list, role/RLS snapshot, refusal codes, preservation diff |
+
+## 6. Fault and clock control rules
+
+- Expiry is proved with controlled fixture timestamps inside the disposable database,
+  never by sleeping eight hours; every mutation is recorded and reverted or discarded
+  with the database.
+- Audit failures use a temporary trigger created and dropped in the same run, as in
+  R-019; the trigger definition and its removal are part of the evidence.
+- Store outage is simulated without touching unrelated tooling — for example an
+  unavailable endpoint or credential path. Stopping the shared dedicated container is
+  listed as an option only with its cross-tool impact and an explicit owner go.
+- No destructive SQL beyond the run-owned disposable fixtures; `migrate-main` and
+  `recover-main` are never replayed; the main database stays V1.
+
+## 7. Evidence bundle and report
+
+`tmp/l08-integrated/run-<id>/` (ignored, non-secret):
+
+- `header.json` — frozen inputs from section 2;
+- `items.json` — fourteen rows with status `PASS` / `FAIL` / `NOT RUN` / `ABSENT` /
+  `EXCLUDED (D2)`, command, observed outcome, artifact hashes;
+- `preservation.json` — `environment:verify` before/after, protected-container snapshot,
+  database inventory diff proving main and unrelated databases untouched;
+- `cleanup.json` — run-owned resources removed, failed evidence retained.
+
+The report maps every item explicitly. No skipped mandatory case, placeholder success or
+retry that hides a failure; an exclusion narrows the claim and is named in the summary.
+
+## 8. Stop conditions
+
+Abort and report, without retrying into a green state, on: any contact with the main
+database; a target not on the allowlist; a missing owner decision; a mandatory protection
+failure; an artifact hash mismatch; an unexpected change to protected containers or
+unrelated databases; any secret in evidence output.
+
+## 9. Explicit non-authorizations
+
+This protocol does not authorize: L08 activation, any runtime or database action, fault
+injection, fixture creation, container control, CI editing or an E2E job, branch or
+deployment, main migration, production/TLS rehearsal, event-engine implementation, or
+any acceptance claim. It prepares the run; it does not perform it.
