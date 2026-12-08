@@ -461,8 +461,8 @@ items are closed without rewriting it. A live `dev:up` startup was executed on
 2026-12-07 at `f74de19` (backend liveness and frontend readiness over loopback,
 protected containers unchanged; recorded in `15-FOUNDATION-9.5/CURRENT-STATE.md`),
 and the section below records the 2026-12-08 stop-helper and download hardening.
-The 12-test figure is the delivery baseline; the JDK/dev-up suite is now 37 tests
-within 229 tooling tests. A real archive download through the hardened downloader
+The 12-test figure is the delivery baseline; the JDK/dev-up suite is now 43 tests
+within 235 tooling tests. A real archive download through the hardened downloader
 remains not rerun, and a console Ctrl+C delivery to `dev:up` itself remains the one
 unexercised stop path.
 
@@ -493,9 +493,14 @@ Stop-path correction to the Lot 1 delivery, under the read-only Lot 1.1 audit.
   and `ensureJdk` is tested for a verified install, an inspection failure that removes
   the scratch tree without installing, reuse of an existing compatible JDK, and a
   corrupt on-disk archive refused before any extraction.
-- Tooling tests: the JDK/dev-up suite is now 37 tests (16 dev-up including 7
-  stop-helper and 4 readiness cases, 21 JDK). `npm test` ran 229 tests with zero
-  failures; `npm run check:docs` reported 95 documents, 91 Markdown files,
+- Supervision is now an exported, disposable helper: a spawn failure, a premature
+  child exit, SIGINT and SIGTERM are routed through one shutdown path with exit codes
+  130/143, and each child/signal listener can be removed. The downloader stages at a
+  per-process `*.partial-<pid>` path, purges stale fragments from earlier runs before
+  downloading, and adds an overall deadline on top of the idle timeout.
+- Tooling tests: the JDK/dev-up suite is now 43 tests (20 dev-up including 7
+  stop-helper, 4 readiness and 4 supervision cases; 23 JDK). `npm test` ran 235 tests
+  with zero failures; `npm run check:docs` reported 95 documents, 91 Markdown files,
   1179 links, 12 Mermaid blocks and zero errors. A real 205,421,281-byte download
   through the hardened path was not rerun; installation was exercised with injected
   extraction only, not with the real archive.

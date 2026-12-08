@@ -8,7 +8,7 @@ import { PassThrough, Readable } from 'node:stream';
 import { test } from 'node:test';
 import {
   POLICY, archiveProblems, downloadArchive, downloadHostAllowed, ensureJdk, extractArchive, jdkProblems,
-  parseRelease, resolveJdk, validatePolicy,
+  parseRelease, purgeStalePartials, resolveJdk, validatePolicy,
 } from './jdk.mjs';
 
 function temporaryDirectory() {
@@ -161,6 +161,10 @@ function getOnce(respond) {
   };
 }
 
+function partialFragments(directory, prefix = 'jdk.zip.partial') {
+  return readdirSync(directory).filter(name => name.startsWith(prefix));
+}
+
 test('a verified download is adopted atomically and leaves no partial file', async () => {
   const temporary = temporaryDirectory();
   const body = Buffer.from('approved archive bytes');
@@ -171,7 +175,7 @@ test('a verified download is adopted atomically and leaves no partial file', asy
     const result = await downloadArchive(releaseUrl, destination, { policy, get });
     assert.deepEqual(result, { bytes: body.length, sha256: policy.sha256 });
     assert.deepEqual(readFileSync(destination), body);
-    assert.equal(existsSync(`${destination}.partial`), false);
+    assert.deepEqual(partialFragments(temporary.directory), []);
     assert.deepEqual(archiveProblems(destination, policy), []);
   } finally {
     temporary.dispose();
@@ -202,6 +206,7 @@ test('an interrupted download is refused and a retry can still succeed', async (
     const result = await downloadArchive(releaseUrl, destination, { policy, get });
     assert.equal(result.sha256, policy.sha256);
     assert.deepEqual(readFileSync(destination), body);
+    assert.deepEqual(partialFragments(temporary.directory), []);
   } finally {
     temporary.dispose();
   }
@@ -257,7 +262,7 @@ test('a stalled download times out without touching the destination', async () =
     await assert.rejects(downloadArchive(releaseUrl, destination,
       { policy: temporaryPolicy, get, timeoutMs: 25 }), /JDK_DOWNLOAD_TIMEOUT/);
     assert.equal(existsSync(destination), false);
-    assert.equal(existsSync(`${destination}.partial`), false);
+    assert.deepEqual(partialFragments(temporary.directory), []);
   } finally {
     temporary.dispose();
   }
@@ -397,6 +402,46 @@ test('a corrupt archive already on disk is refused before extraction', async () 
       inspect: () => [],
     }), /JDK_ARCHIVE_REFUSED JDK_ARCHIVE_BYTES/);
     assert.equal(downloaded, false);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('stale download fragments are purged and the current one kept', () => {
+  const temporary = temporaryDirectory();
+  try {
+    const archive = join(temporary.directory, 'jdk.zip');
+    writeFileSync(join(temporary.directory, 'jdk.zip.partial-99999'), 'stale');
+    writeFileSync(join(temporary.directory, 'jdk.zip.partial-4242'), 'mine');
+    writeFileSync(join(temporary.directory, 'unrelated.txt'), 'keep');
+    assert.deepEqual(purgeStalePartials(archive, { pid: 4242 }), ['jdk.zip.partial-99999']);
+    assert.equal(existsSync(join(temporary.directory, 'jdk.zip.partial-4242')), true);
+    assert.equal(existsSync(join(temporary.directory, 'unrelated.txt')), true);
+  } finally {
+    temporary.dispose();
+  }
+});
+
+test('a download that keeps trickling still hits the overall deadline', async () => {
+  const temporary = temporaryDirectory();
+  const destination = join(temporary.directory, 'jdk.zip');
+  const policy = { ...POLICY, bytes: 10_000_000, sha256: 'f'.repeat(64) };
+  try {
+    const get = (url, options, callback) => {
+      const request = fakeRequest();
+      const response = new PassThrough();
+      response.statusCode = 200;
+      response.headers = {};
+      setImmediate(() => {
+        callback(response);
+        const drip = setInterval(() => response.write('x'), 5);
+        response.on('close', () => clearInterval(drip));
+      });
+      return request;
+    };
+    await assert.rejects(downloadArchive(releaseUrl, destination,
+      { policy, get, timeoutMs: 5000, totalTimeoutMs: 40 }), /JDK_DOWNLOAD_TIMEOUT/);
+    assert.equal(existsSync(destination), false);
   } finally {
     temporary.dispose();
   }

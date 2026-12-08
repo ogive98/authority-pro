@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { get as httpGet } from 'node:https';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -108,12 +108,31 @@ export function archiveProblems(path, policy = POLICY) {
 }
 
 const DOWNLOAD_IDLE_TIMEOUT_MS = 30000;
+const DOWNLOAD_TOTAL_TIMEOUT_MS = 15 * 60 * 1000;
+
+export function purgeStalePartials(archive, { pid = process.pid } = {}) {
+  const directory = dirname(archive);
+  const prefix = `${basename(archive)}.partial-`;
+  if (!existsSync(directory)) return [];
+  const removed = [];
+  for (const entry of readdirSync(directory)) {
+    if (!entry.startsWith(prefix) || entry === `${prefix}${pid}`) continue;
+    try {
+      rmSync(join(directory, entry), { force: true });
+      removed.push(entry);
+    } catch {
+      // A live writer from another process keeps its fragment; the next run retries.
+    }
+  }
+  return removed;
+}
 
 export function downloadArchive(url, destination, {
   policy = POLICY, get = httpGet, timeoutMs = DOWNLOAD_IDLE_TIMEOUT_MS,
+  totalTimeoutMs = DOWNLOAD_TOTAL_TIMEOUT_MS,
 } = {}) {
   assert.ok(downloadHostAllowed(url), 'JDK_POLICY_URL');
-  const partial = `${destination}.partial`;
+  const partial = `${destination}.partial-${process.pid}`;
   return new Promise((resolvePromise, rejectPromise) => {
     const hash = createHash('sha256');
     let settled = false;
@@ -123,10 +142,13 @@ export function downloadArchive(url, destination, {
     let activeRequest;
     let activeResponse;
     let timer;
+    let totalTimer;
 
-    const clearTimer = () => {
+    const clearTimers = () => {
       if (timer) clearTimeout(timer);
+      if (totalTimer) clearTimeout(totalTimer);
       timer = undefined;
+      totalTimer = undefined;
     };
     const discardPartial = () => {
       if (output && !output.destroyed) output.destroy();
@@ -139,7 +161,7 @@ export function downloadArchive(url, destination, {
     const fail = error => {
       if (settled) return;
       settled = true;
-      clearTimer();
+      clearTimers();
       discardPartial();
       activeResponse?.destroy?.();
       activeRequest?.destroy?.();
@@ -148,12 +170,12 @@ export function downloadArchive(url, destination, {
     const succeed = value => {
       if (settled) return;
       settled = true;
-      clearTimer();
+      clearTimers();
       resolvePromise(value);
     };
     const arm = () => {
       if (settled) return;
-      clearTimer();
+      if (timer) clearTimeout(timer);
       timer = setTimeout(() => fail(new Error('JDK_DOWNLOAD_TIMEOUT')), timeoutMs);
     };
 
@@ -216,6 +238,7 @@ export function downloadArchive(url, destination, {
       handle?.on?.('error', fail);
       handle?.setTimeout?.(timeoutMs, () => fail(new Error('JDK_DOWNLOAD_TIMEOUT')));
     };
+    totalTimer = setTimeout(() => fail(new Error('JDK_DOWNLOAD_TIMEOUT')), totalTimeoutMs);
     request(url, 5);
   });
 }
@@ -247,6 +270,7 @@ export async function ensureJdk({ installRoot = INSTALL_ROOT, projectHome = join
   if (reasons.includes('JDK_ARCHIVE_MISSING')) {
     if (platform !== 'win32') throw new Error('JDK_PLATFORM');
     mkdirSync(installRoot, { recursive: true });
+    purgeStalePartials(archive);
     await download(policy.url, archive, { policy });
     const refused = archiveProblems(archive, policy);
     if (refused.length > 0) throw new Error(`JDK_ARCHIVE_REFUSED ${refused.join(',')}`);

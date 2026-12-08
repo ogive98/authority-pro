@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  parseArguments, portIsFree, preflight, readEnvironmentState, sanitizedEnvironment, stopChild, waitFor,
+  installShutdownHandlers, parseArguments, portIsFree, preflight, readEnvironmentState, sanitizedEnvironment,
+  stopChild, waitFor,
 } from './dev-up.mjs';
 
 function temporaryDirectory() {
@@ -257,4 +258,61 @@ test('waitFor names an aborted attempt as a timeout', async () => {
     timeoutMs: 10,
     fetchImpl: async () => { throw failure; },
   }), /\(timeout\)/);
+});
+
+test('a spawn failure shuts the session down once with its code', () => {
+  const calls = [];
+  const child = new FakeChild();
+  let stopping = false;
+  installShutdownHandlers({
+    children: [child],
+    shutdown: (code, reason) => { calls.push([code, reason]); stopping = true; },
+    stopping: () => stopping,
+    processEmitter: new EventEmitter(),
+  });
+  child.emit('error', Object.assign(new Error('nope'), { code: 'ENOENT' }));
+  child.emit('exit', 1, null);
+  assert.deepEqual(calls.map(([code]) => code), [1]);
+  assert.match(calls[0][1], /CHILD_SPAWN_FAILED fake-child ENOENT/);
+});
+
+test('a premature exit is reported with its code and signal', () => {
+  const calls = [];
+  const child = new FakeChild();
+  installShutdownHandlers({
+    children: [child],
+    shutdown: (code, reason) => calls.push([code, reason]),
+    processEmitter: new EventEmitter(),
+  });
+  child.emit('exit', 3, null);
+  assert.deepEqual(calls, [[1, 'CHILD_EXITED fake-child code=3 signal=null']]);
+});
+
+test('Ctrl+C and SIGTERM map to exit codes 130 and 143', () => {
+  const calls = [];
+  const emitter = new EventEmitter();
+  installShutdownHandlers({
+    children: [],
+    shutdown: (code, reason) => calls.push([code, reason]),
+    processEmitter: emitter,
+  });
+  emitter.emit('SIGINT');
+  emitter.emit('SIGTERM');
+  assert.deepEqual(calls.map(([code]) => code), [130, 143]);
+  assert.match(calls[0][1], /Stopping AUTHORITY PRO local processes\./);
+});
+
+test('disposing supervision removes every child and signal listener', () => {
+  const calls = [];
+  const emitter = new EventEmitter();
+  const child = new FakeChild();
+  const dispose = installShutdownHandlers({
+    children: [child],
+    shutdown: (code, reason) => calls.push(reason),
+    processEmitter: emitter,
+  });
+  dispose();
+  child.emit('exit', 1, null);
+  emitter.emit('SIGINT');
+  assert.deepEqual(calls, []);
 });

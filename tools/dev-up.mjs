@@ -168,6 +168,31 @@ export function stopChild(child, {
   });
 }
 
+export function installShutdownHandlers({
+  children, shutdown, stopping = () => false, processEmitter = process,
+}) {
+  const removals = [];
+  for (const child of children) {
+    const onError = error => {
+      if (!stopping()) shutdown(1, `CHILD_SPAWN_FAILED ${child.spawnfile} ${error.code ?? error.message}`);
+    };
+    const onExit = (code, signal) => {
+      if (!stopping()) shutdown(1, `CHILD_EXITED ${child.spawnfile} code=${code} signal=${signal}`);
+    };
+    child.once('error', onError);
+    child.once('exit', onExit);
+    removals.push(() => child.removeListener('error', onError), () => child.removeListener('exit', onExit));
+  }
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    const onSignal = () => shutdown(signal === 'SIGTERM' ? 143 : 130, 'Stopping AUTHORITY PRO local processes.');
+    processEmitter.on(signal, onSignal);
+    removals.push(() => processEmitter.removeListener(signal, onSignal));
+  }
+  return () => {
+    for (const remove of removals) remove();
+  };
+}
+
 async function main(args) {
   parseArguments(args);
   const { jdk, state } = await preflight();
@@ -199,17 +224,7 @@ async function main(args) {
     process.exit(code);
   };
 
-  for (const child of children) {
-    child.once('error', error => {
-      if (!stopping) shutdown(1, `CHILD_SPAWN_FAILED ${child.spawnfile} ${error.code ?? error.message}`);
-    });
-    child.once('exit', (code, signal) => {
-      if (!stopping) shutdown(1, `CHILD_EXITED ${child.spawnfile} code=${code} signal=${signal}`);
-    });
-  }
-  for (const signal of ['SIGINT', 'SIGTERM']) {
-    process.on(signal, () => shutdown(signal === 'SIGTERM' ? 143 : 130, 'Stopping AUTHORITY PRO local processes.'));
-  }
+  installShutdownHandlers({ children, shutdown, stopping: () => stopping });
 
   try {
     await waitFor(`${BACKEND_URL}/actuator/health/liveness`, { timeoutMs: 90000 });
