@@ -109,28 +109,62 @@ async function waitFor(url, { timeoutMs, fetchImpl = fetch }) {
   throw new Error(`READINESS_TIMEOUT ${url} (${last})`);
 }
 
-function stopChild(child, graceful) {
-  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+const STOP_WAIT_MS = 8000;
+const STOP_FORCE_WAIT_MS = 2000;
+
+function defaultTerminate(child, force, platform) {
+  if (platform === 'win32') {
+    // taskkill /T without /F asks the tree to close; /F is the last resort.
+    const result = spawnSync('taskkill.exe', ['/pid', String(child.pid), '/T', ...(force ? ['/F'] : [])],
+      { windowsHide: true, stdio: 'ignore' });
+    return result.status === 0;
+  }
+  return child.kill(force ? 'SIGKILL' : 'SIGINT');
+}
+
+export function stopChild(child, {
+  platform = process.platform,
+  waitMs = STOP_WAIT_MS,
+  forceWaitMs = STOP_FORCE_WAIT_MS,
+  terminate = defaultTerminate,
+} = {}) {
+  if (!child || child.pid === undefined) return Promise.resolve({ status: 'not-started' });
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve({ status: 'already-exited' });
   return new Promise(resolvePromise => {
-    const finish = () => resolvePromise();
+    let status = 'stopped';
+    let settled = false;
+    let forceTimer;
+    let giveUpTimer;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(forceTimer);
+      clearTimeout(giveUpTimer);
+      child.removeListener('exit', finish);
+      resolvePromise({ status });
+    };
     child.once('exit', finish);
-    if (!graceful) {
-      if (process.platform === 'win32') {
-        spawnSync('taskkill.exe', ['/pid', String(child.pid), '/T'], { windowsHide: true, stdio: 'ignore' });
-      } else {
-        child.kill('SIGINT');
-      }
+    let accepted = true;
+    try {
+      accepted = terminate(child, false, platform) !== false;
+    } catch {
+      accepted = false;
     }
-    setTimeout(() => {
-      if (child.exitCode === null && child.signalCode === null) {
-        if (process.platform === 'win32') {
-          spawnSync('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
-        } else {
-          child.kill('SIGKILL');
-        }
+    const escalate = () => {
+      if (settled) return;
+      status = 'forced';
+      try {
+        terminate(child, true, platform);
+      } catch {
+        // Fall through to the survival report.
       }
-      resolvePromise();
-    }, 8000);
+      giveUpTimer = setTimeout(() => {
+        if (settled) return;
+        status = 'forced-unconfirmed';
+        finish();
+      }, forceWaitMs);
+    };
+    forceTimer = setTimeout(escalate, accepted ? waitMs : 0);
   });
 }
 
@@ -154,21 +188,27 @@ async function main(args) {
   ];
 
   let stopping = false;
-  const shutdown = async (code, reason, graceful = false) => {
+  const shutdown = async (code, reason) => {
     if (stopping) return;
     stopping = true;
     if (reason) process.stderr.write(`${reason}\n`);
-    await Promise.all(children.map(child => stopChild(child, graceful)));
+    const results = await Promise.all(children.map(child => stopChild(child)));
+    if (results.some(result => result.status === 'forced-unconfirmed')) {
+      process.stderr.write('CHILD_STOP_INCOMPLETE a child process tree may still be running\n');
+    }
     process.exit(code);
   };
 
   for (const child of children) {
+    child.once('error', error => {
+      if (!stopping) shutdown(1, `CHILD_SPAWN_FAILED ${child.spawnfile} ${error.code ?? error.message}`);
+    });
     child.once('exit', (code, signal) => {
       if (!stopping) shutdown(1, `CHILD_EXITED ${child.spawnfile} code=${code} signal=${signal}`);
     });
   }
   for (const signal of ['SIGINT', 'SIGTERM']) {
-    process.on(signal, () => shutdown(130, 'Stopping AUTHORITY PRO local processes.', true));
+    process.on(signal, () => shutdown(signal === 'SIGTERM' ? 143 : 130, 'Stopping AUTHORITY PRO local processes.'));
   }
 
   try {

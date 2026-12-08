@@ -456,6 +456,27 @@ control, role, port, image, volume or database was changed.
   archive hash/size, environment identity, port detection and preflight ordering.
   A live `dev:up` startup and a real archive download were NOT EXECUTED.
 
+## Developer experience hardening — 2026-12-08
+
+Stop-path correction to the Lot 1 delivery, under the read-only Lot 1.1 audit.
+
+- `tools/dev-up.mjs` now exports a single injectable `stopChild(child, options)`
+  helper. It sends the graceful termination intent first; when the intent is
+  explicitly refused (`taskkill` non-zero status / `terminate` returning `false`)
+  or throws, it escalates to the forced termination immediately instead of waiting
+  the full grace period. A tree that survives the forced attempt is reported as
+  `forced-unconfirmed` and `dev:up` prints `CHILD_STOP_INCOMPLETE`.
+- Real Windows observation on this workstation: `taskkill /pid <pid> /T` without
+  `/F` returned 128 and left the console child alive; the forced variant returned 0
+  and the child exited. End-to-end helper timing was about 0.8 s. A real console
+  Ctrl+C delivery to `dev:up` itself was not exercised; that remains the open item.
+- Tooling tests: the JDK/dev-up suite is now 19 tests (7 new stop-helper cases:
+  already exited, never started, graceful stop, forced after the wait, survival
+  reporting, refused intent escalating without the full grace, failing intent still
+  reported). `npm test` ran 211 tests with zero failures; `npm run check:docs`
+  reported 95 documents, 91 Markdown files, 1179 links, 12 Mermaid blocks and zero
+  errors.
+
 ## L03 isolated qualification evidence — 2026-11-19
 
 **Scope:** authorized technical qualification only, under the [isolated qualification decision](00-GOVERNANCE/DECISION-MANAGEMENT.md#l03-isolated-qualification-authorization--2026-11-19). This supplies partial C03/C04/C05/C43 isolation/persistence and C34 recovery evidence, not delivered application capabilities or closure of G2–G5. Working-tree documentation is uncommitted; scratch code and reports are retained under ignored `tmp/l03-qualification/`, not shipped in the L02 artifact or reproducible from a fresh clone alone.

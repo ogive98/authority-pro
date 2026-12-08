@@ -46,9 +46,11 @@ dedicated PostgreSQL container if needed, verifies it, launches the backend in
 
 ## Stop
 
-Press `Ctrl+C` once. `dev:up` stops only the backend and frontend it started. The
-dedicated PostgreSQL container is left running so `environment:verify` remains cheap;
-stop it yourself only when you intend to.
+Press `Ctrl+C` once. `dev:up` sends each child a termination request, waits up to
+eight seconds, and only then force-terminates a tree that refuses to close; it stops
+only the backend and frontend it started. If a tree still survives, the tool prints
+`CHILD_STOP_INCOMPLETE`. The dedicated PostgreSQL container is left running so
+`environment:verify` remains cheap; stop it yourself only when you intend to.
 
 ## Troubleshooting
 

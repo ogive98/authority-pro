@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  parseArguments, portIsFree, preflight, readEnvironmentState, sanitizedEnvironment,
+  parseArguments, portIsFree, preflight, readEnvironmentState, sanitizedEnvironment, stopChild,
 } from './dev-up.mjs';
 
 function temporaryDirectory() {
@@ -121,4 +122,103 @@ test('preflight names each missing prerequisite in order', async () => {
   } finally {
     f.dispose();
   }
+});
+
+class FakeChild extends EventEmitter {
+  constructor(pid = 4242) {
+    super();
+    this.pid = pid;
+    this.exitCode = null;
+    this.signalCode = null;
+    this.spawnfile = 'fake-child';
+  }
+
+  exit() {
+    this.exitCode = 0;
+    this.emit('exit', 0, null);
+  }
+}
+
+test('stopChild ignores a child that already exited', async () => {
+  const child = new FakeChild();
+  child.exitCode = 0;
+  const calls = [];
+  const result = await stopChild(child, { terminate: (target, force) => calls.push(force) });
+  assert.deepEqual(result, { status: 'already-exited' });
+  assert.deepEqual(calls, []);
+});
+
+test('stopChild reports a child that never started', async () => {
+  const child = { pid: undefined, exitCode: null, signalCode: null };
+  const result = await stopChild(child, { terminate: () => { throw new Error('must not run'); } });
+  assert.deepEqual(result, { status: 'not-started' });
+});
+
+test('stopChild sends the graceful intent first and stops without force', async () => {
+  const child = new FakeChild();
+  const calls = [];
+  const result = await stopChild(child, {
+    waitMs: 1000,
+    terminate: (target, force) => {
+      calls.push(force);
+      if (!force) setImmediate(() => target.exit());
+    },
+  });
+  assert.deepEqual(result, { status: 'stopped' });
+  assert.deepEqual(calls, [false]);
+});
+
+test('stopChild forces only after the graceful wait and confirms the exit', async () => {
+  const child = new FakeChild();
+  const calls = [];
+  const result = await stopChild(child, {
+    waitMs: 10,
+    forceWaitMs: 1000,
+    terminate: (target, force) => {
+      calls.push(force);
+      if (force) setImmediate(() => target.exit());
+    },
+  });
+  assert.deepEqual(result, { status: 'forced' });
+  assert.deepEqual(calls, [false, true]);
+});
+
+test('stopChild reports a tree that survives the forced attempt', async () => {
+  const child = new FakeChild();
+  const calls = [];
+  const result = await stopChild(child, {
+    waitMs: 10,
+    forceWaitMs: 20,
+    terminate: (target, force) => calls.push(force),
+  });
+  assert.deepEqual(result, { status: 'forced-unconfirmed' });
+  assert.deepEqual(calls, [false, true]);
+});
+
+test('a refused graceful request escalates without waiting the full grace', { timeout: 3000 }, async () => {
+  const child = new FakeChild();
+  const calls = [];
+  const started = Date.now();
+  const result = await stopChild(child, {
+    waitMs: 60000,
+    forceWaitMs: 20,
+    terminate: (target, force) => {
+      calls.push(force);
+      if (force) setImmediate(() => target.exit());
+      return force;
+    },
+  });
+  assert.deepEqual(result, { status: 'forced' });
+  assert.deepEqual(calls, [false, true]);
+  assert.ok(Date.now() - started < 2000);
+});
+
+test('a failing termination intent still escalates and reports survival', async () => {
+  const child = new FakeChild();
+  const result = await stopChild(child, {
+    waitMs: 5,
+    forceWaitMs: 5,
+    terminate: () => { throw new Error('access denied'); },
+  });
+  assert.deepEqual(result, { status: 'forced-unconfirmed' });
 });
