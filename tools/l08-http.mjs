@@ -577,5 +577,9 @@ export async function main(args) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2)).catch(() => { console.error('L08_HTTP_REFUSED_OR_FAILED inspect non-secret evidence; no automatic retry'); process.exitCode = 1; });
+  main(process.argv.slice(2)).catch(error => {
+    const code = /^([A-Z][A-Z0-9_]{2,})(?: |$)/.exec(error?.message ?? '')?.[1] ?? 'RUN_FAILED';
+    console.error(`L08_HTTP_REFUSED_OR_FAILED ${code}; inspect non-secret evidence; no automatic retry`);
+    process.exitCode = 1;
+  });
 }
