@@ -227,12 +227,12 @@ production/TLS, CI enablement, RPO/RTO, event engine or full L08 acceptance foll
 from this tool.
 The phase-A item-14 evidence is preserved separately, not re-earned by phase B.
 
-## 11. Increment 2 — items 9 and 8 (prepared 2026-12-09)
+## 11. Increment 2 — items 9 and 8 (executed 2026-12-09)
 
-Preparation only: `tools/l08-http.mjs` and `tools/l08-http-matrix.mjs` were extended
-and unit tested in-process (282 tooling tests, documents validated); no database,
-container or runtime execution happened, and no item status changes. The command
-below is unchanged and executes only after a specific owner go.
+Preparation and in-process unit tests happened first (282 tooling tests, documents
+validated) with no database, container or runtime execution. The execution below ran
+only after a specific owner go at revision `52bb182`, on
+`authority_pro_l07_ui_test`, with the phase-A bundle unchanged.
 
 Item 9 subchecks: audit query validation (`limit`, `action`, `from`, `actorId`,
 `targetType`, cursor pairing), malformed scope headers (tenant, company, site),
@@ -255,3 +255,16 @@ launch.
 ```powershell
 npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
 ```
+
+Executed result: `L08_HTTP_CHECKS_COMPLETED acceptance=false`, 322 requests, 224
+subchecks — 213 PASS, 11 named NOT RUN, 0 FAIL. Item 9: seven PASS (query and scope
+validation, auth-body and undecodable-body envelopes, 405/404 envelopes, the no-oracle
+tenant comparison, recovery); store/timeout outage NOT RUN. Item 8: seven PASS (both
+denial sources admitted once with a NULL correlation id, granted reads silent, fault-on
+fail-closed `503 INVENTORY_UNAVAILABLE`/`503 AUDIT_UNAVAILABLE` without a record, fault
+drop and re-admission); operator revocation audit and trace-id correlation NOT RUN.
+Residue after the run: `schemas: 0, triggers: 0`. Preservation green
+(`mainConnectionMade: false`, catalog unchanged, three protected containers identical);
+fixtures disabled, sessions expired, owned backend stopped, port free, database and
+evidence retained. Evidence: `tmp/l08-integrated/http-5c680f40-0d38-40e3-838f-8d9dc9bbb7af/`
+(ignored). No protocol item closes.
