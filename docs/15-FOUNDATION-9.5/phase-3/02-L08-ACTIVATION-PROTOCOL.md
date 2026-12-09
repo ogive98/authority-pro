@@ -177,9 +177,11 @@ Scope and guards:
   or call `environment:verify`, whose historical fingerprint reads main content.
 - Inspect the already-running dedicated container and protected containers without
   starting, stopping or restarting any container. Refuse ownership/identity drift.
-- Refuse preexisting session/throttle rows and other clients on the disposable
-  database: the backend's session cleanup and login-throttle eviction must not purge
-  earlier evidence. The runner never clears these rows to make its own preflight pass.
+- Refuse preexisting live session rows, throttle rows and other clients on the
+  disposable database: the backend's session cleanup and login-throttle eviction
+  must not purge earlier evidence. Sessions retired by a prior run (times zeroed)
+  stay in the table but are dead and do not block a rerun; the runner never
+  deletes rows to make its own preflight pass.
 - Observe the durable login counter and its reset without reaching the five-failure
   threshold: the block would poison the shared loopback source for the rest of the run
   and leave a throttle row the next run refuses, since the runner never deletes rows.

@@ -512,7 +512,8 @@ export async function main(args) {
     await owner.connect();
     await owner.query('SET ROLE authority_pro_owner');
     demand((await owner.query("SELECT pg_try_advisory_lock(hashtextextended('authority-pro-l08-http',0)) AS acquired")).rows[0].acquired, 'CONCURRENT_RUN_REFUSED');
-    const quiet = (await admin.query('SELECT (SELECT count(*)::int FROM identity.spring_session) AS sessions, '
+    const quiet = (await admin.query('SELECT (SELECT count(*)::int FROM identity.spring_session '
+      + 'WHERE expiry_time > (extract(epoch from clock_timestamp())*1000)::bigint) AS sessions, '
       + '(SELECT count(*)::int FROM identity.login_throttle) AS throttle, '
       + '(SELECT count(*)::int FROM pg_stat_activity WHERE datname=$1 AND pid<>pg_backend_pid() AND pid<>$2) AS other_clients',
       [DATABASE, owner.processID])).rows[0];
