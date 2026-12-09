@@ -269,7 +269,7 @@ fixtures disabled, sessions expired, owned backend stopped, port free, database 
 evidence retained. Evidence: `tmp/l08-integrated/http-5c680f40-0d38-40e3-838f-8d9dc9bbb7af/`
 (ignored). No protocol item closes.
 
-## 12. Increment 3 — item 10 transactions (prepared 2026-12-09)
+## 12. Increment 3 — item 10 transactions (executed 2026-12-09)
 
 Preparation only: `tools/l08-http.mjs` and `tools/l08-http-matrix.mjs` were extended
 and unit tested in-process (287 tooling tests and `check:docs` green). No database,
@@ -321,3 +321,15 @@ pins the shape and the absence of top-level leaks, and an uncoded failure persis
 sanitized `failureDetail` (cookies, bearer values and hashes redacted) in `items.json`
 for future evidence-only diagnosis. 288 tooling tests green. The command is unchanged
 and runs only after a new specific owner go.
+
+### 12.2 Execution result (2026-12-09, `27741c4`)
+
+`tmp/l08-integrated/http-8eba908d-0123-4f1a-8fca-601b92cdcaac`: 233 checks, 221 PASS,
+0 FAIL, 12 named NOT RUN, `failure: null`. Item 10 evidence: isolation guard 0/0/0;
+seeded 1/1/1; commit-phase fault rejected with `L08_FAULT_COMMIT`, fixtures intact
+(1/1/1), no proof record, counts unchanged; trigger dropped, residue 0/0; recovery
+deleted 1/1/1 and kept the proof (`removedCount = 3`, `policyRevision = 1`, 90-day
+window); leftover-fixture clear 0/0/0; pooled JDBC scope reuse NOT RUN (L05).
+Preservation PASS (catalog unchanged, no main connection); cleanup PASS (7 accounts
+and 7 sessions retired, backend forced, port free). Item 10 remains NOT RUN as a full
+protocol item, like every other increment.
