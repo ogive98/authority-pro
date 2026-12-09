@@ -334,7 +334,7 @@ Preservation PASS (catalog unchanged, no main connection); cleanup PASS (7 accou
 and 7 sessions retired, backend forced, port free). Item 10 remains NOT RUN as a full
 protocol item, like every other increment.
 
-## 13. Increment 4 — item 2 throttle threshold (prepared 2026-12-09)
+## 13. Increment 4 — item 2 throttle threshold (executed 2026-12-09)
 
 Preparation only; no database or runtime execution. The former
 `auth-throttle-threshold` skip is replaced by real subchecks: five wrong-password
@@ -359,3 +359,17 @@ Effects added to the previously documented run: five wrong-password logins plus 
 blocked and spoofed attempts on the disposable target, one guarded delete of the
 run-created throttle row, and one recovery login that is logged out immediately. No
 new schema object, no main connection, no container change.
+
+### 13.1 Execution result (2026-12-09, `31f7a6e`)
+
+`tmp/l08-integrated/http-a7ac48a6-2f8b-4a54-a8b1-fa0de7e949ee`: 236 checks, 225 PASS,
+0 FAIL, 11 named NOT RUN, `failure: null`. Item 2 grew to 11 PASS subchecks:
+`auth-throttle-threshold` observed five shared 401 refusals and the correct-password
+sixth attempt refused with the `AUTHENTICATION_THROTTLED`/429 envelope while the
+durable row stayed at `127.0.0.1 / 5`; `auth-throttle-header-spoof` stayed on the same
+row with forged forwarding headers; `fixture-throttle-reset` deleted exactly that row
+(removed 1); `auth-throttle-recovery` logged in and out (204/204) with zero rows left.
+Preservation PASS (catalog unchanged, no main connection); cleanup PASS (7 accounts
+and 7 sessions retired, backend forced, port free); audit fault residue 0/0. Items 1–10
+and 12–14 remain NOT RUN as full protocol items; item 2 keeps `auth-login-rotation` and
+`auth-store-outage` NOT RUN for the documented reasons.
