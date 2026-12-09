@@ -482,7 +482,7 @@ test('matrix subchecks pass against the backend contract simulation without leak
   for (const name of ['auth-throttle-threshold', 'auth-throttle-header-spoof', 'fixture-throttle-reset', 'auth-throttle-recovery']) {
     assert.ok(records.some(entry => entry.status === 'PASS' && entry.name === name), `missing PASS ${name}`);
   }
-  assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'auth-store-outage'));
+  assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'auth-login-rotation'));
   assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'tx-pool-scope-clear-reuse'));
   assert.equal(world.state.throttle.size, 0);
   assert.equal(world.state.restores, 3);

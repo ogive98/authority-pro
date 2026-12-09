@@ -373,3 +373,30 @@ Preservation PASS (catalog unchanged, no main connection); cleanup PASS (7 accou
 and 7 sessions retired, backend forced, port free); audit fault residue 0/0. Items 1–10
 and 12–14 remain NOT RUN as full protocol items; item 2 keeps `auth-login-rotation` and
 `auth-store-outage` NOT RUN for the documented reasons.
+
+## 14. Increment 5 — item 1/2 store-credential boot refusal (prepared 2026-12-09)
+
+Preparation only; no database or runtime execution. After the HTTP sweep, the runner
+stops its owned backend and relaunches the same frozen jar with a decoy runtime
+credential (a random non-secret). The boot-time runtime verification performs an eager
+pooled connection, so the process must refuse and leave without ever listening on
+8080 — the probe waits for process exit only and issues no HTTP (`waitExit`); a process
+still alive at 60 s is force-stopped and recorded FAIL. The refusal check records the
+observed exit code and that the port is free. The runner then relaunches with the
+normal credential, verifies readiness and listener ownership, and proves recovery with
+a login/logout pair (`auth-store-outage-recovery`); pooled JDBC store behaviour remains
+the L05 qualification. Recorded checks: item 1 `boot-store-credential-refused`
+(PASS = process exited and port free) and item 2 `auth-store-outage-recovery`
+(PASS = 204 login then 204 logout on the relaunched backend). The matrix no longer
+records an `auth-store-outage` skip: only the runner owns the backend lifecycle.
+Limits: no mid-run store outage (no container or database fault), and `auth-login-
+rotation` stays NOT RUN.
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
+```
+
+Effects added to the previously documented run: one extra run-owned JVM launch with a
+decoy credential (expected to exit during boot), one normal relaunch, a login/logout
+recovery pair, and one extra backend stop/port check. No schema object, no main
+connection, no container change.

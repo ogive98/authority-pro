@@ -5,6 +5,7 @@ import {
   createClient, flywayChecksum, main, matrixOptions, parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted,
   seedFixtures, sessionControls, sessionIdentifier, summarizeItems, transaction, validateActor, validateEnvironment,
   validateEvidence, validateFaultResidue, validateListener, validatePhaseA, validateQuietTarget, validateRetentionCounts,
+  waitExit,
 } from './l08-http.mjs';
 
 const args = ['run', '--database', DATABASE, '--phase-a', 'run-20261208T100218Z', '--confirm-disposable'];
@@ -424,6 +425,16 @@ test('a commit fault trigger is deferred and dropped with residue refusal', asyn
   residue = { schemas: 0, triggers: 1 };
   await assert.rejects(control.commitFault('on'), /AUDIT_FAULT_RESIDUE/);
   await assert.rejects(control.commitFault('hold'), /COMMIT_FAULT_INVALID/);
+});
+
+test('the store-outage probe only waits for the process to leave', async () => {
+  const exited = await waitExit({ exitCode: 1, signalCode: null }, 1000, new AbortController().signal);
+  assert.deepEqual(exited, { exited: true, exitCode: 1, signalCode: null });
+  const alive = await waitExit({ exitCode: null, signalCode: null }, 60, new AbortController().signal);
+  assert.deepEqual(alive, { exited: false, exitCode: null, signalCode: null });
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(waitExit({ exitCode: null, signalCode: null }, 1000, controller.signal), /RUN_INTERRUPTED/);
 });
 
 test('matrix options keep retention controls under one key, never at top level', () => {

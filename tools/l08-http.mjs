@@ -656,6 +656,20 @@ function verifyListener(child) {
   validateListener(child.pid, result.split(',').map(Number));
 }
 
+// Waits for a child to terminate on its own within the deadline. The outage probe must
+// never issue HTTP: a boot refusal is proven by the process leaving, not by a probe.
+export async function waitExit(child, deadlineMs, signal) {
+  const deadline = Date.now() + deadlineMs;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      return { exited: true, exitCode: child.exitCode ?? null, signalCode: child.signalCode ?? null };
+    }
+    demand(!signal?.aborted, 'RUN_INTERRUPTED');
+    await delay(250, undefined, { signal });
+  }
+  return { exited: false, exitCode: child.exitCode ?? null, signalCode: child.signalCode ?? null };
+}
+
 async function ready(child, signal, budget) {
   const deadline = Date.now() + 90000;
   while (Date.now() < deadline) {
@@ -680,8 +694,10 @@ export async function main(args) {
         'start one owned backend; HTTP checks and controlled session timestamps',
         'create and drop one temporary audit-insert fault trigger (schema, function, trigger on audit.security_attempts) inside this run',
         'seed three backdated run-owned audit rows and run the canonical retention purge/proof transaction with a temporary deferred COMMIT-phase trigger on audit.control_plane_records, created and dropped in this run; only run-seeded rows are eligible',
+        'relaunch the same run-owned jar with a decoy runtime credential and expect a boot refusal, then relaunch with the normal credential and prove store recovery',
         'disable run-owned accounts and expire their sessions; retain fixtures and evidence'],
-      excluded: ['main database connections', 'migrations', 'container lifecycle', 'browser', 'store fault injection',
+      excluded: ['main database connections', 'migrations', 'container lifecycle', 'browser',
+        'store outage after boot (only a boot-time credential refusal is injected)',
         'main retention scope and any non-seeded purge', 'full L08 acceptance'],
     }, null, 2));
     return;
@@ -769,6 +785,34 @@ export async function main(args) {
     await runHttpMatrix(matrixOptions({ owner, fixtures, password, secrets, record,
       client: () => createClient({ signal: abort.signal, secrets, budget }) }));
     demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
+    // Item 1/2 store-credential fault: relaunch the same run-owned jar with a decoy
+    // runtime password. The boot-time runtime verification must refuse (process leaves,
+    // no listener). The normal credential is relaunched afterwards to prove recovery.
+    cleanup.backend = await stopBackend();
+    cleanup.portFree = await portIsFree(8080);
+    demand(cleanup.portFree, 'BACKEND_STOP_UNCONFIRMED');
+    stopping = undefined;
+    backend = launch(randomUUID(), directory, abort);
+    const refusal = await waitExit(backend, 60000, abort.signal);
+    const refusalPortFree = await portIsFree(8080);
+    if (!refusal.exited) await stopBackend();
+    record({ item: 1, name: 'boot-store-credential-refused',
+      status: refusal.exited && refusalPortFree ? 'PASS' : 'FAIL',
+      observed: { exited: refusal.exited, exitCode: refusal.exitCode, signalCode: refusal.signalCode, portFree: refusalPortFree },
+      ...(refusal.exited ? {} : { limits: ['still alive at 60 s and then force-stopped; no HTTP probe was issued'] }) });
+    stopping = undefined;
+    backend = launch(passwords[roles.runtime], directory, abort);
+    await ready(backend, abort.signal, budget);
+    verifyListener(backend);
+    const recoveryJar = createClient({ signal: abort.signal, secrets, budget });
+    await recoveryJar.request('GET', '/api/v1/auth/csrf');
+    const recoveryLogin = await recoveryJar.request('POST', '/api/v1/auth/login',
+      { body: { login: fixtures.owner.login, password } });
+    const recoveryLogout = await recoveryJar.request('POST', '/api/v1/auth/logout');
+    record({ item: 2, name: 'auth-store-outage-recovery',
+      status: recoveryLogin.status === 204 && recoveryLogout.status === 204 ? 'PASS' : 'FAIL',
+      observed: { login: recoveryLogin.status, logout: recoveryLogout.status },
+      limits: ['recovery uses the same run-owned jar and disposable database after the refusal'] });
     evidence('http-summary.json', { completed: true, requests: budget.count, acceptance: false });
   } catch (error) {
     const message = String(error?.message ?? '');

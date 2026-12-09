@@ -369,7 +369,8 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
     { httpStatus: recovered.status, logout: recoveredLogout.status, rows: throttleAfter },
     ['the reset deletes only the verified run-created source row; the recovery login is logged out immediately']);
 
-  skip(2, 'auth-store-outage', 'requires a store credential fault; not part of this slice');
+  // auth-store-outage and its recovery are recorded by the runner after this sweep:
+  // only the runner owns the backend lifecycle (decoy-credential relaunch, recovery).
 
   // ----- items 4 and 5: isolation and effective permissions through bootstrap -----
   const auditorJar = await authenticate(fixtures.auditor, 5);
