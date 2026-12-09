@@ -152,9 +152,10 @@ any acceptance claim. It prepares the run; it does not perform it.
 
 D1–D5 for the bounded increment are recorded in CURRENT-STATE section 5; they do
 not approve the full proposal above. The HTTP runner `tools/l08-http.mjs` and its
-matrix `tools/l08-http-matrix.mjs` are preparation, not evidence of execution.
-The command must be presented with its effects and receive a specific owner go
-before any database/container inspection or runtime launch.
+matrix `tools/l08-http-matrix.mjs` were executed on 2026-12-09 on the disposable
+draft after the owner go (see CURRENT-STATE section 5); they remain subcheck
+evidence only and close no whole item. Any further execution must again be
+presented with its effects and receive a specific owner go.
 
 From the repository root, an offline preview (no connection, Docker or runtime):
 
