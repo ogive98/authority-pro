@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import {
-  ROUTES, expiryCases, expiredAtBoundary, inspectInventory, runHttpMatrix, scopeHeaders,
+  ROUTES, envelopeProblems, echoes, expiryCases, expiredAtBoundary, inspectInventory, problemType,
+  runHttpMatrix, scopeHeaders,
 } from './l08-http-matrix.mjs';
 import { validateEvidence } from './l08-http.mjs';
 
@@ -37,9 +38,30 @@ const tenants = { [fixtures.tenantA]: { name: 'L08 tenant A', companies: [fixtur
 const companyNames = { [fixtures.companyA]: 'L08 company A', [fixtures.companyA2]: 'L08 company A',
   [fixtures.companyB]: 'L08 company B', [fixtures.companyB2]: 'L08 company B' };
 
+const STATUS_TITLES = { 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found',
+  405: 'Method Not Allowed', 409: 'Conflict', 503: 'Service Unavailable' };
+const PROBLEM_DETAILS = {
+  AUTHENTICATION_REQUIRED: 'Authentication is required.',
+  SESSION_EXPIRED: 'The session is no longer valid.',
+  AUTHORIZATION_DENIED: 'The request is not permitted.',
+  SCOPE_INVALID: 'The selected scope is invalid.',
+  AUDIT_QUERY_INVALID: 'The audit query is invalid.',
+  AUDIT_UNAVAILABLE: 'The audit service is unavailable.',
+  INVENTORY_UNAVAILABLE: 'The module catalogue is unavailable.',
+  VALIDATION_FAILED: 'The request did not pass validation.',
+  BAD_REQUEST: 'The request could not be accepted.',
+  REQUEST_REJECTED: 'The request could not be completed.',
+  CSRF_REJECTED: 'The request could not be verified.',
+  SESSION_CURRENT: 'The session is the current session.',
+  SESSION_NOT_FOUND: 'The session was not found.',
+};
+
 function problem(status, code) {
-  return { status, body: { code, type: `urn:authority-pro:problem:${code.toLowerCase().replaceAll('_', '-')}`,
-    instance: `urn:uuid:${uuid(Math.floor(Math.random() * 1000))}` }, cookies: [] };
+  const occurrence = randomUUID();
+  return { status, body: { code, type: problemType(code),
+    title: STATUS_TITLES[status] ?? 'Request failed',
+    detail: PROBLEM_DETAILS[code] ?? 'The request could not be completed.',
+    instance: `urn:uuid:${occurrence}`, traceId: occurrence.replaceAll('-', '') }, cookies: [] };
 }
 
 function inventoryPayload() {
@@ -66,6 +88,8 @@ function simulation(overrides = {}) {
     accounts: new Map(),
     memberships: new Map(),
     grants: new Map(),
+    attempts: [],
+    fault: false,
   };
   for (const actor of [fixtures.owner, fixtures.auditor, fixtures.admin, fixtures.noGrant,
     fixtures.disabled, fixtures.disabledMembership, fixtures.staleRole]) {
@@ -98,6 +122,14 @@ function simulation(overrides = {}) {
   const actorOf = jar => (jar.actor && state.accounts.has(jar.actor.id) && jar.session?.live ? jar.actor : null);
   const presented = jar => Boolean(jar.session);
   const unauthorized = jar => problem(401, presented(jar) ? 'SESSION_EXPIRED' : 'AUTHENTICATION_REQUIRED');
+  // Deny-by-default admission: a refusal is recorded in family C in the same decision, and any
+  // insert failure surfaces as a 503 instead of a fabricated decision.
+  const deny = source => {
+    if (state.fault) return problem(503, source === 'audit' ? 'AUDIT_UNAVAILABLE' : 'INVENTORY_UNAVAILABLE');
+    state.attempts.push({ reason: 'authorization_denied', sourceClass: source, correlationId: null,
+      occurredAt: new Date().toISOString() });
+    return problem(403, 'AUTHORIZATION_DENIED');
+  };
 
   const rolesFor = (actor, headers) => {
     const tenant = headers['X-Authority-Tenant'];
@@ -115,6 +147,7 @@ function simulation(overrides = {}) {
   };
 
   function respond(world, jar, method, path, options = {}) {
+    const [pathname, queryString] = path.split('?');
     const headers = options.headers ?? {};
     const csrf = options.csrf ?? 'valid';
     const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(method);
@@ -130,10 +163,15 @@ function simulation(overrides = {}) {
       return { status: 204, body: null, cookies: [{ name: 'XSRF-TOKEN', httpOnly: false, secure: false, sameSite: 'Lax', path: '/' }] };
     }
     if (path === '/api/v1/auth/login' && method === 'POST') {
-      const { login, password } = options.body ?? {};
+      const body = options.body;
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) return problem(400, 'BAD_REQUEST');
+      if (typeof body.login !== 'string' || body.login.trim().length === 0 || body.login.length > 200
+        || typeof body.password !== 'string' || body.password.length === 0 || body.password.length > 256) {
+        return problem(400, 'VALIDATION_FAILED');
+      }
       const actor = [fixtures.owner, fixtures.auditor, fixtures.admin, fixtures.noGrant,
-        fixtures.disabled, fixtures.disabledMembership, fixtures.staleRole].find(candidate => candidate.login === login);
-      if (!actor || actor.id === fixtures.disabled.id || password !== fixtures.password) {
+        fixtures.disabled, fixtures.disabledMembership, fixtures.staleRole].find(candidate => candidate.login === body.login);
+      if (!actor || actor.id === fixtures.disabled.id || body.password !== fixtures.password) {
         state.throttle.set('127.0.0.1', (state.throttle.get('127.0.0.1') ?? 0) + 1);
         return problem(401, 'AUTHENTICATION_REQUIRED');
       }
@@ -185,7 +223,10 @@ function simulation(overrides = {}) {
     if (path === '/api/v1/auth/sessions/revoke' && method === 'POST') {
       const actor = actorOf(jar);
       if (!actor) return unauthorized(jar);
-      const wanted = options.body?.reference;
+      const body = options.body;
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) return problem(400, 'BAD_REQUEST');
+      const wanted = body.reference;
+      if (typeof wanted !== 'string' || wanted.length < 1 || wanted.length > 128) return problem(400, 'VALIDATION_FAILED');
       for (const session of liveSessions(actor.id)) {
         if (reference(session) !== wanted) continue;
         if (session === jar.session) return problem(409, 'SESSION_CURRENT');
@@ -194,6 +235,7 @@ function simulation(overrides = {}) {
       }
       return problem(404, 'SESSION_NOT_FOUND');
     }
+    if (path === '/api/v1/auth/sessions/revoke') return problem(405, 'REQUEST_REJECTED');
     if (path.startsWith('/api/v1/auth/')) {
       const actor = actorOf(jar);
       if (!actor) return unauthorized(jar);
@@ -223,25 +265,47 @@ function simulation(overrides = {}) {
       const actor = actorOf(jar);
       if (!actor) return unauthorized(jar);
       if (method !== 'GET') return problem(403, 'AUTHORIZATION_DENIED');
-      if (state.accounts.get(actor.id) === 'disabled') return problem(403, 'AUTHORIZATION_DENIED');
+      if (state.accounts.get(actor.id) === 'disabled') return deny('inventory');
       const grants = state.grants.get(actor.id) ?? [];
       if (!grants.some(grant => permissionsByRole[grant.role].includes('platform.inventory.read'))) {
-        return problem(403, 'AUTHORIZATION_DENIED');
+        return deny('inventory');
       }
       return { status: 200, body: overrides.inventoryPayload ?? inventoryPayload(), cookies: [] };
     }
-    if (path === '/api/v1/audit/tenant-records') {
+    if (pathname === '/api/v1/audit/tenant-records') {
       const actor = actorOf(jar);
       if (!actor) return unauthorized(jar);
       if (method !== 'GET') return problem(403, 'AUTHORIZATION_DENIED');
-      if (state.accounts.get(actor.id) !== 'active') return problem(403, 'AUTHORIZATION_DENIED');
+      if (state.accounts.get(actor.id) !== 'active') return deny('audit');
       if (headers['X-Authority-Site']) return problem(400, 'SCOPE_INVALID');
-      const scope = rolesFor(actor, headers);
-      if (scope.error) return scope.error;
-      if (scope.denied || scope.roles.length === 0
-        || !scope.roles.some(role => permissionsByRole[role].includes('audit.read.tenant'))) {
-        return problem(403, 'AUTHORIZATION_DENIED');
+      const tenant = headers['X-Authority-Tenant'];
+      const wellFormed = value => typeof value === 'string'
+        && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+      if (!wellFormed(tenant)) return problem(400, 'SCOPE_INVALID');
+      const companyHeader = headers['X-Authority-Company'];
+      if (companyHeader && !wellFormed(companyHeader)) return problem(400, 'SCOPE_INVALID');
+      const membership = state.memberships.get(actor.id)?.get(tenant);
+      if (!membership?.active) return deny('audit');
+      if (companyHeader && !tenants[tenant]?.companies.includes(companyHeader)) return deny('audit');
+      const roles = [...new Set((state.grants.get(actor.id) ?? [])
+        .filter(grant => grant.tenant === tenant && grant.revision === membership.revision
+          && (grant.company === null || grant.company === companyHeader))
+        .map(grant => grant.role))];
+      if (!roles.some(role => permissionsByRole[role].includes('audit.read.tenant'))) return deny('audit');
+      const params = new URLSearchParams(queryString ?? '');
+      if (params.has('limit')) {
+        const limit = params.get('limit');
+        if (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 100) return problem(400, 'AUDIT_QUERY_INVALID');
       }
+      if (params.has('action') && params.get('action') !== 'audit.retention.executed'
+        && params.get('action') !== 'audit.integrity.anchored') return problem(400, 'AUDIT_QUERY_INVALID');
+      if (params.has('from')
+        && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/.test(params.get('from'))) {
+        return problem(400, 'AUDIT_QUERY_INVALID');
+      }
+      if (params.has('actorId') && !/^[0-9a-f-]{36}$/.test(params.get('actorId'))) return problem(400, 'AUDIT_QUERY_INVALID');
+      if (params.has('targetType') && !params.has('targetId')) return problem(400, 'AUDIT_QUERY_INVALID');
+      if (params.has('beforeOccurredAt') && !params.has('beforeRecordId')) return problem(400, 'AUDIT_QUERY_INVALID');
       return { status: 200, body: { items: [], nextOccurredAt: null, nextRecordId: null }, cookies: [] };
     }
     throw new Error(`SIMULATION_UNHANDLED ${method} ${path}`);
@@ -288,6 +352,20 @@ function simulation(overrides = {}) {
       return restoreFor(kind);
     },
     throttle: async () => [...state.throttle.entries()].map(([source, failures]) => ({ source, failures })),
+    auditCounts: async () => {
+      const sources = [...new Set(state.attempts.map(attempt => attempt.sourceClass))].sort();
+      return { attempts: Object.fromEntries(sources.map(source => [source,
+        state.attempts.filter(attempt => attempt.sourceClass === source).length])),
+        latest: state.attempts.at(-1) ?? null,
+        tenantRecords: 0,
+        controlPlaneRecords: 0 };
+    },
+    auditFault: async kind => {
+      if (!['on', 'off'].includes(kind)) throw new Error('AUDIT_FAULT_INVALID');
+      if (kind === 'on' && state.fault) throw new Error('AUDIT_FAULT_RESIDUE');
+      if (kind === 'off' && !state.fault) throw new Error('AUDIT_FAULT_CLEANUP_FAILED');
+      state.fault = kind === 'on';
+    },
   };
 }
 
@@ -336,19 +414,24 @@ test('matrix subchecks pass against the backend contract simulation without leak
   assert.ok(records.length > 100, `expected a rich sweep, got ${records.length}`);
   assert.deepEqual(records.filter(entry => entry.status === 'FAIL'), []);
   const items = new Set(records.map(entry => entry.item));
-  for (const item of items) assert.ok([1, 2, 3, 4, 5, 6, 7, 12].includes(item), `unexpected item ${item}`);
-  for (const item of [1, 2, 3, 4, 5, 6, 7, 12]) assert.ok(items.has(item), `item ${item} was never asserted`);
+  for (const item of items) assert.ok([1, 2, 3, 4, 5, 6, 7, 8, 9, 12].includes(item), `unexpected item ${item}`);
+  for (const item of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12]) assert.ok(items.has(item), `item ${item} was never asserted`);
 
   const names = new Set(records.map(entry => entry.name));
   for (const name of ['auth-login-succeeds', 'auth-generic-refusals', 'auth-throttle-counters',
     'permissions-tenant-only-grant-absent', 'isolation-cross-tenant-company-rejected',
     'inventory-authorized-read', 'sweep-anonymous-session-routes', 'sweep-bounded-denial-burst',
-    'sessions-cap-retains-three', 'sessions-current-revocation-refused', 'sessions-foreign-revocation-applies']) {
+    'sessions-cap-retains-three', 'sessions-current-revocation-refused', 'sessions-foreign-revocation-applies',
+    'error-audit-query-validation', 'error-no-tenant-existence-oracle', 'error-envelope-recovery',
+    'audit-inventory-denial-admitted', 'audit-read-denial-admitted', 'audit-granted-reads-write-nothing',
+    'audit-insert-fault-fails-closed', 'audit-fault-recovery-admitted']) {
     assert.ok(names.has(name), `missing check ${name}`);
   }
   assert.equal(records.filter(entry => entry.name.startsWith('session-matrix-')).length, 48);
   assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'auth-throttle-threshold'));
   assert.equal(world.state.restores, 3);
+  assert.equal(world.state.fault, false);
+  assert.ok(world.state.attempts.length >= 4);
 
   const serialized = JSON.stringify(records);
   assert.ok(!serialized.includes(fixtures.password), 'the fixture password must never appear');
@@ -420,4 +503,48 @@ test('scope header helper only emits selected headers', () => {
   assert.deepEqual(scopeHeaders({ tenant: fixtures.tenantA, company: fixtures.companyA, site: fixtures.siteA }),
     { 'X-Authority-Tenant': fixtures.tenantA, 'X-Authority-Company': fixtures.companyA, 'X-Authority-Site': fixtures.siteA });
   assert.deepEqual(scopeHeaders(), {});
+});
+
+test('problem envelope validation rejects drift and tool leaks', () => {
+  const good = problem(400, 'AUDIT_QUERY_INVALID');
+  assert.deepEqual(envelopeProblems(good, { status: 400, code: 'AUDIT_QUERY_INVALID' }), []);
+  assert.ok(envelopeProblems({ ...good, status: 500 }, { status: 400, code: 'AUDIT_QUERY_INVALID' }).includes('status'));
+  const badType = problem(400, 'AUDIT_QUERY_INVALID');
+  badType.body.type = 'about:blank';
+  assert.ok(envelopeProblems(badType, { status: 400, code: 'AUDIT_QUERY_INVALID' }).includes('type'));
+  const noTrace = problem(400, 'AUDIT_QUERY_INVALID');
+  delete noTrace.body.traceId;
+  assert.ok(envelopeProblems(noTrace, { status: 400, code: 'AUDIT_QUERY_INVALID' }).includes('traceId'));
+  const leak = problem(400, 'AUDIT_QUERY_INVALID');
+  leak.body.detail = 'org.postgresql.util.PSQLException at com.authoritypro';
+  assert.ok(envelopeProblems(leak, { status: 400, code: 'AUDIT_QUERY_INVALID' }).includes('leak'));
+  assert.ok(echoes({ body: { detail: 'x l08-marker y' } }, 'l08-marker'));
+  assert.equal(echoes({ body: { detail: 'safe' } }, 'l08-marker'), false);
+});
+
+test('a denial that leaves no audit admission fails item 8', async () => {
+  const world = simulation();
+  const records = [];
+  await assert.rejects(runHttpMatrix({ ...world,
+    auditCounts: async () => ({ attempts: {}, latest: null, tenantRecords: 0, controlPlaneRecords: 0 }),
+    record: collector(records) }), /CHECK_FAILED/);
+  const failure = records.find(entry => entry.status === 'FAIL');
+  assert.equal(failure.item, 8);
+  assert.equal(failure.name, 'audit-inventory-denial-admitted');
+});
+
+test('a fault drop refusal aborts the sweep and never hides the fault', async () => {
+  const world = simulation();
+  const records = [];
+  const control = world.auditFault;
+  let turnedOn = false;
+  await assert.rejects(runHttpMatrix({ ...world,
+    auditFault: async kind => {
+      if (kind === 'on') turnedOn = true;
+      if (kind === 'off') throw new Error('AUDIT_FAULT_CLEANUP_FAILED');
+      return control(kind);
+    },
+    record: collector(records) }), /AUDIT_FAULT_CLEANUP_FAILED/);
+  assert.equal(turnedOn, true);
+  assert.equal(world.state.fault, true);
 });

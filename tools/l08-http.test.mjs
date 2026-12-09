@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DATABASE, clockValues, connectionOptions, createClient, flywayChecksum, main, parseArguments,
-  recordCheck, retireFixtures, seedFixtures, sessionControls, sessionIdentifier, summarizeItems, transaction,
-  validateActor, validateEnvironment, validateEvidence, validateListener, validatePhaseA, validateQuietTarget,
+  DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, clockValues, connectionOptions, createClient, flywayChecksum, main,
+  parseArguments, recordCheck, retireFixtures, seedFixtures, sessionControls, sessionIdentifier, summarizeItems,
+  transaction, validateActor, validateEnvironment, validateEvidence, validateFaultResidue, validateListener,
+  validatePhaseA, validateQuietTarget,
 } from './l08-http.mjs';
 
 const args = ['run', '--database', DATABASE, '--phase-a', 'run-20261208T100218Z', '--confirm-disposable'];
@@ -78,6 +79,23 @@ test('retained sessions and concurrent clients refuse launch before any fixture 
   assert.throws(() => validateQuietTarget(0, 0, 1), /PREEXISTING_THROTTLE_REFUSED/);
   for (const count of [1, 100, NaN, undefined, '0']) assert.throws(() => validateQuietTarget(count, 0), /PREEXISTING_SESSIONS_REFUSED/);
   for (const count of [1, 100, NaN, undefined]) assert.throws(() => validateQuietTarget(0, count), /CONCURRENT_DATABASE_CLIENT_REFUSED/);
+});
+
+test('a leftover audit fault schema or trigger refuses instead of being dropped', () => {
+  validateFaultResidue(0, 0);
+  assert.throws(() => validateFaultResidue(1, 0), /AUDIT_FAULT_RESIDUE/);
+  assert.throws(() => validateFaultResidue(0, 1), /AUDIT_FAULT_RESIDUE/);
+});
+
+test('items 8 and 9 are recordable while excluded items stay refused', () => {
+  const checks = [];
+  const writes = [];
+  const write = (path, value) => writes.push({ path, value });
+  for (const item of [8, 9]) recordCheck({ item, name: `item-${item}`, status: 'PASS' }, checks, write);
+  assert.equal(writes.length, 2);
+  for (const item of [10, 11, 13, 14]) {
+    assert.throws(() => recordCheck({ item, name: 'excluded', status: 'PASS' }, checks, write), /CHECK_RECORD_INVALID/);
+  }
 });
 
 test('recording FAIL persists its evidence and aborts even if a caller forgets to throw', () => {
@@ -274,6 +292,55 @@ test('missing session fixture rolls back before recording a successful clock mut
   const control = sessionControls(connection, fixture, [], () => assert.fail('no evidence expected'));
   await assert.rejects(control.clock({ cookie: () => cookie }, actor, { kind: 'idle', offsetMs: 0 }), /SESSION_FIXTURE_MISSING/);
   assert.equal(queries.at(-1), 'ROLLBACK');
+});
+
+test('audit ledger view returns source counts, newest row and family A/B totals', async () => {
+  const connection = { query: async sql => {
+    if (/GROUP BY source_class/.test(sql)) {
+      return { rows: [{ source_class: 'inventory', count: 3 }, { source_class: 'audit', count: 1 }] };
+    }
+    if (/ORDER BY occurred_at DESC/.test(sql)) {
+      return { rows: [{ reason_code: 'authorization_denied', source_class: 'audit', correlation_id: null,
+        occurred_at: new Date('2026-12-09T10:00:00Z') }] };
+    }
+    if (/FROM audit.control_plane_records/.test(sql)) return { rows: [{ count: 2 }] };
+    if (/FROM audit.tenant_records WHERE tenant_id/.test(sql)) return { rows: [{ count: 5 }] };
+    return { rows: [], rowCount: 1 };
+  } };
+  const control = sessionControls(connection, { owner: actor, tenantA: session }, [], () => {});
+  const counts = await control.auditCounts();
+  assert.deepEqual(counts.attempts, { audit: 1, inventory: 3 });
+  assert.deepEqual(counts.latest, { reason: 'authorization_denied', sourceClass: 'audit', correlationId: null,
+    occurredAt: '2026-12-09T10:00:00.000Z' });
+  assert.equal(counts.controlPlaneRecords, 2);
+  assert.equal(counts.tenantRecords, 5);
+});
+
+test('audit fault trigger is created and dropped within the run with residue refusal', async () => {
+  const queries = [];
+  const records = [];
+  let residue = { schemas: 0, triggers: 0 };
+  const connection = { query: async (sql, values) => {
+    queries.push({ sql, values });
+    if (/FROM pg_namespace/.test(sql)) return { rows: [residue], rowCount: 1 };
+    return { rows: [], rowCount: 1 };
+  } };
+  const control = sessionControls(connection, fixture, [], value => records.push(value));
+  await control.auditFault('on');
+  assert.ok(queries.some(({ sql }) => sql === `CREATE SCHEMA ${FAULT_SCHEMA}`));
+  assert.ok(queries.some(({ sql }) => sql === `CREATE FUNCTION ${FAULT_SCHEMA}.deny_attempt_insert() RETURNS trigger `
+    + "LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'L08_FAULT_AUDIT_INSERT'; END $$"));
+  assert.ok(queries.some(({ sql }) => sql === `CREATE TRIGGER ${FAULT_TRIGGER} BEFORE INSERT ON audit.security_attempts `
+    + `FOR EACH ROW EXECUTE FUNCTION ${FAULT_SCHEMA}.deny_attempt_insert()`));
+  await control.auditFault('off');
+  assert.ok(queries.some(({ sql }) => sql === `DROP TRIGGER IF EXISTS ${FAULT_TRIGGER} ON audit.security_attempts`));
+  assert.ok(queries.some(({ sql }) => sql === `DROP FUNCTION IF EXISTS ${FAULT_SCHEMA}.deny_attempt_insert()`));
+  assert.ok(queries.some(({ sql }) => sql === `DROP SCHEMA IF EXISTS ${FAULT_SCHEMA}`));
+  assert.equal(records.filter(entry => entry.item === 8).length, 2);
+  residue = { schemas: 1, triggers: 0 };
+  await assert.rejects(control.auditFault('on'), /AUDIT_FAULT_RESIDUE/);
+  await assert.rejects(control.auditFault('hold'), /AUDIT_FAULT_INVALID/);
+  assert.ok(queries.every(({ sql }) => !/password|cookie|reference/i.test(sql)));
 });
 
 test('fixture seed failure is rolled back and never provisions or migrates another database', async () => {

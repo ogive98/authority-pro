@@ -191,8 +191,12 @@ Scope and guards:
   header overrides, so authenticated calls cannot leave direct loopback.
 - Acquire the harness advisory lock; seed seven run-owned accounts, two tenants,
   four companies and one site transactionally, reusing the already-provisioned
-  disposable operator's bcrypt credential without exporting it. No migration,
-  provisioning-guard reset, global grants, table/trigger creation or deletion.
+  disposable operator's bcrypt credential without exporting it. No migration or
+  provisioning-guard reset. One temporary fault fixture may exist only between its
+  own records: schema `l08_audit_fault`, function `deny_attempt_insert` and trigger
+  `l08_audit_insert_fault` on `audit.security_attempts`, created and dropped in the
+  same run for the item-8 insert fault. Residue from an aborted run refuses the next
+  launch (`AUDIT_FAULT_RESIDUE`) instead of being silently dropped.
 - Start one owned packaged backend on loopback port 8080 (refuse a busy port and
   verify listener ownership before authenticated calls). No Angular or browser.
   Liveness is the launch gate, as `dev:up` and the L07 harness use it: readiness is
@@ -216,7 +220,38 @@ from the fourteen-item report, which keeps incomplete items NOT RUN and item 11
 ABSENT (D2). In particular browser semantics, store-outage injection, global
 admission saturation, the login-throttle threshold refusal, malformed descriptor
 fixtures, the readiness-up boot claim (skeleton readiness is out of service by
-design) and pooled JDBC/DML isolation remain unexecuted here. No main-content
-preservation inspection, production/TLS, CI enablement, RPO/RTO, event engine or
-full L08 acceptance follows from this tool.
+design) and pooled JDBC/DML isolation remain unexecuted here. Item 8 stays partial:
+only denial admission is testable over HTTP, while the operator revocation audit and
+trace-id propagation stay open. No main-content preservation inspection,
+production/TLS, CI enablement, RPO/RTO, event engine or full L08 acceptance follows
+from this tool.
 The phase-A item-14 evidence is preserved separately, not re-earned by phase B.
+
+## 11. Increment 2 — items 9 and 8 (prepared 2026-12-09)
+
+Preparation only: `tools/l08-http.mjs` and `tools/l08-http-matrix.mjs` were extended
+and unit tested in-process (282 tooling tests, documents validated); no database,
+container or runtime execution happened, and no item status changes. The command
+below is unchanged and executes only after a specific owner go.
+
+Item 9 subchecks: audit query validation (`limit`, `action`, `from`, `actorId`,
+`targetType`, cursor pairing), malformed scope headers (tenant, company, site),
+auth body validation, undecodable JSON bodies, 405 and 404 envelopes, a stable
+`status`/`code`/`type`/`instance`/`traceId`/`title`/`detail` shape with no tool or
+SQL leak, a no-oracle comparison between an existing ungranted tenant and an absent
+tenant UUID, and a recovery read. Store and timeout faults stay NOT RUN.
+
+Item 8 subchecks: every refusal is admitted into `audit.security_attempts` exactly
+once with reason `authorization_denied`, source class `inventory` or `audit` and a
+NULL correlation id (family C holds no tenant, login or header value); granted reads
+write nothing to families A/B/C; the temporary trigger `l08_audit_insert_fault` on
+`audit.security_attempts` makes a denial answer `503 INVENTORY_UNAVAILABLE` or
+`503 AUDIT_UNAVAILABLE` without a record while grants still succeed; after the
+same-run drop the refusal is admitted again. Limits: family C persists no HTTP trace
+id, `identity.sessions.revoked_all` stays an operator CLI path, admission
+suppression counters stay unobservable over HTTP, and fault residue refuses the next
+launch.
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
+```

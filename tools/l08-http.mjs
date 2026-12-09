@@ -23,6 +23,8 @@ const actorNames = ['owner', 'auditor', 'admin', 'noGrant', 'disabled', 'disable
 const deltaAllowlist = new Set(['tools/l08-http.mjs', 'tools/l08-http.test.mjs', 'tools/l08-http-matrix.mjs',
   'tools/l08-http-matrix.test.mjs', 'package.json',
   'docs/15-FOUNDATION-9.5/phase-3/02-L08-ACTIVATION-PROTOCOL.md']);
+export const FAULT_SCHEMA = 'l08_audit_fault';
+export const FAULT_TRIGGER = 'l08_audit_insert_fault';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const hash = value => createHash('sha256').update(value).digest('hex');
 const refuse = code => { throw new Error(code); };
@@ -180,8 +182,12 @@ export function validateQuietTarget(sessionCount, foreignConnectionCount, thrott
   demand(throttleCount === 0, 'PREEXISTING_THROTTLE_REFUSED');
 }
 
+export function validateFaultResidue(schemaCount, triggerCount) {
+  demand(schemaCount === 0 && triggerCount === 0, 'AUDIT_FAULT_RESIDUE');
+}
+
 export function recordCheck(check, checks, write) {
-  demand([1, 2, 3, 4, 5, 6, 7, 12].includes(check.item) && ['PASS', 'FAIL', 'NOT RUN'].includes(check.status), 'CHECK_RECORD_INVALID');
+  demand([1, 2, 3, 4, 5, 6, 7, 8, 9, 12].includes(check.item) && ['PASS', 'FAIL', 'NOT RUN'].includes(check.status), 'CHECK_RECORD_INVALID');
   checks.push(check);
   write(`check-${String(checks.length).padStart(4, '0')}.json`, { ...check, recordedAt: new Date().toISOString() });
   if (check.status === 'FAIL') refuse('CHECK_FAILED');
@@ -320,6 +326,11 @@ export async function retireFixtures(connection, fixtures) {
   });
 }
 
+const FAULT_RESIDUE_QUERY = 'SELECT (SELECT count(*)::int FROM pg_namespace WHERE nspname=$1) AS schemas, '
+  + '(SELECT count(*)::int FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid '
+  + "JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='audit' "
+  + 'AND c.relname=\'security_attempts\' AND t.tgname=$2) AS triggers';
+
 export function sessionControls(connection, fixtures, secrets, record) {
   const sessionId = jar => {
     const id = sessionIdentifier(jar.cookie('AUTHORITY_PRO_SESSION') ?? jar.lastSessionCookie());
@@ -375,6 +386,56 @@ export function sessionControls(connection, fixtures, secrets, record) {
         if (snapshot.memberships) await connection.query('UPDATE tenancy.memberships SET active=$1 WHERE user_id=$2 AND tenant_id=$3', [snapshot.memberships.active, actor.id, fixtures.tenantA]);
         if (kind === 'role') await connection.query('UPDATE access.membership_roles SET role_code=$1 WHERE user_id=$2 AND tenant_id=$3', [snapshot.grants[0].role_code, actor.id, fixtures.tenantA]);
       });
+    },
+    // Read-only view of the audit ledger: family C admissions by source, the newest admission,
+    // and the family A/B record counts. No client value enters these rows by schema.
+    async auditCounts() {
+      return transaction(connection, async () => {
+        const attempts = await connection.query('SELECT source_class, count(*)::int AS count FROM audit.security_attempts GROUP BY source_class ORDER BY source_class');
+        const latest = await connection.query('SELECT reason_code, source_class, correlation_id, occurred_at FROM audit.security_attempts ORDER BY occurred_at DESC, attempt_id DESC LIMIT 1');
+        const control = await connection.query('SELECT count(*)::int AS count FROM audit.control_plane_records');
+        await context(connection, fixtures.owner.id, fixtures.tenantA);
+        const tenant = await connection.query('SELECT count(*)::int AS count FROM audit.tenant_records WHERE tenant_id=$1', [fixtures.tenantA]);
+        const row = latest.rows[0];
+        return {
+          attempts: Object.fromEntries(attempts.rows.map(item => [String(item.source_class), Number(item.count)])),
+          latest: row ? { reason: row.reason_code, sourceClass: row.source_class,
+            correlationId: row.correlation_id === null ? null : String(row.correlation_id),
+            occurredAt: new Date(row.occurred_at).toISOString() } : null,
+          controlPlaneRecords: Number(control.rows[0].count),
+          tenantRecords: Number(tenant.rows[0].count),
+        };
+      });
+    },
+    // Temporary fault fixture (protocol section 6, R-019 precedent): one schema, one trigger
+    // function and one trigger on audit.security_attempts, dropped in the same run. Residue from
+    // an aborted earlier run refuses instead of being silently dropped.
+    async auditFault(kind) {
+      demand(['on', 'off'].includes(kind), 'AUDIT_FAULT_INVALID');
+      if (kind === 'on') {
+        await transaction(connection, async () => {
+          const existing = (await connection.query(FAULT_RESIDUE_QUERY, [FAULT_SCHEMA, FAULT_TRIGGER])).rows[0];
+          validateFaultResidue(existing.schemas, existing.triggers);
+          await connection.query(`CREATE SCHEMA ${FAULT_SCHEMA}`);
+          await connection.query(`CREATE FUNCTION ${FAULT_SCHEMA}.deny_attempt_insert() RETURNS trigger LANGUAGE plpgsql `
+            + "AS $$ BEGIN RAISE EXCEPTION 'L08_FAULT_AUDIT_INSERT'; END $$");
+          await connection.query(`CREATE TRIGGER ${FAULT_TRIGGER} BEFORE INSERT ON audit.security_attempts `
+            + `FOR EACH ROW EXECUTE FUNCTION ${FAULT_SCHEMA}.deny_attempt_insert()`);
+        });
+        record({ item: 8, name: 'fixture-audit-fault-on', status: 'PASS',
+          observed: { schema: FAULT_SCHEMA, trigger: FAULT_TRIGGER, table: 'audit.security_attempts', created: true } });
+      } else {
+        await transaction(connection, async () => {
+          await connection.query(`DROP TRIGGER IF EXISTS ${FAULT_TRIGGER} ON audit.security_attempts`);
+          await connection.query(`DROP FUNCTION IF EXISTS ${FAULT_SCHEMA}.deny_attempt_insert()`);
+          await connection.query(`DROP SCHEMA IF EXISTS ${FAULT_SCHEMA}`);
+        });
+        const remaining = (await connection.query(FAULT_RESIDUE_QUERY, [FAULT_SCHEMA, FAULT_TRIGGER])).rows[0];
+        demand(remaining.schemas === 0 && remaining.triggers === 0, 'AUDIT_FAULT_CLEANUP_FAILED');
+        record({ item: 8, name: 'fixture-audit-fault-off', status: 'PASS',
+          observed: { schema: FAULT_SCHEMA, trigger: FAULT_TRIGGER, dropped: true,
+            remainingSchemas: remaining.schemas, remainingTriggers: remaining.triggers } });
+      }
     },
   };
 }
@@ -452,7 +513,9 @@ export async function main(args) {
     console.log(JSON.stringify({ database: DATABASE, phaseA: options.phaseA, port: 8080, profile: 'data-local',
       maximumRequests: 600, deadlineMinutes: 10, minimumFreeMiB: 640, jvmHeapMiB: 256, jvmMetaspaceMiB: 128,
       effects: ['read catalog via disposable database only', 'seed seven run-owned accounts and two tenants in one transaction',
-        'start one owned backend; HTTP checks and controlled session timestamps', 'disable run-owned accounts and expire their sessions; retain fixtures and evidence'],
+        'start one owned backend; HTTP checks and controlled session timestamps',
+        'create and drop one temporary audit-insert fault trigger (schema, function, trigger on audit.security_attempts) inside this run',
+        'disable run-owned accounts and expire their sessions; retain fixtures and evidence'],
       excluded: ['main database connections', 'migrations', 'container lifecycle', 'browser', 'store fault injection', 'full L08 acceptance'],
     }, null, 2));
     return;
@@ -512,6 +575,9 @@ export async function main(args) {
     await owner.connect();
     await owner.query('SET ROLE authority_pro_owner');
     demand((await owner.query("SELECT pg_try_advisory_lock(hashtextextended('authority-pro-l08-http',0)) AS acquired")).rows[0].acquired, 'CONCURRENT_RUN_REFUSED');
+    const faultResidue = (await owner.query(FAULT_RESIDUE_QUERY, [FAULT_SCHEMA, FAULT_TRIGGER])).rows[0];
+    evidence('fault-residue.json', { schema: FAULT_SCHEMA, trigger: FAULT_TRIGGER, ...faultResidue });
+    validateFaultResidue(faultResidue.schemas, faultResidue.triggers);
     const quiet = (await admin.query('SELECT (SELECT count(*)::int FROM identity.spring_session '
       + 'WHERE expiry_time > (extract(epoch from clock_timestamp())*1000)::bigint) AS sessions, '
       + '(SELECT count(*)::int FROM identity.login_throttle) AS throttle, '
@@ -568,6 +634,8 @@ export async function main(args) {
     evidence('cleanup.json', cleanup);
     evidence('items.json', { version: 1, completedAt: new Date().toISOString(), failure, acceptance: false, items: summarizeItems(checks),
       limitations: ['HTTP subchecks are not complete L08 item acceptance', 'no browser, store outage, global admission saturation or descriptor fault injection',
+        'one temporary audit-insert fault trigger is created and dropped inside this run; residue refuses the next run',
+        'family C admissions carry no HTTP trace id, and HTTP self-service revocation writes no family A/B record; operator revocation audit is CLI-only',
         'no pooled JDBC/DML proof; no main content fingerprint', 'before expiry uses a 5-second margin; exact equality remains a fixed-clock unit proof',
         'phase A item 14 evidence remains in its original bundle, not promoted here'] });
   }

@@ -100,6 +100,36 @@ export function problemOf(response) {
   return { status: response?.status ?? 0, code: response?.body?.code ?? null, type: response?.body?.type ?? null };
 }
 
+export function problemType(code) {
+  return `urn:authority-pro:problem:${code.toLowerCase().replaceAll('_', '-')}`;
+}
+
+// Stable RFC 9457 envelope: status, code, derived type, an instance/traceId pair, fixed
+// title/detail, and no framework or SQL diagnostics in the body.
+export function envelopeProblems(response, expected) {
+  const problems = [];
+  const body = response?.body ?? {};
+  if (response?.status !== expected.status) problems.push('status');
+  if (body.code !== expected.code) problems.push('code');
+  if (body.type !== problemType(expected.code)) problems.push('type');
+  if (typeof body.instance !== 'string'
+    || !/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.instance)) {
+    problems.push('instance');
+  } else if (body.traceId !== body.instance.slice('urn:uuid:'.length).replaceAll('-', '')) {
+    problems.push('traceId');
+  }
+  if (typeof body.title !== 'string' || body.title.length === 0) problems.push('title');
+  if (typeof body.detail !== 'string' || body.detail.length === 0) problems.push('detail');
+  if (/java\.|org\.springframework|com\.authoritypro|\bSQLException\b|SQLState|jdbc|at com\./i.test(JSON.stringify(body))) {
+    problems.push('leak');
+  }
+  return problems;
+}
+
+export function echoes(response, value) {
+  return typeof value === 'string' && value.length >= 4 && JSON.stringify(response?.body ?? {}).includes(value);
+}
+
 export function inspectInventory(payload) {
   const problems = [];
   if (!payload || typeof payload !== 'object') {
@@ -145,7 +175,7 @@ function sameList(actual, expected) {
   return Array.isArray(actual) && actual.length === expected.length && sorted(actual).join('\n') === sorted(expected).join('\n');
 }
 
-export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate, throttle, record }) {
+export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate, throttle, auditCounts, auditFault, record }) {
   const counters = new Map();
   const nextTag = name => {
     const value = (counters.get(name) ?? 0) + 1;
@@ -457,6 +487,160 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
 
   skip(6, 'inventory-descriptor-faults', 'malformed or incompatible descriptor fixtures are the L06 slice; no descriptor fault is injected here');
   skip(7, 'inventory-error-does-not-fabricate', 'the catalogue-unavailable refusal needs a descriptor/startup fault; not injected in this slice');
+
+  // ----- item 9: stable error envelopes, no tenant-existence oracle, recovery -----
+  const auditScope = scopeHeaders({ tenant: fixtures.tenantA });
+  const auditQueryProbe = (jar, query) => jar.request('GET', `/api/v1/audit/tenant-records${query}`, { headers: auditScope });
+  const auditQueries = ['?limit=abc', '?limit=0', '?limit=101', '?action=l08.unknown.action', '?from=not-an-instant',
+    '?actorId=not-a-uuid', '?targetType=company', '?beforeOccurredAt=2026-01-01'];
+  const auditQueryResults = [];
+  for (const query of auditQueries) {
+    const response = await auditQueryProbe(auditorJar, query);
+    auditQueryResults.push({ query, status: response.status, code: problemOf(response).code,
+      problems: envelopeProblems(response, { status: 400, code: 'AUDIT_QUERY_INVALID' }) });
+  }
+  pass(9, 'error-audit-query-validation',
+    auditQueryResults.every(entry => entry.problems.length === 0),
+    { probes: auditQueryResults });
+
+  const notUuidTenant = `l08-not-a-uuid-${randomUUID().slice(0, 8)}`;
+  const notUuidCompany = `l08-company-${randomUUID().slice(0, 8)}`;
+  const scopeEnvelopes = [
+    { probe: 'tenant-not-uuid', value: notUuidTenant, response: await auditorJar.request('GET', '/api/v1/audit/tenant-records',
+      { headers: { 'X-Authority-Tenant': notUuidTenant } }) },
+    { probe: 'site-selector', value: null, response: await auditorJar.request('GET', '/api/v1/audit/tenant-records',
+      { headers: scopeHeaders({ tenant: fixtures.tenantA, site: fixtures.siteA }) }) },
+    { probe: 'company-not-uuid', value: notUuidCompany, response: await auditorJar.request('GET', '/api/v1/audit/tenant-records',
+      { headers: { 'X-Authority-Tenant': fixtures.tenantA, 'X-Authority-Company': notUuidCompany } }) },
+  ];
+  pass(9, 'error-audit-scope-invalid',
+    scopeEnvelopes.every(({ response, value }) => envelopeProblems(response, { status: 400, code: 'SCOPE_INVALID' }).length === 0
+      && !echoes(response, value)),
+    { probes: scopeEnvelopes.map(({ probe, response }) => ({ probe, ...problemOf(response) })) });
+
+  const revokeEmpty = await ownerJar.request('POST', '/api/v1/auth/sessions/revoke', { body: {} });
+  const revokeLong = await ownerJar.request('POST', '/api/v1/auth/sessions/revoke', { body: { reference: 'a'.repeat(129) } });
+  const loginEmpty = await ownerJar.request('POST', '/api/v1/auth/login', { body: {} });
+  pass(9, 'error-auth-validation-envelopes',
+    [revokeEmpty, revokeLong, loginEmpty].every(response =>
+      envelopeProblems(response, { status: 400, code: 'VALIDATION_FAILED' }).length === 0),
+    { emptyRevoke: problemOf(revokeEmpty), longReference: problemOf(revokeLong), emptyLogin: problemOf(loginEmpty) });
+
+  const revokeScalar = await ownerJar.request('POST', '/api/v1/auth/sessions/revoke', { body: 'l08-scalar-body' });
+  const loginScalar = await ownerJar.request('POST', '/api/v1/auth/login', { body: 'l08-scalar-login' });
+  pass(9, 'error-auth-undecodable-envelopes',
+    [revokeScalar, loginScalar].every(response =>
+      envelopeProblems(response, { status: 400, code: 'BAD_REQUEST' }).length === 0),
+    { revoke: problemOf(revokeScalar), login: problemOf(loginScalar) });
+
+  const wrongMethodRevoke = await ownerJar.request('GET', '/api/v1/auth/sessions/revoke');
+  const unknownAuthPath = await ownerJar.request('GET', '/api/v1/auth/l08-unknown-envelope');
+  pass(9, 'error-method-and-unknown-path-envelopes',
+    envelopeProblems(wrongMethodRevoke, { status: 405, code: 'REQUEST_REJECTED' }).length === 0
+      && envelopeProblems(unknownAuthPath, { status: 404, code: 'REQUEST_REJECTED' }).length === 0,
+    { wrongMethod: problemOf(wrongMethodRevoke), unknownPath: problemOf(unknownAuthPath) });
+
+  // The two denials must be indistinguishable: a well-formed but absent tenant UUID and a
+  // real tenant without a grant both answer with the same fixed envelope.
+  const absentTenant = randomUUID();
+  const deniedExisting = await adminJar.request('GET', '/api/v1/audit/tenant-records',
+    { headers: scopeHeaders({ tenant: fixtures.tenantB }) });
+  const deniedAbsent = await adminJar.request('GET', '/api/v1/audit/tenant-records',
+    { headers: scopeHeaders({ tenant: absentTenant }) });
+  const comparable = body => ({ title: body?.title ?? null, type: body?.type ?? null,
+    detail: body?.detail ?? null, code: body?.code ?? null });
+  pass(9, 'error-no-tenant-existence-oracle',
+    deniedExisting.status === 403 && deniedAbsent.status === 403
+      && envelopeProblems(deniedExisting, { status: 403, code: 'AUTHORIZATION_DENIED' }).length === 0
+      && envelopeProblems(deniedAbsent, { status: 403, code: 'AUTHORIZATION_DENIED' }).length === 0
+      && JSON.stringify(comparable(deniedExisting.body)) === JSON.stringify(comparable(deniedAbsent.body)),
+    { existingTenant: { status: deniedExisting.status, ...comparable(deniedExisting.body) },
+      absentTenant: { status: deniedAbsent.status, ...comparable(deniedAbsent.body) } });
+
+  const recoveredAudit = await auditQueryProbe(auditorJar, '?limit=10');
+  pass(9, 'error-envelope-recovery',
+    recoveredAudit.status === 200 && Array.isArray(recoveredAudit.body?.items),
+    { httpStatus: recoveredAudit.status, items: Array.isArray(recoveredAudit.body?.items) ? recoveredAudit.body.items.length : null });
+  skip(9, 'error-store-timeout-outage', 'store and timeout faults change connection or credential state; not injected in this slice');
+
+  // ----- item 8: denial-admission correlation and a fail-closed audit fault -----
+  const attemptTotals = counts => Object.values(counts.attempts).reduce((sum, value) => sum + value, 0);
+  const attemptDelta = (before, after, source) => (after.attempts[source] ?? 0) - (before.attempts[source] ?? 0);
+
+  const beforeInventoryDenial = await auditCounts();
+  const inventoryDenial = await inventory(auditorJar);
+  const afterInventoryDenial = await auditCounts();
+  pass(8, 'audit-inventory-denial-admitted',
+    inventoryDenial.status === 403 && problemOf(inventoryDenial).code === 'AUTHORIZATION_DENIED'
+      && attemptDelta(beforeInventoryDenial, afterInventoryDenial, 'inventory') === 1
+      && attemptTotals(afterInventoryDenial) - attemptTotals(beforeInventoryDenial) === 1
+      && afterInventoryDenial.latest?.reason === 'authorization_denied'
+      && afterInventoryDenial.latest?.sourceClass === 'inventory'
+      && afterInventoryDenial.latest?.correlationId === null,
+    { denial: problemOf(inventoryDenial), before: beforeInventoryDenial.attempts, after: afterInventoryDenial.attempts,
+      latest: afterInventoryDenial.latest },
+    ['family C holds only reason, source class and a nullable correlation id: no tenant, login or header value can enter']);
+
+  const beforeAuditDenial = afterInventoryDenial;
+  const auditDenial = await adminJar.request('GET', '/api/v1/audit/tenant-records',
+    { headers: scopeHeaders({ tenant: fixtures.tenantB }) });
+  const afterAuditDenial = await auditCounts();
+  pass(8, 'audit-read-denial-admitted',
+    auditDenial.status === 403 && problemOf(auditDenial).code === 'AUTHORIZATION_DENIED'
+      && attemptDelta(beforeAuditDenial, afterAuditDenial, 'audit') === 1
+      && afterAuditDenial.latest?.reason === 'authorization_denied'
+      && afterAuditDenial.latest?.sourceClass === 'audit'
+      && afterAuditDenial.latest?.correlationId === null,
+    { denial: problemOf(auditDenial), before: beforeAuditDenial.attempts, after: afterAuditDenial.attempts,
+      latest: afterAuditDenial.latest });
+
+  const beforeGranted = await auditCounts();
+  const grantedInventory = await inventory(ownerJar);
+  const grantedAudit = await ownerJar.request('GET', '/api/v1/audit/tenant-records',
+    { headers: scopeHeaders({ tenant: fixtures.tenantA, company: fixtures.companyA }) });
+  const afterGranted = await auditCounts();
+  pass(8, 'audit-granted-reads-write-nothing',
+    grantedInventory.status === 200 && grantedAudit.status === 200
+      && attemptTotals(afterGranted) === attemptTotals(beforeGranted)
+      && afterGranted.controlPlaneRecords === beforeGranted.controlPlaneRecords
+      && afterGranted.tenantRecords === beforeGranted.tenantRecords,
+    { inventory: grantedInventory.status, audit: grantedAudit.status,
+      attemptsBefore: beforeGranted.attempts, attemptsAfter: afterGranted.attempts,
+      controlPlaneRecords: afterGranted.controlPlaneRecords, tenantRecords: afterGranted.tenantRecords });
+
+  await auditFault('on');
+  let duringFault;
+  try {
+    const grantDuringFault = await inventory(ownerJar);
+    const inventoryDuringFault = await inventory(auditorJar);
+    const auditDuringFault = await adminJar.request('GET', '/api/v1/audit/tenant-records',
+      { headers: scopeHeaders({ tenant: fixtures.tenantB }) });
+    duringFault = await auditCounts();
+    pass(8, 'audit-insert-fault-fails-closed',
+      grantDuringFault.status === 200
+        && inventoryDuringFault.status === 503 && problemOf(inventoryDuringFault).code === 'INVENTORY_UNAVAILABLE'
+        && auditDuringFault.status === 503 && problemOf(auditDuringFault).code === 'AUDIT_UNAVAILABLE'
+        && attemptTotals(duringFault) === attemptTotals(beforeGranted),
+      { grant: grantDuringFault.status, inventoryDenial: problemOf(inventoryDuringFault),
+        auditDenial: problemOf(auditDuringFault), attemptsBefore: beforeGranted.attempts, attemptsDuring: duringFault.attempts },
+      ['the trigger exists only between its on and off records and is dropped in the same run',
+        'admission limiter slots consumed by the fault probes are in memory and reset with the backend']);
+  } finally {
+    await auditFault('off');
+  }
+  const recoveryDenial = await inventory(auditorJar);
+  const afterRecovery = await auditCounts();
+  pass(8, 'audit-fault-recovery-admitted',
+    recoveryDenial.status === 403 && problemOf(recoveryDenial).code === 'AUTHORIZATION_DENIED'
+      && attemptDelta(duringFault, afterRecovery, 'inventory') === 1
+      && afterRecovery.latest?.sourceClass === 'inventory' && afterRecovery.latest?.correlationId === null,
+    { recovery: problemOf(recoveryDenial), attempts: afterRecovery.attempts, latest: afterRecovery.latest });
+
+  skip(8, 'audit-operator-revocation-record',
+    'identity.sessions.revoked_all is written by the operator CLI path (JdbcSessionRevocationAudit through AccountSessionRevocation); HTTP self-service revocation only deletes Spring Session rows');
+  skip(8, 'audit-trace-correlation',
+    'family C columns are reason, source class and a nullable correlation id; the HTTP trace id is not persisted');
+
 
   // ----- item 12 (b): CSRF, methods, unknown path, state and bounded bursts -----
   const beforeSweep = await sessions(ownerJar);
