@@ -400,3 +400,15 @@ Effects added to the previously documented run: one extra run-owned JVM launch w
 decoy credential (expected to exit during boot), one normal relaunch, a login/logout
 recovery pair, and one extra backend stop/port check. No schema object, no main
 connection, no container change.
+
+### 14.1 Execution result (2026-12-09)
+
+Executed at `7f30bfb`, evidence `tmp/l08-integrated/http-725a9f25-f488-4dcb-8fd9-38870e55bc5f`:
+237 checks, 227 PASS, 0 FAIL, 10 named NOT RUN over 361 requests. Item 1
+`boot-store-credential-refused` PASS — the decoy-credential relaunch exited by itself
+with code 2 and no listener, port free, no HTTP probe issued; item 2
+`auth-store-outage-recovery` PASS — the normal relaunch was ready, owned the listener,
+and answered login 204 then logout 204. Fault-trigger residue 0/0; preservation PASS
+(main connection never made, catalog unchanged, dedicated container identical, no
+restart); cleanup PASS (7 accounts and 7 sessions retired, backend forced, port free,
+database and evidence retained). Items stay NOT RUN: subchecks only, no item closes.
