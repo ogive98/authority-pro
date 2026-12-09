@@ -172,6 +172,7 @@ function simulation(overrides = {}) {
       if (!actor) return unauthorized(jar);
       if (method !== 'POST') return problem(405, 'REQUEST_REJECTED');
       jar.session.live = false;
+      jar.session = null;
       return { status: 204, body: null, cookies: [] };
     }
     if (path === '/api/v1/auth/sessions/revoke-others' && method === 'POST') {

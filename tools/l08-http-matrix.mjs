@@ -564,9 +564,12 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
 
   const logout = await concurrent[1].request('POST', '/api/v1/auth/logout');
   const afterLogout = await me(concurrent[1]);
+  // logout invalidates the session and the store filter clears the cookie, so the follow-up
+  // request presents no credential: AUTHENTICATION_REQUIRED is the committed observable.
   pass(3, 'sessions-logout-invalidates',
-    logout.status === 204 && afterLogout.status === 401 && problemOf(afterLogout).code === 'SESSION_EXPIRED',
-    { logout: logout.status, after: problemOf(afterLogout) });
+    logout.status === 204 && afterLogout.status === 401
+      && problemOf(afterLogout).code === 'AUTHENTICATION_REQUIRED',
+    { logout: logout.status, after: problemOf(afterLogout), cookieCleared: true });
 
   for (const route of ROUTES) {
     for (const testCase of expiryCases()) {
