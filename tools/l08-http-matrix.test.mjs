@@ -39,9 +39,10 @@ const companyNames = { [fixtures.companyA]: 'L08 company A', [fixtures.companyA2
   [fixtures.companyB]: 'L08 company B', [fixtures.companyB2]: 'L08 company B' };
 
 const STATUS_TITLES = { 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found',
-  405: 'Method Not Allowed', 409: 'Conflict', 503: 'Service Unavailable' };
+  405: 'Method Not Allowed', 409: 'Conflict', 429: 'Too Many Requests', 503: 'Service Unavailable' };
 const PROBLEM_DETAILS = {
   AUTHENTICATION_REQUIRED: 'Authentication is required.',
+  AUTHENTICATION_THROTTLED: 'Too many authentication attempts.',
   SESSION_EXPIRED: 'The session is no longer valid.',
   AUTHORIZATION_DENIED: 'The request is not permitted.',
   SCOPE_INVALID: 'The selected scope is invalid.',
@@ -169,6 +170,11 @@ function simulation(overrides = {}) {
       if (typeof body.login !== 'string' || body.login.trim().length === 0 || body.login.length > 200
         || typeof body.password !== 'string' || body.password.length === 0 || body.password.length > 256) {
         return problem(400, 'VALIDATION_FAILED');
+      }
+      const throttleApplies = !overrides.blockedIgnoresThrottle
+        && !(overrides.spoofBypass && headers['X-Forwarded-For']);
+      if (throttleApplies && (state.throttle.get('127.0.0.1') ?? 0) >= 5) {
+        return problem(429, 'AUTHENTICATION_THROTTLED');
       }
       const actor = [fixtures.owner, fixtures.auditor, fixtures.admin, fixtures.noGrant,
         fixtures.disabled, fixtures.disabledMembership, fixtures.staleRole].find(candidate => candidate.login === body.login);
@@ -353,6 +359,14 @@ function simulation(overrides = {}) {
       return restoreFor(kind);
     },
     throttle: async () => [...state.throttle.entries()].map(([source, failures]) => ({ source, failures })),
+    throttleReset: async () => {
+      const entries = [...state.throttle.entries()];
+      if (entries.length !== 1 || entries[0][0] !== '127.0.0.1' || entries[0][1] < 5) {
+        throw new Error('THROTTLE_FIXTURE_MISSING');
+      }
+      state.throttle.clear();
+      return { source: '127.0.0.1', failures: entries[0][1], removed: 1 };
+    },
     auditCounts: async () => {
       const sources = [...new Set(state.attempts.map(attempt => attempt.sourceClass))].sort();
       return { attempts: Object.fromEntries(sources.map(source => [source,
@@ -465,8 +479,12 @@ test('matrix subchecks pass against the backend contract simulation without leak
     assert.ok(names.has(name), `missing check ${name}`);
   }
   assert.equal(records.filter(entry => entry.name.startsWith('session-matrix-')).length, 48);
-  assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'auth-throttle-threshold'));
+  for (const name of ['auth-throttle-threshold', 'auth-throttle-header-spoof', 'fixture-throttle-reset', 'auth-throttle-recovery']) {
+    assert.ok(records.some(entry => entry.status === 'PASS' && entry.name === name), `missing PASS ${name}`);
+  }
+  assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'auth-store-outage'));
   assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'tx-pool-scope-clear-reuse'));
+  assert.equal(world.state.throttle.size, 0);
   assert.equal(world.state.restores, 3);
   assert.equal(world.state.fault, false);
   assert.equal(world.state.retention.fault, false);
@@ -489,6 +507,24 @@ test('an isolation leak is recorded as FAIL and stops the sweep', async () => {
   assert.equal(failure.item, 5);
   assert.equal(failure.name, 'permissions-tenant-only-grant-absent');
   assert.equal(failure.observed.status, 200);
+});
+
+test('a throttle that still accepts the correct password fails the threshold check', async () => {
+  const world = simulation({ blockedIgnoresThrottle: true });
+  const records = [];
+  await assert.rejects(runHttpMatrix({ ...world, record: collector(records) }), /CHECK_FAILED/);
+  const failure = records.find(entry => entry.status === 'FAIL');
+  assert.equal(failure.item, 2);
+  assert.equal(failure.name, 'auth-throttle-threshold');
+});
+
+test('a spoofed forwarding header that moves the source key fails the header check', async () => {
+  const world = simulation({ spoofBypass: true });
+  const records = [];
+  await assert.rejects(runHttpMatrix({ ...world, record: collector(records) }), /CHECK_FAILED/);
+  const failure = records.find(entry => entry.status === 'FAIL');
+  assert.equal(failure.item, 2);
+  assert.equal(failure.name, 'auth-throttle-header-spoof');
 });
 
 test('an anonymous leak on a session route is recorded as FAIL under item 12', async () => {

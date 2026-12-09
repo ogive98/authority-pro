@@ -316,6 +316,31 @@ test('audit ledger view returns source counts, newest row and family A/B totals'
   assert.equal(counts.tenantRecords, 5);
 });
 
+test('throttle reset deletes only one verified loopback row and refuses any other shape', async () => {
+  const fake = rows => {
+    const queries = [];
+    const connection = { query: async (sql, values) => {
+      queries.push(sql);
+      if (/^SELECT source, failures/.test(sql)) return { rows };
+      if (/^DELETE FROM identity.login_throttle WHERE source=\$1/.test(sql)) {
+        assert.deepEqual(values, ['127.0.0.1']);
+        return { rows: [], rowCount: rows.length === 1 ? 1 : 0 };
+      }
+      if (/SELECT count\(\*\)::int AS count FROM identity.login_throttle/.test(sql)) {
+        return { rows: [{ count: 0 }] };
+      }
+      return { rows: [], rowCount: 1 };
+    } };
+    return sessionControls(connection, { owner: actor, tenantA: session }, [], () => {});
+  };
+  assert.deepEqual(await fake([{ source: '127.0.0.1', failures: 5 }]).throttleReset(),
+    { source: '127.0.0.1', failures: 5, removed: 1 });
+  for (const rows of [[], [{ source: '10.0.0.1', failures: 5 }],
+    [{ source: '127.0.0.1', failures: 4 }], [{ source: '127.0.0.1', failures: 5 }, { source: '10.0.0.1', failures: 5 }]]) {
+    await assert.rejects(fake(rows).throttleReset(), /THROTTLE_FIXTURE_MISSING/);
+  }
+});
+
 test('audit fault trigger is created and dropped within the run with residue refusal', async () => {
   const queries = [];
   const records = [];

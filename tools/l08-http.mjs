@@ -28,6 +28,10 @@ export const FAULT_SCHEMA = 'l08_audit_fault';
 export const FAULT_TRIGGER = 'l08_audit_insert_fault';
 export const COMMIT_FAULT_SCHEMA = 'l08_commit_fault';
 export const COMMIT_FAULT_TRIGGER = 'l08_commit_insert_fault';
+// Mirrors LoginThrottle.MAX_FAILURES; the loopback literal mirrors the backend's
+// request.getRemoteAddr() for the fixed 127.0.0.1 base URL.
+export const THROTTLE_SOURCE = '127.0.0.1';
+export const THROTTLE_LIMIT = 5;
 const FAULT_SCHEMAS = [FAULT_SCHEMA, COMMIT_FAULT_SCHEMA];
 const FAULT_TRIGGERS = [FAULT_TRIGGER, COMMIT_FAULT_TRIGGER];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -374,6 +378,23 @@ export function sessionControls(connection, fixtures, secrets, record) {
       const result = await connection.query(
         'SELECT source, failures FROM identity.login_throttle ORDER BY source LIMIT 5');
       return result.rows.map(row => ({ source: String(row.source), failures: Number(row.failures) }));
+    },
+    // Deletes only the single source row this run created: launch preflight refuses any
+    // preexisting row, and the matrix verifies the loopback source at the failure limit
+    // before calling this. Any other shape refuses instead of deleting.
+    async throttleReset() {
+      return transaction(connection, async () => {
+        const rows = (await connection.query(
+          'SELECT source, failures FROM identity.login_throttle ORDER BY source')).rows
+          .map(row => ({ source: String(row.source), failures: Number(row.failures) }));
+        demand(rows.length === 1 && rows[0].source === THROTTLE_SOURCE && rows[0].failures >= THROTTLE_LIMIT,
+          'THROTTLE_FIXTURE_MISSING');
+        const deleted = await connection.query('DELETE FROM identity.login_throttle WHERE source=$1', [THROTTLE_SOURCE]);
+        demand(deleted.rowCount === 1, 'THROTTLE_FIXTURE_MISSING');
+        const remaining = (await connection.query('SELECT count(*)::int AS count FROM identity.login_throttle')).rows[0];
+        demand(Number(remaining.count) === 0, 'THROTTLE_FIXTURE_MISSING');
+        return { source: THROTTLE_SOURCE, failures: rows[0].failures, removed: deleted.rowCount };
+      });
     },
     async persisted(jar, actor) {
       validateActor(fixtures, actor);

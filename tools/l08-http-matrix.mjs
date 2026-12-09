@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { THROTTLE_LIMIT, THROTTLE_SOURCE } from './l08-http.mjs';
 
 // Phase B HTTP subchecks only. A PASS here is never a whole-item acceptance claim: the runner
 // summary keeps every item NOT RUN and item 11 ABSENT.
@@ -26,7 +27,6 @@ const AUDITOR_PERMISSIONS = Object.freeze([
 ]);
 const ADMIN_PERMISSIONS = Object.freeze(['access.membership.manage', 'tenancy.settings.manage']);
 
-const THROTTLE_SOURCE = '127.0.0.1';
 const BURST_SIZE = 21;
 
 export function scopeHeaders({ tenant, company, site } = {}) {
@@ -175,7 +175,7 @@ function sameList(actual, expected) {
   return Array.isArray(actual) && actual.length === expected.length && sorted(actual).join('\n') === sorted(expected).join('\n');
 }
 
-export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate, throttle, auditCounts, auditFault, retention, record }) {
+export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate, throttle, throttleReset, auditCounts, auditFault, retention, record }) {
   const counters = new Map();
   const nextTag = name => {
     const value = (counters.get(name) ?? 0) + 1;
@@ -317,7 +317,58 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
     { absent: problemOf(absentHeader), invalid: problemOf(invalidHeader), throttleRows: afterCsrf });
 
   skip(2, 'auth-login-rotation', 'no anonymous request creates a session, so the pre-authentication identifier cannot be observed over HTTP; changeSessionId() is pinned by unit tests');
-  skip(2, 'auth-throttle-threshold', 'reaching five failures would block the shared loopback source for the rest of the run and leave a throttle row the runner never deletes; MAX_FAILURES is pinned by backend unit tests');
+
+  // Real durable threshold: five wrong passwords trip the source lock, the next attempt with
+  // the correct password is refused before any credential check, forwarding headers cannot
+  // move the source key, and the run-owned row is then deleted under a strict guard.
+  const thresholdRefusals = [];
+  for (let attempt = 0; attempt < THROTTLE_LIMIT; attempt += 1) {
+    const jar = client();
+    await jar.request('GET', '/api/v1/auth/csrf');
+    const refused = await jar.request('POST', '/api/v1/auth/login',
+      { body: { login: fixtures.owner.login, password: `wrong-${randomUUID()}` } });
+    thresholdRefusals.push(problemOf(refused));
+  }
+  const blockedJar = client();
+  await blockedJar.request('GET', '/api/v1/auth/csrf');
+  const blocked = await blockedJar.request('POST', '/api/v1/auth/login',
+    { body: { login: fixtures.owner.login, password: fixtures.password } });
+  const blockedRows = await throttle();
+  pass(2, 'auth-throttle-threshold',
+    thresholdRefusals.every(entry => entry.status === 401 && entry.code === 'AUTHENTICATION_REQUIRED')
+      && envelopeProblems(blocked, { status: 429, code: 'AUTHENTICATION_THROTTLED' }).length === 0
+      && Array.isArray(blockedRows) && blockedRows.length === 1
+      && blockedRows[0].source === THROTTLE_SOURCE && blockedRows[0].failures === THROTTLE_LIMIT,
+    { refusals: thresholdRefusals, blocked: problemOf(blocked), envelope: envelopeProblems(blocked, { status: 429, code: 'AUTHENTICATION_THROTTLED' }), rows: blockedRows },
+    ['the sixth attempt carries the correct password and is still refused before any credential check']);
+
+  const spoofJar = client();
+  await spoofJar.request('GET', '/api/v1/auth/csrf');
+  const spoofed = await spoofJar.request('POST', '/api/v1/auth/login',
+    { headers: { Forwarded: 'for=203.0.113.9', 'X-Forwarded-For': '203.0.113.9', 'X-Real-IP': '203.0.113.9' },
+      body: { login: fixtures.owner.login, password: fixtures.password } });
+  const spoofRows = await throttle();
+  pass(2, 'auth-throttle-header-spoof',
+    envelopeProblems(spoofed, { status: 429, code: 'AUTHENTICATION_THROTTLED' }).length === 0
+      && Array.isArray(spoofRows) && spoofRows.length === 1
+      && spoofRows[0].source === THROTTLE_SOURCE && spoofRows[0].failures === THROTTLE_LIMIT,
+    { spoofed: problemOf(spoofed), rows: spoofRows },
+    ['forwarding headers do not change the persisted source key; a bypass would surface as a success']);
+
+  const throttleCleared = await throttleReset();
+  record({ item: 2, name: 'fixture-throttle-reset', status: 'PASS', observed: throttleCleared });
+  const recoveredJar = client();
+  await recoveredJar.request('GET', '/api/v1/auth/csrf');
+  const recovered = await recoveredJar.request('POST', '/api/v1/auth/login',
+    { body: { login: fixtures.owner.login, password: fixtures.password } });
+  const recoveredLogout = await recoveredJar.request('POST', '/api/v1/auth/logout');
+  const throttleAfter = await throttle();
+  pass(2, 'auth-throttle-recovery',
+    recovered.status === 204 && recoveredLogout.status === 204
+      && Array.isArray(throttleAfter) && throttleAfter.length === 0,
+    { httpStatus: recovered.status, logout: recoveredLogout.status, rows: throttleAfter },
+    ['the reset deletes only the verified run-created source row; the recovery login is logged out immediately']);
+
   skip(2, 'auth-store-outage', 'requires a store credential fault; not part of this slice');
 
   // ----- items 4 and 5: isolation and effective permissions through bootstrap -----

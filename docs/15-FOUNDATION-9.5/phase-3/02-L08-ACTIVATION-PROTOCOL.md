@@ -333,3 +333,29 @@ window); leftover-fixture clear 0/0/0; pooled JDBC scope reuse NOT RUN (L05).
 Preservation PASS (catalog unchanged, no main connection); cleanup PASS (7 accounts
 and 7 sessions retired, backend forced, port free). Item 10 remains NOT RUN as a full
 protocol item, like every other increment.
+
+## 13. Increment 4 — item 2 throttle threshold (prepared 2026-12-09)
+
+Preparation only; no database or runtime execution. The former
+`auth-throttle-threshold` skip is replaced by real subchecks: five wrong-password
+logins trip the durable source lock at `LoginThrottle.MAX_FAILURES` (the sixth attempt
+carries the correct password and must still fail with the RFC 9457
+`AUTHENTICATION_THROTTLED`/429 envelope before any credential check); a second attempt
+with forged `Forwarded`/`X-Forwarded-For`/`X-Real-IP` headers must stay on the same
+source key; the single run-created `identity.login_throttle` row is then deleted by a
+guarded control (`throttleReset`) that refuses any shape other than exactly one
+loopback row at the limit (`THROTTLE_FIXTURE_MISSING`) — launch preflight already
+refuses preexisting rows — and a recovery login/logout proves the source unlocks. The
+accounting is recorded as `fixture-throttle-reset`. Limits: the application still never
+admits a `rate_limited` family C record (the reason exists only in the domain enum), so
+no audit row is asserted for throttling; `auth-login-rotation` and `auth-store-outage`
+stay NOT RUN for the previously documented reasons.
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
+```
+
+Effects added to the previously documented run: five wrong-password logins plus the
+blocked and spoofed attempts on the disposable target, one guarded delete of the
+run-created throttle row, and one recovery login that is logged out immediately. No
+new schema object, no main connection, no container change.
