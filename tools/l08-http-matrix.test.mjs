@@ -122,8 +122,9 @@ function simulation(overrides = {}) {
     if (overrides.leakAnonymousMe && path === '/api/v1/auth/me') {
       return { status: 200, body: { userId: fixtures.owner.id, login: fixtures.owner.login, memberships: [{}, {}] }, cookies: [] };
     }
-    if (path === '/actuator/health/liveness' || path === '/actuator/health/readiness') {
-      return { status: 200, body: { status: 'UP' }, cookies: [] };
+    if (path === '/actuator/health/liveness') return { status: 200, body: { status: 'UP' }, cookies: [] };
+    if (path === '/actuator/health/readiness') {
+      return overrides.readiness ?? { status: 503, body: { status: 'OUT_OF_SERVICE' }, cookies: [] };
     }
     if (path === '/api/v1/auth/csrf' && method === 'GET') {
       return { status: 204, body: null, cookies: [{ name: 'XSRF-TOKEN', httpOnly: false, secure: false, sameSite: 'Lax', path: '/' }] };
@@ -398,6 +399,16 @@ test('inventory payload drift is recorded as FAIL under item 7', async () => {
   assert.equal(failure.item, 7);
   assert.equal(failure.name, 'inventory-authorized-read');
   assert.ok(failure.observed.problems.includes('audit.lifecycle'));
+});
+
+test('an undefined readiness state fails the boot subcheck under item 1', async () => {
+  const world = simulation({ readiness: { status: 500, body: { status: 'UNKNOWN' }, cookies: [] } });
+  const records = [];
+  await assert.rejects(runHttpMatrix({ ...world, record: collector(records) }), /CHECK_FAILED/);
+  const failure = records.find(entry => entry.status === 'FAIL');
+  assert.equal(failure.item, 1);
+  assert.equal(failure.name, 'owned-backend-probes');
+  assert.equal(failure.observed.readinessStatus, 'UNKNOWN');
 });
 
 test('scope header helper only emits selected headers', () => {

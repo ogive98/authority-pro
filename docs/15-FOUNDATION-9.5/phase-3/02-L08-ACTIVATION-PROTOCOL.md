@@ -192,6 +192,10 @@ Scope and guards:
   provisioning-guard reset, global grants, table/trigger creation or deletion.
 - Start one owned packaged backend on loopback port 8080 (refuse a busy port and
   verify listener ownership before authenticated calls). No Angular or browser.
+  Liveness is the launch gate, as `dev:up` and the L07 harness use it: readiness is
+  deliberately `503 OUT_OF_SERVICE` because `NucleusHealthIndicator` stays out of
+  service until the protected nucleus exists, so item 1's readiness-up claim stays
+  open and is recorded as such.
   Budgets: 640 MiB free-memory floor, 256 MiB Java heap, 128 MiB metaspace,
   10-minute run deadline, 600-request ceiling, 10-second HTTP timeout.
 - Keep passwords, cookies and session references in memory only. Each check writes
@@ -208,7 +212,8 @@ This HTTP slice does **not** close any whole L08 item: subcheck PASS/FAIL is dis
 from the fourteen-item report, which keeps incomplete items NOT RUN and item 11
 ABSENT (D2). In particular browser semantics, store-outage injection, global
 admission saturation, the login-throttle threshold refusal, malformed descriptor
-fixtures and pooled JDBC/DML isolation remain unexecuted here. No main-content
+fixtures, the readiness-up boot claim (skeleton readiness is out of service by
+design) and pooled JDBC/DML isolation remain unexecuted here. No main-content
 preservation inspection, production/TLS, CI enablement, RPO/RTO, event engine or
 full L08 acceptance follows from this tool.
 The phase-A item-14 evidence is preserved separately, not re-earned by phase B.

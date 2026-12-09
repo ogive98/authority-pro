@@ -178,11 +178,19 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
   const me = jar => jar.request('GET', '/api/v1/auth/me');
 
   // ----- item 1: owned backend readiness observed, not re-booted -----
+  // Liveness is the launch gate, exactly as dev:up and the L07 harness use it. Readiness is
+  // deliberately OUT_OF_SERVICE until the protected nucleus exists (NucleusHealthIndicator), so
+  // both declared states are accepted and any other value fails; readiness UP is not claimed here.
   const liveness = await client().request('GET', '/actuator/health/liveness');
   const readiness = await client().request('GET', '/actuator/health/readiness');
-  pass(1, 'owned-backend-probes', liveness.status === 200 && readiness.status === 200 && readiness.body?.status === 'UP',
-    { liveness: liveness.status, readiness: readiness.status, readinessStatus: readiness.body?.status ?? null },
-    ['boot negatives (busy port, wrong profile/credential, store-outage readiness) are preflight and unit evidence']);
+  const readinessStatus = readiness.body?.status ?? null;
+  pass(1, 'owned-backend-probes',
+    liveness.status === 200 && liveness.body?.status === 'UP'
+      && ((readiness.status === 503 && readinessStatus === 'OUT_OF_SERVICE')
+        || (readiness.status === 200 && readinessStatus === 'UP')),
+    { liveness: liveness.status, readiness: readiness.status, readinessStatus },
+    ['readiness is OUT_OF_SERVICE by design until the protected nucleus exists; readiness-up stays an open item-1 claim',
+      'boot negatives (busy port, wrong profile/credential, store-outage readiness) are preflight and unit evidence']);
   skip(1, 'owned-backend-stop-report', 'normal/forced stop is recorded by the runner after the sweep');
 
   // ----- item 12 (a): anonymous sweep over the eight session routes -----
