@@ -114,7 +114,7 @@ export function inspectInventory(payload) {
     const expected = MODULE_CONTRACT[module?.id];
     if (!expected) continue;
     if (module.version !== '0.1.0') problems.push(`${module.id}.version`);
-    if (typeof module.digest !== 'string' || !/^[0-9a-f]{64}$/.test(module.digest)) problems.push(`${module.id}.digest`);
+    if (typeof module.digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(module.digest)) problems.push(`${module.id}.digest`);
     if (module.lifecycle !== 'REGISTERED') problems.push(`${module.id}.lifecycle`);
     if (module.availabilityReason !== 'COMPILED_FIRST_PARTY') problems.push(`${module.id}.availabilityReason`);
     if (!Array.isArray(module.dependencies) || !Array.isArray(module.permissions) || !Array.isArray(module.dataOwnership)) {

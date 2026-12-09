@@ -44,7 +44,7 @@ function problem(status, code) {
 
 function inventoryPayload() {
   const module = (id, permissions, owned) => ({
-    id, version: '0.1.0', digest: createHash('sha256').update(id).digest('hex'),
+    id, version: '0.1.0', digest: `sha256:${createHash('sha256').update(id).digest('hex')}`,
     lifecycle: 'REGISTERED', availabilityReason: 'COMPILED_FIRST_PARTY', dependencies: [],
     capabilities: { provides: [], requires: [] },
     permissions: permissions.map(code => ({ id: code, scope: 'tenant' })),
@@ -317,6 +317,9 @@ test('inventory inspection rejects a missing module, a bad digest and permission
   const digest = inventoryPayload();
   digest.modules[0].digest = 'not-a-digest';
   assert.ok(inspectInventory(digest).problems.includes('access.digest'));
+  const bare = inventoryPayload();
+  bare.modules[0].digest = createHash('sha256').update('access').digest('hex');
+  assert.ok(inspectInventory(bare).problems.includes('access.digest'));
   const codes = inventoryPayload();
   codes.modules[0].permissions = codes.modules[0].permissions.filter(permission => permission.id !== 'platform.inventory.read');
   assert.ok(inspectInventory(codes).problems.includes('access.permissionCodes'));
