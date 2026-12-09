@@ -302,3 +302,22 @@ the retention purge/proof transaction executed on the disposable database with t
 temporary COMMIT-phase trigger created and dropped in the same run, and any surviving
 run-owned fixture removed before cleanup. Excluded: main retention scope and any
 non-seeded purge, as the offline plan prints.
+
+### 12.1 First execution attempt — harness defect, not a product fault (2026-12-09)
+
+The first execution of the command above (evidence
+`tmp/l08-integrated/http-dd942602-7de4-4a8c-8a02-428316694d4c`) stopped with
+`L08_HTTP_REFUSED_OR_FAILED RUN_FAILED` after 61 checks; no item-10 check exists and
+`items.json` carried only the uncoded failure. Diagnosis from the non-secret evidence:
+the failure hit between the last item-8 skip and the first item-10 check, and the
+eligibility query reproduces clean read-only (0/0/0). Root cause: the runner composed
+the matrix inputs with `...retentionControls(...)`, placing `eligible`/`seed`/`state`
+at top level, while the matrix destructures one `retention` object; `retention.eligible`
+was therefore `undefined` and the `TypeError` mapped to `RUN_FAILED`. Fault residue was
+0/0, cleanup PASS (backend forced, port freed, seven run-owned accounts retired); no
+purge ran and no status changed. Fix: the composition now lives in `matrixOptions(...)`
+with the retention controls nested under the single `retention` key, a regression test
+pins the shape and the absence of top-level leaks, and an uncoded failure persists a
+sanitized `failureDetail` (cookies, bearer values and hashes redacted) in `items.json`
+for future evidence-only diagnosis. 288 tooling tests green. The command is unchanged
+and runs only after a new specific owner go.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, clockValues, connectionOptions,
-  createClient, flywayChecksum, main, parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted,
+  createClient, flywayChecksum, main, matrixOptions, parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted,
   seedFixtures, sessionControls, sessionIdentifier, summarizeItems, transaction, validateActor, validateEnvironment,
   validateEvidence, validateFaultResidue, validateListener, validatePhaseA, validateQuietTarget, validateRetentionCounts,
 } from './l08-http.mjs';
@@ -399,6 +399,21 @@ test('a commit fault trigger is deferred and dropped with residue refusal', asyn
   residue = { schemas: 0, triggers: 1 };
   await assert.rejects(control.commitFault('on'), /AUDIT_FAULT_RESIDUE/);
   await assert.rejects(control.commitFault('hold'), /COMMIT_FAULT_INVALID/);
+});
+
+test('matrix options keep retention controls under one key, never at top level', () => {
+  const owner = { query: async () => ({ rows: [], rowCount: 0 }) };
+  const retentionNames = ['eligible', 'seed', 'state', 'clear', 'commitFault', 'execute'];
+  const options = matrixOptions({ owner, fixtures: { owner: actor, tenantA: session }, password: 'l08-test-password',
+    secrets: [], record: () => {}, client: () => 'client' });
+  assert.equal(options.fixtures.password, 'l08-test-password');
+  assert.equal(options.client(), 'client');
+  for (const name of retentionNames) assert.equal(typeof options.retention?.[name], 'function', name);
+  for (const name of retentionNames) assert.equal(options[name], undefined, name);
+  for (const name of ['clock', 'throttle', 'persisted', 'mutate', 'auditCounts', 'auditFault']) {
+    assert.equal(typeof options[name], 'function', name);
+  }
+  assert.equal(typeof options.record, 'function');
 });
 
 test('fixture seed failure is rolled back and never provisions or migrates another database', async () => {

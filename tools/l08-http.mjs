@@ -574,6 +574,15 @@ export function retentionControls(connection, fixtures, secrets, record) {
   };
 }
 
+// Single place that composes the matrix inputs: session helpers stay top-level,
+// retention helpers stay nested under one key, and the record sink is shared.
+export function matrixOptions({ owner, fixtures, password, secrets, record, client }) {
+  return { fixtures: { ...fixtures, password }, client,
+    ...sessionControls(owner, fixtures, secrets, record),
+    retention: retentionControls(owner, fixtures, secrets, record),
+    record };
+}
+
 async function databaseSnapshot(connection) {
   return (await connection.query("SELECT datname,pg_get_userbyid(datdba) AS db_owner,shobj_description(oid,'pg_database') AS marker,datacl::text,datallowconn,datconnlimit FROM pg_database ORDER BY datname")).rows;
 }
@@ -693,6 +702,7 @@ export async function main(args) {
   let target;
   let fixtures;
   let failure = null;
+  let failureDetail = null;
   const databaseFailure = () => { failure ??= 'DATABASE_CONNECTION_LOST'; abort.abort(); };
   const cleanup = { databaseRetained: true, evidenceRetained: true, status: 'NOT RUN' };
   try {
@@ -735,12 +745,16 @@ export async function main(args) {
     await ready(backend, abort.signal, budget);
     verifyListener(backend);
     const { runHttpMatrix } = await import('./l08-http-matrix.mjs');
-    await runHttpMatrix({ fixtures: { ...fixtures, password }, client: () => createClient({ signal: abort.signal, secrets, budget }),
-      ...sessionControls(owner, fixtures, secrets, record), ...retentionControls(owner, fixtures, secrets, record), record });
+    await runHttpMatrix(matrixOptions({ owner, fixtures, password, secrets, record,
+      client: () => createClient({ signal: abort.signal, secrets, budget }) }));
     demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
     evidence('http-summary.json', { completed: true, requests: budget.count, acceptance: false });
   } catch (error) {
-    failure ??= /^([A-Z][A-Z0-9_]+)(?: |$)/.exec(error?.message ?? '')?.[1] ?? 'RUN_FAILED';
+    const message = String(error?.message ?? '');
+    failure ??= /^([A-Z][A-Z0-9_]+)(?: |$)/.exec(message)?.[1] ?? 'RUN_FAILED';
+    if (failure === 'RUN_FAILED') failureDetail = message.slice(0, 200)
+      .replace(/\$2[aby]\$\S+/g, '[redacted]').replace(/Bearer \S+/gi, '[redacted]')
+      .replace(/AUTHORITY_PRO_SESSION=\S+/g, '[redacted]').replace(/XSRF-TOKEN=\S+/gi, '[redacted]');
   } finally {
     clearTimeout(timeout);
     process.removeListener('SIGINT', interrupt);
@@ -768,7 +782,8 @@ export async function main(args) {
     } catch { failure ??= 'PRESERVATION_CHECK_FAILED'; }
     for (const connection of [owner, admin]) { try { await connection?.end(); } catch { failure ??= 'DATABASE_DISCONNECT_FAILED'; } }
     evidence('cleanup.json', cleanup);
-    evidence('items.json', { version: 1, completedAt: new Date().toISOString(), failure, acceptance: false, items: summarizeItems(checks),
+    evidence('items.json', { version: 1, completedAt: new Date().toISOString(), failure,
+      ...(failureDetail ? { failureDetail } : {}), acceptance: false, items: summarizeItems(checks),
       limitations: ['HTTP subchecks are not complete L08 item acceptance', 'no browser, store outage, global admission saturation or descriptor fault injection',
         'one temporary audit-insert fault trigger is created and dropped inside this run; residue refuses the next run',
         'one temporary deferred COMMIT-phase trigger is created and dropped inside this run; the retention purge covers run-seeded backdated rows only',
