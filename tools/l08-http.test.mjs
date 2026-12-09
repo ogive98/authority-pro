@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, clockValues, connectionOptions, createClient, flywayChecksum, main,
-  parseArguments, recordCheck, retireFixtures, seedFixtures, sessionControls, sessionIdentifier, summarizeItems,
-  transaction, validateActor, validateEnvironment, validateEvidence, validateFaultResidue, validateListener,
-  validatePhaseA, validateQuietTarget,
+  COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, clockValues, connectionOptions,
+  createClient, flywayChecksum, main, parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted,
+  seedFixtures, sessionControls, sessionIdentifier, summarizeItems, transaction, validateActor, validateEnvironment,
+  validateEvidence, validateFaultResidue, validateListener, validatePhaseA, validateQuietTarget, validateRetentionCounts,
 } from './l08-http.mjs';
 
 const args = ['run', '--database', DATABASE, '--phase-a', 'run-20261208T100218Z', '--confirm-disposable'];
@@ -87,13 +87,13 @@ test('a leftover audit fault schema or trigger refuses instead of being dropped'
   assert.throws(() => validateFaultResidue(0, 1), /AUDIT_FAULT_RESIDUE/);
 });
 
-test('items 8 and 9 are recordable while excluded items stay refused', () => {
+test('items 8, 9 and 10 are recordable while excluded items stay refused', () => {
   const checks = [];
   const writes = [];
   const write = (path, value) => writes.push({ path, value });
-  for (const item of [8, 9]) recordCheck({ item, name: `item-${item}`, status: 'PASS' }, checks, write);
-  assert.equal(writes.length, 2);
-  for (const item of [10, 11, 13, 14]) {
+  for (const item of [8, 9, 10]) recordCheck({ item, name: `item-${item}`, status: 'PASS' }, checks, write);
+  assert.equal(writes.length, 3);
+  for (const item of [11, 13, 14]) {
     assert.throws(() => recordCheck({ item, name: 'excluded', status: 'PASS' }, checks, write), /CHECK_RECORD_INVALID/);
   }
 });
@@ -341,6 +341,64 @@ test('audit fault trigger is created and dropped within the run with residue ref
   await assert.rejects(control.auditFault('on'), /AUDIT_FAULT_RESIDUE/);
   await assert.rejects(control.auditFault('hold'), /AUDIT_FAULT_INVALID/);
   assert.ok(queries.every(({ sql }) => !/password|cookie|reference/i.test(sql)));
+});
+
+test('retention eligibility counts and deleted rows are validated strictly', () => {
+  const counts = { tenant_records: 1, control_plane_records: 1, security_attempts: 1 };
+  validateRetentionCounts(counts, counts, 'RETENTION_COUNTS_INVALID');
+  assert.throws(() => validateRetentionCounts({ ...counts, control_plane_records: 0 }, counts, 'RETENTION_COUNTS_INVALID'),
+    /RETENTION_COUNTS_INVALID/);
+  assert.deepEqual(retentionDeleted([{ table_name: 'tenant_records', removed: 1 },
+    { table_name: 'control_plane_records', removed: 2 }, { table_name: 'security_attempts', removed: 3 }]),
+    { tenant_records: 1, control_plane_records: 2, security_attempts: 3 });
+  assert.throws(() => retentionDeleted([{ table_name: 'tenant_records', removed: 1 }]), /RETENTION_RESULT_INVALID/);
+});
+
+test('retention controls run the canonical purge/proof SQL and parse its counts', async () => {
+  const queries = [];
+  const runId = '00000000-0000-4000-8000-000000000777';
+  const connection = { query: async (sql, values) => {
+    queries.push({ sql, values });
+    if (/^SELECT \(SELECT count/.test(sql)) {
+      return { rows: [{ control_plane_records: 0, security_attempts: 0 }] };
+    }
+    if (/FROM audit\.tenant_records WHERE tenant_id=\$1 AND occurred_at/.test(sql)) return { rows: [{ tenant_records: 0 }] };
+    if (/^BEGIN;/.test(sql) && /audit\.retention\.executed/.test(sql)) {
+      return [{ rows: [] }, { rows: [{ table_name: 'tenant_records', removed: 1 },
+        { table_name: 'control_plane_records', removed: 1 }, { table_name: 'security_attempts', removed: 1 }] }];
+    }
+    return { rows: [], rowCount: 1 };
+  } };
+  const control = retentionControls(connection, { owner: actor, tenantA: session }, [], () => {});
+  assert.deepEqual(await control.eligible(), { tenant_records: 0, control_plane_records: 0, security_attempts: 0 });
+  const outcome = await control.execute(runId);
+  assert.deepEqual(outcome.deleted, { tenant_records: 1, control_plane_records: 1, security_attempts: 1 });
+  const purge = queries.find(({ sql }) => /^BEGIN;/.test(sql) && /audit\.retention\.executed/.test(sql));
+  assert.ok(purge && purge.sql.includes(runId) && purge.sql.includes('COMMIT;'));
+  assert.ok(purge.sql.includes(`SET LOCAL app.tenant_id = '${session}'`));
+});
+
+test('a commit fault trigger is deferred and dropped with residue refusal', async () => {
+  const queries = [];
+  const records = [];
+  let residue = { schemas: 0, triggers: 0 };
+  const connection = { query: async (sql, values) => {
+    queries.push({ sql, values });
+    if (/FROM pg_namespace/.test(sql)) return { rows: [residue], rowCount: 1 };
+    return { rows: [], rowCount: 1 };
+  } };
+  const control = retentionControls(connection, { owner: actor, tenantA: session }, [], value => records.push(value));
+  await control.commitFault('on');
+  assert.ok(queries.some(({ sql }) => sql === `CREATE SCHEMA ${COMMIT_FAULT_SCHEMA}`));
+  assert.ok(queries.some(({ sql }) => sql === `CREATE CONSTRAINT TRIGGER ${COMMIT_FAULT_TRIGGER} `
+    + `AFTER INSERT ON audit.control_plane_records DEFERRABLE INITIALLY DEFERRED FOR EACH ROW `
+    + `EXECUTE FUNCTION ${COMMIT_FAULT_SCHEMA}.deny_commit()`));
+  await control.commitFault('off');
+  assert.ok(queries.some(({ sql }) => sql === `DROP TRIGGER IF EXISTS ${COMMIT_FAULT_TRIGGER} ON audit.control_plane_records`));
+  assert.equal(records.filter(entry => entry.item === 10).length, 2);
+  residue = { schemas: 0, triggers: 1 };
+  await assert.rejects(control.commitFault('on'), /AUDIT_FAULT_RESIDUE/);
+  await assert.rejects(control.commitFault('hold'), /COMMIT_FAULT_INVALID/);
 });
 
 test('fixture seed failure is rolled back and never provisions or migrates another database', async () => {

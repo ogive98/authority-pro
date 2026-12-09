@@ -175,7 +175,7 @@ function sameList(actual, expected) {
   return Array.isArray(actual) && actual.length === expected.length && sorted(actual).join('\n') === sorted(expected).join('\n');
 }
 
-export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate, throttle, auditCounts, auditFault, record }) {
+export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate, throttle, auditCounts, auditFault, retention, record }) {
   const counters = new Map();
   const nextTag = name => {
     const value = (counters.get(name) ?? 0) + 1;
@@ -640,6 +640,63 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
     'identity.sessions.revoked_all is written by the operator CLI path (JdbcSessionRevocationAudit through AccountSessionRevocation); HTTP self-service revocation only deletes Spring Session rows');
   skip(8, 'audit-trace-correlation',
     'family C columns are reason, source class and a nullable correlation id; the HTTP trace id is not persisted');
+
+  // ----- item 10: transaction boundaries and the H03 retention COMMIT-phase fault -----
+  const seededCounts = { tenant_records: 1, control_plane_records: 1, security_attempts: 1 };
+  const zeroCounts = { tenant_records: 0, control_plane_records: 0, security_attempts: 0 };
+  const sameCounts = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+  const eligibleBefore = await retention.eligible();
+  if (!sameCounts(eligibleBefore, zeroCounts)) throw new Error('RETENTION_FIXTURE_RESIDUE');
+  pass(10, 'tx-retention-fixture-isolated', true, { eligible: eligibleBefore },
+    ['an eligible non-seeded row would refuse the run instead of being purged']);
+  let seedIds;
+  let faultOn = false;
+  try {
+    seedIds = await retention.seed();
+    const eligibleSeeded = await retention.eligible();
+    pass(10, 'tx-retention-fixture-seeded', sameCounts(eligibleSeeded, seededCounts), { eligible: eligibleSeeded });
+
+    await retention.commitFault('on');
+    faultOn = true;
+    const faultRun = randomUUID();
+    let rejected = '';
+    try {
+      await retention.execute(faultRun);
+    } catch (error) {
+      rejected = String(error?.message ?? '');
+    }
+    const faultState = await retention.state(seedIds, faultRun);
+    const eligibleFault = await retention.eligible();
+    pass(10, 'tx-retention-commit-fault-rolls-back',
+      rejected.includes('L08_FAULT_COMMIT')
+        && faultState.controlPresent === 1 && faultState.attemptPresent === 1 && faultState.tenantPresent === 1
+        && !faultState.proofPresent && sameCounts(eligibleFault, seededCounts),
+      { rejected, state: faultState, eligible: eligibleFault },
+      ['the deferred constraint trigger fails the commit itself, after every purge statement ran']);
+    await retention.commitFault('off');
+    faultOn = false;
+
+    const recoveryRun = randomUUID();
+    const outcome = await retention.execute(recoveryRun);
+    const recoveryState = await retention.state(seedIds, recoveryRun);
+    const eligibleFinal = await retention.eligible();
+    pass(10, 'tx-retention-commit-recovery',
+      sameCounts(outcome.deleted, seededCounts)
+        && recoveryState.controlPresent === 0 && recoveryState.attemptPresent === 0 && recoveryState.tenantPresent === 0
+        && recoveryState.proofPresent && Number(recoveryState.proofMetadata?.removedCount) === 3
+        && sameCounts(eligibleFinal, zeroCounts),
+      { deleted: outcome.deleted, state: recoveryState, eligible: eligibleFinal },
+      ['the proof record id is the run id and its removedCount is the committed purge total']);
+
+    skip(10, 'tx-pool-scope-clear-reuse',
+      'nested transaction and pooled scope clearing stay the L05 identity qualification (E5 isolated); not re-executed here');
+  } finally {
+    if (faultOn) await retention.commitFault('off');
+    if (seedIds) {
+      const cleared = await retention.clear(seedIds);
+      record({ item: 10, name: 'fixture-retention-cleared', status: 'PASS', observed: cleared });
+    }
+  }
 
 
   // ----- item 12 (b): CSRF, methods, unknown path, state and bounded bursts -----

@@ -90,6 +90,7 @@ function simulation(overrides = {}) {
     grants: new Map(),
     attempts: [],
     fault: false,
+    retention: { seeded: null, fault: false, purged: false, proof: null },
   };
   for (const actor of [fixtures.owner, fixtures.auditor, fixtures.admin, fixtures.noGrant,
     fixtures.disabled, fixtures.disabledMembership, fixtures.staleRole]) {
@@ -366,6 +367,40 @@ function simulation(overrides = {}) {
       if (kind === 'off' && !state.fault) throw new Error('AUDIT_FAULT_CLEANUP_FAILED');
       state.fault = kind === 'on';
     },
+    retention: {
+      eligible: async () => {
+        const seeded = Boolean(state.retention.seeded) && !state.retention.purged;
+        return { tenant_records: seeded ? 1 : 0, control_plane_records: seeded ? 1 : 0, security_attempts: seeded ? 1 : 0 };
+      },
+      seed: async () => {
+        if (state.retention.seeded) throw new Error('RETENTION_FIXTURE_SEED_FAILED');
+        state.retention.seeded = { tenant: uuid(201), control: uuid(202), attempt: uuid(203) };
+        return state.retention.seeded;
+      },
+      state: async (ids, runId) => {
+        const present = Boolean(state.retention.seeded) && !state.retention.purged;
+        const proof = state.retention.proof === runId;
+        return { controlPresent: present ? 1 : 0, attemptPresent: present ? 1 : 0, tenantPresent: present ? 1 : 0,
+          proofPresent: proof, proofMetadata: proof ? { removedCount: 3 } : null };
+      },
+      clear: async () => {
+        const present = Boolean(state.retention.seeded) && !state.retention.purged;
+        state.retention.seeded = null;
+        return { tenant_records: present ? 1 : 0, control_plane_records: present ? 1 : 0, security_attempts: present ? 1 : 0 };
+      },
+      commitFault: async kind => {
+        if (!['on', 'off'].includes(kind)) throw new Error('COMMIT_FAULT_INVALID');
+        if (kind === 'on' && state.retention.fault) throw new Error('AUDIT_FAULT_RESIDUE');
+        if (kind === 'off' && !state.retention.fault) throw new Error('COMMIT_FAULT_CLEANUP_FAILED');
+        state.retention.fault = kind === 'on';
+      },
+      execute: async runId => {
+        if (state.retention.fault) throw new Error('L08_FAULT_COMMIT');
+        state.retention.purged = true;
+        state.retention.proof = runId;
+        return { deleted: { tenant_records: 1, control_plane_records: 1, security_attempts: 1 } };
+      },
+    },
   };
 }
 
@@ -414,8 +449,8 @@ test('matrix subchecks pass against the backend contract simulation without leak
   assert.ok(records.length > 100, `expected a rich sweep, got ${records.length}`);
   assert.deepEqual(records.filter(entry => entry.status === 'FAIL'), []);
   const items = new Set(records.map(entry => entry.item));
-  for (const item of items) assert.ok([1, 2, 3, 4, 5, 6, 7, 8, 9, 12].includes(item), `unexpected item ${item}`);
-  for (const item of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12]) assert.ok(items.has(item), `item ${item} was never asserted`);
+  for (const item of items) assert.ok([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12].includes(item), `unexpected item ${item}`);
+  for (const item of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]) assert.ok(items.has(item), `item ${item} was never asserted`);
 
   const names = new Set(records.map(entry => entry.name));
   for (const name of ['auth-login-succeeds', 'auth-generic-refusals', 'auth-throttle-counters',
@@ -424,13 +459,19 @@ test('matrix subchecks pass against the backend contract simulation without leak
     'sessions-cap-retains-three', 'sessions-current-revocation-refused', 'sessions-foreign-revocation-applies',
     'error-audit-query-validation', 'error-no-tenant-existence-oracle', 'error-envelope-recovery',
     'audit-inventory-denial-admitted', 'audit-read-denial-admitted', 'audit-granted-reads-write-nothing',
-    'audit-insert-fault-fails-closed', 'audit-fault-recovery-admitted']) {
+    'audit-insert-fault-fails-closed', 'audit-fault-recovery-admitted',
+    'tx-retention-fixture-isolated', 'tx-retention-fixture-seeded', 'tx-retention-commit-fault-rolls-back',
+    'tx-retention-commit-recovery', 'fixture-retention-cleared']) {
     assert.ok(names.has(name), `missing check ${name}`);
   }
   assert.equal(records.filter(entry => entry.name.startsWith('session-matrix-')).length, 48);
   assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'auth-throttle-threshold'));
+  assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'tx-pool-scope-clear-reuse'));
   assert.equal(world.state.restores, 3);
   assert.equal(world.state.fault, false);
+  assert.equal(world.state.retention.fault, false);
+  assert.equal(world.state.retention.seeded, null);
+  assert.equal(world.state.retention.purged, true);
   assert.ok(world.state.attempts.length >= 4);
 
   const serialized = JSON.stringify(records);
@@ -547,4 +588,29 @@ test('a fault drop refusal aborts the sweep and never hides the fault', async ()
     record: collector(records) }), /AUDIT_FAULT_CLEANUP_FAILED/);
   assert.equal(turnedOn, true);
   assert.equal(world.state.fault, true);
+});
+
+test('a commit fault that still commits is recorded as FAIL under item 10', async () => {
+  const world = simulation();
+  const records = [];
+  await assert.rejects(runHttpMatrix({ ...world,
+    retention: { ...world.retention,
+      execute: async () => ({ deleted: { tenant_records: 1, control_plane_records: 1, security_attempts: 1 } }) },
+    record: collector(records) }), /CHECK_FAILED/);
+  const failure = records.find(entry => entry.status === 'FAIL');
+  assert.equal(failure.item, 10);
+  assert.equal(failure.name, 'tx-retention-commit-fault-rolls-back');
+});
+
+test('a recovery that leaves the seeded rows is recorded as FAIL under item 10', async () => {
+  const world = simulation();
+  const records = [];
+  await assert.rejects(runHttpMatrix({ ...world,
+    retention: { ...world.retention,
+      state: async () => ({ controlPresent: 1, attemptPresent: 1, tenantPresent: 1,
+        proofPresent: false, proofMetadata: null }) },
+    record: collector(records) }), /CHECK_FAILED/);
+  const failure = records.find(entry => entry.status === 'FAIL');
+  assert.equal(failure.item, 10);
+  assert.equal(failure.name, 'tx-retention-commit-recovery');
 });

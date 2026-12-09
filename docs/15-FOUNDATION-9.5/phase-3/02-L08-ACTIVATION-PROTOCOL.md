@@ -268,3 +268,37 @@ Residue after the run: `schemas: 0, triggers: 0`. Preservation green
 fixtures disabled, sessions expired, owned backend stopped, port free, database and
 evidence retained. Evidence: `tmp/l08-integrated/http-5c680f40-0d38-40e3-838f-8d9dc9bbb7af/`
 (ignored). No protocol item closes.
+
+## 12. Increment 3 — item 10 transactions (prepared 2026-12-09)
+
+Preparation only: `tools/l08-http.mjs` and `tools/l08-http-matrix.mjs` were extended
+and unit tested in-process (287 tooling tests and `check:docs` green). No database,
+container or runtime execution happened and no item status changes; the command below
+executes only after a specific owner go.
+
+Item 10 subchecks: an eligibility guard refuses the run when any preexisting audit row
+is older than the retention window (`RETENTION_FIXTURE_RESIDUE`, never purged); three
+backdated run-owned fixtures are seeded, one per audit family; the canonical
+`retentionTransaction` SQL from `tools/audit-retention.mjs` is executed with a
+temporary deferrable constraint trigger (`l08_commit_fault` schema, `deny_commit`
+function, `l08_commit_insert_fault` trigger on `audit.control_plane_records`) so the
+fault fires in the COMMIT phase after every purge statement; the run must reject with
+`L08_FAULT_COMMIT` and leave all three fixtures present, no proof record and unchanged
+eligible counts; after the same-run drop, a recovery run must delete exactly the three
+seeded rows and write the `audit.retention.executed` proof with `removedCount = 3`;
+finally the run-owned fixtures are removed if they survived. Trigger residue
+(`AUDIT_FAULT_RESIDUE`) or leftover backdated fixtures refuse the next launch. Limits:
+pooled JDBC nested-scope clearing stays the L05 qualification (recorded NOT RUN here);
+the purge covers only seeded rows scoped to the run's tenant plus the two global audit
+tables; a hard process kill can leave the trigger or seeds behind, which refuse rather
+than self-clean.
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
+```
+
+Effects added to the previously documented run: three backdated audit rows seeded,
+the retention purge/proof transaction executed on the disposable database with the
+temporary COMMIT-phase trigger created and dropped in the same run, and any surviving
+run-owned fixture removed before cleanup. Excluded: main retention scope and any
+non-seeded purge, as the offline plan prints.
