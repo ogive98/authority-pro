@@ -537,4 +537,28 @@ hash, the unchanged V1–V10 checksums and the preserved 2026-12-08 item-14 evid
 followed by the unchanged run command. That step is presented separately for an
 explicit owner go and is not executed here.
 
+### 16.2 Phase-A re-freeze and re-execution (2026-12-10)
+
+Owner go received for the re-freeze sequence. The JAR was rebuilt from `30b0a01`
+with the pinned toolchain (Temurin 21.0.13+9, Maven wrapper 3.9.16, spotless
+enforced), producing sha256 `41e73911…`; the built class was inspected to contain the
+widened `/api/v1/` prefix. `npm run ui:l07:prepare` re-proved the retained draft
+(`state=reusable`, marker `l07-ui-a25024fa-…`, 0 applied migrations, no main
+connection). A new phase-A input directory `run-20261210T082943Z` records the new
+artifact hash, the recomputed (unchanged) tool, migration, pom, lock and wrapper
+hashes, the same container id/image and, carried unchanged, the 2026-12-08 item-14
+values with an explicit `refreeze` note (environment preservation not re-earned).
+
+Executed evidence `tmp/l08-integrated/http-4fc295d4-780a-4f21-90f4-3ced7f22f6f2`
+at frozen head `30b0a01`, JAR `41e73911…`: **248 checks, 240 PASS, 8 NOT RUN,
+0 FAIL**, `acceptance=false`. The outage was applied and restored; login, `/auth/me`,
+inventory and the anonymous caller now follow the contract — login and authenticated
+surfaces answer 503 `SESSION_STORE_UNAVAILABLE`, the anonymous caller stays denied at
+the authentication boundary (item 12), and the reused jar recovers 200/200. Item 1
+re-ran its seven boot subchecks PASS; residue 0/0; preservation and cleanup PASS
+(main connection never made, catalog unchanged, 7 accounts and 7 sessions retired,
+backend forced, port free). Items remain NOT RUN: subchecks only, full L08 NOT
+APPROVED.
+
+
 
