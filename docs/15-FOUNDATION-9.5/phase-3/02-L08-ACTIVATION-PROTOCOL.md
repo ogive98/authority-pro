@@ -566,10 +566,10 @@ APPROVED.
 ### 17. Increment 8 — prepared 2026-12-10 (items 6/7: descriptor faults and catalogue unavailable)
 
 Preparation only; no database, container or runtime execution. One packaged
-descriptor (`authority-pro/modules/identity.json`) is mutated inside run-owned
-copies of the phase-A frozen JAR; the source JAR is never modified. Three
-independent variants are built with the pinned JDK `jar` tool (extract the entry,
-mutate, update a copy, re-extract and compare bytes):
+descriptor (`BOOT-INF/classes/authority-pro/modules/identity.json` inside the fat
+JAR) is mutated inside run-owned copies of the phase-A frozen JAR; the source JAR
+is never modified. Three independent variants are built with the pinned JDK `jar`
+tool (extract the entry, mutate, update a copy, re-extract and compare bytes):
 
 | variant | mutation | validator rejection |
 | --- | --- | --- |
@@ -617,3 +617,20 @@ and deleted in-run, three variant boots plus the frozen recovery boot, one basel
 login/inventory/logout and one recovery login/inventory/logout. No database
 mutation beyond the existing run-owned session rows. Tooling at 62 targeted tests
 and 300 total tooling tests with `check:docs` green.
+
+#### 17.1 First execution attempt (2026-12-10) — harness defect, nothing injected
+
+After the owner go, the run passed the memory guard, executed the full HTTP matrix,
+the credential refusals and the store-outage recovery (246 checks recorded, cleanup
+and preservation PASS), then stopped at the variant build with
+`CATALOGUE_FAULT_TARGET_MISSING`: the harness extracted
+`authority-pro/modules/identity.json`, but a Spring Boot fat JAR stores classpath
+resources under `BOOT-INF/classes/`. No variant booted, no item 6/7 check was
+recorded, the frozen JAR was untouched (no mutation was ever attempted on it) and
+the run cleaned up (7 accounts and 7 sessions retired, backend already exited, port
+free). Evidence `tmp/l08-integrated/http-c3457a08-a833-491f-9daa-7abdb794f5b0`.
+Fix at `969c561`: the entry is `BOOT-INF/classes/authority-pro/modules/identity.json`
+and extraction runs with the JDK `jar` tool's working directory (this jar build has
+no `--dir` option); the variant build was validated end to end (extract, mutate,
+update, re-extract, byte compare) and the unit test pins the entry path. Re-execution
+awaits an explicit owner go.
