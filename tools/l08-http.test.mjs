@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   BOOT_REFUSALS, CATALOGUE_FAULTS, COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER,
-  SESSION_PRIVILEGES, SESSION_ROLE, SESSION_TABLES, catalogueFaultEntry, catalogueFaultVerdict, catalogueRecoveryVerdict,
+  SESSION_PRIVILEGES, SESSION_ROLE, SESSION_TABLES, TIMEOUT_LOCK_SQL, catalogueFaultEntry, catalogueFaultVerdict,
+  payloadRecoveryVerdict, timeoutFaultVerdict,
   clockValues, connectionOptions, createClient, flywayChecksum, main, matrixOptions, mutateCatalogueDescriptor,
   parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted, seedFixtures, sessionControls,
   sessionIdentifier, sessionPrivileges, summarizeItems, transaction, validateActor, validateEnvironment,
@@ -608,8 +609,21 @@ test('catalogue fault verdict refuses any fabricated module, leaked detail or an
 
 test('catalogue recovery demands the pre-fault payload hash', () => {
   const baseline = 'c'.repeat(64);
-  assert.equal(catalogueRecoveryVerdict({ httpStatus: 200, payloadSha256: baseline, baselineSha256: baseline }), true);
-  assert.equal(catalogueRecoveryVerdict({ httpStatus: 200, payloadSha256: 'd'.repeat(64), baselineSha256: baseline }), false);
-  assert.equal(catalogueRecoveryVerdict({ httpStatus: 503, payloadSha256: baseline, baselineSha256: baseline }), false);
-  assert.equal(catalogueRecoveryVerdict({ httpStatus: 200, payloadSha256: null, baselineSha256: baseline }), false);
+  assert.equal(payloadRecoveryVerdict({ httpStatus: 200, payloadSha256: baseline, baselineSha256: baseline }), true);
+  assert.equal(payloadRecoveryVerdict({ httpStatus: 200, payloadSha256: 'd'.repeat(64), baselineSha256: baseline }), false);
+  assert.equal(payloadRecoveryVerdict({ httpStatus: 503, payloadSha256: baseline, baselineSha256: baseline }), false);
+  assert.equal(payloadRecoveryVerdict({ httpStatus: 200, payloadSha256: null, baselineSha256: baseline }), false);
+});
+
+test('timeout fault locks exactly the grant catalogue and demands the bounded envelope', () => {
+  assert.equal(TIMEOUT_LOCK_SQL, 'LOCK TABLE access.role_permissions IN ACCESS EXCLUSIVE MODE');
+  const ok = { httpStatus: 503, code: 'INVENTORY_UNAVAILABLE', type: 'urn:authority-pro:problem:inventory-unavailable',
+    detail: 'The authorization service is unavailable.', elapsedMs: 5200, leaked: false };
+  assert.equal(timeoutFaultVerdict(ok), true);
+  assert.equal(timeoutFaultVerdict({ ...ok, elapsedMs: 3000 }), true);
+  for (const degraded of [{ httpStatus: 200 }, { httpStatus: 403 }, { code: 'AUDIT_UNAVAILABLE' },
+    { type: 'urn:authority-pro:problem:catalogue-unavailable' }, { detail: 'The module catalogue is unavailable.' },
+    { elapsedMs: 2999 }, { leaked: true }]) {
+    assert.equal(timeoutFaultVerdict({ ...ok, ...degraded }), false, JSON.stringify(degraded));
+  }
 });

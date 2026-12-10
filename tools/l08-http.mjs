@@ -773,9 +773,21 @@ export function catalogueFaultVerdict(observed) {
     && observed.anonymousStatus === 401 && observed.anonymousCode === 'AUTHENTICATION_REQUIRED';
 }
 
-export function catalogueRecoveryVerdict(observed) {
+export function payloadRecoveryVerdict(observed) {
   return observed?.httpStatus === 200 && /^[0-9a-f]{64}$/.test(observed?.payloadSha256 ?? '')
     && observed.payloadSha256 === observed.baselineSha256;
+}
+
+// A real JDBC statement timeout: the owner holds an ACCESS EXCLUSIVE lock on the grant
+// catalogue read by the inventory authorization policy (setQueryTimeout(5)), so the probe
+// fails closed through the documented boundary envelope instead of hanging.
+export const TIMEOUT_LOCK_SQL = 'LOCK TABLE access.role_permissions IN ACCESS EXCLUSIVE MODE';
+
+export function timeoutFaultVerdict(observed) {
+  return observed?.httpStatus === 503 && observed.code === 'INVENTORY_UNAVAILABLE'
+    && observed.type === 'urn:authority-pro:problem:inventory-unavailable'
+    && observed.detail === 'The authorization service is unavailable.'
+    && observed.elapsedMs >= 3000 && observed.leaked === false;
 }
 
 function runJar(args, code, cwd = root) {
@@ -845,9 +857,10 @@ export async function main(args) {
         'relaunch the same run-owned jar five times with a refused setting (forbidden environment override, command-line argument, invalid mode, missing database selection and the main database name) and expect exit code 2 without a listener',
         'revoke the runtime role session-table privileges mid-run to create a real store outage, probe the auth, inventory and anonymous surfaces, then restore the privileges and prove recovery',
         'build three run-owned copies of the frozen jar, each with one packaged descriptor mutated (malformed JSON, missing declaration, incompatible kind), boot each copy, probe the authorized inventory (503 without fabricated modules) and anonymous denial, then relaunch the untouched frozen jar and prove inventory recovery; the copies are deleted in this run',
+        'hold an ACCESS EXCLUSIVE lock on access.role_permissions from the run-owned owner connection, probe the inventory boundary and expect the 5 s JDBC statement timeout to map to a bounded 503, then release the lock by ROLLBACK and prove payload recovery',
         'disable run-owned accounts and expire their sessions; retain fixtures and evidence'],
       excluded: ['main database connections', 'migrations', 'container lifecycle', 'browser',
-        'timeout faults (only a session-store privilege outage and descriptor-file faults are injected)',
+        'global admission saturation (no budget-feasible saturation fault)',
         'main retention scope and any non-seeded purge', 'full L08 acceptance'],
     }, null, 2));
     return;
@@ -950,6 +963,49 @@ export async function main(args) {
     const baselineSha256 = hash(JSON.stringify(baselineInventory.body));
     evidence('catalogue-baseline.json', { sha256: baselineSha256,
       moduleCount: baselineInventory.body.modules?.length ?? null });
+    // Item 9 timeout: the owner holds an ACCESS EXCLUSIVE lock on the grant catalogue read by
+    // the inventory authorization policy (setQueryTimeout(5)). The probe must fail closed
+    // through the documented boundary envelope instead of hanging; ROLLBACK releases the lock
+    // and the same session must recover the exact pre-fault payload.
+    const timeoutJar = createClient({ signal: abort.signal, secrets, budget });
+    await timeoutJar.request('GET', '/api/v1/auth/csrf');
+    const timeoutLogin = await timeoutJar.request('POST', '/api/v1/auth/login',
+      { body: { login: fixtures.owner.login, password } });
+    demand(timeoutLogin.status === 204, 'TIMEOUT_FAULT_LOGIN_FAILED');
+    let timeoutOutage;
+    await owner.query('BEGIN');
+    try {
+      await owner.query(TIMEOUT_LOCK_SQL);
+      const startedAt = performance.now();
+      const timedOut = await timeoutJar.request('GET', '/api/v1/platform/inventory');
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      const serialized = JSON.stringify(timedOut.body ?? {});
+      timeoutOutage = {
+        httpStatus: timedOut.status,
+        code: timedOut.body?.code ?? null,
+        type: timedOut.body?.type ?? null,
+        detail: timedOut.body?.detail ?? null,
+        elapsedMs,
+        leaked: serialized.includes(fixtures.tenantA) || serialized.includes(fixtures.companyA)
+          || /SQL|stack|57014|Timeout/i.test(serialized),
+      };
+    } finally {
+      await owner.query('ROLLBACK');
+    }
+    record({ item: 9, name: 'error-timeout-outage',
+      status: timeoutFaultVerdict(timeoutOutage) ? 'PASS' : 'FAIL', observed: timeoutOutage,
+      limits: [`the probe waits on ${TIMEOUT_LOCK_SQL} held in a run-owned transaction and released by ROLLBACK; elapsed time is measured in-process`] });
+    const timeoutRecovery = await timeoutJar.request('GET', '/api/v1/platform/inventory');
+    const timeoutRecoveryObserved = {
+      httpStatus: timeoutRecovery.status,
+      payloadSha256: timeoutRecovery.body ? hash(JSON.stringify(timeoutRecovery.body)) : null,
+      baselineSha256,
+    };
+    record({ item: 9, name: 'error-timeout-recovery',
+      status: payloadRecoveryVerdict(timeoutRecoveryObserved) ? 'PASS' : 'FAIL',
+      observed: timeoutRecoveryObserved,
+      limits: ['recovery reuses the same session and disposable database; the payload hash is compared to the pre-fault baseline'] });
+    await timeoutJar.request('POST', '/api/v1/auth/logout');
     // Item 1/2 store-credential fault: relaunch the same run-owned jar with a decoy
     // runtime password. The boot-time runtime verification must refuse (process leaves,
     // no listener). The normal credential is relaunched afterwards to prove recovery.
@@ -1073,8 +1129,7 @@ export async function main(args) {
         login: catalogueRecoveryLogin.status,
       };
       record({ item: 7, name: 'inventory-catalogue-recovery',
-        status: catalogueRecoveryVerdict(recovery) && recovery.frozenUnchanged && recovery.login === 204 ? 'PASS' : 'FAIL',
-        observed: recovery,
+        status: payloadRecoveryVerdict(recovery) && recovery.frozenUnchanged && recovery.login === 204 ? 'PASS' : 'FAIL',        observed: recovery,
         limits: ['recovery uses the untouched frozen jar and the same disposable database; the payload hash is compared to the pre-fault baseline'] });
     } finally {
       if (backend) {
@@ -1119,7 +1174,8 @@ export async function main(args) {
     evidence('cleanup.json', cleanup);
     evidence('items.json', { version: 1, completedAt: new Date().toISOString(), failure,
       ...(failureDetail ? { failureDetail } : {}), acceptance: false, items: summarizeItems(checks),
-      limitations: ['HTTP subchecks are not complete L08 item acceptance', 'no browser, timeout fault, global admission saturation or install/activation fault',
+      limitations: ['HTTP subchecks are not complete L08 item acceptance', 'no browser, global admission saturation or install/activation fault',
+        'the timeout fault uses a run-owned ACCESS EXCLUSIVE lock on access.role_permissions and is released by ROLLBACK in the same run',
         'descriptor faults are injected only into run-owned copies of the frozen jar; copies are deleted and the source jar hash is re-verified',
         'one temporary audit-insert fault trigger is created and dropped inside this run; residue refuses the next run',
         'one temporary deferred COMMIT-phase trigger is created and dropped inside this run; the retention purge covers run-seeded backdated rows only',

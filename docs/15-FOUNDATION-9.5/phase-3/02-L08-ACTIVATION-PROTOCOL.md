@@ -652,3 +652,52 @@ pre-fault baseline `d2bbfe1e…` (5 modules). Cleanup PASS (7 accounts and 7 ses
 retired, backend forced, port free); preservation PASS (container and catalog
 unchanged, main connection never made). Items remain NOT RUN: subchecks only; full
 L08 NOT APPROVED.
+
+## 18. Increment 9 — item 9 timeout (prepared 2026-12-10)
+
+Scope: the last item 9 subcheck, `error-timeout-outage`, plus its recovery
+counterpart. Mechanism is a real JDBC statement timeout, not a simulated clock:
+the run-owned owner connection opens a transaction and takes
+`LOCK TABLE access.role_permissions IN ACCESS EXCLUSIVE MODE`; the inventory
+authorization policy reads the same grant catalogue with `setQueryTimeout(5)`
+(`JdbcAuthorizationCatalog.catalogue`), so the probe blocks server-side until the
+JDBC timeout fires. The policy fail-closes to `InventoryStoreUnavailableException`,
+which the authorization filter maps to 503 `INVENTORY_UNAVAILABLE`
+(`urn:authority-pro:problem:inventory-unavailable`, detail "The authorization
+service is unavailable.") — the documented boundary envelope, never a hang, a 500
+or a permissive read.
+
+Phase inserted after the pre-fault baseline and before the store-credential fault,
+while the owned backend is live: fresh client → CSRF + owner login (must be 204,
+else `TIMEOUT_FAULT_LOGIN_FAILED`) → owner `BEGIN` + lock → timed
+`GET /api/v1/platform/inventory` with in-process `elapsedMs` → `ROLLBACK` in a
+`finally` (lock release is unconditional) → immediate recovery `GET` on the same
+session → logout. Checks added: item 9 `error-timeout-outage` (503, exact code and
+type, exact detail, `elapsedMs >= 3000`, no tenant/company id and no
+`SQL|stack|57014|Timeout` text in the body) and item 9 `error-timeout-recovery`
+(same `payloadRecoveryVerdict` as the catalogue phase: 200 and payload hash equal
+to the pre-fault baseline). The matrix skip for `error-timeout-outage` is removed;
+the matrix keeps no lock or connection-state responsibility.
+
+Limits: the lock is held only inside the run-owned owner transaction on the
+disposable database and is always released by `ROLLBACK`; the lock cannot outlive
+the process because the owner connection is closed in the final cleanup. The 5 s
+statement timeout plus response stays below the client's 10 s request bound; a
+transport failure records FAIL honestly rather than retrying. `elapsedMs` is
+measured in-process and proves a real wait, not a pre-computed error. Five extra
+requests fit the unchanged 600 budget and 10-minute deadline. Global admission
+saturation (item 12) remains excluded as budget-infeasible; item 13 browser and
+named NOT RUN subchecks are unchanged. Full L08 NOT APPROVED.
+
+Command unchanged:
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261210T082943Z --confirm-disposable
+```
+
+Effects added to the previously documented run: one owner transaction holding an
+ACCESS EXCLUSIVE lock on `access.role_permissions` for roughly 5 seconds, released
+by `ROLLBACK`; one baseline login/inventory/logout and one recovery inventory on a
+fresh run-owned session. No schema or row mutation, no main connection. Tooling at
+63 targeted tests and 301 total tooling tests with `check:docs` green (96 documents,
+1188 links). Execution awaits an explicit owner go.

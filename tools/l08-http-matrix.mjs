@@ -613,7 +613,6 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
   pass(9, 'error-envelope-recovery',
     recoveredAudit.status === 200 && Array.isArray(recoveredAudit.body?.items),
     { httpStatus: recoveredAudit.status, items: Array.isArray(recoveredAudit.body?.items) ? recoveredAudit.body.items.length : null });
-  skip(9, 'error-timeout-outage', 'timeout fault changes connection state; not injected in this slice');
 
   // ----- item 8: denial-admission correlation and a fail-closed audit fault -----
   const attemptTotals = counts => Object.values(counts.attempts).reduce((sum, value) => sum + value, 0);
