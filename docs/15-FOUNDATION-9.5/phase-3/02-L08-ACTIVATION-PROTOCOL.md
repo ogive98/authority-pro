@@ -438,3 +438,21 @@ five JVM relaunches to the documented sweep. The execution command is unchanged.
 ```powershell
 npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
 ```
+
+### 15.1 Execution result (2026-12-10)
+
+Two preflight refusals preceded the run, neither executing anything: `MEMORY_GUARD_REFUSED`
+(free memory oscillating around the 640 MiB floor while legacy dev servers were running;
+recovered to ~1 GiB after their load settled) and `CONTAINER_NOT_HEALTHY` (the dedicated
+container had exited on 2026-12-10T04:49 with code 255 when the Docker daemon stopped;
+it was restarted with `docker start`, same container id, image and data, and reached
+`healthy`). Executed at `92dfb82`, evidence
+`tmp/l08-integrated/http-36e9c854-65b5-4d9f-865e-7a690141d8d0`: 242 checks, 232 PASS,
+0 FAIL, 10 named NOT RUN over 372 requests. All five negative bootstrap probes passed —
+exit code 2 by the process itself, expected token on stderr, port 8080 free, no HTTP
+probe: `ENVIRONMENT_OVERRIDE_FORBIDDEN`, `COMMAND_LINE_DISABLED`, `MODE_INVALID`,
+`MAIN_DATABASE_NOT_QUALIFIED` and `DATABASE_SELECTION_INVALID` (the main-database name
+was refused during settings parsing, before any connection). The decoy-credential
+boot refusal and the 204/204 recovery login/logout from increment 5 re-ran PASS.
+Residue 0/0; preservation PASS (no main connection, catalog unchanged); cleanup PASS
+(7 accounts, 7 sessions, backend forced, port free). Items stay NOT RUN.
