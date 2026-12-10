@@ -53,7 +53,17 @@ class SessionStoreFailureFilterTest {
         assertThrows(IllegalStateException.class, () -> failedAuthRequest(new IllegalStateException("boom")));
         assertThrows(
                 DataAccessResourceFailureException.class,
-                () -> failedAuthRequest("/api/v1/inventory/items", new DataAccessResourceFailureException("down")));
+                () -> failedAuthRequest("/actuator/health/liveness", new DataAccessResourceFailureException("down")));
+    }
+
+    @Test
+    void aStoreFailureOnANonAuthProtectedRouteIsAlsoTranslated() throws Exception {
+        MockHttpServletResponse response =
+                failedAuthRequest("/api/v1/platform/inventory", new DataAccessResourceFailureException("down"));
+
+        assertEquals(503, response.getStatus());
+        assertTrue(
+                response.getContentAsString(StandardCharsets.UTF_8).contains("\"code\":\"SESSION_STORE_UNAVAILABLE\""));
     }
 
     @Test

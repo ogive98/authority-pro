@@ -10,9 +10,9 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.transaction.TransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Fail-closed translation of session-store failures on the authentication surface only. */
+/** Fail-closed translation of session-store failures on every protected API surface. */
 public final class SessionStoreFailureFilter extends OncePerRequestFilter {
-    private static final String PREFIX = "/api/v1/auth/";
+    private static final String PREFIX = "/api/v1/";
 
     private final AuthProblems problems;
 

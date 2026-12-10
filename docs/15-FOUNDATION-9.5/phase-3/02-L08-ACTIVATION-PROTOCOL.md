@@ -502,3 +502,28 @@ four session-table privileges from/to `authority_pro_runtime` on the disposable
 database, executed by the owner connection, plus an unconditional verifying re-grant
 in a `finally`. Duration inside the same 10-minute deadline and 600-request budget.
 
+### 16.1 Execution result (2026-12-10) — CHECK_FAILED, contract deviation found
+
+Executed at `7d5c463`, evidence `tmp/l08-integrated/http-a34a84c8-c2dd-446e-918c-ea56363a409f`:
+239 checks, 230 PASS, 8 NOT RUN, **1 FAIL**; the sweep stopped at the failure, so the
+item 12 admission probe, the recovery probe and the post-sweep item 1 relaunches did
+not run this time. PASS: the outage was really applied and restored (`fixture-store-
+outage-applied` / `fixture-store-outage-restored`), login during the outage returned
+503 `SESSION_STORE_UNAVAILABLE` (item 2) and authenticated `/auth/me` returned 503
+`SESSION_STORE_UNAVAILABLE` (item 3). FAIL: `error-store-outage-envelope` — the
+inventory answered **403 `ACCESS_DENIED`** (`urn:authority-pro:problem:access-denied`)
+instead of the documented 503. Cause: `SessionStoreFailureFilter` translated store
+failures only for `/api/v1/auth/`, so the inventory store failure escaped, the error
+dispatch to `/error` was refused by the closed boundary (`denyAll`) and the original
+failure surfaced as a 403 that also masked the real 500 — contradicting
+[IDENTITY-AND-ACCESS](../../04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md) ("session-
+store unavailability fails closed with `SESSION_STORE_UNAVAILABLE`"). Cleanup and
+preservation PASS (7 accounts and 8 sessions retired, backend forced, port free, no
+residue, runtime privileges restored); no automatic retry.
+
+Fix (owner decision 2026-12-10): the filter translation now covers every protected
+API surface (`/api/v1/`) and its unit test asserts both the non-auth translation and
+that non-API failures still propagate. The re-execution of this increment uses the
+unchanged command below.
+
+
