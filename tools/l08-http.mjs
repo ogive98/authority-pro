@@ -754,7 +754,8 @@ export const CATALOGUE_FAULTS = Object.freeze([
 
 export function catalogueFaultEntry(fault) {
   demand(typeof fault?.file === 'string' && /^[a-z]+\.json$/.test(fault.file), 'CATALOGUE_FAULT_INVALID');
-  return `authority-pro/modules/${fault.file}`;
+  // The fat jar stores classpath resources under BOOT-INF/classes.
+  return `BOOT-INF/classes/authority-pro/modules/${fault.file}`;
 }
 
 export function mutateCatalogueDescriptor(text, fault) {
@@ -777,8 +778,8 @@ export function catalogueRecoveryVerdict(observed) {
     && observed.payloadSha256 === observed.baselineSha256;
 }
 
-function runJar(args, code) {
-  const result = spawnSync(join(root, jdkPath, 'bin/jar.exe'), args, { cwd: root,
+function runJar(args, code, cwd = root) {
+  const result = spawnSync(join(root, jdkPath, 'bin/jar.exe'), args, { cwd,
     env: sanitizedEnvironment(process.env), encoding: 'utf8', windowsHide: true, timeout: 120000,
     maxBuffer: 4 * 1024 * 1024 });
   demand(!result.error && result.status === 0, code);
@@ -787,7 +788,8 @@ function runJar(args, code) {
 function buildCatalogueVariant({ frozenJar, variantJar, entry, fault, workRoot }) {
   const extractRoot = join(workRoot, 'extract');
   mkdirSync(extractRoot, { recursive: true });
-  runJar(['--extract', '--file', frozenJar, '--dir', extractRoot, entry], 'CATALOGUE_FAULT_TARGET_MISSING');
+  // jar extracts relative to its working directory and has no output-dir option.
+  runJar(['--extract', '--file', frozenJar, entry], 'CATALOGUE_FAULT_TARGET_MISSING', extractRoot);
   const mutated = mutateCatalogueDescriptor(readFileSync(join(extractRoot, entry), 'utf8'), fault);
   const stagingRoot = join(workRoot, 'staging');
   mkdirSync(dirname(join(stagingRoot, entry)), { recursive: true });
@@ -796,7 +798,7 @@ function buildCatalogueVariant({ frozenJar, variantJar, entry, fault, workRoot }
   runJar(['--update', '--file', variantJar, '-C', stagingRoot, '.'], 'CATALOGUE_VARIANT_BUILD_FAILED');
   const verifyRoot = join(workRoot, 'verify');
   mkdirSync(verifyRoot, { recursive: true });
-  runJar(['--extract', '--file', variantJar, '--dir', verifyRoot, entry], 'CATALOGUE_VARIANT_VERIFY_FAILED');
+  runJar(['--extract', '--file', variantJar, entry], 'CATALOGUE_VARIANT_VERIFY_FAILED', verifyRoot);
   demand(readFileSync(join(verifyRoot, entry)).equals(mutated), 'CATALOGUE_VARIANT_VERIFY_FAILED');
 }
 

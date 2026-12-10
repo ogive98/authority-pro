@@ -587,7 +587,7 @@ test('catalogue fault variants mutate the packaged descriptor distinctly', () =>
   assert.equal(JSON.parse(incompatible.toString('utf8')).kind, 'business-module');
   assert.deepEqual(CATALOGUE_FAULTS.map(fault => fault.code), ['MALFORMED_JSON', 'FIELD_MISSING', 'CONSTANT_INVALID']);
   for (const fault of CATALOGUE_FAULTS) {
-    assert.equal(catalogueFaultEntry(fault), 'authority-pro/modules/identity.json');
+    assert.equal(catalogueFaultEntry(fault), 'BOOT-INF/classes/authority-pro/modules/identity.json');
   }
   assert.throws(() => mutateCatalogueDescriptor('{}', { ...CATALOGUE_FAULTS[1], apply: text => text }),
     /CATALOGUE_FAULT_MUTATION_INVALID/);
