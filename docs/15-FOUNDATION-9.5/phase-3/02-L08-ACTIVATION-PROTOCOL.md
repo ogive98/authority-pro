@@ -412,3 +412,29 @@ and answered login 204 then logout 204. Fault-trigger residue 0/0; preservation 
 (main connection never made, catalog unchanged, dedicated container identical, no
 restart); cleanup PASS (7 accounts and 7 sessions retired, backend forced, port free,
 database and evidence retained). Items stay NOT RUN: subchecks only, no item closes.
+
+## 15. Increment 6 — item 1 negative bootstrap variants (prepared 2026-12-09)
+
+Preparation only; no database or runtime execution. While its backend is stopped the
+runner relaunches the same frozen jar five times, each with one refused setting, and
+requires for every launch: the process leaves by itself with code 2, the named refusal
+token appears on stderr, and port 8080 stays free (exit-only probe, no HTTP):
+
+| Recorded subcheck | Injection | Expected token |
+| --- | --- | --- |
+| `boot-env-override-refused` | `SPRING_PROFILES_ACTIVE` set in the child environment | `ENVIRONMENT_OVERRIDE_FORBIDDEN` |
+| `boot-command-line-refused` | `--server.port=8081` argument | `COMMAND_LINE_DISABLED` |
+| `boot-mode-invalid-refused` | `AUTHORITY_PRO_MODE=l08-invalid` | `MODE_INVALID` |
+| `boot-mode-without-database-refused` | mode `data-local` with the database selection removed | `MAIN_DATABASE_NOT_QUALIFIED` |
+| `boot-main-database-selection-refused` | `AUTHORITY_PRO_DATABASE=authority_pro` | `DATABASE_SELECTION_INVALID` |
+
+The main-database variant supplies only the name: the guard runs during settings
+parsing, before any pool or connection is built, so no main connection is possible
+and none is attempted. Captured output is kept in memory (8 KiB cap) and only the
+boolean token observation is recorded; a launch still alive at 30 s is force-stopped
+and recorded FAIL. Limits: no mid-boot store failure injection, and these probes add
+five JVM relaunches to the documented sweep. The execution command is unchanged.
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
+```

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, clockValues, connectionOptions,
+  BOOT_REFUSALS, COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, clockValues, connectionOptions,
   createClient, flywayChecksum, main, matrixOptions, parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted,
   seedFixtures, sessionControls, sessionIdentifier, summarizeItems, transaction, validateActor, validateEnvironment,
   validateEvidence, validateFaultResidue, validateListener, validatePhaseA, validateQuietTarget, validateRetentionCounts,
@@ -435,6 +435,23 @@ test('the store-outage probe only waits for the process to leave', async () => {
   const controller = new AbortController();
   controller.abort();
   await assert.rejects(waitExit({ exitCode: null, signalCode: null }, 1000, controller.signal), /RUN_INTERRUPTED/);
+});
+
+test('boot refusal probes cover the settings guard without a main connection', () => {
+  assert.equal(BOOT_REFUSALS.length, 5);
+  assert.equal(new Set(BOOT_REFUSALS.map(variant => variant.name)).size, 5);
+  for (const variant of BOOT_REFUSALS) {
+    assert.match(variant.token, /^[A-Z][A-Z0-9_]+$/);
+    assert.ok(!variant.environment?.AUTHORITY_PRO_DATABASE
+      || variant.name === 'boot-main-database-selection-refused');
+  }
+  const byName = Object.fromEntries(BOOT_REFUSALS.map(variant => [variant.name, variant]));
+  assert.equal(byName['boot-env-override-refused'].environment.SPRING_PROFILES_ACTIVE.length > 0, true);
+  assert.deepEqual(byName['boot-command-line-refused'].args, ['--server.port=8081']);
+  assert.equal(byName['boot-mode-invalid-refused'].environment.AUTHORITY_PRO_MODE, 'l08-invalid');
+  assert.deepEqual(byName['boot-mode-without-database-refused'].removeKeys, ['AUTHORITY_PRO_DATABASE']);
+  assert.equal(byName['boot-main-database-selection-refused'].environment.AUTHORITY_PRO_DATABASE, 'authority_pro');
+  assert.notEqual(byName['boot-main-database-selection-refused'].environment.AUTHORITY_PRO_DATABASE, DATABASE);
 });
 
 test('matrix options keep retention controls under one key, never at top level', () => {

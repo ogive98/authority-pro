@@ -630,14 +630,27 @@ async function validateTarget(connection, marker, phaseHeader) {
   return { identity, catalog: rows, history, roles: flags };
 }
 
-function launch(password, directory, abort) {
+function launch(password, directory, abort, { environment = {}, removeKeys = [], args = [], capture = false } = {}) {
+  const childEnvironment = { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_MODE: 'data-local', AUTHORITY_PRO_DATABASE: DATABASE, ...environment };
+  for (const key of removeKeys) delete childEnvironment[key];
   const child = spawn(join(root, jdkPath, 'bin/java.exe'), ['-Xmx256m', '-XX:MaxMetaspaceSize=128m', '-Djava.awt.headless=true',
-    '-XX:-CreateCoredumpOnCrash', '-XX:ErrorFile=NUL', '-jar', join(root, jarPath)], {
-    cwd: directory, windowsHide: true, env: { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_MODE: 'data-local', AUTHORITY_PRO_DATABASE: DATABASE },
+    '-XX:-CreateCoredumpOnCrash', '-XX:ErrorFile=NUL', '-jar', join(root, jarPath), ...args], {
+    cwd: directory, windowsHide: true, env: childEnvironment,
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  child.stdout.resume();
-  child.stderr.resume();
+  child.output = { stdout: '', stderr: '' };
+  const keep = (slot, chunk) => {
+    if (child.output[slot].length < 8192) child.output[slot] += chunk;
+  };
+  if (capture) {
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => keep('stdout', chunk));
+    child.stderr.on('data', chunk => keep('stderr', chunk));
+  } else {
+    child.stdout.resume();
+    child.stderr.resume();
+  }
   child.on('error', () => abort.abort());
   child.stdin.on('error', () => abort.abort());
   const input = Buffer.from(`${password}\n`);
@@ -670,6 +683,20 @@ export async function waitExit(child, deadlineMs, signal) {
   return { exited: false, exitCode: child.exitCode ?? null, signalCode: child.signalCode ?? null };
 }
 
+// Refusal probes for the settings guard: each launch must leave by itself with code 2
+// and the named token on stderr. The main-database variant proves the selection guard
+// fires during settings parsing, before any database connection is attempted.
+export const BOOT_REFUSALS = [
+  { name: 'boot-env-override-refused', token: 'ENVIRONMENT_OVERRIDE_FORBIDDEN',
+    environment: { SPRING_PROFILES_ACTIVE: 'l08-refusal-probe' } },
+  { name: 'boot-command-line-refused', token: 'COMMAND_LINE_DISABLED', args: ['--server.port=8081'] },
+  { name: 'boot-mode-invalid-refused', token: 'MODE_INVALID', environment: { AUTHORITY_PRO_MODE: 'l08-invalid' } },
+  { name: 'boot-mode-without-database-refused', token: 'MAIN_DATABASE_NOT_QUALIFIED',
+    removeKeys: ['AUTHORITY_PRO_DATABASE'] },
+  { name: 'boot-main-database-selection-refused', token: 'DATABASE_SELECTION_INVALID',
+    environment: { AUTHORITY_PRO_DATABASE: 'authority_pro' } },
+];
+
 async function ready(child, signal, budget) {
   const deadline = Date.now() + 90000;
   while (Date.now() < deadline) {
@@ -695,6 +722,7 @@ export async function main(args) {
         'create and drop one temporary audit-insert fault trigger (schema, function, trigger on audit.security_attempts) inside this run',
         'seed three backdated run-owned audit rows and run the canonical retention purge/proof transaction with a temporary deferred COMMIT-phase trigger on audit.control_plane_records, created and dropped in this run; only run-seeded rows are eligible',
         'relaunch the same run-owned jar with a decoy runtime credential and expect a boot refusal, then relaunch with the normal credential and prove store recovery',
+        'relaunch the same run-owned jar five times with a refused setting (forbidden environment override, command-line argument, invalid mode, missing database selection and the main database name) and expect exit code 2 without a listener',
         'disable run-owned accounts and expire their sessions; retain fixtures and evidence'],
       excluded: ['main database connections', 'migrations', 'container lifecycle', 'browser',
         'store outage after boot (only a boot-time credential refusal is injected)',
@@ -800,6 +828,20 @@ export async function main(args) {
       status: refusal.exited && refusalPortFree ? 'PASS' : 'FAIL',
       observed: { exited: refusal.exited, exitCode: refusal.exitCode, signalCode: refusal.signalCode, portFree: refusalPortFree },
       ...(refusal.exited ? {} : { limits: ['still alive at 60 s and then force-stopped; no HTTP probe was issued'] }) });
+    for (const variant of BOOT_REFUSALS) {
+      demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
+      stopping = undefined;
+      backend = launch(randomUUID(), directory, abort, { ...variant, capture: true });
+      const outcome = await waitExit(backend, 30000, abort.signal);
+      const portFree = await portIsFree(8080);
+      if (!outcome.exited) await stopBackend();
+      const tokenObserved = `${backend.output.stdout}${backend.output.stderr}`.includes(variant.token);
+      record({ item: 1, name: variant.name,
+        status: outcome.exited && outcome.exitCode === 2 && portFree && tokenObserved ? 'PASS' : 'FAIL',
+        observed: { exited: outcome.exited, exitCode: outcome.exitCode, signalCode: outcome.signalCode,
+          portFree, refusalToken: variant.token, tokenObserved },
+        ...(outcome.exited ? {} : { limits: ['still alive at 30 s and then force-stopped; no HTTP probe was issued'] }) });
+    }
     stopping = undefined;
     backend = launch(passwords[roles.runtime], directory, abort);
     await ready(backend, abort.signal, budget);
