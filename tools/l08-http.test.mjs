@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  BOOT_REFUSALS, COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, clockValues, connectionOptions,
-  createClient, flywayChecksum, main, matrixOptions, parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted,
-  seedFixtures, sessionControls, sessionIdentifier, summarizeItems, transaction, validateActor, validateEnvironment,
+  BOOT_REFUSALS, COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, SESSION_PRIVILEGES,
+  SESSION_ROLE, SESSION_TABLES, clockValues, connectionOptions, createClient, flywayChecksum, main, matrixOptions,
+  parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted, seedFixtures, sessionControls,
+  sessionIdentifier, sessionPrivileges, summarizeItems, transaction, validateActor, validateEnvironment,
   validateEvidence, validateFaultResidue, validateListener, validatePhaseA, validateQuietTarget, validateRetentionCounts,
   waitExit,
 } from './l08-http.mjs';
@@ -367,6 +368,76 @@ test('audit fault trigger is created and dropped within the run with residue ref
   await assert.rejects(control.auditFault('on'), /AUDIT_FAULT_RESIDUE/);
   await assert.rejects(control.auditFault('hold'), /AUDIT_FAULT_INVALID/);
   assert.ok(queries.every(({ sql }) => !/password|cookie|reference/i.test(sql)));
+});
+
+function storeConnection(options = {}) {
+  const state = { granted: options.granted ?? true };
+  const queries = [];
+  const connection = { query: async (sql, values) => {
+    queries.push({ sql, values });
+    if (/^SELECT has_table_privilege/.test(sql)) return { rows: [{ granted: state.granted }] };
+    if (/^REVOKE /.test(sql)) {
+      if (options.revokeApplies !== false) state.granted = false;
+      return { rows: [], rowCount: 1 };
+    }
+    if (/^GRANT /.test(sql)) {
+      if (options.grantApplies !== false) state.granted = true;
+      return { rows: [], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 1 };
+  } };
+  return { connection, queries, state };
+}
+
+test('session privilege probes cover exactly the runtime role and both session tables', async () => {
+  const { connection, queries } = storeConnection();
+  const state = await sessionPrivileges(connection);
+  assert.equal(state.length, SESSION_TABLES.length * SESSION_PRIVILEGES.length);
+  assert.ok(state.every(entry => entry.granted));
+  assert.equal(queries.length, state.length);
+  for (const { sql, values } of queries) {
+    assert.equal(sql, 'SELECT has_table_privilege($1,$2,$3) AS granted');
+    assert.equal(values[0], SESSION_ROLE);
+    assert.ok(SESSION_TABLES.includes(values[1]));
+    assert.ok(SESSION_PRIVILEGES.includes(values[2]));
+  }
+  await assert.rejects(sessionPrivileges(connection, 'authority_pro_operator'), /STORE_FAULT_ROLE_INVALID/);
+});
+
+test('session store outage revokes and restores only the runtime session grants', async () => {
+  const { connection, queries, state } = storeConnection();
+  const records = [];
+  const control = sessionControls(connection, fixture, [], value => records.push(value));
+  await control.storeOutage();
+  const revoke = queries.find(({ sql }) => /^REVOKE /.test(sql));
+  assert.equal(revoke.sql, 'REVOKE SELECT, INSERT, UPDATE, DELETE ON identity.spring_session, '
+    + 'identity.spring_session_attributes FROM "authority_pro_runtime"');
+  assert.equal(revoke.values, undefined);
+  assert.equal(state.granted, false);
+  await control.storeRestore();
+  const grant = queries.find(({ sql }) => /^GRANT /.test(sql));
+  assert.equal(grant.sql, 'GRANT SELECT, INSERT, UPDATE, DELETE ON identity.spring_session, '
+    + 'identity.spring_session_attributes TO "authority_pro_runtime"');
+  assert.equal(state.granted, true);
+  assert.deepEqual(records.map(entry => [entry.item, entry.name, entry.status]),
+    [[3, 'fixture-store-outage-applied', 'PASS'], [3, 'fixture-store-outage-restored', 'PASS']]);
+  assert.doesNotMatch(JSON.stringify(records), /password|cookie/i);
+});
+
+test('session store outage refuses residue, an ineffective revoke and an unconfirmed restore', async () => {
+  const residue = storeConnection({ granted: false });
+  await assert.rejects(
+    sessionControls(residue.connection, fixture, [], () => assert.fail('no evidence expected')).storeOutage(),
+    /STORE_FAULT_RESIDUE/);
+  assert.ok(residue.queries.every(({ sql }) => !/^(REVOKE|GRANT) /.test(sql)));
+  const ineffective = storeConnection({ revokeApplies: false });
+  await assert.rejects(
+    sessionControls(ineffective.connection, fixture, [], () => assert.fail('no evidence expected')).storeOutage(),
+    /STORE_FAULT_NOT_APPLIED/);
+  const unconfirmed = storeConnection({ granted: false, grantApplies: false });
+  await assert.rejects(
+    sessionControls(unconfirmed.connection, fixture, [], () => assert.fail('no evidence expected')).storeRestore(),
+    /STORE_FAULT_RESTORE_FAILED/);
 });
 
 test('retention eligibility counts and deleted rows are validated strictly', () => {

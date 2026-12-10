@@ -456,3 +456,49 @@ was refused during settings parsing, before any connection). The decoy-credentia
 boot refusal and the 204/204 recovery login/logout from increment 5 re-ran PASS.
 Residue 0/0; preservation PASS (no main connection, catalog unchanged); cleanup PASS
 (7 accounts, 7 sessions, backend forced, port free). Items stay NOT RUN.
+
+## 16. Increment 7 — items 3 and 12 session-store outage (prepared 2026-12-10)
+
+Preparation only; no database or runtime execution. The outage is real and mid-run:
+while the backend is serving, the owner connection revokes exactly the four privileges
+the V4 migration granted the runtime role — `SELECT, INSERT, UPDATE, DELETE` on
+`identity.spring_session` and `identity.spring_session_attributes` — and every probe
+must then fail closed with HTTP 503 `SESSION_STORE_UNAVAILABLE`, then the privileges
+are granted back and recovery is proven. The runner preflight reads
+`has_table_privilege` for all eight role/table/privilege pairs, writes them to
+`store-fault-residue.json`, and refuses the run (`STORE_FAULT_RESIDUE`) if any is
+already missing; `storeOutage` refuses if the pre-revoke read is not fully granted,
+verifies the post-revoke read is fully denied (`STORE_FAULT_NOT_APPLIED` otherwise),
+and records `fixture-store-outage-applied`. The matrix authenticates one owner jar
+first, then opens the outage window and probes in order: `/auth/me` with the
+authenticated jar, inventory with the same jar, inventory anonymously, and a fresh
+CSRF+login — the login must fail at the session write before any usable session
+exists. `storeRestore` runs in a `finally`, re-reads the grants and records
+`fixture-store-outage-restored`; a restore that does not re-grant is
+`STORE_FAULT_RESTORE_FAILED`. The same authenticated jar is then reused for
+`/auth/me` and inventory, both must answer 200 (`error-store-outage-recovery`).
+
+| Recorded subcheck | Item | PASS condition |
+| --- | --- | --- |
+| `auth-login-store-outage-refused` | 2 | login 503 `SESSION_STORE_UNAVAILABLE` |
+| `sessions-store-failure` | 3 | authenticated `/auth/me` 503 `SESSION_STORE_UNAVAILABLE` (no fallback session) |
+| `error-store-outage-envelope` | 9 | inventory and login both carry the canonical problem envelope at 503 |
+| `sweep-store-outage-admission` | 12 | authenticated inventory denied at the 503 session boundary; anonymous caller still denied at the auth boundary |
+| `error-store-outage-recovery` | 9 | reused jar answers 200 on `/auth/me` and inventory after restore |
+
+Limits: only a privilege outage is injected — no timeout fault (item 9
+`error-timeout-outage` stays NOT RUN), no container lifecycle change, no schema
+object, no main connection. The revoked privileges are exactly the ones V4 granted;
+anything else is refused rather than repaired. If a protected surface answers
+something other than the documented 503 pair, the check records FAIL and the owner
+decides — the harness is not bent toward green.
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261208T100218Z --confirm-disposable
+```
+
+Effects added to the previously documented run: one `REVOKE` and one `GRANT` of the
+four session-table privileges from/to `authority_pro_runtime` on the disposable
+database, executed by the owner connection, plus an unconditional verifying re-grant
+in a `finally`. Duration inside the same 10-minute deadline and 600-request budget.
+

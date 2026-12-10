@@ -356,7 +356,26 @@ const FAULT_RESIDUE_QUERY = 'SELECT (SELECT count(*)::int FROM pg_namespace WHER
   + "JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='audit' "
   + 'AND t.tgname=ANY($2::text[])) AS triggers';
 
-export function sessionControls(connection, fixtures, secrets, record) {
+// Session-store outage surface: only the runtime role and the two session tables are
+// touched, and only the four privileges the V4 migration granted it.
+export const SESSION_ROLE = 'authority_pro_runtime';
+export const SESSION_TABLES = Object.freeze(['identity.spring_session', 'identity.spring_session_attributes']);
+export const SESSION_PRIVILEGES = Object.freeze(['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
+
+export async function sessionPrivileges(connection, role = SESSION_ROLE) {
+  demand(role === SESSION_ROLE, 'STORE_FAULT_ROLE_INVALID');
+  const state = [];
+  for (const table of SESSION_TABLES) {
+    for (const privilege of SESSION_PRIVILEGES) {
+      const row = (await connection.query('SELECT has_table_privilege($1,$2,$3) AS granted',
+        [role, table, privilege])).rows[0];
+      state.push({ table, privilege, granted: row.granted === true });
+    }
+  }
+  return state;
+}
+
+export function sessionControls(connection, fixtures, secrets, record, role = SESSION_ROLE) {
   const sessionId = jar => {
     const id = sessionIdentifier(jar.cookie('AUTHORITY_PRO_SESSION') ?? jar.lastSessionCookie());
     secrets.push(id);
@@ -378,6 +397,27 @@ export function sessionControls(connection, fixtures, secrets, record) {
       const result = await connection.query(
         'SELECT source, failures FROM identity.login_throttle ORDER BY source LIMIT 5');
       return result.rows.map(row => ({ source: String(row.source), failures: Number(row.failures) }));
+    },
+    // Real mid-run session-store outage: revoke exactly the four privileges V4 granted the
+    // runtime role, then require every probe to have disappeared. The caller must restore
+    // unconditionally; a refused revoke means the fixture surface is not the expected one.
+    async storeOutage() {
+      const before = await sessionPrivileges(connection, role);
+      demand(before.every(entry => entry.granted), 'STORE_FAULT_RESIDUE');
+      const quoted = `"${role.replace(/"/g, '""')}"`;
+      await connection.query(`REVOKE ${SESSION_PRIVILEGES.join(', ')} ON ${SESSION_TABLES.join(', ')} FROM ${quoted}`);
+      const after = await sessionPrivileges(connection, role);
+      demand(after.every(entry => entry.granted === false), 'STORE_FAULT_NOT_APPLIED');
+      record({ item: 3, name: 'fixture-store-outage-applied', status: 'PASS',
+        observed: { role, tables: SESSION_TABLES, privileges: SESSION_PRIVILEGES } });
+    },
+    async storeRestore() {
+      const quoted = `"${role.replace(/"/g, '""')}"`;
+      await connection.query(`GRANT ${SESSION_PRIVILEGES.join(', ')} ON ${SESSION_TABLES.join(', ')} TO ${quoted}`);
+      const after = await sessionPrivileges(connection, role);
+      demand(after.every(entry => entry.granted), 'STORE_FAULT_RESTORE_FAILED');
+      record({ item: 3, name: 'fixture-store-outage-restored', status: 'PASS',
+        observed: { role, tables: SESSION_TABLES, privileges: SESSION_PRIVILEGES } });
     },
     // Deletes only the single source row this run created: launch preflight refuses any
     // preexisting row, and the matrix verifies the loopback source at the failure limit
@@ -597,9 +637,9 @@ export function retentionControls(connection, fixtures, secrets, record) {
 
 // Single place that composes the matrix inputs: session helpers stay top-level,
 // retention helpers stay nested under one key, and the record sink is shared.
-export function matrixOptions({ owner, fixtures, password, secrets, record, client }) {
+export function matrixOptions({ owner, fixtures, password, secrets, record, client, role = SESSION_ROLE }) {
   return { fixtures: { ...fixtures, password }, client,
-    ...sessionControls(owner, fixtures, secrets, record),
+    ...sessionControls(owner, fixtures, secrets, record, role),
     retention: retentionControls(owner, fixtures, secrets, record),
     record };
 }
@@ -723,9 +763,10 @@ export async function main(args) {
         'seed three backdated run-owned audit rows and run the canonical retention purge/proof transaction with a temporary deferred COMMIT-phase trigger on audit.control_plane_records, created and dropped in this run; only run-seeded rows are eligible',
         'relaunch the same run-owned jar with a decoy runtime credential and expect a boot refusal, then relaunch with the normal credential and prove store recovery',
         'relaunch the same run-owned jar five times with a refused setting (forbidden environment override, command-line argument, invalid mode, missing database selection and the main database name) and expect exit code 2 without a listener',
+        'revoke the runtime role session-table privileges mid-run to create a real store outage, probe the auth, inventory and anonymous surfaces, then restore the privileges and prove recovery',
         'disable run-owned accounts and expire their sessions; retain fixtures and evidence'],
       excluded: ['main database connections', 'migrations', 'container lifecycle', 'browser',
-        'store outage after boot (only a boot-time credential refusal is injected)',
+        'timeout faults (only a session-store privilege outage is injected)',
         'main retention scope and any non-seeded purge', 'full L08 acceptance'],
     }, null, 2));
     return;
@@ -796,6 +837,9 @@ export async function main(args) {
       [DATABASE, owner.processID])).rows[0];
     evidence('quiet-target.json', quiet);
     validateQuietTarget(quiet.sessions, quiet.other_clients, quiet.throttle);
+    const storePrivileges = await sessionPrivileges(owner);
+    evidence('store-fault-residue.json', storePrivileges);
+    demand(storePrivileges.every(entry => entry.granted), 'STORE_FAULT_RESIDUE');
     evidence('header.json', { version: 1, kind: 'l08-http-phase-b', runId, phaseA: options.phaseA, phaseAHeader: hash(readFileSync(join(phaseDirectory, 'header.json'))),
       startedAt: new Date().toISOString(), frozen, target, environment: before, profile: 'data-local', acceptance: false });
     const password = decryptOperator();
@@ -810,7 +854,7 @@ export async function main(args) {
     await ready(backend, abort.signal, budget);
     verifyListener(backend);
     const { runHttpMatrix } = await import('./l08-http-matrix.mjs');
-    await runHttpMatrix(matrixOptions({ owner, fixtures, password, secrets, record,
+    await runHttpMatrix(matrixOptions({ owner, fixtures, password, secrets, record, role: roles.runtime,
       client: () => createClient({ signal: abort.signal, secrets, budget }) }));
     demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
     // Item 1/2 store-credential fault: relaunch the same run-owned jar with a decoy

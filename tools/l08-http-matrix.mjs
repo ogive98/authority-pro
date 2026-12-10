@@ -175,7 +175,7 @@ function sameList(actual, expected) {
   return Array.isArray(actual) && actual.length === expected.length && sorted(actual).join('\n') === sorted(expected).join('\n');
 }
 
-export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate, throttle, throttleReset, auditCounts, auditFault, retention, record }) {
+export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate, throttle, throttleReset, storeOutage, storeRestore, auditCounts, auditFault, retention, record }) {
   const counters = new Map();
   const nextTag = name => {
     const value = (counters.get(name) ?? 0) + 1;
@@ -613,7 +613,7 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
   pass(9, 'error-envelope-recovery',
     recoveredAudit.status === 200 && Array.isArray(recoveredAudit.body?.items),
     { httpStatus: recoveredAudit.status, items: Array.isArray(recoveredAudit.body?.items) ? recoveredAudit.body.items.length : null });
-  skip(9, 'error-store-timeout-outage', 'store and timeout faults change connection or credential state; not injected in this slice');
+  skip(9, 'error-timeout-outage', 'timeout fault changes connection state; not injected in this slice');
 
   // ----- item 8: denial-admission correlation and a fail-closed audit fault -----
   const attemptTotals = counts => Object.values(counts.attempts).reduce((sum, value) => sum + value, 0);
@@ -799,7 +799,7 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
     Array.isArray(beforeSweep) && Array.isArray(afterSweep) && beforeSweep.length === afterSweep.length,
     { sessionsBefore: beforeSweep?.length ?? null, sessionsAfter: afterSweep?.length ?? null });
 
-  skip(12, 'sweep-store-outage-admission', 'H04 admission refusal needs a session-store fault; not injected in this slice');
+  // sweep-store-outage-admission is recorded with the real store-outage window below.
 
   // ----- item 3: concurrent cap, revocation semantics, then the eight-route expiry matrix -----
   const survivor = await authenticate(fixtures.owner, 3, 'owner-concurrency-base');
@@ -884,5 +884,47 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
     }
   }
 
-  skip(3, 'sessions-store-failure', 'H01 store-outage path needs a store fault; not injected in this slice');
+  // ----- H01/H04 session-store outage: the runtime role loses its session-table
+  // privileges, so every session lookup fails at the next SQL statement. The documented
+  // contract is a fail-closed 503 SESSION_STORE_UNAVAILABLE; restore is unconditional and
+  // the same authenticated session must keep working afterwards.
+  const outageJar = await authenticate(fixtures.owner, 3, 'owner-store-outage');
+  await storeOutage();
+  let downMe;
+  let downInventory;
+  let downAnonymous;
+  let downLogin;
+  try {
+    downMe = await me(outageJar);
+    downInventory = await inventory(outageJar);
+    downAnonymous = await inventory(client());
+    const loginJar = client();
+    await loginJar.request('GET', '/api/v1/auth/csrf');
+    downLogin = await loginJar.request('POST', '/api/v1/auth/login',
+      { body: { login: fixtures.owner.login, password: fixtures.password } });
+  } finally {
+    await storeRestore();
+  }
+  pass(2, 'auth-login-store-outage-refused',
+    downLogin.status === 503 && problemOf(downLogin).code === 'SESSION_STORE_UNAVAILABLE',
+    problemOf(downLogin), ['the login fails at the session write, before any usable session exists']);
+  pass(3, 'sessions-store-failure',
+    downMe.status === 503 && problemOf(downMe).code === 'SESSION_STORE_UNAVAILABLE', problemOf(downMe),
+    ['no cached or fallback session: the filter fails closed instead of allowing the request']);
+  pass(9, 'error-store-outage-envelope',
+    envelopeProblems(downInventory, { status: 503, code: 'SESSION_STORE_UNAVAILABLE' }).length === 0
+      && envelopeProblems(downLogin, { status: 503, code: 'SESSION_STORE_UNAVAILABLE' }).length === 0,
+    { inventory: problemOf(downInventory), login: problemOf(downLogin) });
+  const anonymousSafe = (downAnonymous.status === 401 && problemOf(downAnonymous).code === 'AUTHENTICATION_REQUIRED')
+    || (downAnonymous.status === 403 && problemOf(downAnonymous).code === 'AUTHORIZATION_DENIED');
+  pass(12, 'sweep-store-outage-admission',
+    downInventory.status === 503 && problemOf(downInventory).code === 'SESSION_STORE_UNAVAILABLE' && anonymousSafe,
+    { authenticated: problemOf(downInventory), anonymous: problemOf(downAnonymous) },
+    ['during the outage the authenticated caller is denied at the session boundary before policy admission; the anonymous caller stays denied at the authentication boundary']);
+  const recoveredMe = await me(outageJar);
+  const recoveredInventory = await inventory(outageJar);
+  pass(9, 'error-store-outage-recovery',
+    recoveredMe.status === 200 && recoveredInventory.status === 200,
+    { me: recoveredMe.status, inventory: recoveredInventory.status },
+    ['recovery reuses the same authenticated jar; its session survived the outage']);
 }

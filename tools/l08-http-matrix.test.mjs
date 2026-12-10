@@ -55,6 +55,7 @@ const PROBLEM_DETAILS = {
   CSRF_REJECTED: 'The request could not be verified.',
   SESSION_CURRENT: 'The session is the current session.',
   SESSION_NOT_FOUND: 'The session was not found.',
+  SESSION_STORE_UNAVAILABLE: 'The session service is unavailable.',
 };
 
 function problem(status, code) {
@@ -91,6 +92,7 @@ function simulation(overrides = {}) {
     grants: new Map(),
     attempts: [],
     fault: false,
+    storeOutage: false,
     retention: { seeded: null, fault: false, purged: false, proof: null },
   };
   for (const actor of [fixtures.owner, fixtures.auditor, fixtures.admin, fixtures.noGrant,
@@ -154,6 +156,12 @@ function simulation(overrides = {}) {
     const csrf = options.csrf ?? 'valid';
     const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(method);
     if (path.startsWith('/api/v1/auth/') && unsafe && csrf !== 'valid') return problem(403, 'CSRF_REJECTED');
+    // A session-table outage fails every session lookup and every session write; the leak
+    // override models a product that answers normally instead of failing closed.
+    if (state.storeOutage && (jar.session || (path === '/api/v1/auth/login' && method === 'POST'))) {
+      const bypass = overrides.storeOutageLeak === 'me' && path === '/api/v1/auth/me';
+      if (!bypass) return problem(503, 'SESSION_STORE_UNAVAILABLE');
+    }
     if (overrides.leakAnonymousMe && path === '/api/v1/auth/me') {
       return { status: 200, body: { userId: fixtures.owner.id, login: fixtures.owner.login, memberships: [{}, {}] }, cookies: [] };
     }
@@ -367,6 +375,14 @@ function simulation(overrides = {}) {
       state.throttle.clear();
       return { source: '127.0.0.1', failures: entries[0][1], removed: 1 };
     },
+    storeOutage: async () => {
+      if (state.storeOutage) throw new Error('STORE_FAULT_RESIDUE');
+      state.storeOutage = true;
+    },
+    storeRestore: async () => {
+      if (!state.storeOutage) throw new Error('STORE_FAULT_NOT_APPLIED');
+      state.storeOutage = false;
+    },
     auditCounts: async () => {
       const sources = [...new Set(state.attempts.map(attempt => attempt.sourceClass))].sort();
       return { attempts: Object.fromEntries(sources.map(source => [source,
@@ -475,7 +491,9 @@ test('matrix subchecks pass against the backend contract simulation without leak
     'audit-inventory-denial-admitted', 'audit-read-denial-admitted', 'audit-granted-reads-write-nothing',
     'audit-insert-fault-fails-closed', 'audit-fault-recovery-admitted',
     'tx-retention-fixture-isolated', 'tx-retention-fixture-seeded', 'tx-retention-commit-fault-rolls-back',
-    'tx-retention-commit-recovery', 'fixture-retention-cleared']) {
+    'tx-retention-commit-recovery', 'fixture-retention-cleared',
+    'sessions-store-failure', 'auth-login-store-outage-refused', 'error-store-outage-envelope',
+    'sweep-store-outage-admission', 'error-store-outage-recovery']) {
     assert.ok(names.has(name), `missing check ${name}`);
   }
   assert.equal(records.filter(entry => entry.name.startsWith('session-matrix-')).length, 48);
@@ -485,6 +503,7 @@ test('matrix subchecks pass against the backend contract simulation without leak
   assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'auth-login-rotation'));
   assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'tx-pool-scope-clear-reuse'));
   assert.equal(world.state.throttle.size, 0);
+  assert.equal(world.state.storeOutage, false);
   assert.equal(world.state.restores, 3);
   assert.equal(world.state.fault, false);
   assert.equal(world.state.retention.fault, false);
@@ -525,6 +544,15 @@ test('a spoofed forwarding header that moves the source key fails the header che
   const failure = records.find(entry => entry.status === 'FAIL');
   assert.equal(failure.item, 2);
   assert.equal(failure.name, 'auth-throttle-header-spoof');
+});
+
+test('a session store outage that still answers /me fails the store check', async () => {
+  const world = simulation({ storeOutageLeak: 'me' });
+  const records = [];
+  await assert.rejects(runHttpMatrix({ ...world, record: collector(records) }), /CHECK_FAILED/);
+  const failure = records.find(entry => entry.status === 'FAIL');
+  assert.equal(failure.item, 3);
+  assert.equal(failure.name, 'sessions-store-failure');
 });
 
 test('an anonymous leak on a session route is recorded as FAIL under item 12', async () => {
