@@ -526,4 +526,15 @@ API surface (`/api/v1/`) and its unit test asserts both the non-auth translation
 that non-API failures still propagate. The re-execution of this increment uses the
 unchanged command below.
 
+Second execution the same day at `c48b9d5` (evidence
+`tmp/l08-integrated/http-ffd60441-1972-40aa-96e4-f3ea23e6bae2`) reproduced the
+identical FAIL (239 checks, 230 PASS, 8 NOT RUN, 1 FAIL; cleanup and preservation
+PASS, privileges restored). The runner executes the phase-A frozen JAR
+(sha256 `909f174a…`, built 2026-11-18), so the workspace fix cannot appear until the
+artifact is re-frozen; the harness is behaving as designed. Re-qualification therefore
+requires a phase-A re-freeze — a rebuilt JAR with a new input header recording its
+hash, the unchanged V1–V10 checksums and the preserved 2026-12-08 item-14 evidence —
+followed by the unchanged run command. That step is presented separately for an
+explicit owner go and is not executed here.
+
 
