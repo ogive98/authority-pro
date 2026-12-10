@@ -634,3 +634,21 @@ and extraction runs with the JDK `jar` tool's working directory (this jar build 
 no `--dir` option); the variant build was validated end to end (extract, mutate,
 update, re-extract, byte compare) and the unit test pins the entry path. Re-execution
 awaits an explicit owner go.
+
+#### 17.2 Execution result (2026-12-10) — 251 checks, 0 FAIL
+
+Executed at `c924f14` with the unchanged command and phase A
+`run-20261210T082943Z`; evidence
+`tmp/l08-integrated/http-b98b904f-a130-4295-826f-18bc1bc1eb12`: **251 checks,
+245 PASS, 6 named NOT RUN, 0 FAIL**, 482 requests (budget 600), `acceptance=false`.
+The three variants PASS at item 6: each booted, login 204, authorized inventory 503
+`INVENTORY_UNAVAILABLE` with detail "The module catalogue is unavailable." and no
+`modules` key, module id or validator code in the body, anonymous caller 401
+`AUTHENTICATION_REQUIRED` (variant hashes `b87961…`, `bab6dd…`, `36a315…`). Item 7
+`inventory-error-does-not-fabricate` PASS (aggregate over the three variants) and
+`inventory-catalogue-recovery` PASS: the frozen JAR `41e73911…` was re-verified
+unchanged and the relaunched inventory answered 200 with a payload hash equal to the
+pre-fault baseline `d2bbfe1e…` (5 modules). Cleanup PASS (7 accounts and 7 sessions
+retired, backend forced, port free); preservation PASS (container and catalog
+unchanged, main connection never made). Items remain NOT RUN: subchecks only; full
+L08 NOT APPROVED.
