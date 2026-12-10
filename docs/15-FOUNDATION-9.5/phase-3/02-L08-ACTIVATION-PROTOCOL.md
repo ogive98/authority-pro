@@ -562,3 +562,58 @@ APPROVED.
 
 
 
+
+### 17. Increment 8 — prepared 2026-12-10 (items 6/7: descriptor faults and catalogue unavailable)
+
+Preparation only; no database, container or runtime execution. One packaged
+descriptor (`authority-pro/modules/identity.json`) is mutated inside run-owned
+copies of the phase-A frozen JAR; the source JAR is never modified. Three
+independent variants are built with the pinned JDK `jar` tool (extract the entry,
+mutate, update a copy, re-extract and compare bytes):
+
+| variant | mutation | validator rejection |
+| --- | --- | --- |
+| `inventory-descriptor-fault-malformed` | body replaced by `{` | `MALFORMED_JSON` |
+| `inventory-descriptor-fault-missing` | `trust` declaration removed | `FIELD_MISSING` |
+| `inventory-descriptor-fault-incompatible` | `kind` becomes `business-module` | `CONSTANT_INVALID` |
+
+Each copy is booted with the normal runtime credential. Login must still succeed
+(descriptor faults do not affect authentication or authorization), and the
+authorized inventory must fail closed as a whole with 503 `INVENTORY_UNAVAILABLE`
+from the controller (`detail` "The module catalogue is unavailable."), without
+`modules`, module ids or any validator code in the body. The anonymous caller must
+remain denied at the authentication boundary (401 `AUTHENTICATION_REQUIRED`).
+After the three variants the untouched frozen JAR is relaunched and the inventory
+payload hash must equal the pre-fault baseline captured right after the HTTP
+matrix, proving recovery and no persistent mutation. The frozen JAR hash is
+re-verified before each launch and after the phase (`FROZEN_JAR_MUTATED` refuses);
+variant copies and staging directories are deleted in a `finally`; only hashes and
+observations are retained in evidence.
+
+Checks added: item 6 `inventory-descriptor-fault-{malformed,missing,incompatible}`,
+item 7 `inventory-error-does-not-fabricate` (aggregate over the three variants) and
+`inventory-catalogue-recovery` (payload hash equality plus frozen hash unchanged).
+The two former matrix NOT RUN entries (`inventory-descriptor-faults` and the
+`inventory-error-does-not-fabricate` skip) are removed; the matrix keeps no
+relaunch responsibility.
+
+Limits: the mutation is injected only into run-owned copies of the frozen JAR; no
+workspace artifact, no phase-A input and no main connection is touched. No partial
+or permissive fallback is accepted: any 200, module payload, validator detail,
+anonymous 200 or recovery hash drift records FAIL. Three extra boots (variants)
+and one recovery boot fall inside the unchanged 10-minute deadline and 600-request
+budget; a deadline or floor breach refuses the run rather than retrying. Transient
+disk usage is three JAR copies (roughly 3x the frozen JAR), removed in-run. Item 9
+timeout (`error-timeout-outage`) stays NOT RUN.
+
+Command unchanged:
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261210T082943Z --confirm-disposable
+```
+
+Effects added to the previously documented run: three run-owned JAR copies built
+and deleted in-run, three variant boots plus the frozen recovery boot, one baseline
+login/inventory/logout and one recovery login/inventory/logout. No database
+mutation beyond the existing run-owned session rows. Tooling at 62 targeted tests
+and 300 total tooling tests with `check:docs` green.

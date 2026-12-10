@@ -1,6 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
+} from 'node:fs';
 import { freemem } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -670,11 +672,12 @@ async function validateTarget(connection, marker, phaseHeader) {
   return { identity, catalog: rows, history, roles: flags };
 }
 
-function launch(password, directory, abort, { environment = {}, removeKeys = [], args = [], capture = false } = {}) {
+function launch(password, directory, abort,
+  { environment = {}, removeKeys = [], args = [], capture = false, jarFile = join(root, jarPath) } = {}) {
   const childEnvironment = { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_MODE: 'data-local', AUTHORITY_PRO_DATABASE: DATABASE, ...environment };
   for (const key of removeKeys) delete childEnvironment[key];
   const child = spawn(join(root, jdkPath, 'bin/java.exe'), ['-Xmx256m', '-XX:MaxMetaspaceSize=128m', '-Djava.awt.headless=true',
-    '-XX:-CreateCoredumpOnCrash', '-XX:ErrorFile=NUL', '-jar', join(root, jarPath), ...args], {
+    '-XX:-CreateCoredumpOnCrash', '-XX:ErrorFile=NUL', '-jar', jarFile, ...args], {
     cwd: directory, windowsHide: true, env: childEnvironment,
     stdio: ['pipe', 'pipe', 'pipe'],
   });
@@ -737,6 +740,81 @@ export const BOOT_REFUSALS = [
     environment: { AUTHORITY_PRO_DATABASE: 'authority_pro' } },
 ];
 
+// Descriptor faults are injected only into run-owned copies of the frozen jar. Each mutation
+// targets the same packaged descriptor and must be rejected by the catalogue validator; the
+// service still boots but the inventory may not serve a partial or fabricated module list.
+export const CATALOGUE_FAULTS = Object.freeze([
+  Object.freeze({ name: 'inventory-descriptor-fault-malformed', file: 'identity.json', code: 'MALFORMED_JSON',
+    apply: () => '{\n' }),
+  Object.freeze({ name: 'inventory-descriptor-fault-missing', file: 'identity.json', code: 'FIELD_MISSING',
+    apply: text => text.replace(/\n\s*"trust": "first-party",/, '') }),
+  Object.freeze({ name: 'inventory-descriptor-fault-incompatible', file: 'identity.json', code: 'CONSTANT_INVALID',
+    apply: text => text.replace('"kind": "platform-module"', '"kind": "business-module"') }),
+]);
+
+export function catalogueFaultEntry(fault) {
+  demand(typeof fault?.file === 'string' && /^[a-z]+\.json$/.test(fault.file), 'CATALOGUE_FAULT_INVALID');
+  return `authority-pro/modules/${fault.file}`;
+}
+
+export function mutateCatalogueDescriptor(text, fault) {
+  demand(typeof text === 'string' && typeof fault?.apply === 'function', 'CATALOGUE_FAULT_INVALID');
+  const mutated = fault.apply(text);
+  demand(typeof mutated === 'string' && mutated !== text, 'CATALOGUE_FAULT_MUTATION_INVALID');
+  return Buffer.from(mutated, 'utf8');
+}
+
+export function catalogueFaultVerdict(observed) {
+  return observed?.booted === true && observed.inventoryStatus === 503
+    && observed.inventoryCode === 'INVENTORY_UNAVAILABLE'
+    && observed.inventoryDetail === 'The module catalogue is unavailable.'
+    && observed.modulesExposed === false && observed.validationCodeExposed === false
+    && observed.anonymousStatus === 401 && observed.anonymousCode === 'AUTHENTICATION_REQUIRED';
+}
+
+export function catalogueRecoveryVerdict(observed) {
+  return observed?.httpStatus === 200 && /^[0-9a-f]{64}$/.test(observed?.payloadSha256 ?? '')
+    && observed.payloadSha256 === observed.baselineSha256;
+}
+
+function runJar(args, code) {
+  const result = spawnSync(join(root, jdkPath, 'bin/jar.exe'), args, { cwd: root,
+    env: sanitizedEnvironment(process.env), encoding: 'utf8', windowsHide: true, timeout: 120000,
+    maxBuffer: 4 * 1024 * 1024 });
+  demand(!result.error && result.status === 0, code);
+}
+
+function buildCatalogueVariant({ frozenJar, variantJar, entry, fault, workRoot }) {
+  const extractRoot = join(workRoot, 'extract');
+  mkdirSync(extractRoot, { recursive: true });
+  runJar(['--extract', '--file', frozenJar, '--dir', extractRoot, entry], 'CATALOGUE_FAULT_TARGET_MISSING');
+  const mutated = mutateCatalogueDescriptor(readFileSync(join(extractRoot, entry), 'utf8'), fault);
+  const stagingRoot = join(workRoot, 'staging');
+  mkdirSync(dirname(join(stagingRoot, entry)), { recursive: true });
+  writeFileSync(join(stagingRoot, entry), mutated);
+  copyFileSync(frozenJar, variantJar);
+  runJar(['--update', '--file', variantJar, '-C', stagingRoot, '.'], 'CATALOGUE_VARIANT_BUILD_FAILED');
+  const verifyRoot = join(workRoot, 'verify');
+  mkdirSync(verifyRoot, { recursive: true });
+  runJar(['--extract', '--file', variantJar, '--dir', verifyRoot, entry], 'CATALOGUE_VARIANT_VERIFY_FAILED');
+  demand(readFileSync(join(verifyRoot, entry)).equals(mutated), 'CATALOGUE_VARIANT_VERIFY_FAILED');
+}
+
+async function anonymousProbe(path, signal, budget) {
+  demand(++budget.count <= budget.maximum, 'HTTP_BUDGET_EXCEEDED');
+  let response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, { redirect: 'error',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) });
+  } catch { refuse('HTTP_TRANSPORT_FAILED'); }
+  const text = await response.text();
+  let body = null;
+  if (text) {
+    try { body = JSON.parse(text); } catch { refuse('HTTP_BODY_NOT_JSON'); }
+  }
+  return { status: response.status, body };
+}
+
 async function ready(child, signal, budget) {
   const deadline = Date.now() + 90000;
   while (Date.now() < deadline) {
@@ -764,9 +842,10 @@ export async function main(args) {
         'relaunch the same run-owned jar with a decoy runtime credential and expect a boot refusal, then relaunch with the normal credential and prove store recovery',
         'relaunch the same run-owned jar five times with a refused setting (forbidden environment override, command-line argument, invalid mode, missing database selection and the main database name) and expect exit code 2 without a listener',
         'revoke the runtime role session-table privileges mid-run to create a real store outage, probe the auth, inventory and anonymous surfaces, then restore the privileges and prove recovery',
+        'build three run-owned copies of the frozen jar, each with one packaged descriptor mutated (malformed JSON, missing declaration, incompatible kind), boot each copy, probe the authorized inventory (503 without fabricated modules) and anonymous denial, then relaunch the untouched frozen jar and prove inventory recovery; the copies are deleted in this run',
         'disable run-owned accounts and expire their sessions; retain fixtures and evidence'],
       excluded: ['main database connections', 'migrations', 'container lifecycle', 'browser',
-        'timeout faults (only a session-store privilege outage is injected)',
+        'timeout faults (only a session-store privilege outage and descriptor-file faults are injected)',
         'main retention scope and any non-seeded purge', 'full L08 acceptance'],
     }, null, 2));
     return;
@@ -857,6 +936,18 @@ export async function main(args) {
     await runHttpMatrix(matrixOptions({ owner, fixtures, password, secrets, record, role: roles.runtime,
       client: () => createClient({ signal: abort.signal, secrets, budget }) }));
     demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
+    // Pre-fault inventory baseline: the catalogue-fault phase must restore exactly this payload.
+    const baselineJar = createClient({ signal: abort.signal, secrets, budget });
+    await baselineJar.request('GET', '/api/v1/auth/csrf');
+    const baselineLogin = await baselineJar.request('POST', '/api/v1/auth/login',
+      { body: { login: fixtures.owner.login, password } });
+    const baselineInventory = await baselineJar.request('GET', '/api/v1/platform/inventory');
+    await baselineJar.request('POST', '/api/v1/auth/logout');
+    demand(baselineLogin.status === 204 && baselineInventory.status === 200 && baselineInventory.body,
+      'CATALOGUE_BASELINE_FAILED');
+    const baselineSha256 = hash(JSON.stringify(baselineInventory.body));
+    evidence('catalogue-baseline.json', { sha256: baselineSha256,
+      moduleCount: baselineInventory.body.modules?.length ?? null });
     // Item 1/2 store-credential fault: relaunch the same run-owned jar with a decoy
     // runtime password. The boot-time runtime verification must refuse (process leaves,
     // no listener). The normal credential is relaunched afterwards to prove recovery.
@@ -899,6 +990,97 @@ export async function main(args) {
       status: recoveryLogin.status === 204 && recoveryLogout.status === 204 ? 'PASS' : 'FAIL',
       observed: { login: recoveryLogin.status, logout: recoveryLogout.status },
       limits: ['recovery uses the same run-owned jar and disposable database after the refusal'] });
+    // Items 6/7: one mutated descriptor in a run-owned jar copy. The service must boot, keep
+    // authorization intact, refuse the catalogue as a whole (no partial module list, no
+    // validator detail) and deny anonymous reads; the untouched jar must then restore the
+    // exact pre-fault payload.
+    cleanup.backend = await stopBackend();
+    cleanup.portFree = await portIsFree(8080);
+    demand(cleanup.portFree, 'BACKEND_STOP_UNCONFIRMED');
+    stopping = undefined;
+    const frozenJarFile = join(root, jarPath);
+    const frozenSha256 = hash(readFileSync(frozenJarFile));
+    demand(frozenSha256 === phaseHeader.artifacts.backendJar.sha256, 'PHASE_A_JAR_DRIFT');
+    const variantRoot = join(directory, 'catalogue-faults');
+    const catalogueObservations = [];
+    try {
+      for (const fault of CATALOGUE_FAULTS) {
+        demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
+        const variantJar = join(variantRoot, `${fault.name}.jar`);
+        buildCatalogueVariant({ frozenJar: frozenJarFile, variantJar, entry: catalogueFaultEntry(fault),
+          fault, workRoot: join(variantRoot, fault.name) });
+        demand(hash(readFileSync(frozenJarFile)) === frozenSha256, 'FROZEN_JAR_MUTATED');
+        stopping = undefined;
+        backend = launch(passwords[roles.runtime], directory, abort, { jarFile: variantJar });
+        await ready(backend, abort.signal, budget);
+        verifyListener(backend);
+        const faultJar = createClient({ signal: abort.signal, secrets, budget });
+        await faultJar.request('GET', '/api/v1/auth/csrf');
+        const faultLogin = await faultJar.request('POST', '/api/v1/auth/login',
+          { body: { login: fixtures.owner.login, password } });
+        demand(faultLogin.status === 204, 'CATALOGUE_FAULT_LOGIN_FAILED');
+        const faultInventory = await faultJar.request('GET', '/api/v1/platform/inventory');
+        const anonymous = await anonymousProbe('/api/v1/platform/inventory', abort.signal, budget);
+        const serialized = JSON.stringify(faultInventory.body ?? {});
+        const observed = {
+          variant: fault.name,
+          validationCode: fault.code,
+          variantSha256: hash(readFileSync(variantJar)),
+          booted: true,
+          inventoryStatus: faultInventory.status,
+          inventoryCode: faultInventory.body?.code ?? null,
+          inventoryDetail: faultInventory.body?.detail ?? null,
+          modulesExposed: serialized.includes('"modules"')
+            || ['access', 'audit', 'identity', 'runtime', 'tenancy'].some(id => serialized.includes(`"${id}"`)),
+          validationCodeExposed: serialized.includes(fault.code),
+          anonymousStatus: anonymous.status,
+          anonymousCode: anonymous.body?.code ?? null,
+        };
+        catalogueObservations.push(observed);
+        record({ item: 6, name: fault.name,
+          status: catalogueFaultVerdict(observed) ? 'PASS' : 'FAIL', observed,
+          limits: ['the variant is a run-owned copy of the frozen jar with exactly one descriptor mutated; the source jar is verified unchanged'] });
+        cleanup.backend = await stopBackend();
+        cleanup.portFree = await portIsFree(8080);
+        demand(cleanup.portFree, 'BACKEND_STOP_UNCONFIRMED');
+        stopping = undefined;
+      }
+      record({ item: 7, name: 'inventory-error-does-not-fabricate',
+        status: catalogueObservations.length === CATALOGUE_FAULTS.length
+          && catalogueObservations.every(catalogueFaultVerdict) ? 'PASS' : 'FAIL',
+        observed: { variants: catalogueObservations.map(entry => ({ variant: entry.variant,
+          status: entry.inventoryStatus, code: entry.inventoryCode, modulesExposed: entry.modulesExposed })) },
+        limits: ['each variant is booted and probed independently; no variant is reused'] });
+      stopping = undefined;
+      backend = launch(passwords[roles.runtime], directory, abort);
+      await ready(backend, abort.signal, budget);
+      verifyListener(backend);
+      const catalogueRecoveryJar = createClient({ signal: abort.signal, secrets, budget });
+      await catalogueRecoveryJar.request('GET', '/api/v1/auth/csrf');
+      const catalogueRecoveryLogin = await catalogueRecoveryJar.request('POST', '/api/v1/auth/login',
+        { body: { login: fixtures.owner.login, password } });
+      const catalogueRecoveryInventory = await catalogueRecoveryJar.request('GET', '/api/v1/platform/inventory');
+      await catalogueRecoveryJar.request('POST', '/api/v1/auth/logout');
+      const frozenAfter = hash(readFileSync(frozenJarFile));
+      const recovery = {
+        httpStatus: catalogueRecoveryInventory.status,
+        payloadSha256: catalogueRecoveryInventory.body ? hash(JSON.stringify(catalogueRecoveryInventory.body)) : null,
+        baselineSha256,
+        frozenSha256,
+        frozenUnchanged: frozenAfter === frozenSha256,
+        login: catalogueRecoveryLogin.status,
+      };
+      record({ item: 7, name: 'inventory-catalogue-recovery',
+        status: catalogueRecoveryVerdict(recovery) && recovery.frozenUnchanged && recovery.login === 204 ? 'PASS' : 'FAIL',
+        observed: recovery,
+        limits: ['recovery uses the untouched frozen jar and the same disposable database; the payload hash is compared to the pre-fault baseline'] });
+    } finally {
+      if (backend) {
+        cleanup.backend = await stopBackend();
+        cleanup.portFree = await portIsFree(8080);
+      }
+      rmSync(variantRoot, { recursive: true, force: true });
+    }
     evidence('http-summary.json', { completed: true, requests: budget.count, acceptance: false });
   } catch (error) {
     const message = String(error?.message ?? '');
@@ -935,7 +1117,8 @@ export async function main(args) {
     evidence('cleanup.json', cleanup);
     evidence('items.json', { version: 1, completedAt: new Date().toISOString(), failure,
       ...(failureDetail ? { failureDetail } : {}), acceptance: false, items: summarizeItems(checks),
-      limitations: ['HTTP subchecks are not complete L08 item acceptance', 'no browser, store outage, global admission saturation or descriptor fault injection',
+      limitations: ['HTTP subchecks are not complete L08 item acceptance', 'no browser, timeout fault, global admission saturation or install/activation fault',
+        'descriptor faults are injected only into run-owned copies of the frozen jar; copies are deleted and the source jar hash is re-verified',
         'one temporary audit-insert fault trigger is created and dropped inside this run; residue refuses the next run',
         'one temporary deferred COMMIT-phase trigger is created and dropped inside this run; the retention purge covers run-seeded backdated rows only',
         'family C admissions carry no HTTP trace id, and HTTP self-service revocation writes no family A/B record; operator revocation audit is CLI-only',

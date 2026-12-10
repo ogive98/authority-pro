@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  BOOT_REFUSALS, COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER, SESSION_PRIVILEGES,
-  SESSION_ROLE, SESSION_TABLES, clockValues, connectionOptions, createClient, flywayChecksum, main, matrixOptions,
+  BOOT_REFUSALS, CATALOGUE_FAULTS, COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER,
+  SESSION_PRIVILEGES, SESSION_ROLE, SESSION_TABLES, catalogueFaultEntry, catalogueFaultVerdict, catalogueRecoveryVerdict,
+  clockValues, connectionOptions, createClient, flywayChecksum, main, matrixOptions, mutateCatalogueDescriptor,
   parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted, seedFixtures, sessionControls,
   sessionIdentifier, sessionPrivileges, summarizeItems, transaction, validateActor, validateEnvironment,
   validateEvidence, validateFaultResidue, validateListener, validatePhaseA, validateQuietTarget, validateRetentionCounts,
@@ -573,4 +575,41 @@ test('partial HTTP evidence never becomes full-item PASS and a failure stays FAI
   assert.equal(items[7].passedChecks, 1);
   assert.equal(items[11].status, 'ABSENT');
   assert.equal(items[14].status, 'NOT RUN');
+});
+
+test('catalogue fault variants mutate the packaged descriptor distinctly', () => {
+  const descriptor = readFileSync(
+    new URL('../backend/src/main/resources/authority-pro/modules/identity.json', import.meta.url), 'utf8');
+  const [malformed, missing, incompatible] = CATALOGUE_FAULTS.map(fault => mutateCatalogueDescriptor(descriptor, fault));
+  assert.throws(() => JSON.parse(malformed.toString('utf8')));
+  assert.ok(!missing.toString('utf8').includes('"trust"'));
+  assert.equal(JSON.parse(missing.toString('utf8')).id, 'identity');
+  assert.equal(JSON.parse(incompatible.toString('utf8')).kind, 'business-module');
+  assert.deepEqual(CATALOGUE_FAULTS.map(fault => fault.code), ['MALFORMED_JSON', 'FIELD_MISSING', 'CONSTANT_INVALID']);
+  for (const fault of CATALOGUE_FAULTS) {
+    assert.equal(catalogueFaultEntry(fault), 'authority-pro/modules/identity.json');
+  }
+  assert.throws(() => mutateCatalogueDescriptor('{}', { ...CATALOGUE_FAULTS[1], apply: text => text }),
+    /CATALOGUE_FAULT_MUTATION_INVALID/);
+});
+
+test('catalogue fault verdict refuses any fabricated module, leaked detail or anonymous read', () => {
+  const ok = { booted: true, inventoryStatus: 503, inventoryCode: 'INVENTORY_UNAVAILABLE',
+    inventoryDetail: 'The module catalogue is unavailable.', modulesExposed: false, validationCodeExposed: false,
+    anonymousStatus: 401, anonymousCode: 'AUTHENTICATION_REQUIRED' };
+  assert.equal(catalogueFaultVerdict(ok), true);
+  for (const degraded of [{ booted: false }, { inventoryStatus: 200 }, { inventoryStatus: 403 },
+    { inventoryCode: 'AUTHORIZATION_DENIED' }, { inventoryDetail: 'The authorization service is unavailable.' },
+    { modulesExposed: true }, { validationCodeExposed: true }, { anonymousStatus: 200 },
+    { anonymousCode: 'SESSION_EXPIRED' }]) {
+    assert.equal(catalogueFaultVerdict({ ...ok, ...degraded }), false, JSON.stringify(degraded));
+  }
+});
+
+test('catalogue recovery demands the pre-fault payload hash', () => {
+  const baseline = 'c'.repeat(64);
+  assert.equal(catalogueRecoveryVerdict({ httpStatus: 200, payloadSha256: baseline, baselineSha256: baseline }), true);
+  assert.equal(catalogueRecoveryVerdict({ httpStatus: 200, payloadSha256: 'd'.repeat(64), baselineSha256: baseline }), false);
+  assert.equal(catalogueRecoveryVerdict({ httpStatus: 503, payloadSha256: baseline, baselineSha256: baseline }), false);
+  assert.equal(catalogueRecoveryVerdict({ httpStatus: 200, payloadSha256: null, baselineSha256: baseline }), false);
 });

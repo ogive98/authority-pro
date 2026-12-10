@@ -537,8 +537,8 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
       && afterWrites.status === 200 && afterSha256 === payloadSha256,
     { writes: writeAttempts, readStatus: afterWrites.status, unchanged: afterSha256 === payloadSha256 });
 
-  skip(6, 'inventory-descriptor-faults', 'malformed or incompatible descriptor fixtures are the L06 slice; no descriptor fault is injected here');
-  skip(7, 'inventory-error-does-not-fabricate', 'the catalogue-unavailable refusal needs a descriptor/startup fault; not injected in this slice');
+  // Descriptor-fault subchecks (items 6 and 7) are recorded by the runner's catalogue-fault
+  // phase, which boots run-owned jar copies; the matrix never relaunches the backend.
 
   // ----- item 9: stable error envelopes, no tenant-existence oracle, recovery -----
   const auditScope = scopeHeaders({ tenant: fixtures.tenantA });
