@@ -700,4 +700,24 @@ ACCESS EXCLUSIVE lock on `access.role_permissions` for roughly 5 seconds, releas
 by `ROLLBACK`; one baseline login/inventory/logout and one recovery inventory on a
 fresh run-owned session. No schema or row mutation, no main connection. Tooling at
 63 targeted tests and 301 total tooling tests with `check:docs` green (96 documents,
-1188 links). Execution awaits an explicit owner go.
+1188 links). Executed the same day after the owner go; see §18.1.
+
+#### 18.1 Execution result (2026-12-10) — 252 checks, 0 FAIL
+
+Executed at `4aa7b0f` with the unchanged command and phase A
+`run-20261210T082943Z`; evidence
+`tmp/l08-integrated/http-b3021391-b001-4b39-b5ea-23ad00c3cc13`: **252 checks,
+247 PASS, 5 named NOT RUN, 0 FAIL**, 486 requests (budget 600), `acceptance=false`.
+Item 9 `error-timeout-outage` PASS: the locked catalogue read hit the 5 s JDBC
+statement timeout after **3040 ms** and the boundary answered 503
+`INVENTORY_UNAVAILABLE` (`urn:authority-pro:problem:inventory-unavailable`, detail
+"The authorization service is unavailable.") with no tenant/company id, SQL state,
+stack or exception text in the body. `error-timeout-recovery` PASS after the
+`ROLLBACK`: the same session answered 200 with payload hash `d2bbfe1e…` equal to the
+pre-fault baseline; the frozen JAR remained `41e73911…`. Cleanup PASS (7 accounts and
+7 sessions retired, backend forced, port free); preservation PASS (dedicated and
+protected containers unchanged, catalog unchanged, main connection never made).
+Remaining named NOT RUN: `owned-backend-stop-report` (item 1), `auth-login-rotation`
+(item 2), `audit-operator-revocation-record` and `audit-trace-correlation` (item 8),
+`tx-pool-scope-clear-reuse` (item 10). Items remain NOT RUN (subchecks only); full
+L08 NOT APPROVED.
