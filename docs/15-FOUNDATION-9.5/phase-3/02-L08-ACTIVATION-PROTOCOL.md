@@ -747,3 +747,96 @@ saturation (no budget-feasible saturation fault)`), in the item 12 check limits
 and in `items.json` limitations. Item 12 remains NOT RUN (subchecks only). If the
 owner wants saturation proven later, it requires a separate protocol with its own
 budget, isolated instance and recovery criteria — not an extension of this sweep.
+
+## 20. Increment 10 — item 13 browser journeys (prepared 2026-12-10)
+
+Scope: the whole item 13, executed through the extended T4 UI harness
+(`tools/l07-ui.mjs` plus `tools/e2e/l07-ui.spec.mjs`) against the packaged JAR and
+the deployed frontend on the dedicated disposable database. The report contract is
+tightened: exactly eleven journeys must be `expected` with zero skipped,
+unexpected or flaky tests, and every journey must carry a 64-hex `dom-sha256`
+annotation of the document at its key step. Any deviation refuses the run with
+`JOURNEYS_INCOMPLETE`, `JOURNEYS_UNEXPECTED`, `JOURNEYS_SKIPPED` or
+`JOURNEYS_EVIDENCE_INVALID`.
+
+Journeys, as recorded in the journey evidence:
+
+1. `anonymous access redirects to the login page` — CSP header, `/login`
+   redirect and login title (carried from T4).
+2. `authenticated journey covers scope, navigation and four languages` — company
+   selection by name, owner chips, inventory/audit/preferences navigation and the
+   fr/en/it/ar loop with the `rtl` reload (carried from T4; selection no longer
+   depends on button position).
+3. `disabled account login is refused generically` — `l08-ui-disabled` is
+   refused with the single generic alert, no account-state leak.
+4. `account without membership sees no authorized scope` — `l08-ui-no-scope`
+   lands on the tenants page with the empty-state and no tenant list.
+5. `inactive membership is invisible to the scope surface` — `l08-ui-inactive`
+   (`memberships.active = false`) sees the same empty-state.
+6. `revoked session is refused on reload and loses the scope surface` — the real
+   `POST /api/v1/auth/sessions/revoke-others` is called from a Playwright request
+   context with the CSRF cookie and header; the reload lands on `/login` and the
+   overview is gone.
+7. `revoke without CSRF header is rejected and the browser session survives` —
+   the same endpoint without `X-XSRF-TOKEN` answers 403 `CSRF_REJECTED`, and the
+   browser document keeps its owner chips without a reload.
+8. `inventory outage is surfaced with a retry that recovers` — the inventory
+   transport is aborted at the browser route layer, the page must show the
+   unavailable state with a retry and no module toolbar, then the retry after
+   unroute must load the toolbar.
+9. `empty audit page renders the empty state without a table` — the audit
+   response is fulfilled with `items: []`, so the page must show the empty state
+   and no table.
+10. `role without the inventory permission is denied without any API request` —
+    the operator selects `UI company B`, where it is pinned as `TENANT_ADMIN`
+    only; the overview and inventory surfaces show the permission message and no
+    request ever reaches `/api/v1/platform/inventory`.
+11. `delayed bootstrap keeps every choice disabled until the first selection
+    applies` — the bootstrap response is delayed 2500 ms; while loading, every
+    choice button stays disabled and the first selection still applies alone.
+
+Fixtures added to `ui:l07:prepare`, in the same disposable database and marker:
+a second company `UI company B`, the operator pinned as `TENANT_ADMIN` on it
+(role without `platform.inventory.read`), and three negative identities —
+`l08-ui-disabled` (`status = 'disabled'`), `l08-ui-no-scope` (active, no
+membership) and `l08-ui-inactive` (membership `active = false`). The three
+identities reuse the operator's bcrypt hash copied inside the same transaction,
+so no new secret file, password or provisioning path is introduced; login still
+validates against the real credential store. Seeding remains idempotent under
+`ON CONFLICT` and touches only this disposable database.
+
+Evidence: `tmp/l07-ui/journey-<runId>.json` now carries `purpose:
+'l08-item-13'`, `journeys: 11` and `journeyEvidence: [{ title, status,
+domSha256 }]` — every journey title with the digest of its key document. The
+harness still re-checks the main-database fingerprint, the cluster identities,
+the protected-container snapshot, the artifact freshness, the 640 MiB floor and
+the free ports 8080/4200, and it stops its owned backend and frontend.
+
+Command sequence, unchanged in shape:
+
+```powershell
+npm run ui:l07:prepare
+npm run ui:l07:run
+npm run ui:l07:verify
+```
+
+Effects: `prepare` reuses or creates the marked disposable draft on
+`authority_pro_l07_ui_test` (migrations no-op expected, seed fixtures above,
+DPAPI operator credential kept or re-issued only if absent); `run` boots the
+packaged backend on 8080 and the built frontend on 4200, runs eleven Playwright
+Chromium journeys sequentially, writes the journey evidence and stops both
+processes; `verify` re-checks the marker and the cluster classification. No
+connection to the main `authority_pro` database is made.
+
+Limits: item 13 proves the packaged build and the deployed frontend on the
+disposable target. Journeys 8 and 9 inject transport failure and an empty
+payload at the browser route layer — they prove the UI contract, not a backend
+fault (backend faults are proven separately by items 6, 7 and 9); journeys 6
+and 7 exercise the real session endpoints and CSRF boundary; journey 11 delays
+a real bootstrap response. The DOM digests bind each journey to the document it
+observed at that run, not to a fixed baseline. Item 13 remains NOT RUN; full
+L08 NOT APPROVED; the named NOT RUN subchecks are unchanged.
+
+Tooling at 75 targeted harness tests (12 UI, 46 HTTP, 17 matrix) and 304 total
+tooling tests with `check:docs` green (96 documents, 1188 links). No database,
+container or browser execution was performed at preparation time.

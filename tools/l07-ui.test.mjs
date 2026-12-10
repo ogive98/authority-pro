@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  classifyCluster, classifyTarget, forbiddenEnvironmentKeys, guardMemory, redactSecrets,
-  requireFreshArtifact, validateDatabaseName, validateOperatorLogin, validateSecretLines,
+  EXPECTED_JOURNEYS, classifyCluster, classifyTarget, collectJourneys, forbiddenEnvironmentKeys, guardMemory,
+  redactSecrets, requireFreshArtifact, validateDatabaseName, validateJourneyReport, validateOperatorLogin,
+  validateSecretLines,
 } from './l07-ui.mjs';
 
 const marker = 'l07-ui-6f1d6d47-6a4a-4f4d-9c8e-6c3f8f2b1a01';
@@ -76,4 +77,43 @@ test('stale or missing artifacts are refused', () => {
   assert.equal(requireFreshArtifact(200, 100, 'backend jar'), 200);
   assert.throws(() => requireFreshArtifact(100, 200, 'backend jar'), /ARTIFACT_STALE/);
   assert.throws(() => requireFreshArtifact(Number.NaN, 200, 'backend jar'), /ARTIFACT_MISSING/);
+});
+
+const digest = 'b'.repeat(64);
+const journeyTitles = Array.from({ length: EXPECTED_JOURNEYS }, (_, index) => `journey ${index + 1}`);
+
+function journeyReport(titles, { status = 'expected', annotations = null, stats = {}, nested = false } = {}) {
+  const specs = titles.map(title => ({
+    title,
+    tests: [{ status, annotations: [], results: [{ status,
+      annotations: annotations ?? [{ type: 'dom-sha256', description: digest }] }] }],
+  }));
+  return {
+    stats: { expected: titles.length, unexpected: 0, flaky: 0, skipped: 0, ...stats },
+    suites: nested ? [{ title: 'root', specs: [], suites: [{ title: 'nested', specs }] }] : [{ title: 'l07-ui.spec.mjs', specs }],
+  };
+}
+
+test('the item 13 journey threshold is eleven distinct journeys', () => {
+  assert.equal(EXPECTED_JOURNEYS, 11);
+  const verdict = validateJourneyReport(journeyReport(journeyTitles), EXPECTED_JOURNEYS);
+  assert.equal(verdict.journeys.length, 11);
+  assert.deepEqual(verdict.titles, journeyTitles);
+  assert.deepEqual(collectJourneys(journeyReport(journeyTitles, { nested: true })), verdict.journeys);
+});
+
+test('journey reports below the threshold or with degraded outcomes are refused', () => {
+  assert.throws(() => validateJourneyReport(journeyReport(journeyTitles.slice(0, 10)), EXPECTED_JOURNEYS), /JOURNEYS_INCOMPLETE/);
+  assert.throws(() => validateJourneyReport(journeyReport(journeyTitles, { stats: { unexpected: 1 } }), EXPECTED_JOURNEYS), /JOURNEYS_UNEXPECTED/);
+  assert.throws(() => validateJourneyReport(journeyReport(journeyTitles, { stats: { flaky: 1 } }), EXPECTED_JOURNEYS), /JOURNEYS_UNEXPECTED/);
+  assert.throws(() => validateJourneyReport(journeyReport(journeyTitles, { stats: { skipped: 1 } }), EXPECTED_JOURNEYS), /JOURNEYS_SKIPPED/);
+});
+
+test('journey evidence needs a DOM digest and a unique title per journey', () => {
+  assert.throws(() => validateJourneyReport(journeyReport(journeyTitles, { annotations: [] }), EXPECTED_JOURNEYS), /JOURNEYS_EVIDENCE_INVALID/);
+  assert.throws(() => validateJourneyReport(journeyReport(journeyTitles, {
+    annotations: [{ type: 'dom-sha256', description: 'not-a-digest' }] }), EXPECTED_JOURNEYS), /JOURNEYS_EVIDENCE_INVALID/);
+  assert.throws(() => validateJourneyReport(journeyReport(journeyTitles, { status: 'skipped' }), EXPECTED_JOURNEYS), /JOURNEYS_EVIDENCE_INVALID/);
+  const duplicated = [...journeyTitles.slice(0, EXPECTED_JOURNEYS - 1), journeyTitles[0]];
+  assert.throws(() => validateJourneyReport(journeyReport(duplicated), EXPECTED_JOURNEYS), /JOURNEYS_EVIDENCE_INVALID/);
 });

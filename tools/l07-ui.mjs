@@ -29,6 +29,15 @@ const migrator = 'authority_pro_migrator';
 const runtime = 'authority_pro_runtime';
 const provisioner = 'authority_pro_provisioner';
 const operatorLogin = 'l07-ui-operator';
+export const EXPECTED_JOURNEYS = 11;
+const companyName = 'UI company';
+const companyB = '00000000-0000-4000-8000-000000000104';
+const companyBName = 'UI company B';
+const negativeActors = [
+  { login: 'l08-ui-disabled', status: 'disabled', membership: 'none' },
+  { login: 'l08-ui-no-scope', status: 'active', membership: 'none' },
+  { login: 'l08-ui-inactive', status: 'active', membership: 'inactive' },
+];
 const marker = /^l07-ui-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const systemDatabases = ['postgres', 'template0', 'template1'];
 const retainedDatabases = ['authority_pro_l03_app_test', 'authority_pro_l03_app_restore', 'authority_pro_l03_probe',
@@ -103,6 +112,46 @@ export function requireFreshArtifact(artifactMs, newestMs, label) {
   if (!Number.isFinite(artifactMs)) throw new Error(`ARTIFACT_MISSING ${label}`);
   if (artifactMs < newestMs) throw new Error(`ARTIFACT_STALE ${label} predates its sources; rebuild it first`);
   return artifactMs;
+}
+
+export function collectJourneys(report) {
+  const journeys = [];
+  const walk = suites => {
+    for (const suite of suites ?? []) {
+      for (const spec of suite.specs ?? []) {
+        const test = spec.tests?.[0];
+        const annotations = [...(test?.annotations ?? []), ...(test?.results?.[0]?.annotations ?? [])];
+        journeys.push({
+          title: spec.title,
+          status: test?.status ?? null,
+          domSha256: annotations.find(entry => entry?.type === 'dom-sha256')?.description ?? null,
+        });
+      }
+      walk(suite.suites);
+    }
+  };
+  walk(report?.suites);
+  return journeys;
+}
+
+export function validateJourneyReport(report, minimum) {
+  const stats = report?.stats ?? {};
+  const expected = Number(stats.expected ?? 0);
+  if (!Number.isFinite(expected) || expected < minimum) throw new Error('JOURNEYS_INCOMPLETE');
+  if ((stats.unexpected ?? 0) !== 0 || (stats.flaky ?? 0) !== 0) throw new Error('JOURNEYS_UNEXPECTED');
+  if ((stats.skipped ?? 0) !== 0) throw new Error('JOURNEYS_SKIPPED');
+  const journeys = collectJourneys(report);
+  if (journeys.length !== expected) throw new Error('JOURNEYS_EVIDENCE_INVALID');
+  const titles = new Set();
+  for (const journey of journeys) {
+    if (journey.status !== 'expected') throw new Error('JOURNEYS_EVIDENCE_INVALID');
+    if (typeof journey.title !== 'string' || journey.title.trim() === '' || titles.has(journey.title)) {
+      throw new Error('JOURNEYS_EVIDENCE_INVALID');
+    }
+    if (!/^[0-9a-f]{64}$/.test(journey.domSha256 ?? '')) throw new Error('JOURNEYS_EVIDENCE_INVALID');
+    titles.add(journey.title);
+  }
+  return { journeys, titles: [...titles] };
 }
 
 function protect(value, decrypt = false) {
@@ -252,12 +301,33 @@ async function seedFixtures(passwords) {
       await connection.query("INSERT INTO tenancy.sites (tenant_id, company_id, site_id, name) VALUES ($1, $2, $3, 'UI site') ON CONFLICT DO NOTHING", [tenant, company, site]);
       await connection.query('INSERT INTO tenancy.memberships (user_id, tenant_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [operatorId, tenant]);
       await connection.query("INSERT INTO access.membership_roles (user_id, tenant_id, role_code, company_id) VALUES ($1, $2, 'TENANT_OWNER', $3) ON CONFLICT DO NOTHING", [operatorId, tenant, company]);
+      await connection.query('INSERT INTO tenancy.companies (tenant_id, company_id, name) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [tenant, companyB, companyBName]);
+      await connection.query("INSERT INTO access.membership_roles (user_id, tenant_id, role_code, company_id) VALUES ($1, $2, 'TENANT_ADMIN', $3) ON CONFLICT DO NOTHING", [operatorId, tenant, companyB]);
+      const credential = await connection.query('SELECT 1 FROM identity.password_credentials WHERE user_id = $1', [operatorId]);
+      if (credential.rows.length !== 1) throw new Error('OPERATOR_CREDENTIALS_MISSING');
+      const actors = {};
+      for (const actor of negativeActors) {
+        const existing = await connection.query('SELECT user_id::text AS id FROM identity.users WHERE login_normalized = $1', [actor.login]);
+        const actorId = existing.rows.length === 1 ? existing.rows[0].id : randomUUID();
+        if (existing.rows.length === 0) {
+          await connection.query('INSERT INTO identity.users (user_id, login_normalized, display_name, status) VALUES ($1, $2, $2, $3)', [actorId, actor.login, actor.status]);
+        } else {
+          await connection.query('UPDATE identity.users SET status = $2 WHERE user_id = $1', [actorId, actor.status]);
+        }
+        await connection.query("INSERT INTO identity.password_credentials (user_id, password_hash, scheme) SELECT $1, password_hash, scheme FROM identity.password_credentials WHERE user_id = $2 ON CONFLICT (user_id) DO NOTHING", [actorId, operatorId]);
+        if (actor.membership === 'inactive') {
+          await connection.query("SELECT set_config('app.user_id', $1, true)", [actorId]);
+          await connection.query('INSERT INTO tenancy.memberships (user_id, tenant_id, active) VALUES ($1, $2, false) ON CONFLICT (user_id, tenant_id) DO UPDATE SET active = false', [actorId, tenant]);
+          await connection.query("SELECT set_config('app.user_id', $1, true)", [operatorId]);
+        }
+        actors[actor.login] = actorId;
+      }
       await connection.query('COMMIT');
     } catch (error) {
       await connection.query('ROLLBACK');
       throw error;
     }
-    return { operatorId, tenant, company, site };
+    return { operatorId, tenant, company, companyB, site, actors };
   } catch (error) {
     throw new Error(`FIXTURE_SEED_FAILED ${String(error && error.code ? error.code : 'refused')}`);
   } finally {
@@ -534,7 +604,10 @@ async function run(passwords) {
     const child = spawn(process.execPath, [cli, 'test', '--config', join(root, 'tools/e2e/playwright.config.mjs')], {
       cwd: root, windowsHide: true, timeout: 240000,
       env: { ...sanitizedEnvironment(process.env), L07_BASE_URL: 'http://127.0.0.1:4200',
-        L07_OPERATOR_LOGIN: operatorLogin, L07_SECRET_FILE: secretFile, L07_REPORT: reportFile } });
+        L07_OPERATOR_LOGIN: operatorLogin, L07_SECRET_FILE: secretFile, L07_REPORT: reportFile,
+        L08_UI_COMPANY_A: companyName, L08_UI_COMPANY_B: companyBName,
+        L08_UI_DISABLED_LOGIN: negativeActors[0].login, L08_UI_NO_SCOPE_LOGIN: negativeActors[1].login,
+        L08_UI_INACTIVE_LOGIN: negativeActors[2].login } });
     child.stdout.resume();
     child.stderr.resume();
     const closed = new Promise(resolvePromise => child.once('close', code => resolvePromise(code)));
@@ -542,10 +615,7 @@ async function run(passwords) {
     if (code === 'timeout') { child.kill('SIGKILL'); throw new Error('PLAYWRIGHT_TIMEOUT'); }
     if (code !== 0) throw new Error(`PLAYWRIGHT_FAILED exit=${code}`);
     const report = JSON.parse(readFileSync(reportFile, 'utf8'));
-    const stats = report.stats ?? {};
-    const journeys = Number(stats.expected ?? 0);
-    if (!Number.isFinite(journeys) || journeys < 2) throw new Error('JOURNEYS_INCOMPLETE');
-    if ((stats.unexpected ?? 0) !== 0 || (stats.flaky ?? 0) !== 0) throw new Error('JOURNEYS_UNEXPECTED');
+    const { journeys } = validateJourneyReport(report, EXPECTED_JOURNEYS);
     await destination(passwords);
     const afterMain = await fingerprint(passwords);
     assert.equal(afterMain, beforeMain, 'Main database changed during browser journeys');
@@ -554,13 +624,13 @@ async function run(passwords) {
     const playwrightVersion = JSON.parse(readFileSync(playwrightPackage, 'utf8')).version;
     const documentPolicy = documentCsp(readFileSync(join(dist, 'index.html'), 'utf8'));
     writeFileSync(join(directory, `journey-${runId}.json`), `${JSON.stringify({
-      version: 1, runId, database: databaseName, marker: markerText, operatorLogin,
-      journeys, playwright: playwrightVersion, browser: 'chromium', baseUrl: 'http://127.0.0.1:4200',
+      version: 1, runId, database: databaseName, marker: markerText, operatorLogin, purpose: 'l08-item-13',
+      journeys: journeys.length, journeyEvidence: journeys, playwright: playwrightVersion, browser: 'chromium', baseUrl: 'http://127.0.0.1:4200',
       checkedAt: new Date().toISOString(), jar: sha(readFileSync(jar)), dist: sha(readFileSync(join(dist, 'index.html'))),
       documentPolicy: sha(documentPolicy),
       mainDatabaseUnchanged: true, otherDatabasesUnchanged: true, protectedContainersUnchanged: true },
     null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-    console.log(`L07_UI_JOURNEYS_OK journeys=${journeys} database=${databaseName}`);
+    console.log(`L07_UI_JOURNEYS_OK journeys=${journeys.length} database=${databaseName}`);
     console.log(`L07_EVIDENCE tmp/l07-ui/journey-${runId}.json`);
   } finally {
     if (frontendServer) await new Promise(resolvePromise => frontendServer.close(resolvePromise));
