@@ -721,3 +721,29 @@ Remaining named NOT RUN: `owned-backend-stop-report` (item 1), `auth-login-rotat
 (item 2), `audit-operator-revocation-record` and `audit-trace-correlation` (item 8),
 `tx-pool-scope-clear-reuse` (item 10). Items remain NOT RUN (subchecks only); full
 L08 NOT APPROVED.
+
+## 19. Item 12 — global admission saturation (documented limit, never executed)
+
+Decision: global admission saturation is recorded as a **named, intentional limit**
+of the HTTP sweep, not as a pending execution. Rationale, grounded in the
+qualification already recorded: item 12 carries eight PASS subchecks (anonymous
+session-route sweep, login CSRF requirement, missing-CSRF unsafe routes, wrong
+methods, sanitized unknown paths, bounded denial burst of 403
+`AUTHORIZATION_DENIED` with the owner read still 200 afterwards, no session state
+change, store-outage admission). The bounded denial burst already exercises
+repeated refusals and proves they neither change state nor block a legitimate read.
+A true saturation probe would have to flood admission beyond its capacity; two
+independent obstacles make that incompatible with this protocol: (1) the sweep
+runs under a hard 600-request global budget and a 10-minute deadline, so a
+saturation flood would starve the remaining checks and invalidate the run's
+completeness claim; (2) suppressing admission by design denies every probe that
+follows, so the same run could no longer distinguish a global-saturation effect
+from an unrelated outage. Saturating a shared admission store from this host would
+also conflict with the disposable-target and preservation rules.
+
+Consequence: no command is presented for this subcheck, nothing was injected, and
+none may be claimed. The limit is stated in the plan (`excluded: global admission
+saturation (no budget-feasible saturation fault)`), in the item 12 check limits
+and in `items.json` limitations. Item 12 remains NOT RUN (subchecks only). If the
+owner wants saturation proven later, it requires a separate protocol with its own
+budget, isolated instance and recovery criteria — not an extension of this sweep.

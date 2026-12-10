@@ -791,7 +791,7 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
   pass(12, 'sweep-bounded-denial-burst',
     burst.every(entry => entry.status === 403 && entry.code === 'AUTHORIZATION_DENIED') && afterBurst.status === 200,
     { attempts: burst.length, statuses: [...new Set(burst.map(entry => entry.status))], ownerReadAfter: afterBurst.status },
-    ['admission suppression counters are not observable over HTTP', '600-request global saturation and store-outage admission are NOT RUN']);
+    ['admission suppression counters are not observable over HTTP', 'global admission saturation is intentionally NOT RUN: exhausting admission capacity would consume the 600-request budget and starve the remaining sweep; store-outage admission is recorded separately']);
 
   const afterSweep = await sessions(ownerJar);
   pass(12, 'sweep-no-state-change',
