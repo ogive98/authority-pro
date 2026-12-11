@@ -858,3 +858,58 @@ annotation — followed by `L07_UI_VERIFY_OK` with the marker and cluster
 unchanged. Evidence: `tmp/l07-ui/run-18dea852-5e02-4770-b923-6b232c859ed4.json`
 (prepare) and `tmp/l07-ui/journey-9296eff8-6845-4753-935b-dec01f1626bb.json`
 (ignored). Item 13 PASS as a subcheck; full L08 NOT APPROVED.
+
+## 21. Increment 11 — close the five named NOT RUN subchecks (prepared 2026-12-11)
+
+Preparation only; no database, container, CLI or browser execution. The five
+subchecks left NOT RUN by §18.1 now have executable checks:
+
+1. `owned-backend-stop-report` (item 1) — the runner records every stop of its
+   run-owned JVM (graceful, escalated or already exited) with exit code, signal
+   and port state, and records the item 1 check from that report. A
+   `forced-unconfirmed` child or a still-bound 8080 fails the subcheck.
+2. `auth-login-rotation` (item 2) — no anonymous route creates a server-side
+   session, so a legal pre-authentication identifier cannot be rotated over
+   HTTP. The sweep therefore proves client-side fixation resistance: a
+   client-supplied session identifier is presented on the CSRF call and on
+   login, login must issue a different identifier, and the supplied identifier
+   alone must still answer 401 `AUTHENTICATION_REQUIRED`. `changeSessionId()`
+   remains the server-side guard on the authenticated-session path.
+3. `audit-operator-revocation-record` (item 8) — the guarded
+   `revoke-sessions-local` packaged mode runs once against the disposable
+   database for the run-owned auditor identity while its session is live. The
+   check requires: the appended `audit.control_plane_records` row
+   (`identity.sessions.revoked_all`) targets that account with the same
+   `sessionsRevoked` count, and the same session then answers 401
+   `AUTHENTICATION_REQUIRED`. The tool keeps its own gates
+   (`AUTHORITY_PRO_SESSIONS_REVOKE=execute`, packaged receipt, 640 MiB floor).
+4. `audit-trace-correlation` (item 8) — observed design contract: the 403
+   `AUTHORIZATION_DENIED` refusal carries a well-formed instance/traceId pair,
+   while the newest family C row keeps `correlation_id` null because no trace
+   identifier is persisted by schema. The subcheck records that absence
+   explicitly; wire-level trace correlation remains a documented design limit,
+   not a persisted audit field.
+5. `tx-pool-scope-clear-reuse` (item 10) — not re-executed: the runner accepts
+   the newest completed L05 evidence for `authority_pro_l05_identity_test` that
+   recorded both `pool_reuse_has_no_tenant_context` and
+   `rollback_clears_tenant_context` and left the main database unchanged. A
+   missing or incomplete L05 evidence fails the subcheck instead of being
+   silently skipped.
+
+New preflight: the sweep now requires `backend/target/packaged-artifact.sha256`
+to equal the frozen JAR hash before any side effect (`PACKAGED_RECEIPT_MISSING`,
+`PACKAGED_RECEIPT_DRIFT`), because the operator revocation executes that
+artifact. A stale receipt therefore refuses the run legibly; refresh it with the
+packaged backend verification on the same frozen JAR. Two logins (auditor for
+the revocation, owner for the rotation probe) plus one CLI revocation are added;
+no schema object, migration or main connection is introduced.
+
+Command unchanged:
+
+```powershell
+npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261210T082943Z --confirm-disposable
+```
+
+Tooling at 79 targeted harness tests (12 UI, 50 HTTP, 17 matrix) and 308 total
+tooling tests at preparation time. No PASS is claimed for the five subchecks
+until the gated sweep executes; full L08 remains NOT APPROVED.

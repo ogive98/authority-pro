@@ -121,7 +121,42 @@ export function validateEvidence(value, secrets = []) {
   return text;
 }
 
-export function createClient({ fetchImpl = fetch, signal, secrets = [], budget = { count: 0, maximum: 600 } } = {}) {
+// The five former named NOT RUN subchecks are closed by reference or by an observable
+// contract. Pooled JDBC reuse and rollback scope clearing stay the L05 qualification: only a
+// completed L05 run that recorded both checks and kept the main database unchanged is
+// accepted, newest first by createdAt.
+export const L05_POOL_CHECKS = Object.freeze(['pool_reuse_has_no_tenant_context', 'rollback_clears_tenant_context']);
+
+export function selectL05PoolEvidence(runs) {
+  const eligible = (Array.isArray(runs) ? runs : [])
+    .filter(entry => entry?.value?.database === 'authority_pro_l05_identity_test'
+      && Array.isArray(entry.value.checks)
+      && L05_POOL_CHECKS.every(name => entry.value.checks.includes(name))
+      && entry.value.mainDatabaseUnchanged === true)
+    .sort((left, right) => String(right.value.createdAt ?? '').localeCompare(String(left.value.createdAt ?? '')));
+  return eligible[0] ?? null;
+}
+
+export function validatePackagedReceipt(receipt, digest) {
+  demand(/^[0-9a-f]{64}\r?\n?$/.test(String(receipt ?? ''))
+    && String(receipt).trim() === digest, 'PACKAGED_RECEIPT_DRIFT');
+}
+
+export function ownedStopVerdict(stops, portFree) {
+  const entries = (Array.isArray(stops) ? stops : []).map(entry => ({
+    status: entry?.status ?? null, exitCode: entry?.exitCode ?? null,
+    signalCode: entry?.signalCode ?? null, portFree: entry?.portFree === true,
+  }));
+  return {
+    pass: entries.length > 0 && portFree === true
+      && entries.every(entry => ['stopped', 'forced', 'already-exited'].includes(entry.status)),
+    observed: { stops: entries, finalPortFree: portFree === true },
+  };
+}
+
+export function createClient({ fetchImpl = fetch, signal, secrets = [], budget = { count: 0, maximum: 600 }, forgedSession } = {}) {
+  demand(forgedSession === undefined || (typeof forgedSession === 'string' && forgedSession.length > 0 && forgedSession.length < 256),
+    'SESSION_COOKIE_INVALID');
   const cookies = new Map();
   let lastSessionCookie;
   return {
@@ -133,7 +168,13 @@ export function createClient({ fetchImpl = fetch, signal, secrets = [], budget =
       demand(++budget.count <= budget.maximum, 'HTTP_BUDGET_EXCEEDED');
       const headers = new Headers(options.headers);
       for (const key of ['host', 'cookie', 'authorization', 'x-xsrf-token']) demand(!headers.has(key), 'HTTP_HEADER_OVERRIDE_REFUSED');
-      if (cookies.size) headers.set('Cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+      // A client-supplied session identifier is presented until login issues its own; the
+      // fixating identifier itself is never stored or recorded.
+      const stored = [...cookies].map(([name, value]) => `${name}=${value}`).join('; ');
+      const cookieHeader = !cookies.has('AUTHORITY_PRO_SESSION') && forgedSession
+        ? [stored, `AUTHORITY_PRO_SESSION=${forgedSession}`].filter(Boolean).join('; ')
+        : stored;
+      if (cookieHeader) headers.set('Cookie', cookieHeader);
       const csrf = options.csrf ?? 'valid';
       demand(['valid', 'missing', 'invalid'].includes(csrf), 'HTTP_CSRF_OPTION_INVALID');
       if (csrf !== 'missing' && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
@@ -875,6 +916,9 @@ export async function main(args) {
   const marker = validatePhaseA(phaseHeader, phaseItems);
   const frozen = freezeInputs();
   demand(frozen.hashes[jarPath] === phaseHeader.artifacts.backendJar.sha256, 'PHASE_A_JAR_DRIFT');
+  const packagedReceipt = join(root, 'backend/target/packaged-artifact.sha256');
+  demand(existsSync(packagedReceipt), 'PACKAGED_RECEIPT_MISSING');
+  validatePackagedReceipt(readFileSync(packagedReceipt, 'utf8'), frozen.hashes[jarPath]);
   const runId = randomUUID();
   const directory = join(root, 'tmp/l08-integrated', `http-${runId}`);
   mkdirSync(directory, { recursive: false });
@@ -895,7 +939,16 @@ export async function main(args) {
   let owner;
   let backend;
   let stopping;
-  const stopBackend = () => { stopping ??= stopChild(backend); return stopping; };
+  const stopReports = [];
+  const stopBackend = async () => {
+    stopping ??= stopChild(backend);
+    const child = backend;
+    const result = await stopping;
+    const portFree = await portIsFree(8080);
+    stopReports.push({ status: result.status, exitCode: child?.exitCode ?? null,
+      signalCode: child?.signalCode ?? null, portFree });
+    return result;
+  };
   const onAbort = () => { if (backend) void stopBackend(); };
   abort.signal.addEventListener('abort', onAbort, { once: true });
   let before;
@@ -949,7 +1002,62 @@ export async function main(args) {
     verifyListener(backend);
     const { runHttpMatrix } = await import('./l08-http-matrix.mjs');
     await runHttpMatrix(matrixOptions({ owner, fixtures, password, secrets, record, role: roles.runtime,
-      client: () => createClient({ signal: abort.signal, secrets, budget }) }));
+      client: options => createClient({ signal: abort.signal, secrets, budget, ...options }) }));
+    demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
+    // Item 10 cross-reference: pooled JDBC reuse and rollback scope clearing stay the isolated
+    // L05 qualification. No statement is re-executed here; only a completed L05 run that
+    // recorded both checks and kept the main database unchanged is accepted.
+    const l05Directory = join(root, 'tmp/l05-identity');
+    const l05Runs = existsSync(l05Directory)
+      ? readdirSync(l05Directory).filter(name => /^run-[0-9a-f-]+\.json$/.test(name)).map(name => {
+        try {
+          return { file: `tmp/l05-identity/${name}`, value: JSON.parse(readFileSync(join(l05Directory, name), 'utf8')) };
+        } catch { return null; }
+      }).filter(Boolean)
+      : [];
+    const l05Evidence = selectL05PoolEvidence(l05Runs);
+    record({ item: 10, name: 'tx-pool-scope-clear-reuse',
+      status: l05Evidence ? 'PASS' : 'FAIL',
+      observed: l05Evidence
+        ? { evidence: l05Evidence.file, runId: l05Evidence.value.runId, createdAt: l05Evidence.value.createdAt,
+          checks: L05_POOL_CHECKS, mainDatabaseUnchanged: l05Evidence.value.mainDatabaseUnchanged }
+        : { evidence: null, candidates: l05Runs.length },
+      limits: ['not re-executed here: the L05 identity qualification exercises pooled JDBC reuse and rollback scope clearing on authority_pro_l05_identity_test',
+        'the reference is accepted only from a completed L05 run that recorded both checks and left the main database unchanged'] });
+    // Item 8: operator-issued global revocation is CLI-only (no administrative HTTP route). The
+    // guarded revoke-sessions-local mode runs on the disposable database against one live
+    // run-owned session; the append must survive and the revoked session must fail closed.
+    const revocationJar = createClient({ signal: abort.signal, secrets, budget });
+    await revocationJar.request('GET', '/api/v1/auth/csrf');
+    const revocationLogin = await revocationJar.request('POST', '/api/v1/auth/login',
+      { body: { login: fixtures.auditor.login, password } });
+    const revocationMe = await revocationJar.request('GET', '/api/v1/auth/me');
+    const revocationTool = spawnSync(process.execPath,
+      [join(root, 'tools/operator-sessions.mjs'), '--execute', '--database', DATABASE, '--account', fixtures.auditor.login],
+      { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 120000, maxBuffer: 64 * 1024,
+        env: { ...process.env, AUTHORITY_PRO_SESSIONS_REVOKE: 'execute' } });
+    const revocationCount = Number(/SESSIONS_REVOKED sessions=(\d+)/.exec(revocationTool.stdout ?? '')?.[1] ?? NaN);
+    const revokedMe = await revocationJar.request('GET', '/api/v1/auth/me');
+    const revocationAudit = (await owner.query("SELECT target_id, actor_id, correlation_id, metadata->>'sessionsRevoked' AS sessions "
+      + "FROM audit.control_plane_records WHERE action_code='identity.sessions.revoked_all' AND target_id=$1 "
+      + 'ORDER BY occurred_at DESC, record_id DESC LIMIT 1', [fixtures.auditor.id])).rows[0];
+    record({ item: 8, name: 'audit-operator-revocation-record',
+      status: !revocationTool.error && revocationTool.status === 0
+        && revocationLogin.status === 204 && revocationMe.status === 200
+        && revokedMe.status === 401 && revokedMe.body?.code === 'AUTHENTICATION_REQUIRED'
+        && Number.isSafeInteger(revocationCount) && revocationCount >= 1
+        && revocationAudit?.target_id === fixtures.auditor.id
+        && Number(revocationAudit?.sessions) === revocationCount
+        ? 'PASS' : 'FAIL',
+      observed: { login: revocationLogin.status, meBefore: revocationMe.status,
+        meAfter: revokedMe.status, sessionsRevoked: Number.isSafeInteger(revocationCount) ? revocationCount : null,
+        auditRows: revocationAudit ? 1 : 0, action: 'identity.sessions.revoked_all',
+        auditTargetMatches: revocationAudit?.target_id === fixtures.auditor.id,
+        operatorPresent: typeof revocationAudit?.actor_id === 'string',
+        correlationId: revocationAudit?.correlation_id ?? null },
+      limits: ['the guarded revoke-sessions-local packaged mode runs once on the disposable database; no administrative HTTP route exists',
+        'the tool refuses without AUTHORITY_PRO_SESSIONS_REVOKE=execute, the packaged receipt and the 640 MiB floor'] });
+    await revocationJar.request('POST', '/api/v1/auth/logout');
     demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
     // Pre-fault inventory baseline: the catalogue-fault phase must restore exactly this payload.
     const baselineJar = createClient({ signal: abort.signal, secrets, budget });
@@ -1154,6 +1262,15 @@ export async function main(args) {
       cleanup.backend = await stopBackend();
       cleanup.portFree = await portIsFree(8080);
       if (cleanup.backend.status === 'forced-unconfirmed' || !cleanup.portFree) failure ??= 'BACKEND_STOP_UNCONFIRMED';
+    }
+    if (stopReports.length && !failure) {
+      try {
+        const verdict = ownedStopVerdict(stopReports, cleanup.portFree);
+        record({ item: 1, name: 'owned-backend-stop-report',
+          status: verdict.pass ? 'PASS' : 'FAIL', observed: verdict.observed,
+          limits: ['the runner records every stop of its run-owned JVM: graceful, escalated, or already exited',
+            'a forced-unconfirmed child or a still-bound port fails the subcheck'] });
+      } catch { failure ??= 'BACKEND_STOP_CONFIRMATION_FAILED'; }
     }
     try {
       if (owner && fixtures) cleanup.fixtures = await retireFixtures(owner, fixtures);

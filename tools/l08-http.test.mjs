@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   BOOT_REFUSALS, CATALOGUE_FAULTS, COMMIT_FAULT_SCHEMA, COMMIT_FAULT_TRIGGER, DATABASE, FAULT_SCHEMA, FAULT_TRIGGER,
-  SESSION_PRIVILEGES, SESSION_ROLE, SESSION_TABLES, TIMEOUT_LOCK_SQL, catalogueFaultEntry, catalogueFaultVerdict,
+  L05_POOL_CHECKS, SESSION_PRIVILEGES, SESSION_ROLE, SESSION_TABLES, TIMEOUT_LOCK_SQL, catalogueFaultEntry, catalogueFaultVerdict,
+  ownedStopVerdict, selectL05PoolEvidence, validatePackagedReceipt,
   payloadRecoveryVerdict, timeoutFaultVerdict,
   clockValues, connectionOptions, createClient, flywayChecksum, main, matrixOptions, mutateCatalogueDescriptor,
   parseArguments, recordCheck, retireFixtures, retentionControls, retentionDeleted, seedFixtures, sessionControls,
@@ -194,6 +195,65 @@ test('HTTP client prevents cookie, host and token injection from caller headers'
   for (const header of ['Host', 'Cookie', 'Authorization', 'X-XSRF-TOKEN']) {
     await assert.rejects(client.request('GET', '/api/v1/auth/me', { headers: { [header]: 'x' } }), /HTTP_HEADER_OVERRIDE_REFUSED/);
   }
+});
+
+test('a supplied session identifier is never adopted and login issues a different one', async () => {
+  const forged = Buffer.from('00000000-0000-4000-8000-00000000000f').toString('base64');
+  const sent = [];
+  const client = createClient({ forgedSession: forged, fetchImpl: async (_url, options) => {
+    sent.push(options.headers);
+    return sent.length === 1
+      ? response(204, undefined, [`XSRF-TOKEN=${csrf}; Path=/`])
+      : response(204, undefined, [`AUTHORITY_PRO_SESSION=${cookie}; Path=/; HttpOnly; SameSite=Lax`]);
+  } });
+  await client.request('GET', '/api/v1/auth/csrf');
+  assert.equal(sent[0].get('Cookie'), `AUTHORITY_PRO_SESSION=${forged}`);
+  await client.request('POST', '/api/v1/auth/login', { body: { login: 'l08-test-1', password: 'test-password' } });
+  assert.equal(sent[1].get('Cookie'), `XSRF-TOKEN=${csrf}; AUTHORITY_PRO_SESSION=${forged}`);
+  assert.equal(client.lastSessionCookie(), cookie);
+  assert.notEqual(client.lastSessionCookie(), forged);
+  const probe = createClient({ forgedSession: forged, fetchImpl: async (_url, options) => {
+    assert.equal(options.headers.get('Cookie'), `AUTHORITY_PRO_SESSION=${forged}`);
+    return response(401, { code: 'AUTHENTICATION_REQUIRED' });
+  } });
+  assert.equal((await probe.request('GET', '/api/v1/auth/me')).status, 401);
+  assert.throws(() => createClient({ forgedSession: '' }), /SESSION_COOKIE_INVALID/);
+});
+
+test('owned stop reports pass only with confirmed exits and a free port', () => {
+  assert.equal(ownedStopVerdict([{ status: 'stopped', exitCode: 0, signalCode: null, portFree: true }], true).pass, true);
+  assert.equal(ownedStopVerdict([{ status: 'forced', exitCode: null, signalCode: 'SIGKILL', portFree: true }], true).pass, true);
+  assert.equal(ownedStopVerdict([{ status: 'already-exited', exitCode: 0 }], true).pass, true);
+  assert.equal(ownedStopVerdict([{ status: 'forced-unconfirmed' }], true).pass, false);
+  assert.equal(ownedStopVerdict([{ status: 'stopped' }], false).pass, false);
+  assert.equal(ownedStopVerdict([], true).pass, false);
+  assert.deepEqual(ownedStopVerdict([{ status: 'stopped', portFree: true }], true).observed,
+    { stops: [{ status: 'stopped', exitCode: null, signalCode: null, portFree: true }], finalPortFree: true });
+});
+
+test('the packaged receipt must pin the exact frozen JAR before the CLI revocation runs', () => {
+  validatePackagedReceipt(`${'a'.repeat(64)}\n`, 'a'.repeat(64));
+  validatePackagedReceipt('a'.repeat(64), 'a'.repeat(64));
+  for (const receipt of ['', 'not-a-digest', `${'a'.repeat(64)}\n${'b'.repeat(64)}`, 'a'.repeat(63)]) {
+    assert.throws(() => validatePackagedReceipt(receipt, 'a'.repeat(64)), /PACKAGED_RECEIPT_DRIFT/);
+  }
+  assert.throws(() => validatePackagedReceipt(`${'a'.repeat(64)}\n`, 'b'.repeat(64)), /PACKAGED_RECEIPT_DRIFT/);
+});
+
+test('the pool-scope cross-reference accepts only a complete unchanged L05 run, newest first', () => {
+  const complete = { file: 'tmp/l05-identity/run-b.json', value: { database: 'authority_pro_l05_identity_test',
+    createdAt: '2026-11-28T10:45:05.355Z', runId: 'b', checks: [...L05_POOL_CHECKS], mainDatabaseUnchanged: true } };
+  const older = { file: 'tmp/l05-identity/run-a.json', value: { ...complete.value, runId: 'a',
+    createdAt: '2026-11-27T10:45:05.355Z' } };
+  const changed = { file: 'tmp/l05-identity/run-c.json', value: { ...complete.value, runId: 'c',
+    createdAt: '2026-11-29T10:45:05.355Z', mainDatabaseUnchanged: false } };
+  const partial = { file: 'tmp/l05-identity/run-d.json', value: { ...complete.value, runId: 'd',
+    createdAt: '2026-11-30T10:45:05.355Z', checks: [L05_POOL_CHECKS[0]] } };
+  const foreign = { file: 'tmp/l05-identity/run-e.json', value: { ...complete.value, runId: 'e',
+    createdAt: '2026-12-01T10:45:05.355Z', database: 'authority_pro_l05_other_test' } };
+  assert.equal(selectL05PoolEvidence([older, complete, changed, partial, foreign])?.value.runId, 'b');
+  assert.equal(selectL05PoolEvidence([partial, changed, foreign]), null);
+  assert.equal(selectL05PoolEvidence([]), null);
 });
 
 test('HTTP client retains credentials only in memory and returns value-free cookie metadata', async () => {

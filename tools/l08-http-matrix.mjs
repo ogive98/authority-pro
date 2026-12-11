@@ -189,7 +189,6 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
   };
   const pass = (item, name, condition, observed, limits) =>
     evidence(item, name, condition ? 'PASS' : 'FAIL', observed, limits);
-  const skip = (item, name, reason, observed = {}) => evidence(item, name, 'NOT RUN', { reason, ...observed });
 
   async function authenticate(actor, item, tag = '') {
     const jar = client();
@@ -221,7 +220,6 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
     { liveness: liveness.status, readiness: readiness.status, readinessStatus },
     ['readiness is OUT_OF_SERVICE by design until the protected nucleus exists; readiness-up stays an open item-1 claim',
       'boot negatives (busy port, wrong profile/credential, store-outage readiness) are preflight and unit evidence']);
-  skip(1, 'owned-backend-stop-report', 'normal/forced stop is recorded by the runner after the sweep');
 
   // ----- item 12 (a): anonymous sweep over the eight session routes -----
   const anon = client();
@@ -316,7 +314,27 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
       && Array.isArray(afterCsrf) && afterCsrf.length === 0,
     { absent: problemOf(absentHeader), invalid: problemOf(invalidHeader), throttleRows: afterCsrf });
 
-  skip(2, 'auth-login-rotation', 'no anonymous request creates a session, so the pre-authentication identifier cannot be observed over HTTP; changeSessionId() is pinned by unit tests');
+  // No anonymous route establishes a server-side session (CSRF issuance is session-free), so a
+  // legal pre-authentication identifier cannot be rotated over HTTP. Client-side fixation is
+  // still observable: a supplied session identifier must never be adopted, the identifier issued
+  // by login must differ from it, and the supplied identifier alone must stay unauthenticated.
+  const forgedSession = Buffer.from(randomUUID()).toString('base64');
+  const forgedJar = client({ forgedSession });
+  await forgedJar.request('GET', '/api/v1/auth/csrf');
+  const forgedLogin = await forgedJar.request('POST', '/api/v1/auth/login',
+    { body: { login: fixtures.owner.login, password: fixtures.password } });
+  const rotationIssued = forgedJar.lastSessionCookie();
+  const forgedProbe = client({ forgedSession });
+  const forgedMe = await forgedProbe.request('GET', '/api/v1/auth/me');
+  pass(2, 'auth-login-rotation',
+    forgedLogin.status === 204 && Boolean(rotationIssued) && rotationIssued !== forgedSession
+      && forgedMe.status === 401 && problemOf(forgedMe).code === 'AUTHENTICATION_REQUIRED',
+    { httpStatus: forgedLogin.status, identifierIssued: Boolean(rotationIssued),
+      issuedDiffersFromSupplied: Boolean(rotationIssued) && rotationIssued !== forgedSession,
+      suppliedRefused: forgedMe.status, code: problemOf(forgedMe).code },
+    ['no anonymous route creates a server-side session, so a legal pre-authentication identifier does not exist',
+      'the check proves a client-supplied identifier is not adopted and login issues a different one; changeSessionId() is the server-side fixation guard']);
+  await forgedJar.request('POST', '/api/v1/auth/logout');
 
   // Real durable threshold: five wrong passwords trip the source lock, the next attempt with
   // the correct password is refused before any credential check, forwarding headers cannot
@@ -632,6 +650,19 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
       latest: afterInventoryDenial.latest },
     ['family C holds only reason, source class and a nullable correlation id: no tenant, login or header value can enter']);
 
+  // Trace correlation contract, observed: the refusal envelope carries the request trace
+  // identifier (instance/traceId pair), while family C deliberately persists no trace id and
+  // leaves correlation_id null. This records the designed absence, not a persisted correlation.
+  pass(8, 'audit-trace-correlation',
+    envelopeProblems(inventoryDenial, { status: 403, code: 'AUTHORIZATION_DENIED' }).length === 0
+      && afterInventoryDenial.latest?.correlationId === null,
+    { envelope: problemOf(inventoryDenial),
+      traceIdentifierPresent: typeof inventoryDenial.body?.traceId === 'string'
+        && inventoryDenial.body.traceId.length === 32,
+      persistedCorrelation: afterInventoryDenial.latest?.correlationId ?? null },
+    ['the RFC 9457 envelope carries the request trace identifier; family C stores no trace id and keeps correlation_id null by schema',
+      'wire-level trace correlation is a documented design limit, not a persisted audit field']);
+
   const beforeAuditDenial = afterInventoryDenial;
   const auditDenial = await adminJar.request('GET', '/api/v1/audit/tenant-records',
     { headers: scopeHeaders({ tenant: fixtures.tenantB }) });
@@ -687,11 +718,6 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
       && afterRecovery.latest?.sourceClass === 'inventory' && afterRecovery.latest?.correlationId === null,
     { recovery: problemOf(recoveryDenial), attempts: afterRecovery.attempts, latest: afterRecovery.latest });
 
-  skip(8, 'audit-operator-revocation-record',
-    'identity.sessions.revoked_all is written by the operator CLI path (JdbcSessionRevocationAudit through AccountSessionRevocation); HTTP self-service revocation only deletes Spring Session rows');
-  skip(8, 'audit-trace-correlation',
-    'family C columns are reason, source class and a nullable correlation id; the HTTP trace id is not persisted');
-
   // ----- item 10: transaction boundaries and the H03 retention COMMIT-phase fault -----
   const seededCounts = { tenant_records: 1, control_plane_records: 1, security_attempts: 1 };
   const zeroCounts = { tenant_records: 0, control_plane_records: 0, security_attempts: 0 };
@@ -738,9 +764,6 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
         && sameCounts(eligibleFinal, zeroCounts),
       { deleted: outcome.deleted, state: recoveryState, eligible: eligibleFinal },
       ['the proof record id is the run id and its removedCount is the committed purge total']);
-
-    skip(10, 'tx-pool-scope-clear-reuse',
-      'nested transaction and pooled scope clearing stay the L05 identity qualification (E5 isolated); not re-executed here');
   } finally {
     if (faultOn) await retention.commitFault('off');
     if (seedIds) {

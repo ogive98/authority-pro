@@ -193,6 +193,7 @@ function simulation(overrides = {}) {
       state.throttle.clear();
       jar.actor = actor;
       jar.session = { id: `s${state.serial++}`, userId: actor.id, live: true, expired: false };
+      jar.issued = `issued-${jar.session.id}`;
       state.sessions.push(jar.session);
       cap(actor.id);
       return { status: 204, body: null,
@@ -347,10 +348,10 @@ function simulation(overrides = {}) {
     state,
     fixtures,
     client: () => {
-      const jar = { actor: null, session: null };
+      const jar = { actor: null, session: null, issued: null };
       jar.request = (method, path, options) => Promise.resolve(respond(state, jar, method, path, options));
       jar.cookie = () => undefined;
-      jar.lastSessionCookie = () => undefined;
+      jar.lastSessionCookie = () => jar.issued;
       return jar;
     },
     clock: async (jar, actor, testCase) => {
@@ -483,12 +484,13 @@ test('matrix subchecks pass against the backend contract simulation without leak
   for (const item of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]) assert.ok(items.has(item), `item ${item} was never asserted`);
 
   const names = new Set(records.map(entry => entry.name));
-  for (const name of ['auth-login-succeeds', 'auth-generic-refusals', 'auth-throttle-counters',
+  for (const name of ['auth-login-succeeds', 'auth-login-rotation', 'auth-generic-refusals', 'auth-throttle-counters',
     'permissions-tenant-only-grant-absent', 'isolation-cross-tenant-company-rejected',
     'inventory-authorized-read', 'sweep-anonymous-session-routes', 'sweep-bounded-denial-burst',
     'sessions-cap-retains-three', 'sessions-current-revocation-refused', 'sessions-foreign-revocation-applies',
     'error-audit-query-validation', 'error-no-tenant-existence-oracle', 'error-envelope-recovery',
-    'audit-inventory-denial-admitted', 'audit-read-denial-admitted', 'audit-granted-reads-write-nothing',
+    'audit-inventory-denial-admitted', 'audit-trace-correlation', 'audit-read-denial-admitted',
+    'audit-granted-reads-write-nothing',
     'audit-insert-fault-fails-closed', 'audit-fault-recovery-admitted',
     'tx-retention-fixture-isolated', 'tx-retention-fixture-seeded', 'tx-retention-commit-fault-rolls-back',
     'tx-retention-commit-recovery', 'fixture-retention-cleared',
@@ -500,8 +502,8 @@ test('matrix subchecks pass against the backend contract simulation without leak
   for (const name of ['auth-throttle-threshold', 'auth-throttle-header-spoof', 'fixture-throttle-reset', 'auth-throttle-recovery']) {
     assert.ok(records.some(entry => entry.status === 'PASS' && entry.name === name), `missing PASS ${name}`);
   }
-  assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'auth-login-rotation'));
-  assert.ok(records.some(entry => entry.status === 'NOT RUN' && entry.name === 'tx-pool-scope-clear-reuse'));
+  assert.ok(records.some(entry => entry.status === 'PASS' && entry.name === 'auth-login-rotation'));
+  assert.ok(records.some(entry => entry.status === 'PASS' && entry.name === 'audit-trace-correlation'));
   assert.equal(world.state.throttle.size, 0);
   assert.equal(world.state.storeOutage, false);
   assert.equal(world.state.restores, 3);
