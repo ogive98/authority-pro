@@ -1,11 +1,11 @@
 # L08 decision dossier — integrated qualification status
 
-**PREPARED / READ-ONLY / DECISION PENDING.** Prepared 2026-12-11 from existing
+**PREPARED / READ-ONLY / DECIDED 2026-12-11 — OPTION A.** Prepared from existing
 evidence only; no runtime, database, container, fault or browser execution was
-performed to produce it. It neither approves L08 nor converts any `NOT RUN`
-item into a pass. The owner decision it prepares is bounded L08 acceptance and
-its named residuals; nothing below approves CI enablement, main migration,
-production/TLS, capacity or disaster recovery.
+performed to produce it. It neither approves full L08 nor converts any `NOT RUN`
+item into a pass. The owner decision it prepared is bounded L08 acceptance with
+the named limitations, recorded in §6; nothing below approves CI enablement,
+main migration, production/TLS, capacity or disaster recovery.
 
 Companion documents: [fourteen-item proposal](../../11-QUALITY-AND-TESTING/TEST-STRATEGY.md#l08-integrated-qualification-proposal),
 [activation protocol](02-L08-ACTIVATION-PROTOCOL.md) (§10–§21 hold the executed
@@ -120,17 +120,18 @@ self-service audit disposition recorded in the same dated statement. Option B
 is preferable only if the owner wants a fresh-database first application as part
 of the acceptance evidence rather than the CI migration job's separate proof.
 
-## 6. Proposed decision record (fill in at decision time)
+## 6. Decision record — recorded 2026-12-11
 
-> L08 decision — `<date>` — The owner `<name>` records: `<option A|B|C>`;
-> bounded L08 claim accepted/not accepted; named limitations §4 acknowledged:
-> `<list or "all">`; login and self-service audit absence disposition:
-> `<implement-and-qualify | named exclusion | scheduled>`; residual increments
-> ordered: `<none | list>`.
+> L08 decision — 2026-12-11 — **Option A**: bounded L08 acceptance with the
+> named limitations. The bounded claim is accepted with every §4 limitation
+> carried verbatim; items remain `NOT RUN` as full protocol items and item 11
+> stays `ABSENT` under D2. Login and self-service audit absence: **named
+> exclusion** (not scheduled). Residual increments ordered: none.
 
-Record this line in [CURRENT-STATE](../CURRENT-STATE.md#5-open-owner-decisions)
-under the L08 decisions. No green run, this dossier, or the harness implies any
-decision above.
+The owner statements recorded at decision time are "A — Acceptation bornée" and
+"Exclusion nommée". The canonical record sits in
+[CURRENT-STATE](../CURRENT-STATE.md#l08-bounded-acceptance--recorded-2026-12-11).
+No item status changed, and no full fourteen-item `PASS` follows.
 
 ## 7. What this decision would not authorize
 

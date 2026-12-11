@@ -938,5 +938,14 @@ is refused as `SESSION_EXPIRED`, and the revocation count parser expected the
 `revoke-sessions-single` output prefix instead of `SESSIONS_REVOKE_OK … sessions=N`.
 
 Subcheck PASS does not change any item status: items 1, 2, 8 and 10 remain
-NOT RUN as full protocol items, `acceptance=false`, and full L08 remains NOT
-APPROVED.
+NOT RUN as full protocol items and `acceptance=false`.
+
+## 22. Bounded acceptance recorded (2026-12-11)
+
+Owner decision on [03-L08-DECISION-DOSSIER.md](03-L08-DECISION-DOSSIER.md):
+**option A — bounded acceptance with the named limitations**; login and
+self-service audit absence recorded as a **named exclusion**. The canonical
+statement sits in [CURRENT-STATE](../CURRENT-STATE.md#l08-bounded-acceptance--recorded-2026-12-11).
+No item status changes, no full fourteen-item `PASS` is claimed, and D5
+boundaries (CI/E2E, main migration, production/TLS, capacity, H09) stay
+separate approvals.
