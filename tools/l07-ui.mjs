@@ -292,6 +292,7 @@ async function seedFixtures(passwords) {
       [operatorLogin]);
     if (users.rows.length !== 1) throw new Error('OPERATOR_NOT_FOUND provision-local must run before fixture seeding');
     const operatorId = users.rows[0].id;
+    const actors = {};
     await connection.query('BEGIN');
     try {
       await connection.query("SELECT set_config('app.user_id', $1, true)", [operatorId]);
@@ -305,7 +306,6 @@ async function seedFixtures(passwords) {
       await connection.query("INSERT INTO access.membership_roles (user_id, tenant_id, role_code, company_id) VALUES ($1, $2, 'TENANT_ADMIN', $3) ON CONFLICT DO NOTHING", [operatorId, tenant, companyB]);
       const credential = await connection.query('SELECT 1 FROM identity.password_credentials WHERE user_id = $1', [operatorId]);
       if (credential.rows.length !== 1) throw new Error('OPERATOR_CREDENTIALS_MISSING');
-      const actors = {};
       for (const actor of negativeActors) {
         const existing = await connection.query('SELECT user_id::text AS id FROM identity.users WHERE login_normalized = $1', [actor.login]);
         const actorId = existing.rows.length === 1 ? existing.rows[0].id : randomUUID();
@@ -329,7 +329,8 @@ async function seedFixtures(passwords) {
     }
     return { operatorId, tenant, company, companyB, site, actors };
   } catch (error) {
-    throw new Error(`FIXTURE_SEED_FAILED ${String(error && error.code ? error.code : 'refused')}`);
+    const reason = redactSecrets(String(error && error.message ? error.message : error).split(/\r?\n/)[0]).slice(0, 160);
+    throw new Error(`FIXTURE_SEED_FAILED ${String(error && error.code ? error.code : 'refused')}${reason ? ` ${reason}` : ''}`);
   } finally {
     await connection.end();
   }

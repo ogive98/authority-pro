@@ -153,7 +153,7 @@ test('revoked session is refused on reload and loses the scope surface', async (
   await api.context.dispose();
 
   await page.reload();
-  await page.waitForURL('**/login');
+  await page.waitForURL(/\/login(\?|$)/);
   await expect(page.locator('#login-title')).toBeVisible();
   await expect(page.locator('#overview-title')).toHaveCount(0);
   await annotateDom(page, testInfo);
