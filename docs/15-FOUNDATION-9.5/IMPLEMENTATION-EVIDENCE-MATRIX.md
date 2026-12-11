@@ -62,7 +62,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 113 passing across 16 files (local rerun 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 308 passing (local 2026-12-11; 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
-| Documentation validation | 0 errors, 97 documents, 1197 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 97 documents, 1199 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; main database and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, `environment:verify` |
 | Browser journeys (eleven, L08 item 13) | 11 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-11 (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky), every journey annotated by a DOM digest; earlier two-journey runs on 2026-12-01 and 2026-12-03 remain recorded above; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
 

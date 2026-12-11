@@ -86,7 +86,7 @@ Minimum logging, health, security controls and backup/restore accompany the firs
 
 ## Eight proposed nucleus lots
 
-These are the eight original nucleus lots, retained without renumbering. The [bounded L02 design is owner-approved](../00-GOVERNANCE/DECISION-MANAGEMENT.md#l02-skeleton-decisions--2026-11-18) and its no-database skeleton is delivered/tested. Bounded local L03 subsequently passed under its separate authorization; later separately approved L04–L07 slices are now implemented and qualified within their isolated/local limits. The historical checkpoints below do not replace the current-state ledger or establish full integrated acceptance. L08 remains proposed and unapproved. Roles below indicate responsibility, not assigned people; the project owner remains the approval authority.
+These are the eight original nucleus lots, retained without renumbering. The [bounded L02 design is owner-approved](../00-GOVERNANCE/DECISION-MANAGEMENT.md#l02-skeleton-decisions--2026-11-18) and its no-database skeleton is delivered/tested. Bounded local L03 subsequently passed under its separate authorization; later separately approved L04–L07 slices are now implemented and qualified within their isolated/local limits. The historical checkpoints below do not replace the current-state ledger or establish full integrated acceptance. L08 bounded acceptance was recorded on 2026-12-11 (option A, named limits); the fourteen items remain NOT RUN as full items and no full PASS is claimed. Roles below indicate responsibility, not assigned people; the project owner remains the approval authority.
 
 | Lot | Scope / proposed lead | Dependencies | Deliverable and exit evidence |
 |---|---|---|---|

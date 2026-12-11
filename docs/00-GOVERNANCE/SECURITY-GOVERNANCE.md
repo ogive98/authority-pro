@@ -6,8 +6,9 @@ are binding. Detailed controls and operating policies remain PROPOSED unless
 explicitly approved; this is not blanket approval of this document.
 **Delivery status — 2026-12-04:** L02/L03 and bounded isolated L04–L07 slices
 are IMPLEMENTED / TESTED: audit, identity/sessions, verified memberships,
-protected technical inventory and the Angular shell exist. This is not integrated
-L08 acceptance or production qualification. Main remains at V1; this alignment
+protected technical inventory and the Angular shell exist. A bounded L08 claim
+was accepted on 2026-12-11 (option A, named limits; fourteen items remain
+NOT RUN and no full PASS); this is still not production qualification. Main remains at V1; this alignment
 performs no migration, test, database, permission or security-configuration change.
 Full G2 clean-machine provision reproduction is not established; G3–G5 remain
 open. Enforcement and audit gaps found in the December 4 review remain unfixed.

@@ -1,7 +1,7 @@
 # Foundation 9.5 — Adapted Plan
 
 **Decision status:** PROPOSED programme adaptation; awaiting owner approval at Gate G0.
-**Delivery status:** PARTIAL — individual approved steps are delivered and have bounded evidence; the overall Foundation 9.5 programme is incomplete. L04–L07 are implemented/qualified within isolated/local limits; L08 remains NOT APPROVED / NOT QUALIFIED. See [CURRENT-STATE](CURRENT-STATE.md) for dated revisions and changing test totals. This plan authorizes no code, migration, CI edit, database action or deployment.
+**Delivery status:** PARTIAL — individual approved steps are delivered and have bounded evidence; the overall Foundation 9.5 programme is incomplete. L04–L07 are implemented/qualified within isolated/local limits; L08 bounded acceptance was recorded on 2026-12-11 (option A with named limitations; the fourteen items remain NOT RUN and no full PASS is claimed). See [CURRENT-STATE](CURRENT-STATE.md) for dated revisions and changing test totals. This plan authorizes no code, migration, CI edit, database action or deployment.
 **Document validation status:** DRAFT.
 
 ## 1. Purpose
