@@ -1036,7 +1036,7 @@ export async function main(args) {
       [join(root, 'tools/operator-sessions.mjs'), '--execute', '--database', DATABASE, '--account', fixtures.auditor.login],
       { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 120000, maxBuffer: 64 * 1024,
         env: { ...process.env, AUTHORITY_PRO_SESSIONS_REVOKE: 'execute' } });
-    const revocationCount = Number(/SESSIONS_REVOKED sessions=(\d+)/.exec(revocationTool.stdout ?? '')?.[1] ?? NaN);
+    const revocationCount = Number(/\bSESSIONS_REVOKE_OK\b.*\bsessions=(\d+)/.exec(revocationTool.stdout ?? '')?.[1] ?? NaN);
     const revokedMe = await revocationJar.request('GET', '/api/v1/auth/me');
     const revocationAudit = (await owner.query("SELECT target_id, actor_id, correlation_id, metadata->>'sessionsRevoked' AS sessions "
       + "FROM audit.control_plane_records WHERE action_code='identity.sessions.revoked_all' AND target_id=$1 "
@@ -1044,13 +1044,15 @@ export async function main(args) {
     record({ item: 8, name: 'audit-operator-revocation-record',
       status: !revocationTool.error && revocationTool.status === 0
         && revocationLogin.status === 204 && revocationMe.status === 200
-        && revokedMe.status === 401 && revokedMe.body?.code === 'AUTHENTICATION_REQUIRED'
+        && revokedMe.status === 401
+        && ['AUTHENTICATION_REQUIRED', 'SESSION_EXPIRED'].includes(revokedMe.body?.code)
         && Number.isSafeInteger(revocationCount) && revocationCount >= 1
         && revocationAudit?.target_id === fixtures.auditor.id
         && Number(revocationAudit?.sessions) === revocationCount
         ? 'PASS' : 'FAIL',
       observed: { login: revocationLogin.status, meBefore: revocationMe.status,
-        meAfter: revokedMe.status, sessionsRevoked: Number.isSafeInteger(revocationCount) ? revocationCount : null,
+        meAfter: revokedMe.status, code: revokedMe.body?.code ?? null,
+        sessionsRevoked: Number.isSafeInteger(revocationCount) ? revocationCount : null,
         auditRows: revocationAudit ? 1 : 0, action: 'identity.sessions.revoked_all',
         auditTargetMatches: revocationAudit?.target_id === fixtures.auditor.id,
         operatorPresent: typeof revocationAudit?.actor_id === 'string',

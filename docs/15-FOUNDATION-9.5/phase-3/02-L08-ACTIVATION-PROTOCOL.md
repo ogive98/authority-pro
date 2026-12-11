@@ -859,9 +859,13 @@ unchanged. Evidence: `tmp/l07-ui/run-18dea852-5e02-4770-b923-6b232c859ed4.json`
 (prepare) and `tmp/l07-ui/journey-9296eff8-6845-4753-935b-dec01f1626bb.json`
 (ignored). Item 13 PASS as a subcheck; full L08 NOT APPROVED.
 
-## 21. Increment 11 — close the five named NOT RUN subchecks (prepared 2026-12-11)
+## 21. Increment 11 — close the five named NOT RUN subchecks (executed 2026-12-11)
 
-Preparation only; no database, container, CLI or browser execution. The five
+Tooling prepared and gated sweep executed under an explicit owner go on the
+disposable database `authority_pro_l07_ui_test` with the phase-A freeze
+`run-20261210T082943Z` and the frozen JAR `41e73911…`. The packaged receipt was
+refreshed first by `npm run check:backend` (`mvn clean verify`) so
+`backend/target/packaged-artifact.sha256` equals the frozen JAR. The five
 subchecks left NOT RUN by §18.1 now have executable checks:
 
 1. `owned-backend-stop-report` (item 1) — the runner records every stop of its
@@ -873,15 +877,17 @@ subchecks left NOT RUN by §18.1 now have executable checks:
    HTTP. The sweep therefore proves client-side fixation resistance: a
    client-supplied session identifier is presented on the CSRF call and on
    login, login must issue a different identifier, and the supplied identifier
-   alone must still answer 401 `AUTHENTICATION_REQUIRED`. `changeSessionId()`
+   alone must still answer 401 — `SESSION_EXPIRED` because a cookie is
+   presented, `AUTHENTICATION_REQUIRED` when none is. `changeSessionId()`
    remains the server-side guard on the authenticated-session path.
 3. `audit-operator-revocation-record` (item 8) — the guarded
    `revoke-sessions-local` packaged mode runs once against the disposable
    database for the run-owned auditor identity while its session is live. The
    check requires: the appended `audit.control_plane_records` row
    (`identity.sessions.revoked_all`) targets that account with the same
-   `sessionsRevoked` count, and the same session then answers 401
-   `AUTHENTICATION_REQUIRED`. The tool keeps its own gates
+   `sessionsRevoked` count, and the same session then answers 401 — the
+   revocation purge leaves the presented cookie unknown, so the refusal is
+   `SESSION_EXPIRED`. The tool keeps its own gates
    (`AUTHORITY_PRO_SESSIONS_REVOKE=execute`, packaged receipt, 640 MiB floor).
 4. `audit-trace-correlation` (item 8) — observed design contract: the 403
    `AUTHORIZATION_DENIED` refusal carries a well-formed instance/traceId pair,
@@ -911,5 +917,26 @@ npm run l08:http -- run --database authority_pro_l07_ui_test --phase-a run-20261
 ```
 
 Tooling at 79 targeted harness tests (12 UI, 50 HTTP, 17 matrix) and 308 total
-tooling tests at preparation time. No PASS is claimed for the five subchecks
-until the gated sweep executes; full L08 remains NOT APPROVED.
+tooling tests at preparation time.
+
+Execution 2026-12-11, evidence
+`tmp/l08-integrated/http-5f7b77f6-2421-4605-8716-b80832933f49/`: 252 checks,
+252 PASS, 0 FAIL, `acceptance=false`. The five subchecks are PASS —
+`owned-backend-stop-report` (seven run-owned stops, all `forced` with port
+free after each, final 8080 free), `auth-login-rotation` (login 204, different
+identifier issued, forged cookie refused 401 `SESSION_EXPIRED`),
+`audit-operator-revocation-record` (login 204, `/auth/me` 200 before,
+CLI revoked 2 sessions, appended family A row with matching target and
+`sessionsRevoked=2`, `/auth/me` 401 `SESSION_EXPIRED` after),
+`audit-trace-correlation` (403 envelope with 32-hex trace id, newest family C
+row `correlation_id` null), `tx-pool-scope-clear-reuse` (L05 run
+`b08e4559…`, both pool checks, main database unchanged). Cleanup PASS, fault
+residue 0, preservation baseline unchanged. Two harness assertions were
+corrected by the first two refusals: the rotation probe and the post-revocation
+probe both expected `AUTHENTICATION_REQUIRED` while a presented unknown cookie
+is refused as `SESSION_EXPIRED`, and the revocation count parser expected the
+`revoke-sessions-single` output prefix instead of `SESSIONS_REVOKE_OK … sessions=N`.
+
+Subcheck PASS does not change any item status: items 1, 2, 8 and 10 remain
+NOT RUN as full protocol items, `acceptance=false`, and full L08 remains NOT
+APPROVED.

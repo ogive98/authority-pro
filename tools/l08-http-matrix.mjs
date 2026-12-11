@@ -328,12 +328,14 @@ export async function runHttpMatrix({ fixtures, client, clock, persisted, mutate
   const forgedMe = await forgedProbe.request('GET', '/api/v1/auth/me');
   pass(2, 'auth-login-rotation',
     forgedLogin.status === 204 && Boolean(rotationIssued) && rotationIssued !== forgedSession
-      && forgedMe.status === 401 && problemOf(forgedMe).code === 'AUTHENTICATION_REQUIRED',
+      && forgedMe.status === 401
+      && ['AUTHENTICATION_REQUIRED', 'SESSION_EXPIRED'].includes(problemOf(forgedMe).code),
     { httpStatus: forgedLogin.status, identifierIssued: Boolean(rotationIssued),
       issuedDiffersFromSupplied: Boolean(rotationIssued) && rotationIssued !== forgedSession,
       suppliedRefused: forgedMe.status, code: problemOf(forgedMe).code },
     ['no anonymous route creates a server-side session, so a legal pre-authentication identifier does not exist',
-      'the check proves a client-supplied identifier is not adopted and login issues a different one; changeSessionId() is the server-side fixation guard']);
+      'the check proves a client-supplied identifier is not adopted and login issues a different one; changeSessionId() is the server-side fixation guard',
+      'a presented but unknown session cookie is refused as SESSION_EXPIRED, an absent cookie as AUTHENTICATION_REQUIRED; both are unauthenticated 401 refusals']);
   await forgedJar.request('POST', '/api/v1/auth/logout');
 
   // Real durable threshold: five wrong passwords trip the source lock, the next attempt with
