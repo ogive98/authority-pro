@@ -6,8 +6,8 @@ there hash-equal (archive SHA-256 `b0863862…`) and restored from that copy fiv
 times (312, 223, 252, 333 and 393 ms), the last one being the first escrow
 recovery test from the sealed envelope. No synthetic DÉMO volume,
 host-loss rehearsal, escrow schedule or recurring drill exists — a host-loss
-protocol is prepared in §9 — and every new
-execution still requires a separate owner go.
+protocol is prepared in §9 and its readiness was re-checked read-only on
+2026-12-11 (§9.1) — and every new execution still requires a separate owner go.
 
 **Owner decisions recorded 2026-11-30:**
 
@@ -196,6 +196,54 @@ the target database blindly.
 
 Forbidden in this rehearsal: migrations, application data creation, restoring
 over `authority_pro`, touching this host's dedicated volumes or DPAPI files.
+
+### 9.1 Readiness check — 2026-12-11 (read-only, no execution)
+
+- The local reference pair in `C:\Users\admin\AUTHORITY-BACKUPS` was re-hashed
+  with SHA-256: archive `b0863862…` and manifest `8c7f5e18…`, both equal to the
+  values recorded on 2026-12-07. No content drift was detected four days later.
+- The external medium `D:\AUTHORITY-BACKUPS` was **not attached** on 2026-12-11,
+  so the off-site copy was not re-verified that day. Re-attach the medium and
+  hash-verify both files **before any restore** at the start of the drill.
+- Freshness: the 2026-12-07 archive is older than 24 hours. To satisfy
+  `withinRpo=true`, take a fresh backup immediately before the drill
+  (owner-gated, interactive passphrase on the source host), copy the new pair to
+  the medium and hash-verify it. Otherwise record the RPO miss as a finding and
+  report the restore proof without an RPO pass.
+
+### 9.2 Handoff checklist — machine B
+
+1. **Source side, before detaching the medium.** Confirm the archive to be used:
+   if an RPO pass is sought, create a fresh pair on this host under the owner
+   gate and copy it to the medium; record archive name, archive and manifest
+   SHA-256, and creation time; detach the medium cleanly.
+2. **Machine B, before any tool run.** Verify both hashes from the medium against
+   the recorded values. Stop on any mismatch; never restore from a pair that
+   does not match.
+3. **Execute the §9 command block** with the exact commit recorded for the drill
+   (`git rev-parse HEAD` on both sides). Record start and end in UTC.
+4. **Capture non-secret evidence.** Keep the `BACKUP_VERIFY_OK` output and the
+   evidence JSON, fill the result record in §9.3, and copy back only the JSON —
+   never the passphrase or credentials.
+5. **Teardown and stop conditions** are those of §9 above; on failure preserve
+   evidence and inspect per runbook §6.5 before any cleanup.
+
+### 9.3 Result record (fill only during the drill)
+
+| Field | Value |
+|---|---|
+| Hostname / OS build | |
+| Commit (both sides) | |
+| Start / end (UTC) | |
+| Archive name | |
+| Archive SHA-256 | |
+| Manifest SHA-256 | |
+| Archive age at verify | |
+| `restoreMs` | |
+| `match.catalog` / `match.flyway` | |
+| `withinRpo` / `withinRto` | |
+| Evidence UUID | |
+| Findings (including a recorded RPO miss) | |
 
 ## Related
 
