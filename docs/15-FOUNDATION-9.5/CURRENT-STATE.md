@@ -468,7 +468,10 @@ The full backend clean verify passed with 281 unit/architecture/contract and 8 p
 tests (including the ten control-plane audit tests), coverage met and Spotless clean on
 Temurin 21.0.13+9. This is local
 repository-level evidence only: no JDBC/filter route matrix and no remote CI run qualify
-the correction, so R-018 remains open to that extent.
+the correction, so R-018 remains open to that extent. Update 2026-12-11: the L08 sweep
+executed the eight-route JDBC/filter matrix as item-3 subchecks under the bounded
+acceptance (item NOT RUN; 5-second clock margin; single-instance), qualifying R-018
+only to that extent.
 
 Local audit-retention correction after that audit — 2026-12-05: every tenant/global purge
 and the `audit.retention.executed` insert now run in one SQL transaction, with the
@@ -508,9 +511,10 @@ corrected locally but remain open to their runtime qualification):
 - External manifest source/date/audit metadata is unauthenticated (R-020).
 - Access/inventory denies now pass through the bounded `audit.admission` facade and the
   direct SQL was removed; [ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md) is
-  approved for exactly one edge. Unit/architecture evidence is local only: repeated
-  denial, suppression and store-outage through real JDBC/filters remain for L08, and
-  login/self-service revocation audit integration is still incomplete (R-022).
+  approved for exactly one edge. The 2026-12-11 L08 sweep executed repeated denial,
+  suppression and store-outage through real JDBC/filters as item-12 subchecks under the
+  bounded acceptance (item NOT RUN; saturation excluded), and login/self-service
+  revocation audit integration remains a named exclusion (R-022).
 - Capability resolution now requires matching command/query/event types (R-023 corrected
   locally 2026-12-05); Identity's resource descriptor declares `login_throttle` (R-024
   corrected locally 2026-12-05).

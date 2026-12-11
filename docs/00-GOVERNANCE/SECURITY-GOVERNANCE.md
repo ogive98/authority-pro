@@ -11,7 +11,10 @@ was accepted on 2026-12-11 (option A, named limits; fourteen items remain
 NOT RUN and no full PASS); this is still not production qualification. Main remains at V1; this alignment
 performs no migration, test, database, permission or security-configuration change.
 Full G2 clean-machine provision reproduction is not established; G3–G5 remain
-open. Enforcement and audit gaps found in the December 4 review remain unfixed.
+open. The December 4 enforcement findings H01 (absolute expiry) and H04 (denial
+limiter) are corrected locally and were exercised by the 2026-12-11 L08 sweep as
+subchecks; the login and self-service audit gap remains open as a named exclusion
+recorded on the same date.
 
 **Historical evidence — L02, 2026-11-18; L03, 2026-11-20:** see
 [L02 execution evidence](../PACK-INVENTORY.md#l02-execution-evidence--2026-11-18) and
@@ -59,24 +62,27 @@ are still PROPOSED.
 | Tenant model | Business-neutral tenant = organization; companies belong to an organization and sites to a company; company/site authorization must not be flattened into a single tenant role |
 | Tenant isolation | APPROVED restricted PostgreSQL runtime + `tenant_id` + RLS. Restricted roles, FORCE RLS and isolation checks exist in bounded qualification; this is not proof for every future path |
 | Context | APPROVED verified transaction-local tenant context is implemented and checked in bounded paths; missing/invalid context must deny and future paths still require isolation/connection-reuse proof |
-| Audit | APPROVED critical-change/audit atomicity is binding and qualified on selected paths only. Direct denial recording bypasses the bounded limiter; login and self-service session-revocation paths lack durable audit coverage |
+| Audit | APPROVED critical-change/audit atomicity is binding and qualified on selected paths only. Denial recording is bounded through `audit.admission` (H04, integrated subchecks 2026-12-11); login and self-service session-revocation paths lack durable audit coverage (named exclusion 2026-12-11) |
 | Headers | Header guards and sanitized errors are implemented/tested in bounded scope; production HTTP/TLS execution is not qualified |
-| Rate limiting | Durable login throttling exists (V6). Broader abuse limits and wiring of the bounded audit-denial limiter remain pending before exposure beyond controlled development; no production deferral implied |
+| Rate limiting | Durable login throttling exists (V6). Broader abuse limits remain pending before exposure beyond controlled development; the bounded audit-denial limiter is wired and was exercised by the 2026-12-11 sweep (saturation excluded); no production deferral implied |
 | Secrets | Runtime environment or secret store; development examples must contain only labelled non-production values |
 
 **Review findings and local session correction — 2026-12-05:** the common session
 lookup (`CappedSessionRepository.findById`) now deletes an absolute-expired session and
 refuses it before any protected route can use it; `/api/v1/auth/me` retains its check.
 Five focused unit tests cover the boundary, recent activity and missing sessions. The
-approved 8-hour policy is unchanged, but a real JDBC/filter run across every protected
-route is still required, so R-018 remains open at that level.
+approved 8-hour policy is unchanged; the 2026-12-11 L08 sweep ran the real JDBC/filter
+matrix across all eight protected routes as item-3 subchecks under the bounded
+acceptance (item NOT RUN, 5-second clock margin), so R-018 is qualified only to that
+extent.
 `JdbcAuditAccessPolicy` and `JdbcInventoryAccessPolicy` now admit denials through
 `AttemptAdmission` in `audit.admission` inside the caller's transaction; direct denial
 SQL is removed and the synchronous limiter applies the approved bounds.
 [ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md) was approved on 2026-12-05 for
 exactly one edge, `access -> audit::attempt-admission`. Unit/architecture evidence is
-local; real JDBC burst and store-outage proof remains in L08. Login and self-service
-revocations still lack durable audit records. Successful login remains non-critical under L04 D3;
+local; the real JDBC burst and store-outage runs were executed as 2026-12-11 item-12
+subchecks (saturation excluded). Login and self-service
+revocations still lack durable audit records — a named exclusion recorded 2026-12-11. Successful login remains non-critical under L04 D3;
 session revocation remains critical, so its coverage gap does not weaken the policy.
 
 Do not issue custom bearer session tokens for browser storage. The session

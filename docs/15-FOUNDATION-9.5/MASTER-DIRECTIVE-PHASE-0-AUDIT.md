@@ -276,6 +276,14 @@ qualification. See the
 | P3 | Identity resource descriptor omits V6 `login_throttle` | R-024: fixed locally 2026-12-05; descriptor declares the relation and `ModuleCatalogueTest` pins it. Duplicate ownership was already rejected; no live schema comparison |
 | P2 | Java graph does not enforce SQL ownership; backup fingerprints omit complete schema/checksums | R-025: formal owner-contract and schema-integrity qualification, not automatic module rewiring |
 
+Addendum 2026-12-11 (additive; rows above preserved as at the audit revision):
+R-018's all-route JDBC/filter matrix and R-022's repeated-denial/store-outage runs
+were executed as L08 item-3 and item-12 subchecks under the bounded acceptance
+recorded that day; both items remain `NOT RUN` as full protocol items. R-019's
+PostgreSQL fault/interruption proof was executed on the disposable target on
+2026-12-07 and the item-10 COMMIT-phase subchecks on 2026-12-11, except the exact
+COMMIT-window injection and main scope.
+
 Evidence and closure criteria are in the [risk register](OPEN-RISKS-AND-UNKNOWNs.md).
 These are source observations with high confidence, not exploited incidents or a
 claim that every possible defect has been found.

@@ -310,16 +310,18 @@ Open at that historical November 21 checkpoint: main V2 migration, L05 consumers
   have qualification evidence; the taxonomy is not proof that every critical event
   is covered. Login paths lack durable audit coverage (successful login remains
   non-critical under D3), and self-service session revocations are not durably audited
-  despite revocation remaining critical. These gaps are not fixed here.
+  despite revocation remaining critical. These gaps are not fixed here (named
+  exclusion recorded 2026-12-11).
 - `JdbcAuditAccessPolicy` and `JdbcInventoryAccessPolicy` now admit denials through
   `AttemptAdmission` in `audit.admission` inside the caller's transaction; they no
   longer insert directly into `audit.security_attempts`. The synchronous limiter applies
   20/source/minute and 600/global/minute without queue growth, while `offer`/`drain`
   retains the 2,000 bound for a future asynchronous consumer.
   [ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md) is approved with exactly one
-  edge, `access -> audit::attempt-admission`. Unit/architecture tests pass; real
-  repeated-denial and store-outage qualification remains pending in L08, and login's
-  durable V6 throttle is a different control.
+  edge, `access -> audit::attempt-admission`. Unit/architecture tests pass; the real
+  repeated-denial and store-outage runs were executed as 2026-12-11 L08 item-12
+  subchecks under the bounded acceptance (item NOT RUN; saturation excluded), and
+  login's durable V6 throttle is a different control.
 - `tools/audit-retention.mjs` originally committed each tenant/table purge batch before
   writing the aggregate `audit.retention.executed` proof. The 2026-12-05 correction puts
   every purge and the proof in one transaction, uses the evidence run ID as record ID,
