@@ -748,7 +748,7 @@ and in `items.json` limitations. Item 12 remains NOT RUN (subchecks only). If th
 owner wants saturation proven later, it requires a separate protocol with its own
 budget, isolated instance and recovery criteria — not an extension of this sweep.
 
-## 20. Increment 10 — item 13 browser journeys (prepared 2026-12-10)
+## 20. Increment 10 — item 13 browser journeys (prepared 2026-12-10, executed 2026-12-11)
 
 Scope: the whole item 13, executed through the extended T4 UI harness
 (`tools/l07-ui.mjs` plus `tools/e2e/l07-ui.spec.mjs`) against the packaged JAR and
@@ -834,9 +834,27 @@ payload at the browser route layer — they prove the UI contract, not a backend
 fault (backend faults are proven separately by items 6, 7 and 9); journeys 6
 and 7 exercise the real session endpoints and CSRF boundary; journey 11 delays
 a real bootstrap response. The DOM digests bind each journey to the document it
-observed at that run, not to a fixed baseline. Item 13 remains NOT RUN; full
+observed at that run, not to a fixed baseline. Item 13 PASS as a subcheck; full
 L08 NOT APPROVED; the named NOT RUN subchecks are unchanged.
 
 Tooling at 75 targeted harness tests (12 UI, 46 HTTP, 17 matrix) and 304 total
 tooling tests with `check:docs` green (96 documents, 1188 links). No database,
 container or browser execution was performed at preparation time.
+
+Execution 2026-12-11 under an explicit owner go. The dedicated container was
+found exited; the guarded `environment:start` restarted it before any seeding
+(`ENVIRONMENT_STARTED`, protected containers unchanged). Two harness defects
+refused before any journey ran and were fixed rather than retried: the new seed
+declared its `actors` record inside the transaction block and read it after
+that block (`ReferenceError`, only reachable once fixtures actually seed — the
+increment had never been executed), and the revoked-session journey waited on a
+`**/login` glob that does not match the correct `/login?returnUrl=…` redirect.
+The declaration was hoisted to function scope with the sanitised failure reason
+kept in `FIXTURE_SEED_FAILED`, and the wait now accepts the optional query; an
+`ARTIFACT_STALE` refusal also required rebuilding the frontend dist. The final
+run reported `L07_UI_JOURNEYS_OK journeys=11` — 11 expected, 0 skipped, 0
+unexpected, 0 flaky in 17.3 s, each journey carrying its `dom-sha256`
+annotation — followed by `L07_UI_VERIFY_OK` with the marker and cluster
+unchanged. Evidence: `tmp/l07-ui/run-18dea852-5e02-4770-b923-6b232c859ed4.json`
+(prepare) and `tmp/l07-ui/journey-9296eff8-6845-4753-935b-dec01f1626bb.json`
+(ignored). Item 13 PASS as a subcheck; full L08 NOT APPROVED.
