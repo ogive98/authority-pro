@@ -8,6 +8,8 @@ recovery test from the sealed envelope. No synthetic DÉMO volume,
 host-loss rehearsal, escrow schedule or recurring drill exists — a host-loss
 protocol is prepared in §9 and its readiness was re-checked read-only on
 2026-12-11 (§9.1) — and every new execution still requires a separate owner go.
+On 2026-12-12 the owner deferred the host-loss stage; no execution was performed
+(§9.4).
 
 **Owner decisions recorded 2026-11-30:**
 
@@ -263,6 +265,14 @@ over `authority_pro`, touching this host's dedicated volumes or DPAPI files.
 | `withinRpo` / `withinRto` | |
 | Evidence UUID | |
 | Findings (including a recorded RPO miss) | |
+
+### 9.4 Owner deferral — 2026-12-12
+
+The owner deferred the host-loss drill after the machine-B readiness re-check
+(§9.1) found no ready second machine. No fresh backup, off-host transfer,
+machine-B restore, negative case or host-loss evidence was produced; §9.3 stays
+empty. The protocol and handoff checklist remain prepared for a later explicit
+owner go with a ready machine B and a fresh archive inside the RPO.
 
 ## Related
 

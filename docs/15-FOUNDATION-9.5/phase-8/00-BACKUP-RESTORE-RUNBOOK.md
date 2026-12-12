@@ -13,7 +13,9 @@ drive `D:\AUTHORITY-BACKUPS` and the copy was restored five times (312, 223,
 passphrase. No host-loss rehearsal or schedule exists — a host-loss protocol is
 prepared in the
 [off-site drill plan](01-OFFSITE-DRILL-PLAN.md#9-host-loss-rehearsal-protocol--prepared-2026-12-07-not-executed)
-— and the data remains the V1 skeleton. A non-interactive launch of the
+— and the data remains the V1 skeleton. The owner deferred the host-loss stage
+on 2026-12-12 ([off-site plan §9.4](01-OFFSITE-DRILL-PLAN.md#94-owner-deferral--2026-12-12));
+no execution was performed. A non-interactive launch of the
 main source remains refused
 (`PASSPHRASE_INTERACTIVE_REQUIRED`, exit 2, verified 2026-12-07), so each main
 archive requires the owner at a terminal.

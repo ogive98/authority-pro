@@ -1,9 +1,12 @@
 # H09 decision dossier — main/off-host recovery and RPO/RTO
 
-**Status:** DECIDED 2026-12-12 — option A selected for D1–D6 (§1.1). EXECUTION
-PENDING: machine B, attached medium, owner-held drill key and one explicit go.
-No database, container, backup, destination or key action was performed to
-produce this dossier; nothing here authorizes a run by itself.
+**Status:** DECIDED 2026-12-12 — option A selected for D1–D6 (§1.1).
+**EXECUTION DEFERRED 2026-12-12 by owner decision (§1.2):** no drill was run,
+no fresh main backup, off-host copy, machine-B restore or drill-level negative
+case exists, and no Lite acceptance or condition-3 claim follows. The gated
+commands remain prepared for a later explicit go. No database, container,
+backup, destination or key action was performed to produce this dossier;
+nothing here authorizes a run by itself.
 
 This dossier prepares the decision the [adapted plan](../FOUNDATION-9.5-ADAPTED-PLAN.md)
 records as H09, the last P1 qualification gap. It builds only on existing,
@@ -49,6 +52,24 @@ Consequences to preserve: no full Lite acceptance and no condition-3 claim; the
 pinned drill key authenticates only pairs signed with it; a malformed, unknown
 or revoked key still fails closed; the pinned registry must not be read as a
 production key decision.
+
+### 1.2 Deferral record — 2026-12-12
+
+The owner deferred H09 execution. The machine-B readiness re-check of
+2026-12-12 ([off-site drill plan](01-OFFSITE-DRILL-PLAN.md#91-readiness-check--2026-12-11-read-only-no-execution))
+found no ready second machine; the attached medium and the owner-held drill key
+are prepared but unused. No fresh main backup, drill-grade signature, off-host
+copy, machine-B restore, drill-level negative case or evidence was produced. H09
+remains **open**; the bounded Lite mechanics qualification is **not** recorded;
+ADR-0016 condition 3 stays unmet; Standard/PITR, real-volume acceptance and
+production remain open. A later execution needs a new explicit owner go and a
+ready machine B.
+
+Tooling-only checks were performed without touching a real pair: the drill key
+signed and verified a copy of the reference pair, and the refusal paths
+`SIGNATURE_MISSING`, `MANIFEST_NON_CANONICAL`, `KEY_UNKNOWN` and `KEY_REVOKED`
+were exercised on copies. These are tooling checks, not drill evidence, and no
+database, container, destination or archive was involved.
 
 ## 2. Evidence base (existing, dated)
 
