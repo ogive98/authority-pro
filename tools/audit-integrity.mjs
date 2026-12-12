@@ -97,7 +97,7 @@ export function parseArguments(args, now = new Date()) {
 
 export function requireActivation(execute, environment = process.env) {
   if (!execute) return false;
-  assert.equal(environment[activationKey], activationValue,
+  assert.ok(environment[activationKey] === activationValue,
     `AUDIT_INTEGRITY_DISABLED set ${activationKey}=${activationValue} to activate; no anchor was written`);
   return true;
 }
@@ -177,9 +177,9 @@ export function parseAnchorEvidence(text) {
     throw new Error('AUDIT_INTEGRITY_REFUSED the anchor file is not JSON');
   }
   assert.ok(parsed && typeof parsed === 'object', 'AUDIT_INTEGRITY_REFUSED the anchor file is empty');
-  assert.equal(parsed.version, 2, 'AUDIT_INTEGRITY_REFUSED unsupported anchor version');
-  assert.equal(parsed.serialization, SERIALIZATION, 'AUDIT_INTEGRITY_REFUSED unsupported anchor serialization');
-  assert.equal(parsed.command, 'anchor', 'AUDIT_INTEGRITY_REFUSED the reference must be an anchor');
+  assert.ok(parsed.version === 2, 'AUDIT_INTEGRITY_REFUSED unsupported anchor version');
+  assert.ok(parsed.serialization === SERIALIZATION, 'AUDIT_INTEGRITY_REFUSED unsupported anchor serialization');
+  assert.ok(parsed.command === 'anchor', 'AUDIT_INTEGRITY_REFUSED the reference must be an anchor');
   assert.ok(ELIGIBLE_DATABASES.includes(parsed.database), 'AUDIT_INTEGRITY_REFUSED invalid anchor database');
   assert.match(String(parsed.digest), DIGEST, 'AUDIT_INTEGRITY_REFUSED the anchor digest is invalid');
   assert.ok(Number.isSafeInteger(parsed.rowCount) && parsed.rowCount >= 0,
@@ -234,7 +234,7 @@ async function main(args) {
   const reference = parsed.command === 'verify'
     ? parseAnchorEvidence(readFileSync(parsed.anchor, 'utf8')) : null;
   if (reference) {
-    assert.equal(reference.database, parsed.database, 'AUDIT_INTEGRITY_REFUSED anchor database mismatch');
+    assert.ok(reference.database === parsed.database, 'AUDIT_INTEGRITY_REFUSED anchor database mismatch');
     assert.equal(reference.windowStart, parsed.windowStart, 'AUDIT_INTEGRITY_REFUSED anchor window mismatch');
     assert.equal(reference.windowEnd, parsed.windowEnd, 'AUDIT_INTEGRITY_REFUSED anchor window mismatch');
   }

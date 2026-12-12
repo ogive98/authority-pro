@@ -165,9 +165,12 @@ Findings from execution:
   dump (`audit.rowCount=77` mid-write, restore 490 ms, `match.*` true), but it
   deviated from the 300-row criterion; the conforming 300-row run above is the
   recorded R2.
-- **Cosmetic.** Three refusal messages print Node assert diffs after the token
-  (`audit-integrity.mjs`); the token and exit code are correct. Left unchanged to
-  avoid altering the tool under test mid-sequence.
+- **Cosmetic, corrected after the sequence.** Three refusal messages printed Node
+  assert diffs after the token (`audit-integrity.mjs`); the token and exit code
+  were correct. The tool under test was not modified mid-sequence; equalities in
+  those refusal paths were rewritten with `assert.ok` immediately afterwards, so
+  each refusal now prints its token on a single line. The unit suite and the
+  refusal exit codes are unchanged.
 - The expected R3 drift means the disposable database no longer matches its R1
   anchor by design; later qualification on this volume must anchor a fresh window.
 
