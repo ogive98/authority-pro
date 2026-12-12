@@ -1,9 +1,9 @@
 # H09 decision dossier — main/off-host recovery and RPO/RTO
 
-**Status:** PREPARED FOR OWNER DECISION — 2026-12-12. Read-only: no database,
-container, backup, destination or key action was performed to produce this
-dossier. Nothing here authorizes execution; every stage below needs one explicit
-owner go with the exact command and its limits.
+**Status:** DECIDED 2026-12-12 — option A selected for D1–D6 (§1.1). EXECUTION
+PENDING: machine B, attached medium, owner-held drill key and one explicit go.
+No database, container, backup, destination or key action was performed to
+produce this dossier; nothing here authorizes a run by itself.
 
 This dossier prepares the decision the [adapted plan](../FOUNDATION-9.5-ADAPTED-PLAN.md)
 records as H09, the last P1 qualification gap. It builds only on existing,
@@ -19,6 +19,31 @@ dated evidence and does not convert any target into a verified objective.
 | D4 | Which provenance mode applies during the drill? | A: owner-held qualification key outside the repository, public key pinned; ephemeral keys only for tooling checks |
 | D5 | Are negative key/provenance cases part of the drill? | A: yes — wrong passphrase, unknown/revoked key, missing or tampered signature, stale archive |
 | D6 | What is the acceptance disposition at the end? | A: bounded Lite qualification recorded; Standard/PITR and real-volume acceptance stay open |
+
+### 1.1 Decision record — recorded 2026-12-12
+
+The owner selected **option A for all six decisions**:
+
+- **D1 A** — bounded mechanics qualification now; ADR-0016 condition 3
+  (real-volume data) stays **unmet**. No representative synthetic volume is
+  provisioned under this plan.
+- **D2 A** — the main V1 archive is the only drill source; no synthetic timing
+  series is created.
+- **D3 A** — `D:\AUTHORITY-BACKUPS` (attached and hash-verified 2026-12-12:
+  archive `b0863862…`, manifest `8c7f5e18…`) plus an isolated VM or second PC.
+- **D4 A** — one owner-held qualification key **outside the repository**; its
+  public key is pinned in `tools/backup-provenance-keys.json` (currently
+  `{"version":1,"keys":[]}`) and committed **before** the drill so machine B
+  clones a commit that can verify. No ephemeral key is used for the drill.
+- **D5 A** — negative cases are part of the drill.
+- **D6 A** — a bounded Lite mechanics qualification is recorded at the end;
+  Standard/PITR, real-volume acceptance, production and rollback detection stay
+  open.
+
+Consequences to preserve: no full Lite acceptance and no condition-3 claim; the
+pinned drill key authenticates only pairs signed with it; a malformed, unknown
+or revoked key still fails closed; the pinned registry must not be read as a
+production key decision.
 
 ## 2. Evidence base (existing, dated)
 
@@ -169,6 +194,64 @@ main Flyway still 1; machine B container stopped; good pair and manifest kept
 untouched on the medium; no secret in any artifact.
 
 **S6 — evidence record.** Fill the table in §7 and link the evidence JSON files.
+
+### 5.1 Exact gated command block (options A)
+
+Owner-side key setup, once, **outside the repository** (Git for Windows ships
+openssl):
+
+```powershell
+$KeyDir = "C:\Users\<owner>\.authority-keys"
+New-Item -ItemType Directory -Force $KeyDir | Out-Null
+openssl genpkey -algorithm ed25519 -out "$KeyDir\h09-drill.pem"
+openssl pkey -in "$KeyDir\h09-drill.pem" -pubout -outform DER -out "$KeyDir\h09-drill.pub.der"
+# keyId = SHA-256 hex of the DER file; publicKey = base64 of the same DER file
+```
+
+Before the drill, add one entry to `tools/backup-provenance-keys.json` and
+commit it (public material only), so machine B clones a commit that can verify:
+
+```json
+{ "keyId": "<sha256-hex>", "algorithm": "ed25519", "publicKey": "<base64-der>", "revoked": false }
+```
+
+Source host, under one explicit go (masked passphrase prompts; never automated):
+
+```powershell
+git rev-parse HEAD                 # record; must include the pinned-key commit
+npm run environment:verify
+npm run backup:run -- --destination "D:\AUTHORITY-BACKUPS\h09-2026-12"
+# expect BACKUP_OK archive=... bytes=... retained=... evidence=...
+Get-ChildItem "D:\AUTHORITY-BACKUPS\h09-2026-12\*.dump.apb" | Get-FileHash -Algorithm SHA256
+npm run backup:provenance -- sign --archive "D:\AUTHORITY-BACKUPS\h09-2026-12\authority_pro-v1-<stamp>-<hash>.dump.apb" --private-key "$KeyDir\h09-drill.pem"
+npm run backup:provenance -- verify --archive "D:\AUTHORITY-BACKUPS\h09-2026-12\authority_pro-v1-<stamp>-<hash>.dump.apb"
+# sign writes <archive>.json.sig beside the manifest; the three files travel together
+```
+
+Machine B (isolated; its own Docker daemon and DPAPI store; passphrase from the
+sealed envelope only):
+
+```powershell
+git clone https://github.com/ogive98/authority-pro.git
+Set-Location authority-pro
+git checkout <DRILL_COMMIT>
+npm ci --ignore-scripts
+npm run environment:prepare
+npm run environment:verify
+npm run backup:provenance -- verify --archive "D:\AUTHORITY-BACKUPS\h09-2026-12\authority_pro-v1-<stamp>-<hash>.dump.apb"
+npm run backup:verify -- --archive "D:\AUTHORITY-BACKUPS\h09-2026-12\authority_pro-v1-<stamp>-<hash>.dump.apb"
+# expect BACKUP_VERIFY_OK restoreMs=... withinRto=true withinRpo=true
+```
+
+Negative cases (D5 A) run on **copies** in a scratch folder, never on the good
+pair: tampered manifest byte, missing `.sig`, unknown/revoked key, wrong
+passphrase, and a verify started on an archive older than 24 h (recorded as
+`withinRpo=false`). Each must refuse or report without touching the good files.
+
+Limits of this block: main backups accept only the masked interactive prompt;
+free memory ≥ 640 MiB; destination capacity ≥ 2× the archive; no other backup
+command running; never restore over `authority_pro` and never migrate it; any
+unexpected refusal or exit code stops the drill and preserves evidence.
 
 ## 6. Pass criteria and stop conditions
 
