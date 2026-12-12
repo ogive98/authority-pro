@@ -31,10 +31,15 @@ The owner selected **option A for all six decisions**:
   series is created.
 - **D3 A** — `D:\AUTHORITY-BACKUPS` (attached and hash-verified 2026-12-12:
   archive `b0863862…`, manifest `8c7f5e18…`) plus an isolated VM or second PC.
-- **D4 A** — one owner-held qualification key **outside the repository**; its
-  public key is pinned in `tools/backup-provenance-keys.json` (currently
-  `{"version":1,"keys":[]}`) and committed **before** the drill so machine B
-  clones a commit that can verify. No ephemeral key is used for the drill.
+- **D4 A** — one owner-held qualification key **outside the repository**
+  (`C:\Users\admin\.authority-keys\h09-drill.pem`, mode 600, never printed);
+  its public key is pinned in `tools/backup-provenance-keys.json` — done
+  2026-12-12, keyId `b47869c4b5032f1a7d8151c71ae29427895e892f9da7bc0135016b8c31e50f0c`,
+  algorithm ed25519 — and committed **before** the drill so machine B clones a
+  commit that can verify. Sign and verify were exercised on an outside-repo copy
+  of the reference pair; an altered manifest was refused
+  (`PROVENANCE_REFUSED MANIFEST_NON_CANONICAL`). No ephemeral key is used for the
+  drill.
 - **D5 A** — negative cases are part of the drill.
 - **D6 A** — a bounded Lite mechanics qualification is recorded at the end;
   Standard/PITR, real-volume acceptance, production and rollback detection stay
@@ -208,8 +213,9 @@ openssl pkey -in "$KeyDir\h09-drill.pem" -pubout -outform DER -out "$KeyDir\h09-
 # keyId = SHA-256 hex of the DER file; publicKey = base64 of the same DER file
 ```
 
-Before the drill, add one entry to `tools/backup-provenance-keys.json` and
-commit it (public material only), so machine B clones a commit that can verify:
+The pin was added to `tools/backup-provenance-keys.json` and committed on
+2026-12-12 (public material only), so machine B clones a commit that can
+verify. The entry format:
 
 ```json
 { "keyId": "<sha256-hex>", "algorithm": "ed25519", "publicKey": "<base64-der>", "revoked": false }

@@ -1,4 +1,11 @@
 {
   "version": 1,
-  "keys": []
+  "keys": [
+    {
+      "keyId": "b47869c4b5032f1a7d8151c71ae29427895e892f9da7bc0135016b8c31e50f0c",
+      "algorithm": "ed25519",
+      "publicKey": "MCowBQYDK2VwAyEA04gMm88LO1E0Pa5BIqYqapPpUC1jY/OFNKPDOcjkHVU=",
+      "revoked": false
+    }
+  ]
 }
