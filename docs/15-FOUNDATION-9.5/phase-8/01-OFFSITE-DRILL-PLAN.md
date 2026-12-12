@@ -211,6 +211,25 @@ over `authority_pro`, touching this host's dedicated volumes or DPAPI files.
   the medium and hash-verify it. Otherwise record the RPO miss as a finding and
   report the restore proof without an RPO pass.
 
+**2026-12-12 — machine B readiness re-check (read-only, no execution).**
+
+- Source host `DESKTOP-8GQTNC7` (Windows 11 Pro, build 26300): Node 24.19.0,
+  Git 2.56.1, Docker 29.7.2 on the local `npipe://` daemon, `DOCKER_HOST`
+  empty; the source containers were running and 837 MB of 8 GB were free.
+- The local reference pair was re-hashed: archive `b0863862…` and manifest
+  `8c7f5e18…`, equal to the 2026-12-07 values. `D:\AUTHORITY-BACKUPS` was not
+  attached, so the medium itself was not re-verified.
+- No usable machine B was found: the WSL Ubuntu distro cannot run the guarded
+  tooling (Windows DPAPI and a local `npipe://` daemon are required by
+  construction); Hyper-V services are present but listing VMs was denied to the
+  current account (elevation required), no Windows ISO was found in
+  `Downloads`, and the remaining memory is far below a second Windows + Docker
+  environment. No second PC is configured.
+- The reference pair is older than 24 h (2026-12-07), so a restore now would
+  record an RPO miss; a fresh owner-gated main backup is required first.
+- Verdict: machine B is **not ready**; the drill stays blocked at S1/S3 and
+  nothing was executed.
+
 ### 9.2 Handoff checklist — machine B
 
 1. **Source side, before detaching the medium.** Confirm the archive to be used:
