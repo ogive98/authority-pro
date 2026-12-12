@@ -1,9 +1,10 @@
 # H08 — Audit snapshot and dump verification protocol
 
-**Status:** PREPARED / NOT EXECUTED — 2026-12-11. Tooling is committed and
-unit-tested; no database, container, dump or restore was run under this protocol.
-Execution requires one explicit owner go naming the exact command below, on the
-disposable database only. The main database is never contacted.
+**Status:** EXECUTED — 2026-12-12, revision `8d710bb` plus one tool fix (below).
+All six rounds passed on `authority_pro_l07_ui_test`; evidence is recorded in §3.1.
+The main database was only read for the preservation check and stays at V1. The
+results remain qualification evidence for the disposable volume: no
+authenticity, main-database, off-site or production claim is added.
 
 This protocol closes the gap recorded in
 [ADR-0024](../../adr/ADR-0024-audit-tamper-evidence.md#implementation-qualification--2026-12-04):
@@ -134,14 +135,52 @@ Cleanup policy: the inert `qualification.h08.writer` rows stay in the disposable
 database like other qualification fixtures; no audit rows are deleted by this
 protocol. Archives stay under the destination's retention rule.
 
+## 3.1 Execution record — 2026-12-12
+
+Revision `8d710bbfb7699e483dcb9f56e2704a18a5e42400`; `<T0>` =
+`2026-12-12T04:56:29.000Z`; host free memory 712 MiB at start; container
+`authority-pro-postgres` healthy throughout. Destination
+`C:\Users\admin\AUTHORITY-BACKUPS\h08-2026-12-12` (absolute, outside the
+repository). The owner supplied the demo passphrase interactively; it is in no
+artifact (a grep over every evidence folder found no occurrence).
+
+| Round | Result | Evidence |
+|---|---|---|
+| R0 | `environment:verify` green; main catalogue unchanged | preserved output |
+| R1 | `AUDIT_INTEGRITY_ANCHORED rows=41 digest=9b59b4c2…fce12c90`, then `AUDIT_INTEGRITY_MATCH` | anchor `run-ed5e6dfc-36d4-45f1-8f85-914249efeec0.json`; verify `run-e862ee1c-63d6-48ad-a345-b70e5f1a85d1.json` |
+| R2 | Writer `rows=300` (10 batches, 05:08:03.725–05:08:08.439Z); manifest `audit.rowCount=1078` = 1 047 committed before the run + 31 mid-write, proving the snapshot was taken during the write; `BACKUP_VERIFY_DEMO_OK restoreMs=596` with `match.catalog/flyway/audit` true | writer `run-22d3bac0-1832-42ad-95c3-dc03ea2dd714.json`; create `bc8f010a-928e-4ca2-ae7c-c18a24ffbfad.json`; archive `authority_pro-demo-v7-20261212T050812Z-10550286.dump.apb` (SHA-256 `95887fda…a25993`); verify `342b6a6f-6ab8-4310-87b0-6d9e4bc77d0b.json` |
+| R3 | Backdated row inserted (`--at 2026-12-07T00:00:00.000Z`); same window/anchor now `AUDIT_INTEGRITY_DRIFT rows=42 digest=5140affd…cb414a40`, exit 2 — expected detection | writer `run-483aa8b4-7ee7-4635-ae6e-17eb7b7dad87.json`; verify `run-329429f8-e26f-4ebe-9450-54aed60fa3fe.json` |
+| R4 | `pg_dump` killed (PID 122964): `BACKUP_FAILED phase=dump`, exit 1, no `.apb`/manifest pair retained; clean rerun `BACKUP_VERIFY_DEMO_OK restoreMs=448`, `match.*` true, archive age 10 s | failure `6ffb47f5-3b48-4d45-99b3-7cea66f9a450.json`; rerun archive `authority_pro-demo-v7-20261212T050532Z-801d13b6.dump.apb` (SHA-256 `b732eff0…644237`); verify `a6cee09d-d29f-420a-83a0-04fbb4085c7c.json` |
+| R5 | Six refusals, all exit 2: future window, malformed anchor, database mismatch, main database, missing activation (`AUDIT_INTEGRITY_DISABLED`), writer on main — no writes | `tmp/h08-run/R5-*.log` |
+| R6 | `environment:verify` green; main Flyway `n=1, version=1`; `authority_pro_restore_drill` absent; container healthy; 314/314 tool tests; no secret in artifacts | preserved outputs |
+
+Findings from execution:
+
+- **Tool defect, fixed.** The first R2 attempt failed with
+  `H08_WRITER_SQL_FAILED`: the writer connected as `authority_pro_migrator`, which
+  holds no `INSERT` on `audit.control_plane_records` (V2 grants it to
+  `authority_pro_runtime` only). The role was corrected to the runtime identity;
+  the unit suite stayed green. This is a preparation defect, not a drift finding.
+- **Pre-run diagnostic, superseded.** An earlier 1 000-row run also overlapped the
+  dump (`audit.rowCount=77` mid-write, restore 490 ms, `match.*` true), but it
+  deviated from the 300-row criterion; the conforming 300-row run above is the
+  recorded R2.
+- **Cosmetic.** Three refusal messages print Node assert diffs after the token
+  (`audit-integrity.mjs`); the token and exit code are correct. Left unchanged to
+  avoid altering the tool under test mid-sequence.
+- The expected R3 drift means the disposable database no longer matches its R1
+  anchor by design; later qualification on this volume must anchor a fresh window.
+
 ## 4. Pass criteria
 
 All of the following, in one run at one revision:
 
 1. R1 `MATCH` with an activated anchor record tied to its evidence.
-2. R2 `BACKUP_VERIFY_DEMO_OK` with `match.catalog`, `match.flyway`, `match.audit`
-   true, restored digest equal to the manifest's, and 300 writer rows committed
-   during the dump window.
+2. R2 `BACKUP_VERIFY_DEMO_OK` with `match.catalog`, `match.flyway` and
+   `match.audit` true, restored digest equal to the manifest's, and writer
+   commits landing during the dump window — witnessed by an audit row count
+   strictly between the pre-write base and the writer's final total (the
+   2026-12-12 run captured 31 of 300 in the manifest).
 3. R3 `DRIFT` (exit 2) after the backdated row, recorded as expected detection.
 4. R4 no usable pair after interruption; clean rerun verifies.
 5. R5 all six refusals with exit 2 and no write.

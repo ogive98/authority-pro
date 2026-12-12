@@ -4,8 +4,9 @@
   approved slice B (anchored digests) together with the new audit action code and
   guarded tool it needs. Slices C (append-only trigger), A (per-row hash chains)
   and D (external WORM/notary) remain deferred owner decisions. Delivery is
-  IMPLEMENTED at unit level and NOT YET executed end to end on a qualification
-  database; no tamper-proof claim is made.
+  IMPLEMENTED and was EXECUTED end to end on the disposable qualification
+  database on 2026-12-12 (anchor/verify, concurrent-write dump and restore,
+  interruption, refusals); no tamper-proof claim is made.
 - **Decision requested:** none for slice B; the remaining slices stay owner
   decisions.
 
@@ -101,6 +102,25 @@ question.
   has run. Qualification requires an explicitly authorized disposable-database run.
 - External reference files and sidecar metadata are still unauthenticated. These
   corrections do not add a signing key, escrow, WORM provider or authenticity claim.
+
+## Execution qualification — 2026-12-12
+
+- The integrated H08 protocol ran at `8d710bb` on `authority_pro_l07_ui_test`
+  under one owner go: activated anchor over 41 canonical rows, verify MATCH;
+  300 concurrent guarded writer rows with the version-3 manifest audit block
+  capturing 31 of them mid-write, restored in 596 ms with `match.catalog`,
+  `match.flyway` and `match.audit` true; one backdated row inside the window
+  produced DRIFT (exit 2) as expected; a terminated `pg_dump` failed at phase
+  `dump` with no retained pair and a clean rerun restored in 448 ms; six
+  malformed/future/main/mismatch/activation refusals exited 2 without writes.
+- The main database was read only for the preservation check (Flyway 1/1) and is
+  otherwise untouched; no secret entered any evidence artifact.
+- A preparation defect was fixed before the conforming run: the guarded writer
+  connected as `authority_pro_migrator`, which holds no `INSERT` on
+  `audit.control_plane_records`; it now uses `authority_pro_runtime`, the only
+  role granted that insert. This does not change the threat model: the digest
+  remains unkeyed, the external manifest remains unauthenticated, and slices A,
+  C and D stay deferred.
 
 ## Consequences of the decision
 

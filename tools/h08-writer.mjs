@@ -10,7 +10,7 @@ import { ELIGIBLE_DATABASES } from './audit-retention.mjs';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const evidenceDirectory = join(root, 'tmp', 'h08-writer');
 const container = 'authority-pro-postgres';
-const role = 'authority_pro_migrator';
+const role = 'authority_pro_runtime';
 const activationKey = 'AUTHORITY_PRO_H08_WRITER';
 const activationValue = 'execute';
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
