@@ -1,0 +1,4 @@
+# Keep the archived blueprint source byte-identical (LF) on every checkout.
+# Its SHA-256 is recorded in SOURCES/SOURCE-REGISTER.md and must not drift
+# through line-ending conversion.
+docs/16-GLOBAL-PLATFORM-BLUEPRINT/SOURCES/GLOBAL-BLUEPRINT-2026-12-12.md -text
