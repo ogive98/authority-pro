@@ -265,7 +265,7 @@ the same package, with its evidence link and date.
   install were executed on 2026-12-08 after the extractor was pinned to the System32
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
-- Documentation checks pass with 0 errors: 112 documents, 1432 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 112 documents, 1438 links, 12 diagrams, plus
   314 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only

@@ -1,14 +1,14 @@
 # ADR-0031 — COMMANDER, Runtime and one durable publication boundary
 
-**Decision status:** PROPOSED — pending owner approval (recommended option A). On
-approval this ADR answers the question left open by
-[ADR-0006](ADR-0006-outbox.md); ADR-0006 keeps its history and is not rewritten.  
+**Decision status:** APPROVED 2026-12-14 — the owner selected option A. This ADR
+answers the question left open by [ADR-0006](ADR-0006-outbox.md); ADR-0006 keeps
+its history and is not rewritten.  
 **Capability status:** NOT IMPLEMENTED — no workflow runtime, scheduler, worker or
 durable publication mechanism exists.  
 **Proposal date:** 2026-12-14.  
 **Proposal owner:** Architecture governance maintainers.  
-**Decision authority:** Project owner (N1; explicit confirmation required at approval
-because the boundary touches the event and audit chain).  
+**Decision authority:** Project owner (N1; approved 2026-12-14 with explicit
+confirmation for the event and audit chain).  
 **Governance level:** N1.  
 **Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §12 and §20;
 [ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md) §4.2 and §5.3;
@@ -18,7 +18,9 @@ would decide its question on approval); [ADR-0025](ADR-0025-bounded-attempt-admi
 (single approved edge, unaffected).  
 **Dependencies:** ADR-0030 catalogue/UCC dialect (workflow contracts reference
 capabilities); selection of the concrete durable mechanism remains a Level D spike.  
-**Approval evidence:** None — pending owner approval.
+**Approval evidence:** Owner selected option A in the working session on 2026-12-14
+(explicit confirmation of ADR-0030–ADR-0034 as a set, including the event and
+audit chain).
 
 ## 1. Context and problem
 
@@ -93,8 +95,8 @@ D entry:
    limits, version compatibility and execution history.
 6. Exactly-once external effects are not promised; downstream operations need
    idempotency or compensation.
-7. On approval, this ADR records the resolution of ADR-0006's question; ADR-0006
-   remains an immutable historical record.
+7. This ADR records the resolution of ADR-0006's question; ADR-0006 remains an
+   immutable historical record.
 
 Measurable disqualifiers: a second producer log; a second scheduler store;
 workflow steps with direct database access; audit correlation replaced by a
@@ -151,8 +153,11 @@ Reversal before implementation leaves the current no-outbox baseline intact.
 
 ## 11. Decision and approval record
 
-- **Decision date:** none — PROPOSED.
-- **Approver:** pending.
+- **Decision date:** 2026-12-14.
+- **Approver:** Project owner (session instruction "Option A partout").
+- **Scope approved:** option A — one durable mechanism owned by Runtime, one
+  scheduler primitive, COMMANDER owns definitions, orchestration and execution
+  history; resolves ADR-0006's question at the boundary level.
 - **Open items:** concrete mechanism (Level D spike), worker technology, state
   store schema, misfire policy.
 - **Not authorized by this record:** any implementation, schema, migration,

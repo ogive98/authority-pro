@@ -1,13 +1,13 @@
 # ADR-0034 — Business-module composition root and manifest dialect
 
-**Decision status:** PROPOSED — pending owner approval (recommended option A, in two
-steps: root now, dialect at Level G).  
+**Decision status:** APPROVED 2026-12-14 — the owner selected option A, in two
+steps: the root direction is decided now, the dialect is written at Level G.  
 **Capability status:** NOT IMPLEMENTED — no business root, business module, schema or
 seed exists.  
 **Proposal date:** 2026-12-14.  
 **Proposal owner:** Architecture governance maintainers.  
-**Decision authority:** Project owner (N1 architecture; the composition root changes
-the approved module graph and needs explicit confirmation).  
+**Decision authority:** Project owner (N1 architecture, approved 2026-12-14 with
+explicit confirmation for the module graph).  
 **Governance level:** N1.  
 **Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §11 and §20;
 [ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md) §6.2 and §10;
@@ -20,7 +20,8 @@ the approved module graph and needs explicit confirmation).
 **Dependencies:** Foundation 9.5 closure (Level A) before any business code; the
 catalogue record dialect before a business module descriptor; the first module scope
 approved separately.  
-**Approval evidence:** None — pending owner approval.
+**Approval evidence:** Owner selected option A in the working session on 2026-12-14
+(explicit confirmation of ADR-0030–ADR-0034 as a set).
 
 ## 1. Context and problem
 
@@ -151,8 +152,11 @@ remains untouched in every case.
 
 ## 11. Decision and approval record
 
-- **Decision date:** none — PROPOSED.
-- **Approver:** pending.
+- **Decision date:** 2026-12-14.
+- **Approver:** Project owner (session instruction "Option A partout").
+- **Scope approved:** option A — one business composition root outside the five
+  platform roots; a new additive dialect 0.2.0 decided at Level G. Introducing
+  the root still requires Foundation 9.5 closure and an explicit owner go.
 - **Open items:** root name and package; architecture-rule update; 0.2.0 dialect
   content; first module choice and scope.
 - **Not authorized by this record:** any implementation, schema, migration,

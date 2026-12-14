@@ -1,12 +1,14 @@
 # ADR-0033 — AI Gateway and tool authorization boundary
 
-**Decision status:** PROPOSED — pending owner approval (recommended option A).  
+**Decision status:** APPROVED 2026-12-14 — the owner selected option A. Provider,
+egress and data-exposure design remain separately decided.  
 **Capability status:** NOT IMPLEMENTED — no AI provider, gateway, agent runtime or
 tool registry exists; no provider or credential is selected.  
 **Proposal date:** 2026-12-14.  
 **Proposal owner:** Architecture governance maintainers.  
-**Decision authority:** Project owner (N1 architecture; security review required at
-approval because the boundary touches data exposure).  
+**Decision authority:** Project owner (N1 architecture, approved 2026-12-14; a
+security review of the concrete provider and egress design is still required
+before Level F code).  
 **Governance level:** N1.  
 **Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §13 and §18;
 [ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md) §4.3 and §5.4;
@@ -17,7 +19,8 @@ authorizing), [ADR-0032](ADR-0032-entitlement-license-flag-permission.md) (permi
 always decisive).  
 **Dependencies:** Access decisions (L05); Identity for agent identities; one durable
 publication mechanism (ADR-0031, later); future AI Platform.  
-**Approval evidence:** None — pending owner approval.
+**Approval evidence:** Owner selected option A in the working session on 2026-12-14
+(explicit confirmation of ADR-0030–ADR-0034 as a set).
 
 ## 1. Context and problem
 
@@ -134,10 +137,12 @@ no AI surface and no data to migrate.
 
 ## 11. Decision and approval record
 
-- **Decision date:** none — PROPOSED.
-- **Approver:** pending.
+- **Decision date:** 2026-12-14.
+- **Approver:** Project owner (session instruction "Option A partout").
+- **Scope approved:** option A — gateway-owned model access and credentials,
+  tools as authorized capability views, agent identities and budgets.
 - **Open items:** provider selection, egress policy, evaluation strategy, human
-  approval classes, tool declaration schema.
+  approval classes, tool declaration schema, security review before Level F.
 - **Not authorized by this record:** any implementation, provider credential,
   deployment or data access.
 

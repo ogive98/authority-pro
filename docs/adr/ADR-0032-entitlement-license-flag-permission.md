@@ -1,11 +1,11 @@
 # ADR-0032 — Four independent gates: entitlement, license, flag and permission
 
-**Decision status:** PROPOSED — pending owner approval (recommended option A).  
+**Decision status:** APPROVED 2026-12-14 — the owner selected option A.  
 **Capability status:** NOT IMPLEMENTED — no entitlement, licensing, feature-flag or
 metering mechanism exists.  
 **Proposal date:** 2026-12-14.  
 **Proposal owner:** Architecture governance maintainers.  
-**Decision authority:** Project owner (N1 architecture, security-adjacent).  
+**Decision authority:** Project owner (N1 architecture, approved 2026-12-14).  
 **Governance level:** N1.  
 **Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §4 (families),
 §16 and §19; [ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md) §5.7;
@@ -15,7 +15,8 @@ metering mechanism exists.
 authorizing); ADR-0025 remains the single approved edge.  
 **Dependencies:** Access RBAC catalogue (L05); Phase 2 configuration and policy
 contracts; future Licensing owner.  
-**Approval evidence:** None — pending owner approval.
+**Approval evidence:** Owner selected option A in the working session on 2026-12-14
+(explicit confirmation of ADR-0030–ADR-0034 as a set).
 
 ## 1. Context and problem
 
@@ -132,8 +133,10 @@ permission-only behavior with no data impact.
 
 ## 11. Decision and approval record
 
-- **Decision date:** none — PROPOSED.
-- **Approver:** pending.
+- **Decision date:** 2026-12-14.
+- **Approver:** Project owner (session instruction "Option A partout").
+- **Scope approved:** option A — four independent gates with a fixed order, and
+  permission always decisive.
 - **Open items:** entitlement contract shape, Licensing owner identity, flag
   ownership details, metering boundaries.
 - **Not authorized by this record:** any implementation, billing integration,

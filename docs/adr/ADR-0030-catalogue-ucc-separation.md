@@ -1,12 +1,11 @@
 # ADR-0030 — Separate catalogue and UCC dialect; manifest 0.1.0 untouched
 
-**Decision status:** PROPOSED — pending owner approval (recommended option A).  
+**Decision status:** APPROVED 2026-12-14 — the owner selected option A.  
 **Capability status:** NOT IMPLEMENTED — no catalogue schema, validator, fixture or
 UCC record exists.  
 **Proposal date:** 2026-12-14.  
 **Proposal owner:** Architecture governance maintainers.  
-**Decision authority:** Project owner (N1 architecture) on the recommendation of the
-architecture maintainers.  
+**Decision authority:** Project owner (N1 architecture, approved 2026-12-14).  
 **Governance level:** N1.  
 **Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §6.4, §7
 and §21; [extension contract register](../16-GLOBAL-PLATFORM-BLUEPRINT/EXTENSION-CONTRACT-REGISTER.md) §4.1, §5 and §6;
@@ -18,7 +17,8 @@ reinterpret manifest `0.1.0`.
 **Dependencies:** Frozen eleven-field manifest `0.1.0` and its fixtures; Phase 2
 [contract catalogue](../15-FOUNDATION-9.5/phase-2/02-CONTRACT-CATALOGUE.md); the proposed
 registry boundary in ADR-0029.  
-**Approval evidence:** None — pending owner approval.
+**Approval evidence:** Owner selected option A in the working session on 2026-12-14
+(explicit confirmation of ADR-0030–ADR-0034 as a set).
 
 ## 1. Context and problem
 
@@ -145,8 +145,10 @@ its fixtures and the L06 catalogue untouched and discards only the new dialect.
 
 ## 11. Decision and approval record
 
-- **Decision date:** none — PROPOSED.
-- **Approver:** pending.
+- **Decision date:** 2026-12-14.
+- **Approver:** Project owner (session instruction "Option A partout").
+- **Scope approved:** option A — a separate, versioned catalogue record feeds the
+  ADR-0029 read model; manifest `0.1.0` stays frozen.
 - **Open items:** dialect version number; storage and validator location; the
   identifier-length spike.
 - **Not authorized by this record:** any implementation, schema, migration,

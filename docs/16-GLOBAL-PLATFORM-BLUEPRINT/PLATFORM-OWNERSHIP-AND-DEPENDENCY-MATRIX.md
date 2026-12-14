@@ -320,6 +320,15 @@ future owner decision.
 | AI Gateway and tool authorization boundary | Model access, tool registry, agent permissions, data exposure | AI platform, agents, builders | F |
 | Business module composition root and manifest dialect | Where future modules live; whether a new manifest schema is needed | First business module | G |
 
+As of 2026-12-14 these decisions are recorded: [ADR-0029](../adr/ADR-0029-registry-consolidation.md) (approved) and
+[ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md),
+[ADR-0031](../adr/ADR-0031-commander-runtime-durable-publication.md),
+[ADR-0032](../adr/ADR-0032-entitlement-license-flag-permission.md),
+[ADR-0033](../adr/ADR-0033-ai-gateway-tool-authorization.md) and
+[ADR-0034](../adr/ADR-0034-business-module-composition-root.md) (approved the
+same day). Approval authorizes design work only: implementation remains
+unauthorized until Foundation 9.5 closure and each level gate.
+
 ## 10. Open conflicts requiring owner decision
 
 1. The global blueprint names 64 engine responsibilities; the founding blueprint
