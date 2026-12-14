@@ -126,6 +126,21 @@ controllers and fails the backend job when a path or HTTP method differs.
 
 - [Skeleton-scope performance baseline (measured)](15-FOUNDATION-9.5/phase-10/00-PERFORMANCE-BASELINE.md)
 
+## Global platform blueprint — catalogue only
+
+Nothing in this section is implemented or approved. It records the received
+global blueprint, classifies every named component with evidence, and defines
+the contracts a future implementation would need. Implementation starts only
+after Foundation 9.5 closure and an explicit owner decision.
+
+- [Global master blueprint — documentary consolidation](16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md)
+- [Global capability status matrix](16-GLOBAL-PLATFORM-BLUEPRINT/GLOBAL-CAPABILITY-STATUS-MATRIX.md)
+- [Platform ownership and dependency matrix](16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md)
+- [Blueprint governance and change process](16-GLOBAL-PLATFORM-BLUEPRINT/BLUEPRINT-GOVERNANCE-AND-CHANGE-PROCESS.md)
+- [Extension contract register](16-GLOBAL-PLATFORM-BLUEPRINT/EXTENSION-CONTRACT-REGISTER.md)
+- [Source register](16-GLOBAL-PLATFORM-BLUEPRINT/SOURCES/SOURCE-REGISTER.md)
+- [Archived global blueprint source (verbatim, integrity-checked)](16-GLOBAL-PLATFORM-BLUEPRINT/SOURCES/GLOBAL-BLUEPRINT-2026-12-12.md)
+
 ## Templates and fixtures
 
 - [ADR template](14-TEMPLATES/ADR-TEMPLATE.md)
