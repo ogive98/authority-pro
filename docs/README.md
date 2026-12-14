@@ -181,6 +181,12 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0026 — Accepted identity control-plane audit append (documented exception, option A)](adr/ADR-0026-identity-control-plane-audit-append.md)
 - [0027 — Accepted authenticated backup-manifest provenance (option A)](adr/ADR-0027-authenticated-backup-manifest-provenance.md)
 - [0028 — Accepted backup passphrase escrow (offline vault)](adr/ADR-0028-backup-passphrase-escrow.md)
+- [0029 — Accepted single registry authority (one read model, logical views)](adr/ADR-0029-registry-consolidation.md)
+- [0030 — Proposed separate catalogue and UCC dialect (manifest 0.1.0 untouched)](adr/ADR-0030-catalogue-ucc-separation.md)
+- [0031 — Proposed COMMANDER/Runtime and single durable publication boundary](adr/ADR-0031-commander-runtime-durable-publication.md)
+- [0032 — Proposed four independent gates: entitlement, license, flag, permission](adr/ADR-0032-entitlement-license-flag-permission.md)
+- [0033 — Proposed AI Gateway and tool authorization boundary](adr/ADR-0033-ai-gateway-tool-authorization.md)
+- [0034 — Proposed business-module composition root and manifest dialect](adr/ADR-0034-business-module-composition-root.md)
 
 ## Reference
 

@@ -1,0 +1,169 @@
+# ADR-0031 — COMMANDER, Runtime and one durable publication boundary
+
+**Decision status:** PROPOSED — pending owner approval (recommended option A). On
+approval this ADR answers the question left open by
+[ADR-0006](ADR-0006-outbox.md); ADR-0006 keeps its history and is not rewritten.  
+**Capability status:** NOT IMPLEMENTED — no workflow runtime, scheduler, worker or
+durable publication mechanism exists.  
+**Proposal date:** 2026-12-14.  
+**Proposal owner:** Architecture governance maintainers.  
+**Decision authority:** Project owner (N1; explicit confirmation required at approval
+because the boundary touches the event and audit chain).  
+**Governance level:** N1.  
+**Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §12 and §20;
+[ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md) §4.2 and §5.3;
+[Outbox, Inbox and Idempotency](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md).  
+**Related decisions:** [ADR-0006](ADR-0006-outbox.md) (proposed, unresolved — this ADR
+would decide its question on approval); [ADR-0025](ADR-0025-bounded-attempt-admission.md)
+(single approved edge, unaffected).  
+**Dependencies:** ADR-0030 catalogue/UCC dialect (workflow contracts reference
+capabilities); selection of the concrete durable mechanism remains a Level D spike.  
+**Approval evidence:** None — pending owner approval.
+
+## 1. Context and problem
+
+The global blueprint introduces COMMANDER as the universal automation and
+orchestration PBC. The repository has neither a workflow runtime nor a durable
+publication mechanism; ADR-0006 remains an open proposal for exactly one
+mechanism. The existing outbox contract already forbids running a custom outbox
+and a framework durable-publication registry for the same event path. Without
+an explicit boundary, COMMANDER, the workflow runtime, the scheduler, the event
+bridge and the worker infrastructure could each become a producer or a timer
+store. The owner must fix who owns definitions, execution primitives and the
+single producer log before any Level D work.
+
+## 2. Scope, non-scope and ownership
+
+In scope: the responsibility boundary between COMMANDER and Runtime; the rule
+of one durable mechanism and one scheduler primitive; the prohibition of a
+second producer log or timer store; the durability requirements a workflow
+runtime must meet.
+
+Out of scope: selecting the concrete mechanism (Spring Modulith durable
+publications versus a custom outbox versus any other framework-native option);
+implementing workflows; UI; business rules; AI orchestration. The mechanism
+selection is a named Level D spike under this boundary.
+
+Owners after approval: COMMANDER owns workflow definitions, composition,
+validation, orchestration and execution-history semantics; Runtime owns the
+durable publication mechanism, workers, leases, fencing, scheduling primitives
+and execution recovery; Audit keeps the critical-audit ledger; Access keeps
+authorization; the selected mechanism is the only producer log for a given
+event path.
+
+## 3. Options and trade-offs
+
+### Option A — One framework-native durable mechanism owned by Runtime (recommended)
+
+COMMANDER consumes the single mechanism and the single scheduler primitive;
+Runtime owns worker/lease/scheduling primitives. Benefits: one producer log,
+one timer store, one recovery path; COMMANDER stays a workflow orchestrator.
+Costs: the mechanism must be verified against restart, idempotency and tenant
+isolation; COMMANDER depends on Runtime primitives through named exports.
+
+### Option B — Custom outbox as the chosen mechanism
+
+Benefits: full control and explicit SQL. Costs: a second in-house durability
+stack to build, test and operate; higher risk of divergence from the existing
+outbox contract; not warranted before a measured need.
+
+### Option C — COMMANDER owns its publication and scheduling
+
+Benefits: apparent autonomy. Costs: a second producer log and a second scheduler
+store, both forbidden; audit correlation fragments. Rejected.
+
+## 4. Proposed decision and reasons
+
+Adopt **Option A** as the boundary, with the concrete mechanism chosen at Level
+D entry:
+
+1. Exactly one durable publication mechanism exists; it is the only producer
+   log for a given event path. COMMANDER, the event bridge and any integration
+   consumer use it and never publish in parallel.
+2. Exactly one scheduler primitive exists in Runtime. COMMANDER schedules
+   functional workflows through it; no second timer table or misfire policy.
+3. Workflow definitions, validation, orchestration and execution history belong
+   to COMMANDER. Workers, leases, fencing, retries at infrastructure level and
+   execution recovery belong to Runtime.
+4. A workflow step calls provider capabilities through their contracts; it never
+   writes a private table or bypasses Access or Audit.
+5. Durable executions preserve persisted state, restart recovery, bounded
+   retries, idempotent operations, timeouts, cancellation, approval suspension
+   and resume, compensation, tenant isolation, audit correlation, resource
+   limits, version compatibility and execution history.
+6. Exactly-once external effects are not promised; downstream operations need
+   idempotency or compensation.
+7. On approval, this ADR records the resolution of ADR-0006's question; ADR-0006
+   remains an immutable historical record.
+
+Measurable disqualifiers: a second producer log; a second scheduler store;
+workflow steps with direct database access; audit correlation replaced by a
+projection; a mechanism without a restart and idempotency test plan.
+
+## 5. Interfaces, contracts and data impact
+
+COMMANDER consumes named exports from Runtime for publication, scheduling,
+leases and recovery. Workflow contracts reference capability records by exact
+version. No manifest field changes. No migration is defined here; any runtime
+state store is a Level D decision with its own schema review. Audit rows are not
+duplicated into workflow state; execution history is a projection owned by
+COMMANDER.
+
+## 6. Security and privacy review
+
+Threats: unauthorized workflow actions, tenant crossing through shared queues,
+audit gaps, event replay, privilege escalation through scheduled tasks.
+Controls: every step authorized by Access with tenant context; RLS enforced on
+runtime state; approval gates for sensitive steps; replay protection; bounded
+payloads; no credentials in workflow definitions; audit correlation on
+sensitive effects; no RLS bypass and no operator backdoor. This ADR grants no
+permission.
+
+## 7. Failure, recovery and operational consequences
+
+Crash before commit leaves no effect; crash after commit resumes from persisted
+state; retries are bounded and idempotent; unknown external outcomes use
+reconciliation or compensation; poison messages are parked without infinite
+loops. A publication or scheduler outage degrades workflows but never
+authorization. Recovery is testable by restart and fault injection; no
+data-destructive rollback is promised.
+
+## 8. Observability
+
+Required signals: publication lag, retry counts, parked messages, scheduler
+misfires, workflow failures and resume events, all tenant-safe and free of
+payloads or secrets. Label cardinality stays bounded; no user or tenant as a
+metric label.
+
+## 9. Tests, acceptance criteria and evidence
+
+Not executed — capability NOT IMPLEMENTED. Required before Level D code:
+failure-injection across commit boundaries; restart recovery; duplicate-effect
+prevention; exactly-one-producer architecture test; scheduler uniqueness test;
+tenant-isolation and permission tests; audit-correlation test. Results recorded
+before any status claim.
+
+## 10. Migration, rollout and reversal
+
+No migration now. Level D starts only after Levels A–C are approved. If the
+boundary is rejected, ADR-0006 stays open and no orchestration work starts.
+Reversal before implementation leaves the current no-outbox baseline intact.
+
+## 11. Decision and approval record
+
+- **Decision date:** none — PROPOSED.
+- **Approver:** pending.
+- **Open items:** concrete mechanism (Level D spike), worker technology, state
+  store schema, misfire policy.
+- **Not authorized by this record:** any implementation, schema, migration,
+  deployment or second producer log.
+
+## Related documents
+
+- [Outbox, Inbox and Idempotency](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
+- [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md)
+- [Platform ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md)
+- [ADR-0006 — Durable publication selection](ADR-0006-outbox.md)
+- [ADR-0029 — Registry consolidation](ADR-0029-registry-consolidation.md)
+- [ADR-0030 — Catalogue and UCC dialect](ADR-0030-catalogue-ucc-separation.md)
+- [Module Runtime](../03-CORE/MODULE-RUNTIME.md)
