@@ -39,7 +39,7 @@ the same package, with its evidence link and date.
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `058bedd` (run 47509419764, 2026-12-05, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
 | Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
-| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (2026-12-03; re-run 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms); FIRST MAIN ARCHIVE EXECUTED (2026-12-07: 16,273-byte V1 archive, local restore 232 ms); OFF-SITE COPY VERIFIED (external `D:\AUTHORITY-BACKUPS`, archive SHA-256 equal, restored from the copy four times at 312, 223, 252 and 333 ms); ESCROW FIRST RECOVERY TEST PASSED (ADR-0028: sealed off-site envelope, 393 ms from the copy) | Same-cluster V1 drill passed; off-site copy verified; host-loss protocol prepared and readiness re-checked read-only 2026-12-11 (local pair hashes equal to the 2026-12-07 values, external medium absent, fresh <24 h backup prerequisite for an RPO pass), drill NOT EXECUTED; H09 [dossier](phase-8/02-H09-MAIN-OFFSITE-RECOVERY-DOSSIER.md) DECIDED 2026-12-12 (A×6: bounded mechanics, main V1 only, condition 3 unmet) with exact gated commands; drill key generated outside the repository and its public key pinned 2026-12-12 (keyId `b47869c4…`, sign/verify exercised, tampered manifest refused), **EXECUTION DEFERRED 2026-12-12 by owner** — no machine-B restore, no negative run, no Lite acceptance; H09 stays open | ADR-0016; ADR-0028; tool tests; restore drill evidence; backup evidence |
+| Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (2026-12-03; re-run 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms); FIRST MAIN ARCHIVE EXECUTED (2026-12-07: 16,273-byte V1 archive, local restore 232 ms); OFF-SITE COPY VERIFIED (external `D:\AUTHORITY-BACKUPS`, archive SHA-256 equal, restored from the copy four times at 312, 223, 252 and 333 ms); ESCROW FIRST RECOVERY TEST PASSED (ADR-0028: sealed off-site envelope, 393 ms from the copy) | Same-cluster V1 drill passed; off-site copy verified; host-loss protocol prepared and readiness re-checked read-only 2026-12-11 (local pair hashes equal to the 2026-12-07 values, external medium absent, fresh <24 h backup prerequisite for an RPO pass), drill NOT EXECUTED; H09 [dossier](phase-8/02-H09-MAIN-OFFSITE-RECOVERY-DOSSIER.md) DECIDED 2026-12-12 (A×6: bounded mechanics, main V1 only, condition 3 unmet) with exact gated commands; drill key generated outside the repository and its public key pinned 2026-12-12 (keyId `b47869c4…`, sign/verify exercised, tampered manifest refused), **EXECUTION DEFERRED 2026-12-12 by owner** — no machine-B restore, no negative run, no Lite acceptance; **H09 formally RE-SCOPED 2026-12-16 by owner** (closure brief D1 option B: deferred until deployment or hosting, residual risk accepted, the deployment gate carries the drill) | ADR-0016; ADR-0028; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
 
 ## 3. What is true at this revision
@@ -265,7 +265,7 @@ the same package, with its evidence link and date.
   install were executed on 2026-12-08 after the extractor was pinned to the System32
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
-- Documentation checks pass with 0 errors: 112 documents, 1438 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 113 documents, 1471 links, 12 diagrams, plus
   314 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -559,6 +559,8 @@ Detailed contradictions and their corrections are in the
 [documentation drift report](DOCUMENTATION-DRIFT-REPORT.md).
 
 ## 5. Open owner decisions
+
+The Level A closure decisions were recorded by the owner on 2026-12-16 in the [closure decision brief](CLOSURE-DECISION-BRIEF.md) §5: D1 option B (H09 formally re-scoped, deferred until deployment or hosting, residual risk accepted); D2 option A (real-volume protocol and thresholds recorded, acceptance withheld until a real-volume archive exists); D3 option A (Lite is the only Foundation recovery target, Standard approved policy inactive); D4 option A (main stays V1, copy-rehearsal package before any reopening); D5 option A (bounded closure with the named limits, then Level B contract design only).
 
 | Decision | Question | Impact if unresolved |
 |---|---|---|

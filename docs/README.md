@@ -77,6 +77,7 @@ and deployment gates remain open.
 ## Foundation 9.5 programme
 
 - [Current state — authoritative status](15-FOUNDATION-9.5/CURRENT-STATE.md)
+- [Closure decision brief — Level A owner decisions](15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md)
 - [Baseline file inventory](15-FOUNDATION-9.5/BASELINE-FILE-INVENTORY.md)
 - [Implementation evidence matrix](15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md)
 - [Documentation drift report](15-FOUNDATION-9.5/DOCUMENTATION-DRIFT-REPORT.md)
