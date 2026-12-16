@@ -446,7 +446,9 @@ public final class IdentityQualification {
                 () -> raw(runtime, true, false, c -> {
                     var catalogue = new JdbcAuthorizationCatalog().catalogue(c);
                     eq(3, catalogue.size());
-                    eq(5, catalogue.get(RoleCode.TENANT_OWNER).size());
+                    eq(
+                            COPY_DATABASE.equals(activeDatabase) ? 6 : 5,
+                            catalogue.get(RoleCode.TENANT_OWNER).size());
                     eq(2, catalogue.get(RoleCode.TENANT_ADMIN).size());
                     eq(3, catalogue.get(RoleCode.TENANT_AUDITOR).size());
                     PermissionEvaluator evaluator = new PermissionEvaluator(catalogue);

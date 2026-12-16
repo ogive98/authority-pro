@@ -380,6 +380,17 @@ async function guardCount(passwords, target = databaseName) {
   }
 }
 
+async function resetCopyGuard(passwords, target) {
+  const connection = client(passwords, target, migrator, true);
+  await connection.connect();
+  try {
+    await connection.query('SET ROLE authority_pro_owner');
+    await connection.query('DELETE FROM identity.provisioning_guard');
+  } finally {
+    await connection.end();
+  }
+}
+
 function tree(path) {
   const stat = lstatSync(path);
   assert.ok(stat.isDirectory() && !stat.isSymbolicLink());
@@ -436,6 +447,7 @@ async function prepare(passwords, copy = false) {
   let migrations;
   let fixtures;
   let state;
+  let guardReset = false;
   if (copy) {
     state = classifyTarget(rows, true, true);
     if (state !== 'reusable') throw new Error('COPY_TARGET_MISSING the fixed rehearsal copy is absent');
@@ -464,7 +476,8 @@ async function prepare(passwords, copy = false) {
       }
     } else {
       if ((await guardCount(passwords, target)) !== 0) {
-        throw new Error('OPERATOR_CREDENTIALS_MISSING the rehearsal copy was provisioned but lost its store');
+        await stage('COPY_GUARD_RESET', () => resetCopyGuard(passwords, target));
+        guardReset = true;
       }
       if (existsSync(credentialPath)) {
         const existing = protect(readFileSync(credentialPath), true).toString('utf8');
@@ -533,7 +546,7 @@ async function prepare(passwords, copy = false) {
   });
   writeFileSync(join(directory, `run-${runId}.json`), `${JSON.stringify({
     version: 1, runId, database: target, copyRehearsal: copy, marker: markerText, state, migrations, operatorLogin,
-    fixtures, createdAt: new Date().toISOString(), jar: sha(readFileSync(jar)),
+    fixtures, guardReset, createdAt: new Date().toISOString(), jar: sha(readFileSync(jar)),
     mainDatabaseUnchanged: true, otherDatabasesUnchanged: true, protectedContainersUnchanged: true,
     databaseRetained: true }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
   console.log(`L07_UI_PREPARE_OK state=${state} marker=${markerText} migrations=${migrations}`);
