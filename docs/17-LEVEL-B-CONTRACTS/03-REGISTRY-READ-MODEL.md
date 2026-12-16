@@ -1,0 +1,158 @@
+# Registry read model — design proposal
+
+**Decision status:** DESIGN PROPOSAL — detailed within the boundary approved by
+[ADR-0029](../adr/ADR-0029-registry-consolidation.md) (approved 2026-12-14,
+option A: one physical read model assembled by Runtime, seven logical views).
+Anything this document adds beyond ADR-0029 awaits a separate owner decision.  
+**Delivery status:** DESIGN DOCUMENT ONLY. No projection, storage, assembler,
+endpoint, availability service or registry code exists. The read model is never
+written to by any runtime path today.  
+**Authority:** [ADR-0029](../adr/ADR-0029-registry-consolidation.md),
+[ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md),
+[ADR-0032](../adr/ADR-0032-entitlement-license-flag-permission.md).
+
+## 1. One read model, seven logical views
+
+The registry is a **single projection assembled by Runtime** from
+provider-owned declarations; it owns no fact and is never hand-authored
+(ADR-0029 §4 constraint 1 and 2). It answers discovery and availability
+questions and nothing else. It is not an installation descriptor, not an
+authorization source, not an entitlement and not a loader.
+
+| # | Logical view | Provider-owned source | Proposed primary reader | Facts it does not own |
+|---|---|---|---|---|
+| 1 | Module | Validated manifests `0.1.0` and lifecycle records | UI inventory, operators | Lifecycle transitions (Lifecycle contract) |
+| 2 | Capability | Provider declarations (catalogue records + UCC facts) | UI, COMMANDER, AI tools | Handler implementation (provider code) |
+| 3 | Contract | Contract owners' exact schema versions | Providers, consumers | External HTTP view (OpenAPI) |
+| 4 | Policy | Access-owned policy and permission references | Consumers of decisions | Every authorization decision (Access) |
+| 5 | Connector | Integration-owned definitions and credential references | COMMANDER, UI | Credentials themselves (never in a view) |
+| 6 | UI | Approved UI contributions and extension slots | UI route registry | Route guards and visibility decisions |
+| 7 | Tool | Provider-backed tool declarations (future AI Platform) | AI Gateway | Tool authorization (Access + AI Gateway) |
+
+The seven views are logical projections over one physical assembly point; they
+are **not** seven stores and create no Java edge between the five closed
+Modulith roots. The assembler uses existing named exports only
+([ADR-0014](../adr/ADR-0014-named-module-exports.md)).
+
+## 2. Binding rules (ADR-0029 §4)
+
+1. One physical read model, assembled by Runtime; never hand-authored; a view
+   never writes a fact owned by another view.
+2. Each view has exactly one writer or provider-owned source; the read model is
+   not a writer of any owner's fact.
+3. No view stores business payloads, secrets, credentials, tokens, tenant data
+   or runtime-loadable code.
+4. An entry never grants a permission, an entitlement, an installation, an
+   activation or an execution right.
+5. Duplicate declarations, ambiguous providers, conflicting owners and
+   undeclared permissions fail closed; the read model never picks a winner
+   silently.
+6. The seven states of §3 remain distinct; discovery alone proves none of them.
+7. Access remains the single authorization authority; Audit the single
+   critical-audit owner; contract owners the single schema authority.
+8. Physical consolidation adds no Java edge between the closed roots.
+
+## 3. The seven distinct states (blueprint §6.3)
+
+| # | State | Meaning | Who can establish it | Proved by a catalogue record? |
+|---|---|---|---|---|
+| 1 | `declared` | A provider declares the capability in a validated record | Provider declaration | At most this one |
+| 2 | `validated` | The declaration passed the fail-closed validator | Validator | No |
+| 3 | `registered` | Present in the assembled read model | Runtime assembler | No |
+| 4 | `implemented handler` | A provider-owned handler exists and is bound | Provider implementation + binding evidence | No |
+| 5 | `authorized` | Access allowed this caller, this action, this context | Access decision (recomputed) | No |
+| 6 | `entitled` | Tenant plan includes the capability | Future Licensing/entitlement source | No |
+| 7 | `currently executable` | All seven hold at this moment, component healthy, tenant context valid | Runtime availability evaluation | No |
+
+A capability is **currently executable** only when all seven hold. A stale,
+ambiguous, unhealthy, unauthorized, unentitled or unbound input never yields
+"available" or "executable" (ADR-0029 §7).
+
+## 4. Failure vocabulary (ADR-0029 §5, register §8.1)
+
+Proposed codes for a future availability query. **None exists in code today.**
+Every code must stay distinguishable from "authorized but not entitled" and
+from "entitled but not authorized".
+
+| Code | Meaning | Triggering input |
+|---|---|---|
+| `CAPABILITY_UNKNOWN` | No declaration for the ID | Missing record |
+| `CAPABILITY_STALE` | Declaration exists but its evidence or version is stale | Stale evidence or version |
+| `CAPABILITY_AMBIGUOUS` | More than one provider declares the same ID | Duplicate declaration |
+| `CONTRACT_INCOMPATIBLE` | Required and provided versions are not compatible | Version tuple mismatch |
+| `DEPENDENCY_UNSATISFIED` | A required capability or version is missing | Dependency graph |
+| `OWNERSHIP_CONFLICT` | Two owners claim the same fact | Ownership matrix check |
+| `PERMISSION_UNDECLARED` | A required permission is not declared | Security block |
+| `IMPLEMENTATION_ABSENT` | Declared but no implemented handler | Missing binding evidence |
+| `COMPONENT_UNHEALTHY` | Health or readiness failed | Health signal |
+| `TENANT_CONTEXT_MISSING` | No valid tenant scope for a tenant capability | Tenant context |
+| `ENTITLEMENT_MISSING` | Not included in the tenant plan | Entitlement source |
+
+The codes are a proposal vocabulary; mapping a failure to an HTTP status or an
+error body is part of the open availability query contract (§6) and is not
+decided here.
+
+## 5. Freshness, conflicts and rebuild
+
+- **Freshness:** a view's freshness is a property of its source. An entry whose
+  declaration, evidence, version or health is stale is reported
+  `CAPABILITY_STALE` (or `COMPONENT_UNHEALTHY`) and never as available.
+  Freshness is evaluated at query time, not cached as a grant.
+- **Conflicts:** duplicate declarations (`CAPABILITY_AMBIGUOUS`), conflicting
+  owners (`OWNERSHIP_CONFLICT`) and undeclared permissions
+  (`PERMISSION_UNDECLARED`) reject the affected entry; no winner is chosen.
+  A conflict is reported as a failure, not hidden.
+- **Rebuild, not restore:** the read model owns no data. Recovery is a rebuild
+  from provider sources; there is no owned store to restore and no data-loss
+  surface (ADR-0029 §7).
+- **Degraded discovery never degrades authorization:** Access remains
+  authoritative even when the read model is unavailable; an empty but healthy
+  result is distinguishable from an assembly failure.
+
+## 6. Open design items (owner decision required)
+
+1. **Physical storage / assembly form.** Proposal: an in-memory projection
+   rebuilt from provider sources at startup and on change signals; no
+   persistence, no migration, no owned table. Any persistence would need its
+   own approval.
+2. **Availability query contract.** Proposal to be detailed separately: no HTTP
+   surface, endpoint or response envelope is decided here (ADR-0029 §5).
+3. **Freshness signal source.** How provider sources signal change (startup
+   scan only vs change notification) is undecided; no event bus or second log
+   is authorized (ADR-0006 unresolved).
+4. **Assembler placement.** Where Runtime's assembler lives inside the closed
+   roots without adding an edge is a Level C design question.
+
+## 7. Security review
+
+| Abuse case | Control |
+|---|---|
+| Shadowing a legitimate provider | Unique declaration per ID; duplicates fail closed; no silent winner |
+| Treating discovery as a grant | Read model returns metadata only; Access recomputes every decision |
+| Storing secrets, credentials or tenant payloads in a view | Structural prohibition (rule 3); no such field in the dialect |
+| Cross-view write / second writer | One writer or provider-owned source per view; rule 1 and 2 |
+| Degraded discovery weakening authorization | Authorization never depends on the read model |
+| Using a view to activate a runtime path | Read model is not runtime-loadable; no field selects a loader (§ rule 3) |
+
+## 8. Status and evidence
+
+No assembler, projection, availability service, endpoint or test exists. The
+required Level C tests listed in ADR-0029 §9 remain `NOT WRITTEN`. The read
+model design is `À CONCEVOIR`; nothing in this document is implemented or
+accepted.
+
+## Related documents
+
+- [Level B design overview](00-LEVEL-B-DESIGN-OVERVIEW.md)
+- [Catalogue record dialect](01-CATALOGUE-RECORD-DIALECT.md)
+- [Universal Capability Contract](02-UNIVERSAL-CAPABILITY-CONTRACT.md)
+- [Dependency and compatibility rules](04-DEPENDENCY-AND-COMPATIBILITY-RULES.md)
+- [Inert fixtures](05-INERT-FIXTURES.md)
+- [Global master blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §6.3, §8, §21
+- [Extension contract register](../16-GLOBAL-PLATFORM-BLUEPRINT/EXTENSION-CONTRACT-REGISTER.md) §8, §8.1, §11
+- [Platform ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md)
+- [ADR-0029 — Registry consolidation](../adr/ADR-0029-registry-consolidation.md)
+- [ADR-0030 — Catalogue and UCC dialect](../adr/ADR-0030-catalogue-ucc-separation.md)
+- [ADR-0032 — Entitlement, license, flag, permission](../adr/ADR-0032-entitlement-license-flag-permission.md)
+- [ADR-0014 — Named module exports](../adr/ADR-0014-named-module-exports.md)
+- [Module Runtime](../03-CORE/MODULE-RUNTIME.md)

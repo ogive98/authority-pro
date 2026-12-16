@@ -142,6 +142,19 @@ after Foundation 9.5 closure and an explicit owner decision.
 - [Source register](16-GLOBAL-PLATFORM-BLUEPRINT/SOURCES/SOURCE-REGISTER.md)
 - [Archived global blueprint source (verbatim, integrity-checked)](16-GLOBAL-PLATFORM-BLUEPRINT/SOURCES/GLOBAL-BLUEPRINT-2026-12-12.md)
 
+## Level B — contract design (design only)
+
+Designed 2026-12-16 under the closure decisions D5 option A and D1 option B.
+Design proposals only: no code, schema file, validator, fixture runner,
+endpoint, storage or runtime loading exists. Owner approval is pending.
+
+- [Level B design overview](17-LEVEL-B-CONTRACTS/00-LEVEL-B-DESIGN-OVERVIEW.md)
+- [Catalogue record dialect](17-LEVEL-B-CONTRACTS/01-CATALOGUE-RECORD-DIALECT.md)
+- [Universal Capability Contract](17-LEVEL-B-CONTRACTS/02-UNIVERSAL-CAPABILITY-CONTRACT.md)
+- [Registry read model](17-LEVEL-B-CONTRACTS/03-REGISTRY-READ-MODEL.md)
+- [Dependency and compatibility rules](17-LEVEL-B-CONTRACTS/04-DEPENDENCY-AND-COMPATIBILITY-RULES.md)
+- [Inert fixtures — design draft, not machine-validated](17-LEVEL-B-CONTRACTS/05-INERT-FIXTURES.md)
+
 ## Templates and fixtures
 
 - [ADR template](14-TEMPLATES/ADR-TEMPLATE.md)
