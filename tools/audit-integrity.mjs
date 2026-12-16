@@ -7,6 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { accessLocalEnvironment } from './local-environment.mjs';
 import { ELIGIBLE_DATABASES, enumerationStatement } from './audit-retention.mjs';
+import { COPY_DATABASE, COPY_EVIDENCE_DIRECTORY, assertEligibleDatabase, currentRehearsalMarker,
+  verifyLiveCopyMarker } from './copy-target.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const evidenceDirectory = join(root, 'tmp', 'audit-integrity');
@@ -48,7 +50,7 @@ export async function withDatabaseSnapshot(connection, work) {
   }
 }
 
-export function parseArguments(args, now = new Date()) {
+export function parseArguments(args, now = new Date(), evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
   assert.ok(Array.isArray(args), 'Arguments must be an array');
   const [command, ...rest] = args;
   assert.ok(command === 'anchor' || command === 'verify',
@@ -83,8 +85,7 @@ export function parseArguments(args, now = new Date()) {
   }
   assert.ok(typeof parsed.database === 'string',
     'Choose --database with an eligible qualification database');
-  assert.ok(ELIGIBLE_DATABASES.includes(parsed.database),
-    `AUDIT_INTEGRITY_REFUSED ${parsed.database} is not an eligible qualification database`);
+  assertEligibleDatabase(parsed.database, ELIGIBLE_DATABASES, 'AUDIT_INTEGRITY_REFUSED', evidenceDirectory);
   assert.ok(windowIsValid(parsed.windowStart, parsed.windowEnd),
     'AUDIT_INTEGRITY_REFUSED the window needs two ordered millisecond instants');
   assert.ok(Date.parse(parsed.windowEnd) <= now.getTime(),
@@ -169,7 +170,7 @@ export function anchorStatement(runId, digest, rowCount, windowStart, windowEnd)
     + `'integrity', '${runId}', '${runId}', NULL, 2, '${metadata}'::jsonb); COMMIT;`;
 }
 
-export function parseAnchorEvidence(text) {
+export function parseAnchorEvidence(text, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -180,7 +181,9 @@ export function parseAnchorEvidence(text) {
   assert.ok(parsed.version === 2, 'AUDIT_INTEGRITY_REFUSED unsupported anchor version');
   assert.ok(parsed.serialization === SERIALIZATION, 'AUDIT_INTEGRITY_REFUSED unsupported anchor serialization');
   assert.ok(parsed.command === 'anchor', 'AUDIT_INTEGRITY_REFUSED the reference must be an anchor');
-  assert.ok(ELIGIBLE_DATABASES.includes(parsed.database), 'AUDIT_INTEGRITY_REFUSED invalid anchor database');
+  const eligible = ELIGIBLE_DATABASES.includes(parsed.database)
+    || (parsed.database === COPY_DATABASE && currentRehearsalMarker(evidenceDirectory) !== null);
+  assert.ok(eligible, 'AUDIT_INTEGRITY_REFUSED invalid anchor database');
   assert.match(String(parsed.digest), DIGEST, 'AUDIT_INTEGRITY_REFUSED the anchor digest is invalid');
   assert.ok(Number.isSafeInteger(parsed.rowCount) && parsed.rowCount >= 0,
     'AUDIT_INTEGRITY_REFUSED the anchor row count is invalid');
@@ -213,7 +216,7 @@ const shellScript = 'unset PGPASSWORD PGSERVICE PGSERVICEFILE PGHOSTADDR; IFS= r
   + 'export PGPASSWORD; exec "$@"';
 
 function psql(password, database, text, timeout = 60000) {
-  assert.ok([...ELIGIBLE_DATABASES, 'postgres'].includes(database), 'Unknown project database');
+  assert.ok([...ELIGIBLE_DATABASES, COPY_DATABASE, 'postgres'].includes(database), 'Unknown project database');
   const input = Buffer.concat([Buffer.from(`${password}\n`), Buffer.from(text)]);
   try {
     const result = spawnSync('docker', ['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
@@ -239,6 +242,9 @@ async function main(args) {
     assert.equal(reference.windowEnd, parsed.windowEnd, 'AUDIT_INTEGRITY_REFUSED anchor window mismatch');
   }
   const { passwords } = accessLocalEnvironment();
+  if (parsed.database === COPY_DATABASE) {
+    verifyLiveCopyMarker(COPY_DATABASE, passwords.authority_pro_operator, 'AUDIT_INTEGRITY_REFUSED');
+  }
   const password = passwords[role];
   assert.ok(typeof password === 'string' && password.length >= 32, 'The migrator password is missing from the store');
   const runId = randomUUID();

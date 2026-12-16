@@ -148,20 +148,15 @@ class PackagedSkeletonIT {
                 List.of(),
                 List.of(),
                 "MODE_REQUIRED");
-        for (String mode : List.of(
-                "skeleton-local",
-                "data-local",
-                "provision-local",
-                "disable-local",
-                "enable-local",
-                "reset-local",
-                "revoke-sessions-local")) {
-            assertRefused(
-                    Map.of("AUTHORITY_PRO_MODE", mode, "AUTHORITY_PRO_DATABASE", LocalDatabase.COPY_REHEARSAL_DATABASE),
-                    List.of(),
-                    List.of(),
-                    "DATABASE_SELECTION_INVALID");
-        }
+        assertRefused(
+                Map.of(
+                        "AUTHORITY_PRO_MODE",
+                        "skeleton-local",
+                        "AUTHORITY_PRO_DATABASE",
+                        LocalDatabase.COPY_REHEARSAL_DATABASE),
+                List.of(),
+                List.of(),
+                "DATABASE_SELECTION_INVALID");
     }
 
     @Test

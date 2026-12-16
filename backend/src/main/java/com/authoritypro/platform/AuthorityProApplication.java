@@ -187,7 +187,7 @@ public class AuthorityProApplication {
             if (parsed != Mode.SKELETON_LOCAL && selection == null) {
                 throw new IllegalArgumentException("MAIN_DATABASE_NOT_QUALIFIED");
             }
-            if (LocalDatabase.COPY_REHEARSAL_DATABASE.equals(selection) && parsed != Mode.MIGRATE_LOCAL) {
+            if (LocalDatabase.COPY_REHEARSAL_DATABASE.equals(selection) && parsed == Mode.SKELETON_LOCAL) {
                 throw new IllegalArgumentException("DATABASE_SELECTION_INVALID");
             }
             return new SkeletonSettings(parsed);

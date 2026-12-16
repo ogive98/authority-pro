@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { accessLocalEnvironment } from './local-environment.mjs';
+import { COPY_DATABASE, COPY_EVIDENCE_DIRECTORY, assertEligibleDatabase, verifyLiveCopyMarker } from './copy-target.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const evidenceDirectory = join(root, 'tmp', 'audit-retention');
@@ -29,7 +30,7 @@ const scope = (tenant) => `SET LOCAL ROLE authority_pro_owner; `
   + `SET LOCAL app.tenant_id = '${tenant}'; `
   + `SET LOCAL app.user_id = '00000000-0000-0000-0000-000000000000'; `;
 
-export function parseArguments(args) {
+export function parseArguments(args, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
   assert.ok(Array.isArray(args), 'Arguments must be an array');
   const parsed = { execute: false };
   for (let index = 0; index < args.length; index++) {
@@ -46,8 +47,7 @@ export function parseArguments(args) {
     }
   }
   assert.ok(typeof parsed.database === 'string', 'Choose --database with an eligible qualification database');
-  assert.ok(ELIGIBLE_DATABASES.includes(parsed.database),
-    `AUDIT_RETENTION_REFUSED ${parsed.database} is not an eligible qualification database`);
+  assertEligibleDatabase(parsed.database, ELIGIBLE_DATABASES, 'AUDIT_RETENTION_REFUSED', evidenceDirectory);
   return parsed;
 }
 
@@ -168,7 +168,7 @@ const shellScript = 'unset PGPASSWORD PGSERVICE PGSERVICEFILE PGHOSTADDR; IFS= r
   + 'export PGPASSWORD; exec "$@"';
 
 function psql(password, database, text, timeout = 60000) {
-  assert.ok([...ELIGIBLE_DATABASES, 'postgres'].includes(database), 'Unknown project database');
+  assert.ok([...ELIGIBLE_DATABASES, COPY_DATABASE, 'postgres'].includes(database), 'Unknown project database');
   const input = Buffer.concat([Buffer.from(`${password}\n`), Buffer.from(text)]);
   try {
     const result = spawnSync('docker', ['exec', '-i', '--env', 'PGPASSFILE=/nonexistent-authority-pro-password-file',
@@ -210,6 +210,9 @@ async function main(args) {
   const parsed = parseArguments(args);
   const active = requireActivation(parsed.execute);
   const { passwords } = accessLocalEnvironment();
+  if (parsed.database === COPY_DATABASE) {
+    verifyLiveCopyMarker(COPY_DATABASE, passwords.authority_pro_operator, 'AUDIT_RETENTION_REFUSED');
+  }
   const password = passwords[role];
   assert.ok(typeof password === 'string' && password.length >= 32, 'The migrator password is missing from the store');
   const runId = randomUUID();

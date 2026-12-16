@@ -60,6 +60,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** Explicit executable only: isolated L05 database, no JUnit discovery and no provisioning. */
 public final class IdentityQualification {
     private static final String DATABASE = "authority_pro_l05_identity_test";
+    private static final String COPY_DATABASE = "authority_pro_copy_rehearsal";
+    private static String activeDatabase = DATABASE;
     private static final String OWNER = "authority_pro_owner";
     private static final String RUNTIME = "authority_pro_runtime";
     private static final String MIGRATION_V3 = "V3__identity_access_foundation.sql";
@@ -97,11 +99,12 @@ public final class IdentityQualification {
             require(migratorPassword != null && !migratorPassword.isEmpty());
             require(runtimePassword != null && !runtimePassword.isEmpty());
             require(provisionerPassword != null && !provisionerPassword.isEmpty());
-            require(DATABASE.equals(database));
+            require(DATABASE.equals(database) || COPY_DATABASE.equals(database));
+            activeDatabase = database;
             require(input.readLine() == null);
             passed("input_contract");
             run(migratorPassword, runtimePassword, provisionerPassword);
-            report.println("IDENTITY_QUALIFICATION_OK checks=" + checks + " database=" + DATABASE);
+            report.println("IDENTITY_QUALIFICATION_OK checks=" + checks + " database=" + activeDatabase);
         } catch (Throwable failure) {
             SQLException sql = sqlException(failure);
             String state = sql == null ? "none" : sql.getSQLState();
@@ -117,16 +120,18 @@ public final class IdentityQualification {
     private static void run(String migratorPassword, String runtimePassword, String provisionerPassword)
             throws Exception {
         activeCheck = "migration";
-        int executed = LocalDatabase.migrateIdentityTest(migratorPassword);
-        require(executed >= 0 && executed <= 4);
-        try (HikariDataSource migrator = LocalDatabase.migrationDataSource(DATABASE, migratorPassword)) {
+        boolean copy = COPY_DATABASE.equals(activeDatabase);
+        int executed =
+                copy ? LocalDatabase.migrate(migratorPassword) : LocalDatabase.migrateIdentityTest(migratorPassword);
+        require(copy ? executed == 0 : executed >= 0 && executed <= 4);
+        try (HikariDataSource migrator = LocalDatabase.migrationDataSource(activeDatabase, migratorPassword)) {
             check(
                     "effective_owner_and_history",
                     () -> raw(migrator, false, false, c -> {
-                        require(DATABASE.equals(text(c, "SELECT current_database()")));
+                        require(activeDatabase.equals(text(c, "SELECT current_database()")));
                         require(OWNER.equals(text(c, "SELECT current_user")));
                         require("authority_pro_migrator".equals(text(c, "SELECT session_user")));
-                        eq(4, number(c, "SELECT count(*) FROM public.flyway_schema_history"));
+                        eq(copy ? 10 : 4, number(c, "SELECT count(*) FROM public.flyway_schema_history"));
                         eq(
                                 1,
                                 number(
@@ -154,7 +159,7 @@ public final class IdentityQualification {
             credentialChecks(migrator);
             constraintChecks(migrator);
             activeCheck = "runtime_pool";
-            try (HikariDataSource runtime = LocalDatabase.runtimeDataSource(DATABASE, runtimePassword)) {
+            try (HikariDataSource runtime = LocalDatabase.runtimeDataSource(activeDatabase, runtimePassword)) {
                 runtime.setMaximumPoolSize(1);
                 runtime.setMinimumIdle(0);
                 check("production_runtime_validation", () -> LocalDatabase.verifyRuntime(runtime));
@@ -363,7 +368,9 @@ public final class IdentityQualification {
                                     "SELECT count(*) FROM pg_namespace WHERE nspname IN "
                                             + "('public','tenancy','audit','identity','access')"));
                     eq(3, number(c, "SELECT count(*) FROM access.roles"));
-                    eq(10, number(c, "SELECT count(*) FROM access.role_permissions"));
+                    eq(
+                            COPY_DATABASE.equals(activeDatabase) ? 11 : 10,
+                            number(c, "SELECT count(*) FROM access.role_permissions"));
                     require("true"
                             .equals(text(
                                     c, "SELECT has_table_privilege(current_user, 'identity.users', 'SELECT')::text")));
@@ -784,7 +791,8 @@ public final class IdentityQualification {
                     return null;
                 }));
         check("provisioning_audit_rollback", () -> {
-            try (HikariDataSource provisioner = LocalDatabase.provisionerDataSource(DATABASE, provisionerPassword)) {
+            try (HikariDataSource provisioner =
+                    LocalDatabase.provisionerDataSource(activeDatabase, provisionerPassword)) {
                 var service = new OperatorProvisioning(
                         new JdbcProvisioningStore(), new SpringPasswordHasher(), (connection, userId, operationId) -> {
                             throw new SQLException("injected audit failure");
@@ -818,7 +826,8 @@ public final class IdentityQualification {
         });
         check("operator_provisioning", () -> {
             UUID[] created = new UUID[1];
-            try (HikariDataSource provisioner = LocalDatabase.provisionerDataSource(DATABASE, provisionerPassword)) {
+            try (HikariDataSource provisioner =
+                    LocalDatabase.provisionerDataSource(activeDatabase, provisionerPassword)) {
                 var service = new OperatorProvisioning(
                         new JdbcProvisioningStore(), new SpringPasswordHasher(), new JdbcProvisioningAudit());
                 try (Connection connection = provisioner.getConnection()) {
@@ -881,7 +890,8 @@ public final class IdentityQualification {
             });
         });
         check("provisioning_replay_refused", () -> {
-            try (HikariDataSource provisioner = LocalDatabase.provisionerDataSource(DATABASE, provisionerPassword)) {
+            try (HikariDataSource provisioner =
+                    LocalDatabase.provisionerDataSource(activeDatabase, provisionerPassword)) {
                 var service = new OperatorProvisioning(
                         new JdbcProvisioningStore(), new SpringPasswordHasher(), new JdbcProvisioningAudit());
                 try (Connection connection = provisioner.getConnection()) {

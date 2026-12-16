@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { accessLocalEnvironment, ensureProvisioner, protectedContainerSnapshot } from './local-environment.mjs';
 import { sanitizedEnvironment, validateClasspath, validateMemory } from './local-data.mjs';
+import { COPY_DATABASE, COPY_EVIDENCE_DIRECTORY, COPY_MARKER_PATTERN, copyAuthorization,
+  verifyLiveCopyMarker } from './copy-target.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const backend = join(root, 'backend');
@@ -33,8 +35,16 @@ function regular(path) {
 }
 
 function requireCommand(args) {
-  assert.ok(Array.isArray(args) && args.length === 1 && args[0] === 'qualify');
-  return args[0];
+  return parseArguments(args);
+}
+
+export function parseArguments(args, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
+  assert.ok(Array.isArray(args) && args[0] === 'qualify'
+    && (args.length === 1 || (args.length === 2 && args[1] === '--copy-rehearsal')),
+    'L06_INVENTORY_REFUSED only qualify and qualify --copy-rehearsal are accepted');
+  const copy = args.length === 2;
+  if (copy) copyAuthorization(COPY_DATABASE, evidenceDirectory);
+  return { copy };
 }
 
 function client(passwords, database) {
@@ -46,7 +56,7 @@ function client(passwords, database) {
 }
 
 async function query(passwords, database, text, values = [], write = false) {
-  assert.ok([databaseName, mainDatabase, 'postgres'].includes(database));
+  assert.ok([databaseName, mainDatabase, COPY_DATABASE, 'postgres'].includes(database));
   const connection = client(passwords, database);
   let failure = false;
   connection.on('error', () => { failure = true; });
@@ -61,16 +71,25 @@ async function query(passwords, database, text, values = [], write = false) {
   }
 }
 
-async function provision(passwords, runId) {
+async function provision(passwords, runId, target, copy) {
   const existing = await query(passwords, 'postgres',
     'SELECT datname, pg_get_userbyid(datdba) AS db_owner, shobj_description(oid, \'pg_database\') AS marker FROM pg_database WHERE datname = $1',
-    [databaseName]);
+    [target]);
+  if (copy) {
+    assert.equal(existing.length, 1, 'COPY_TARGET_MISSING the fixed rehearsal copy is absent');
+    assert.equal(existing[0].db_owner, owner);
+    assert.match(existing[0].marker ?? '', COPY_MARKER_PATTERN);
+    // The copy predates the provisioner role; CONNECT is granted idempotently on the disposable copy only.
+    await query(passwords, 'postgres',
+      `GRANT CONNECT ON DATABASE ${target} TO ${migrator}, ${runtime}, ${provisioner}`, [], true);
+    return { created: false, marker: existing[0].marker };
+  }
   if (existing.length === 1) {
     assert.equal(existing[0].db_owner, owner);
     assert.match(existing[0].marker ?? '', marker);
     // The retained database predates the provisioner role; CONNECT is granted idempotently.
     await query(passwords, 'postgres',
-      `GRANT CONNECT ON DATABASE ${databaseName} TO ${migrator}, ${runtime}, ${provisioner}`, [], true);
+      `GRANT CONNECT ON DATABASE ${target} TO ${migrator}, ${runtime}, ${provisioner}`, [], true);
     return { created: false, marker: existing[0].marker };
   }
   assert.equal(existing.length, 0);
@@ -92,31 +111,31 @@ async function provision(passwords, runId) {
   return { created: true, marker: `l06-inventory-${runId}` };
 }
 
-async function destination(passwords) {
+async function destination(passwords, target, copy) {
   const rows = await query(passwords, 'postgres',
     'SELECT pg_get_userbyid(datdba) AS db_owner, shobj_description(oid, \'pg_database\') AS marker FROM pg_database WHERE datname = $1',
-    [databaseName]);
+    [target]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].db_owner, owner);
-  assert.match(rows[0].marker ?? '', marker);
+  assert.match(rows[0].marker ?? '', copy ? COPY_MARKER_PATTERN : marker);
   const acl = await query(passwords, 'postgres',
     `SELECT r.rolname, has_database_privilege(r.oid, $1, 'CONNECT') AS connect,
         has_database_privilege(r.oid, $1, 'CREATE') AS create, has_database_privilege(r.oid, $1, 'TEMP') AS temp
      FROM pg_roles r WHERE r.rolname = ANY($2::text[]) ORDER BY r.rolname`,
-    [databaseName, [migrator, runtime, provisioner]]);
+    [target, [migrator, runtime, provisioner]]);
   assert.deepEqual(acl, [migrator, provisioner, runtime].map(rolname =>
     ({ rolname, connect: true, create: false, temp: false })));
-  const schema = await query(passwords, databaseName,
+  const schema = await query(passwords, target,
     `SELECT pg_get_userbyid(nspowner) AS schema_owner, has_schema_privilege($1, 'public', 'USAGE') AS usage,
         has_schema_privilege($1, 'public', 'CREATE') AS create
      FROM pg_namespace WHERE nspname = 'public'`, [runtime]);
   assert.deepEqual(schema, [{ schema_owner: owner, usage: true, create: false }]);
 }
 
-async function untouched(passwords) {
+async function untouched(passwords, target) {
   const databases = await query(passwords, 'postgres',
     `SELECT datname, pg_get_userbyid(datdba) AS db_owner, datacl::text, datallowconn, datconnlimit, datcollate, datctype
-     FROM pg_database WHERE datname <> $1 ORDER BY datname`, [databaseName]);
+     FROM pg_database WHERE datname <> $1 ORDER BY datname`, [target]);
   const main = await query(passwords, mainDatabase, `
     SELECT md5(string_agg(value, '|' ORDER BY value)) AS fingerprint FROM (
       SELECT n.nspname || '.' || c.relname || ':' || c.relkind::text || ':' || c.relrowsecurity::text
@@ -193,19 +212,22 @@ function tree(path) {
   return entries;
 }
 
-function qualify(passwords, classpath) {
-  const input = Buffer.from(`${passwords[migrator]}\n${passwords[runtime]}\n${databaseName}\n`);
+function qualify(passwords, classpath, target, copy) {
+  const input = Buffer.from(`${passwords[migrator]}\n${passwords[runtime]}\n${target}\n`);
   const cp = [join(backend, 'target/classes'), join(backend, 'target/test-classes'), ...classpath].join(';');
+  const environment = copy
+    ? { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_DATABASE: COPY_DATABASE }
+    : sanitizedEnvironment(process.env);
   try {
     const result = spawnSync(join(jdk, 'bin/java.exe'),
       ['-Xmx160m', '-XX:MaxMetaspaceSize=160m', '-Djava.awt.headless=true', '-XX:-CreateCoredumpOnCrash',
         '-XX:ErrorFile=NUL', '-cp', cp, 'com.authoritypro.inventory.InventoryQualification', 'qualify'],
-      { cwd: directory, env: sanitizedEnvironment(process.env), input, windowsHide: true, timeout: 240000,
+      { cwd: directory, env: environment, input, windowsHide: true, timeout: 240000,
         maxBuffer: 8 * 1024 * 1024 });
     const output = result.stdout.toString('utf8');
     const lines = output.trim().split(/\r?\n/).filter(Boolean);
     const passed = lines.filter(line => /^PASS [a-z0-9_]+$/.test(line)).map(line => line.slice(5));
-    const ok = lines.filter(line => /^INVENTORY_QUALIFICATION_OK checks=[0-9]+ database=authority_pro_l06_inventory_test$/.test(line));
+    const ok = lines.filter(line => new RegExp(`^INVENTORY_QUALIFICATION_OK checks=[0-9]+ database=${target}$`).test(line));
     const failed = lines.filter(line => /^INVENTORY_QUALIFICATION_FAILED check=[a-z0-9_]+ type=[A-Za-z0-9_$]+ sqlState=([A-Z0-9]{5}|none)$/.test(line));
     if (result.error || result.status !== 0 || ok.length !== 1) {
       throw new Error(failed.at(-1) ?? 'L06 qualification failed');
@@ -218,32 +240,34 @@ function qualify(passwords, classpath) {
 }
 
 export async function main(args) {
-  requireCommand(args);
+  const { copy } = requireCommand(args);
   assert.equal(process.platform, 'win32');
   validateMemory(freemem());
   mkdirSync(directory, { recursive: true });
   const runId = randomUUID();
+  const target = copy ? COPY_DATABASE : databaseName;
   const beforeContainers = protectedContainerSnapshot();
   const { passwords } = accessLocalEnvironment();
   for (const role of [admin, migrator, runtime]) assert.match(passwords[role], /^[A-Za-z0-9_-]{32,256}$/);
+  if (copy) verifyLiveCopyMarker(COPY_DATABASE, passwords[admin], 'L06_INVENTORY_REFUSED');
   passwords[provisioner] = ensureProvisioner(passwords);
-  const beforeMain = await untouched(passwords);
+  const beforeMain = await untouched(passwords, target);
   const build = verifyBuild();
   const classpath = buildClasspath();
-  const created = await provision(passwords, runId);
-  await destination(passwords);
-  const result = qualify(passwords, classpath);
-  await destination(passwords);
-  const afterMain = await untouched(passwords);
+  const created = await provision(passwords, runId, target, copy);
+  await destination(passwords, target, copy);
+  const result = qualify(passwords, classpath, target, copy);
+  await destination(passwords, target, copy);
+  const afterMain = await untouched(passwords, target);
   assert.deepEqual(afterMain, beforeMain);
   assert.deepEqual(protectedContainerSnapshot(), beforeContainers);
-  const evidence = { version: 1, runId, database: databaseName, databaseCreated: created.created,
+  const evidence = { version: 1, runId, database: target, copyRehearsal: copy, databaseCreated: created.created,
     createdAt: new Date().toISOString(), checks: result.checks, checkCount: result.checks.length,
     build, mainDatabaseUnchanged: true, otherDatabasesUnchanged: true, protectedContainersUnchanged: true,
     databaseRetained: true };
   writeFileSync(join(directory, `run-${runId}.json`), `${JSON.stringify(evidence, null, 2)}\n`,
     { flag: 'wx', mode: 0o600 });
-  console.log(`L06_INVENTORY_QUALIFICATION_OK checks=${result.checks.length} database=${databaseName}`);
+  console.log(`L06_INVENTORY_QUALIFICATION_OK checks=${result.checks.length} database=${target}`);
   console.log(`L06_EVIDENCE tmp/l06-inventory/run-${runId}.json`);
   return 0;
 }

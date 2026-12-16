@@ -147,17 +147,36 @@ class SkeletonSettingsTest {
     }
 
     @Test
-    void allowsTheCopyRehearsalDatabaseSelectionOnlyForMigrateLocal() {
-        assertThat(SkeletonSettings.from(
-                                Map.of(
-                                        "AUTHORITY_PRO_MODE",
-                                        "migrate-local",
-                                        "AUTHORITY_PRO_DATABASE",
-                                        LocalDatabase.COPY_REHEARSAL_DATABASE),
-                                new Properties(),
-                                new String[0])
-                        .mode())
-                .isEqualTo(SkeletonSettings.Mode.MIGRATE_LOCAL);
+    void allowsTheCopyRehearsalDatabaseSelectionOnlyForSuiteModes() {
+        for (Map.Entry<String, SkeletonSettings.Mode> entry : Map.of(
+                        "migrate-local", SkeletonSettings.Mode.MIGRATE_LOCAL,
+                        "data-local", SkeletonSettings.Mode.DATA_LOCAL,
+                        "provision-local", SkeletonSettings.Mode.PROVISION_LOCAL,
+                        "disable-local", SkeletonSettings.Mode.DISABLE_LOCAL,
+                        "enable-local", SkeletonSettings.Mode.ENABLE_LOCAL,
+                        "reset-local", SkeletonSettings.Mode.RESET_LOCAL,
+                        "revoke-sessions-local", SkeletonSettings.Mode.REVOKE_SESSIONS_LOCAL)
+                .entrySet()) {
+            assertThat(SkeletonSettings.from(
+                                    Map.of(
+                                            "AUTHORITY_PRO_MODE",
+                                            entry.getKey(),
+                                            "AUTHORITY_PRO_DATABASE",
+                                            LocalDatabase.COPY_REHEARSAL_DATABASE),
+                                    new Properties(),
+                                    new String[0])
+                            .mode())
+                    .isEqualTo(entry.getValue());
+        }
+        assertThatThrownBy(() -> SkeletonSettings.from(
+                        Map.of(
+                                "AUTHORITY_PRO_MODE",
+                                "skeleton-local",
+                                "AUTHORITY_PRO_DATABASE",
+                                LocalDatabase.COPY_REHEARSAL_DATABASE),
+                        new Properties(),
+                        new String[0]))
+                .hasMessage("DATABASE_SELECTION_INVALID");
         assertThatThrownBy(() -> SkeletonSettings.from(
                         Map.of("AUTHORITY_PRO_DATABASE", LocalDatabase.COPY_REHEARSAL_DATABASE),
                         new Properties(),
@@ -166,20 +185,6 @@ class SkeletonSettingsTest {
         assertThatThrownBy(() -> SkeletonSettings.from(
                         Map.of("AUTHORITY_PRO_MODE", "migrate-local"), new Properties(), new String[0]))
                 .hasMessage("MAIN_DATABASE_NOT_QUALIFIED");
-        for (String mode : new String[] {
-            "skeleton-local",
-            "data-local",
-            "provision-local",
-            "disable-local",
-            "enable-local",
-            "reset-local",
-            "revoke-sessions-local"
-        }) {
-            var environment = new HashMap<>(Map.of(
-                    "AUTHORITY_PRO_MODE", mode, "AUTHORITY_PRO_DATABASE", LocalDatabase.COPY_REHEARSAL_DATABASE));
-            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
-                    .hasMessage("DATABASE_SELECTION_INVALID");
-        }
         for (String selection : new String[] {
             "authority_pro_copy_rehearsal2",
             "Authority_pro_copy_rehearsal",

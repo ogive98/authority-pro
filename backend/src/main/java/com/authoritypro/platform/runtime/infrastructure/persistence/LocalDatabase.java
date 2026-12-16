@@ -100,11 +100,11 @@ public final class LocalDatabase {
         return runtimeDataSource(selectedDatabase(), password);
     }
 
-    /** Only the disposable evidence database may be selected; the main database stays implicit. */
+    /** Only the disposable evidence database or the fixed rehearsal copy may be selected. */
     public static String selectedDatabase() {
         String selection = System.getenv("AUTHORITY_PRO_DATABASE");
         if (selection == null) return DATABASE;
-        if (!DISPOSABLE_TEST_DATABASE.equals(selection)) throw refused();
+        if (!DISPOSABLE_TEST_DATABASE.equals(selection) && !COPY_REHEARSAL_DATABASE.equals(selection)) throw refused();
         return selection;
     }
 

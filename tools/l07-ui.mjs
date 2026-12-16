@@ -12,6 +12,7 @@ import pg from 'pg';
 import { accessLocalEnvironment, ensureProvisioner, protectedContainerSnapshot } from './local-environment.mjs';
 import { sanitizedEnvironment, validateMemory } from './local-data.mjs';
 import { documentCsp } from './csp-hashes.mjs';
+import { COPY_DATABASE, COPY_EVIDENCE_DIRECTORY, COPY_MARKER_PATTERN, copyAuthorization, verifyLiveCopyMarker } from './copy-target.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const directory = join(root, 'tmp/l07-ui');
@@ -48,9 +49,23 @@ const company = '00000000-0000-4000-8000-000000000102';
 const site = '00000000-0000-4000-8000-000000000103';
 const sha = value => createHash('sha256').update(value).digest('hex');
 
-export function validateDatabaseName(name) {
+export function validateDatabaseName(name, copy = false, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
+  if (copy && name === COPY_DATABASE) {
+    copyAuthorization(COPY_DATABASE, evidenceDirectory);
+    return name;
+  }
   if (name !== databaseName) throw new Error('DATABASE_SELECTION_INVALID only authority_pro_l07_ui_test may be selected');
   return name;
+}
+
+export function parseArguments(args, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
+  if (!Array.isArray(args) || args.length < 1 || args.length > 2 || !['prepare', 'run', 'verify'].includes(args[0])
+    || (args.length === 2 && args[1] !== '--copy-rehearsal')) {
+    throw new Error('COMMAND_INVALID choose prepare, run or verify');
+  }
+  const copy = args.length === 2;
+  if (copy) copyAuthorization(COPY_DATABASE, evidenceDirectory);
+  return { command: args[0], copy };
 }
 
 export function validateOperatorLogin(login) {
@@ -75,22 +90,24 @@ export function guardMemory(bytes, minimum = 640 * 1024 * 1024) {
   return bytes;
 }
 
-export function classifyTarget(rows, evidenceExists) {
+export function classifyTarget(rows, evidenceExists, copy = false) {
   assert.ok(Array.isArray(rows));
-  if (rows.length === 0) return 'absent';
+  if (rows.length === 0) return copy ? 'missing' : 'absent';
   if (rows.length !== 1) throw new Error('DATABASE_MARKER_INVALID duplicate catalog rows');
   const [row] = rows;
-  if (row.db_owner !== owner || !marker.test(row.marker ?? '')) {
+  const expected = copy ? COPY_MARKER_PATTERN : marker;
+  if (row.db_owner !== owner || !expected.test(row.marker ?? '')) {
     throw new Error('DATABASE_MARKER_INVALID the existing database is not an owned l07-ui database');
   }
   if (!evidenceExists) throw new Error('DATABASE_REUSE_UNAUTHORIZED no evidence file matches the existing marker');
   return 'reusable';
 }
 
-export function classifyCluster(names) {
+export function classifyCluster(names, copy = false) {
   assert.ok(Array.isArray(names));
   if (!names.includes(mainDatabase)) throw new Error('MAIN_DATABASE_MISSING authority_pro is absent');
-  const known = [mainDatabase, databaseName, ...systemDatabases, ...retainedDatabases];
+  const known = [mainDatabase, databaseName, ...systemDatabases, ...retainedDatabases]
+    .concat(copy ? [COPY_DATABASE] : []);
   const unknown = names.filter(name => !known.includes(name));
   if (unknown.length) throw new Error(`DATABASE_COLLISION unknown databases present: ${unknown.sort().join(', ')}`);
   return 'clean';
@@ -209,10 +226,10 @@ async function identities(passwords) {
     + 'datallowconn, datconnlimit, datacl::text FROM pg_database ORDER BY datname');
 }
 
-async function targetRows(passwords) {
+async function targetRows(passwords, target = databaseName) {
   return query(passwords, 'postgres',
     'SELECT datname, pg_get_userbyid(datdba) AS db_owner, shobj_description(oid, \'pg_database\') AS marker '
-    + 'FROM pg_database WHERE datname = $1', [databaseName]);
+    + 'FROM pg_database WHERE datname = $1', [target]);
 }
 
 function evidenceForMarker(value) {
@@ -225,19 +242,19 @@ function evidenceForMarker(value) {
   });
 }
 
-async function destination(passwords) {
-  const rows = await targetRows(passwords);
+async function destination(passwords, target = databaseName, copy = false) {
+  const rows = await targetRows(passwords, target);
   assert.equal(rows.length, 1, 'Target database disappeared');
   assert.equal(rows[0].db_owner, owner);
-  assert.match(rows[0].marker ?? '', marker);
+  assert.match(rows[0].marker ?? '', copy ? COPY_MARKER_PATTERN : marker);
   const acl = await query(passwords, 'postgres',
     `SELECT r.rolname, has_database_privilege(r.oid, $1, 'CONNECT') AS connect,
         has_database_privilege(r.oid, $1, 'CREATE') AS create, has_database_privilege(r.oid, $1, 'TEMP') AS temp
      FROM pg_roles r WHERE r.rolname = ANY($2::text[]) ORDER BY r.rolname`,
-    [databaseName, [migrator, runtime, provisioner]]);
+    [target, [migrator, runtime, provisioner]]);
   assert.deepEqual(acl, [migrator, provisioner, runtime].map(rolname =>
     ({ rolname, connect: true, create: false, temp: false })));
-  const schema = await query(passwords, databaseName,
+  const schema = await query(passwords, target,
     `SELECT pg_get_userbyid(nspowner) AS schema_owner, has_schema_privilege($1, 'public', 'USAGE') AS usage,
         has_schema_privilege($1, 'public', 'CREATE') AS create
      FROM pg_namespace WHERE nspname = 'public'`, [runtime]);
@@ -249,15 +266,15 @@ function packagedArguments() {
     '-XX:-CreateCoredumpOnCrash', '-XX:ErrorFile=NUL', '-jar', jar];
 }
 
-function packagedEnvironment(mode) {
-  validateDatabaseName(databaseName);
-  const environment = { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_MODE: mode, AUTHORITY_PRO_DATABASE: databaseName };
+function packagedEnvironment(mode, target = databaseName, copy = false) {
+  validateDatabaseName(target, copy);
+  const environment = { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_MODE: mode, AUTHORITY_PRO_DATABASE: target };
   const forbidden = forbiddenEnvironmentKeys(environment);
   if (forbidden.length) throw new Error(`ENVIRONMENT_UNSANITIZED ${forbidden.join(', ')}`);
   return environment;
 }
 
-function packaged(lines, mode, pattern) {
+function packaged(lines, mode, pattern, target = databaseName, copy = false) {
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > 3) throw new Error('SECRET_LINES_INVALID');
   for (const line of lines) {
     if (typeof line !== 'string' || !/^[A-Za-z0-9_-]{32,256}$/.test(line) && !/^[a-z][a-z0-9-]{2,63}$/.test(line)) {
@@ -268,7 +285,7 @@ function packaged(lines, mode, pattern) {
   try {
     const result = spawnSync(join(jdk, 'bin/java.exe'), packagedArguments(), {
       cwd: directory, windowsHide: true, timeout: 120000, maxBuffer: 8 * 1024 * 1024,
-      env: packagedEnvironment(mode), input });
+      env: packagedEnvironment(mode, target, copy), input });
     const label = `PACKAGED_${mode.toUpperCase().replaceAll('-', '_')}`;
     const stdout = result.stdout.toString('utf8');
     const stderrLine = redactSecrets(String(result.stderr ?? '').trim().split(/\r?\n/)[0] ?? '').slice(0, 160);
@@ -283,8 +300,8 @@ function packaged(lines, mode, pattern) {
   }
 }
 
-async function seedFixtures(passwords) {
-  const connection = client(passwords, databaseName, migrator, true);
+async function seedFixtures(passwords, target = databaseName) {
+  const connection = client(passwords, target, migrator, true);
   await connection.connect();
   try {
     await connection.query('SET ROLE authority_pro_owner');
@@ -336,8 +353,8 @@ async function seedFixtures(passwords) {
   }
 }
 
-async function operatorId(passwords) {
-  const connection = client(passwords, databaseName, migrator, false);
+async function operatorId(passwords, target = databaseName) {
+  const connection = client(passwords, target, migrator, false);
   await connection.connect();
   try {
     await connection.query('SET ROLE authority_pro_owner');
@@ -349,8 +366,8 @@ async function operatorId(passwords) {
   }
 }
 
-async function guardCount(passwords) {
-  const connection = client(passwords, databaseName, migrator, false);
+async function guardCount(passwords, target = databaseName) {
+  const connection = client(passwords, target, migrator, false);
   await connection.connect();
   try {
     await connection.query('SET ROLE authority_pro_owner');
@@ -397,80 +414,125 @@ async function stage(label, work) {
   }
 }
 
-async function provisionOperator(passwords) {
+async function provisionOperator(passwords, target = databaseName, copy = false) {
   const operatorPassword = randomBytes(32).toString('base64url');
-  packaged([passwords[provisioner], operatorLogin, operatorPassword], 'provision-local', /^OPERATOR_PROVISIONED$/);
+  packaged([passwords[provisioner], operatorLogin, operatorPassword], 'provision-local', /^OPERATOR_PROVISIONED$/,
+    target, copy);
   writeFileSync(join(directory, 'operator.dpapi'), protect(Buffer.from(operatorPassword)), { flag: 'wx', mode: 0o600 });
 }
 
-async function prepare(passwords) {
+async function prepare(passwords, copy = false) {
+  const target = copy ? COPY_DATABASE : databaseName;
   guardMemory(freemem());
   const containers = protectedContainerSnapshot();
   const beforeMain = await fingerprint(passwords);
-  const beforeIdentities = (await identities(passwords)).filter(row => row.datname !== databaseName);
-  classifyCluster(beforeIdentities.map(row => row.datname));
-  const rows = await targetRows(passwords);
-  const state = classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
+  const beforeIdentities = (await identities(passwords)).filter(row => row.datname !== target);
+  classifyCluster(beforeIdentities.map(row => row.datname), copy);
+  const rows = await targetRows(passwords, target);
   mkdirSync(directory, { recursive: true });
   const runId = randomUUID();
   const credentialPath = join(directory, 'operator.dpapi');
   let markerText;
   let migrations;
   let fixtures;
-  if (state === 'absent') {
-    markerText = `l07-ui-${runId}`;
-    writeFileSync(join(directory, `provision-${runId}.json`),
-      `${JSON.stringify({ version: 1, runId, marker: markerText, createdAt: new Date().toISOString() }, null, 2)}\n`,
-      { flag: 'wx', mode: 0o600 });
-    await stage('DATABASE_PROVISION', async () => {
+  let state;
+  if (copy) {
+    state = classifyTarget(rows, true, true);
+    if (state !== 'reusable') throw new Error('COPY_TARGET_MISSING the fixed rehearsal copy is absent');
+    const expectedMarker = copyAuthorization(COPY_DATABASE);
+    assert.equal(rows[0].marker, expectedMarker,
+      'DATABASE_MARKER_INVALID the copy marker differs from the passed rehearsal evidence');
+    verifyLiveCopyMarker(COPY_DATABASE, passwords[admin], 'L07_UI_FAILED');
+    markerText = rows[0].marker;
+    await stage('COPY_GRANT', async () => {
       await query(passwords, 'postgres',
-        `CREATE DATABASE ${databaseName} OWNER ${owner} TEMPLATE template0 ALLOW_CONNECTIONS false CONNECTION LIMIT 8`, [], true);
-      await query(passwords, 'postgres', `REVOKE ALL ON DATABASE ${databaseName} FROM PUBLIC`, [], true);
-      await query(passwords, 'postgres', `GRANT CONNECT ON DATABASE ${databaseName} TO ${migrator}, ${runtime}, ${provisioner}`, [], true);
-      await query(passwords, 'postgres', `COMMENT ON DATABASE ${databaseName} IS '${markerText}'`, [], true);
-      await query(passwords, 'postgres', `ALTER DATABASE ${databaseName} ALLOW_CONNECTIONS true`, [], true);
-      await query(passwords, databaseName,
-        `ALTER SCHEMA public OWNER TO ${owner}; REVOKE ALL ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO ${migrator}, ${runtime}`, [], true);
+        `GRANT CONNECT ON DATABASE ${target} TO ${migrator}, ${runtime}, ${provisioner}`, [], true);
     });
-    migrations = await stage('MIGRATION', async () => {
-      const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
-      if (count !== EXPECTED_MIGRATIONS) throw new Error(`MIGRATION_COUNT_UNEXPECTED expected ${EXPECTED_MIGRATIONS}, observed ${count}`);
-      return count;
-    });
-    await stage('OPERATOR_PROVISIONING', () => provisionOperator(passwords));
-  } else if (existsSync(credentialPath)) {
-    markerText = rows[0].marker;
-    migrations = await stage('MIGRATION', async () => {
-      const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
-      // A retained draft may legitimately receive migrations released after it was created.
-      const applied = Number((await query(passwords, databaseName,
-        'SELECT count(*) AS n FROM public.flyway_schema_history WHERE success'))[0].n);
-      assert.equal(applied, EXPECTED_MIGRATIONS, 'The retained draft must carry every released migration');
-      return count;
-    });
-    if (!(await operatorId(passwords))) throw new Error('OPERATOR_NOT_FOUND the retained draft lost its operator');
-  } else {
-    // Incomplete draft: finish it in place; no drop, no recreation.
-    markerText = rows[0].marker;
-    if ((await guardCount(passwords)) !== 0) {
-      throw new Error('OPERATOR_CREDENTIALS_MISSING the retained draft was provisioned but lost its store');
+    const appliedBefore = Number((await query(passwords, target,
+      'SELECT count(*) AS n FROM public.flyway_schema_history WHERE success'))[0].n);
+    if (appliedBefore !== EXPECTED_MIGRATIONS) {
+      throw new Error(`COPY_TARGET_NOT_MIGRATED the rehearsal copy must carry ${EXPECTED_MIGRATIONS} applied migrations`);
     }
-    migrations = await stage('MIGRATION', async () =>
-      Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]));
-    await stage('OPERATOR_PROVISIONING', () => provisionOperator(passwords));
+    migrations = await stage('MIGRATION', async () => {
+      const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/, target, copy)[1]);
+      if (count !== 0) throw new Error(`MIGRATION_COUNT_UNEXPECTED expected 0 on the rehearsal copy, observed ${count}`);
+      return count;
+    });
+    if (await operatorId(passwords, target)) {
+      if (!existsSync(credentialPath)) {
+        throw new Error('OPERATOR_CREDENTIALS_MISSING the rehearsal copy operator has no local credential store');
+      }
+    } else {
+      if ((await guardCount(passwords, target)) !== 0) {
+        throw new Error('OPERATOR_CREDENTIALS_MISSING the rehearsal copy was provisioned but lost its store');
+      }
+      if (existsSync(credentialPath)) {
+        const existing = protect(readFileSync(credentialPath), true).toString('utf8');
+        await stage('OPERATOR_PROVISIONING', async () => {
+          packaged([passwords[provisioner], operatorLogin, existing], 'provision-local',
+            /^OPERATOR_PROVISIONED$/, target, copy);
+        });
+      } else {
+        await stage('OPERATOR_PROVISIONING', () => provisionOperator(passwords, target, copy));
+      }
+    }
+  } else {
+    state = classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
+    if (state === 'absent') {
+      markerText = `l07-ui-${runId}`;
+      writeFileSync(join(directory, `provision-${runId}.json`),
+        `${JSON.stringify({ version: 1, runId, marker: markerText, createdAt: new Date().toISOString() }, null, 2)}\n`,
+        { flag: 'wx', mode: 0o600 });
+      await stage('DATABASE_PROVISION', async () => {
+        await query(passwords, 'postgres',
+          `CREATE DATABASE ${target} OWNER ${owner} TEMPLATE template0 ALLOW_CONNECTIONS false CONNECTION LIMIT 8`, [], true);
+        await query(passwords, 'postgres', `REVOKE ALL ON DATABASE ${target} FROM PUBLIC`, [], true);
+        await query(passwords, 'postgres', `GRANT CONNECT ON DATABASE ${target} TO ${migrator}, ${runtime}, ${provisioner}`, [], true);
+        await query(passwords, 'postgres', `COMMENT ON DATABASE ${target} IS '${markerText}'`, [], true);
+        await query(passwords, 'postgres', `ALTER DATABASE ${target} ALLOW_CONNECTIONS true`, [], true);
+        await query(passwords, target,
+          `ALTER SCHEMA public OWNER TO ${owner}; REVOKE ALL ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO ${migrator}, ${runtime}`, [], true);
+      });
+      migrations = await stage('MIGRATION', async () => {
+        const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
+        if (count !== EXPECTED_MIGRATIONS) throw new Error(`MIGRATION_COUNT_UNEXPECTED expected ${EXPECTED_MIGRATIONS}, observed ${count}`);
+        return count;
+      });
+      await stage('OPERATOR_PROVISIONING', () => provisionOperator(passwords));
+    } else if (existsSync(credentialPath)) {
+      markerText = rows[0].marker;
+      migrations = await stage('MIGRATION', async () => {
+        const count = Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]);
+        // A retained draft may legitimately receive migrations released after it was created.
+        const applied = Number((await query(passwords, target,
+          'SELECT count(*) AS n FROM public.flyway_schema_history WHERE success'))[0].n);
+        assert.equal(applied, EXPECTED_MIGRATIONS, 'The retained draft must carry every released migration');
+        return count;
+      });
+      if (!(await operatorId(passwords))) throw new Error('OPERATOR_NOT_FOUND the retained draft lost its operator');
+    } else {
+      // Incomplete draft: finish it in place; no drop, no recreation.
+      markerText = rows[0].marker;
+      if ((await guardCount(passwords)) !== 0) {
+        throw new Error('OPERATOR_CREDENTIALS_MISSING the retained draft was provisioned but lost its store');
+      }
+      migrations = await stage('MIGRATION', async () =>
+        Number(packaged([passwords[migrator]], 'migrate-local', /^MIGRATION_OK count=(\d+)$/)[1]));
+      await stage('OPERATOR_PROVISIONING', () => provisionOperator(passwords));
+    }
   }
-  fixtures = await stage('FIXTURES', () => seedFixtures(passwords));
-  await stage('DESTINATION', () => destination(passwords));
+  fixtures = await stage('FIXTURES', () => seedFixtures(passwords, target));
+  await stage('DESTINATION', () => destination(passwords, target, copy));
   await stage('VERIFICATION', async () => {
     const afterMain = await fingerprint(passwords);
-    const afterIdentities = (await identities(passwords)).filter(row => row.datname !== databaseName);
+    const afterIdentities = (await identities(passwords)).filter(row => row.datname !== target);
     assert.equal(afterMain, beforeMain, 'Main database changed during preparation');
     assert.deepEqual(afterIdentities, beforeIdentities, 'Other database identities changed during preparation');
-    classifyCluster(afterIdentities.map(row => row.datname));
+    classifyCluster(afterIdentities.map(row => row.datname), copy);
     assert.deepEqual(protectedContainerSnapshot(), containers, 'Concurrent container lifecycle changes observed');
   });
   writeFileSync(join(directory, `run-${runId}.json`), `${JSON.stringify({
-    version: 1, runId, database: databaseName, marker: markerText, state, migrations, operatorLogin,
+    version: 1, runId, database: target, copyRehearsal: copy, marker: markerText, state, migrations, operatorLogin,
     fixtures, createdAt: new Date().toISOString(), jar: sha(readFileSync(jar)),
     mainDatabaseUnchanged: true, otherDatabasesUnchanged: true, protectedContainersUnchanged: true,
     databaseRetained: true }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
@@ -478,8 +540,8 @@ async function prepare(passwords) {
   console.log(`L07_EVIDENCE tmp/l07-ui/run-${runId}.json`);
 }
 
-function startBackend(password) {
-  const environment = packagedEnvironment('data-local');
+function startBackend(password, target = databaseName, copy = false) {
+  const environment = packagedEnvironment('data-local', target, copy);
   const log = join(directory, `l07-ui-backend-${randomUUID()}.log`);
   const sink = createWriteStream(log, { flags: 'w', mode: 0o600 });
   const child = spawn(join(jdk, 'bin/java.exe'), packagedArguments(), { cwd: directory, windowsHide: true, env: environment });
@@ -567,14 +629,23 @@ async function stop(child, label) {
   }
 }
 
-async function run(passwords) {
+async function run(passwords, copy = false) {
+  const target = copy ? COPY_DATABASE : databaseName;
   guardMemory(freemem());
   const playwrightPackage = join(root, 'node_modules/@playwright/test/package.json');
   if (!existsSync(playwrightPackage)) throw new Error('PLAYWRIGHT_NOT_INSTALLED install the pinned @playwright/test runner first');
-  const rows = await targetRows(passwords);
-  classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
-  classifyCluster((await identities(passwords)).map(row => row.datname));
-  await destination(passwords);
+  const rows = await targetRows(passwords, target);
+  if (copy) {
+    const expectedMarker = copyAuthorization(COPY_DATABASE);
+    if (classifyTarget(rows, true, true) !== 'reusable') throw new Error('COPY_TARGET_MISSING the fixed rehearsal copy is absent');
+    assert.equal(rows[0].marker, expectedMarker,
+      'DATABASE_MARKER_INVALID the copy marker differs from the passed rehearsal evidence');
+    verifyLiveCopyMarker(COPY_DATABASE, passwords[admin], 'L07_UI_FAILED');
+  } else {
+    classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
+  }
+  classifyCluster((await identities(passwords)).map(row => row.datname), copy);
+  await destination(passwords, target, copy);
   // The boot jar is reproducible (pinned outputTimestamp); the compiled class carries the real build time.
   requireFreshArtifact(statSync(join(backend, 'target/classes/com/authoritypro/platform/AuthorityProApplication.class')).mtimeMs,
     newestSource([join(backend, 'src/main'), join(backend, 'src/test'), join(backend, 'pom.xml')]), 'backend build');
@@ -596,7 +667,7 @@ async function run(passwords) {
   let backendChild;
   let frontendServer;
   try {
-    backendChild = startBackend(passwords[runtime]);
+    backendChild = startBackend(passwords[runtime], target, copy);
     await waitFor('http://127.0.0.1:8080/actuator/health/liveness', backendChild, 90000, 'BACKEND');
     frontendServer = await startFrontend(4200);
     await waitFor('http://127.0.0.1:4200/', { exitCode: null }, 30000, 'FRONTEND');
@@ -617,7 +688,7 @@ async function run(passwords) {
     if (code !== 0) throw new Error(`PLAYWRIGHT_FAILED exit=${code}`);
     const report = JSON.parse(readFileSync(reportFile, 'utf8'));
     const { journeys } = validateJourneyReport(report, EXPECTED_JOURNEYS);
-    await destination(passwords);
+    await destination(passwords, target, copy);
     const afterMain = await fingerprint(passwords);
     assert.equal(afterMain, beforeMain, 'Main database changed during browser journeys');
     assert.deepEqual(await identities(passwords), beforeIdentities, 'Database identities changed during browser journeys');
@@ -625,13 +696,13 @@ async function run(passwords) {
     const playwrightVersion = JSON.parse(readFileSync(playwrightPackage, 'utf8')).version;
     const documentPolicy = documentCsp(readFileSync(join(dist, 'index.html'), 'utf8'));
     writeFileSync(join(directory, `journey-${runId}.json`), `${JSON.stringify({
-      version: 1, runId, database: databaseName, marker: markerText, operatorLogin, purpose: 'l08-item-13',
+      version: 1, runId, database: target, copyRehearsal: copy, marker: markerText, operatorLogin, purpose: 'l08-item-13',
       journeys: journeys.length, journeyEvidence: journeys, playwright: playwrightVersion, browser: 'chromium', baseUrl: 'http://127.0.0.1:4200',
       checkedAt: new Date().toISOString(), jar: sha(readFileSync(jar)), dist: sha(readFileSync(join(dist, 'index.html'))),
       documentPolicy: sha(documentPolicy),
       mainDatabaseUnchanged: true, otherDatabasesUnchanged: true, protectedContainersUnchanged: true },
     null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-    console.log(`L07_UI_JOURNEYS_OK journeys=${journeys.length} database=${databaseName}`);
+    console.log(`L07_UI_JOURNEYS_OK journeys=${journeys.length} database=${target}`);
     console.log(`L07_EVIDENCE tmp/l07-ui/journey-${runId}.json`);
   } finally {
     if (frontendServer) await new Promise(resolvePromise => frontendServer.close(resolvePromise));
@@ -640,25 +711,32 @@ async function run(passwords) {
   }
 }
 
-async function verify(passwords) {
-  const rows = await targetRows(passwords);
-  classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
-  await destination(passwords);
-  classifyCluster(await cluster(passwords));
+async function verify(passwords, copy = false) {
+  const target = copy ? COPY_DATABASE : databaseName;
+  const rows = await targetRows(passwords, target);
+  if (copy) {
+    const expectedMarker = copyAuthorization(COPY_DATABASE);
+    if (classifyTarget(rows, true, true) !== 'reusable') throw new Error('COPY_TARGET_MISSING the fixed rehearsal copy is absent');
+    assert.equal(rows[0].marker, expectedMarker,
+      'DATABASE_MARKER_INVALID the copy marker differs from the passed rehearsal evidence');
+    verifyLiveCopyMarker(COPY_DATABASE, passwords[admin], 'L07_UI_FAILED');
+  } else {
+    classifyTarget(rows, rows.length === 1 ? evidenceForMarker(rows[0].marker) : false);
+  }
+  await destination(passwords, target, copy);
+  classifyCluster(await cluster(passwords), copy);
   console.log(`L07_UI_VERIFY_OK marker=${rows[0].marker}`);
 }
 
 export async function main(args) {
-  if (args.length !== 1 || !['prepare', 'run', 'verify'].includes(args[0])) {
-    throw new Error('COMMAND_INVALID choose prepare, run or verify');
-  }
+  const { command, copy } = parseArguments(args);
   assert.equal(process.platform, 'win32');
-  validateDatabaseName(databaseName);
+  validateDatabaseName(copy ? COPY_DATABASE : databaseName, copy);
   const { passwords } = accessLocalEnvironment();
   passwords[provisioner] = ensureProvisioner(passwords);
-  if (args[0] === 'prepare') return prepare(passwords);
-  if (args[0] === 'run') return run(passwords);
-  return verify(passwords);
+  if (command === 'prepare') return prepare(passwords, copy);
+  if (command === 'run') return run(passwords, copy);
+  return verify(passwords, copy);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

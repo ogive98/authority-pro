@@ -13,6 +13,7 @@ import { accessLocalEnvironment, protectedContainerSnapshot } from './local-envi
 import { retentionTransaction, RETENTION_DAYS } from './audit-retention.mjs';
 import { sanitizedEnvironment, validateRelease } from './local-data.mjs';
 import { classifyCluster, classifyTarget, guardMemory, requireFreshArtifact, validateDatabaseName } from './l07-ui.mjs';
+import { COPY_DATABASE, COPY_EVIDENCE_DIRECTORY, COPY_MARKER_PATTERN, copyAuthorization, verifyLiveCopyMarker } from './copy-target.mjs';
 import { portIsFree, stopChild } from './dev-up.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -41,18 +42,19 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const refuse = code => { throw new Error(code); };
 const demand = (condition, code) => { if (!condition) refuse(code); };
 
-export function parseArguments(args) {
+export function parseArguments(args, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
   demand(args.length === 5 || args.length === 6, 'COMMAND_INVALID');
   const [command, dbFlag, database, phaseFlag, phaseA, confirm] = args;
   demand(['plan', 'run'].includes(command) && dbFlag === '--database' && phaseFlag === '--phase-a', 'COMMAND_INVALID');
-  validateDatabaseName(database);
+  if (database === COPY_DATABASE) copyAuthorization(COPY_DATABASE, evidenceDirectory);
+  else validateDatabaseName(database);
   demand(/^run-\d{8}T\d{6}Z$/.test(phaseA), 'PHASE_A_INVALID');
   demand(command === 'run' ? confirm === '--confirm-disposable' : confirm === undefined, 'EXPLICIT_CONFIRMATION_REQUIRED');
   return { command, database, phaseA };
 }
 
-export function connectionOptions(database, role, password) {
-  validateDatabaseName(database);
+export function connectionOptions(database, role, password, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
+  validateDatabaseName(database, database === COPY_DATABASE, evidenceDirectory);
   demand(Object.values(roles).includes(role), 'DATABASE_ROLE_INVALID');
   return { host: '127.0.0.1', port: 5434, database, user: role, password, ssl: false,
     application_name: 'authority-pro-l08-http', connectionTimeoutMillis: 5000, query_timeout: 15000,
@@ -70,15 +72,17 @@ export function validateEnvironment(environment, execArgs = process.execArgv) {
   'ENVIRONMENT_OVERRIDE_REFUSED');
 }
 
-export function validatePhaseA(header, items) {
+export function validatePhaseA(header, items, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
   demand(header?.version === 1 && header?.kind === 'l08-increment1-inputs', 'PHASE_A_HEADER_INVALID');
-  validateDatabaseName(header.target?.database);
+  const database = header.target?.database;
+  const copy = database === COPY_DATABASE;
+  validateDatabaseName(database, copy, evidenceDirectory);
   demand(header.target.container === 'authority-pro-postgres' && /^[0-9a-f]{64}$/.test(header.target.containerId), 'PHASE_A_TARGET_INVALID');
   demand(/^[0-9a-f]{64}$/.test(header.artifacts?.backendJar?.sha256), 'PHASE_A_ARTIFACT_INVALID');
   const migration = items?.items?.['14'];
-  demand(migration?.status === 'PASS' && migration.values?.database === DATABASE
+  demand(migration?.status === 'PASS' && migration.values?.database === database
     && migration.values.appliedMigrations === 10 && migration.values.newMigrations === 0
-    && /^l07-ui-[0-9a-f-]{36}$/.test(migration.values.marker), 'PHASE_A_MIGRATIONS_INVALID');
+    && (copy ? COPY_MARKER_PATTERN : /^l07-ui-[0-9a-f-]{36}$/).test(migration.values.marker), 'PHASE_A_MIGRATIONS_INVALID');
   return migration.values.marker;
 }
 
@@ -127,9 +131,9 @@ export function validateEvidence(value, secrets = []) {
 // accepted, newest first by createdAt.
 export const L05_POOL_CHECKS = Object.freeze(['pool_reuse_has_no_tenant_context', 'rollback_clears_tenant_context']);
 
-export function selectL05PoolEvidence(runs) {
+export function selectL05PoolEvidence(runs, database = 'authority_pro_l05_identity_test') {
   const eligible = (Array.isArray(runs) ? runs : [])
-    .filter(entry => entry?.value?.database === 'authority_pro_l05_identity_test'
+    .filter(entry => entry?.value?.database === database
       && Array.isArray(entry.value.checks)
       && L05_POOL_CHECKS.every(name => entry.value.checks.includes(name))
       && entry.value.mainDatabaseUnchanged === true)
@@ -691,13 +695,16 @@ async function databaseSnapshot(connection) {
   return (await connection.query("SELECT datname,pg_get_userbyid(datdba) AS db_owner,shobj_description(oid,'pg_database') AS marker,datacl::text,datallowconn,datconnlimit FROM pg_database ORDER BY datname")).rows;
 }
 
-async function validateTarget(connection, marker, phaseHeader) {
+async function validateTarget(connection, marker, phaseHeader, database = DATABASE) {
+  const copy = database === COPY_DATABASE;
   const identity = (await connection.query('SELECT current_database() AS name,system_identifier::text AS system_identifier FROM pg_control_system()')).rows[0];
-  validateDatabaseName(identity.name);
+  validateDatabaseName(identity.name, copy);
+  demand(identity.name === database, 'DATABASE_SELECTION_INVALID');
   const rows = await databaseSnapshot(connection);
-  classifyCluster(rows.map(row => row.datname));
-  const target = rows.filter(row => row.datname === DATABASE);
-  demand(classifyTarget(target, true) === 'reusable' && target[0].marker === marker, 'TARGET_MARKER_DRIFT');
+  classifyCluster(rows.map(row => row.datname), copy);
+  const target = rows.filter(row => row.datname === database);
+  demand(classifyTarget(target, true, copy) === 'reusable' && target[0].marker === marker, 'TARGET_MARKER_DRIFT');
+  if (copy) demand(marker === copyAuthorization(COPY_DATABASE), 'TARGET_MARKER_DRIFT');
   const history = (await connection.query('SELECT version,script,checksum,success FROM public.flyway_schema_history ORDER BY installed_rank')).rows;
   const migrations = readdirSync(join(root, migrationPath)).filter(name => /^V\d+__.*\.sql$/.test(name)).sort((a, b) => Number(a.match(/^V(\d+)/)[1]) - Number(b.match(/^V(\d+)/)[1]));
   demand(history.length === 10 && migrations.length === 10, 'MIGRATION_COUNT_INVALID');
@@ -714,8 +721,8 @@ async function validateTarget(connection, marker, phaseHeader) {
 }
 
 function launch(password, directory, abort,
-  { environment = {}, removeKeys = [], args = [], capture = false, jarFile = join(root, jarPath) } = {}) {
-  const childEnvironment = { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_MODE: 'data-local', AUTHORITY_PRO_DATABASE: DATABASE, ...environment };
+  { environment = {}, removeKeys = [], args = [], capture = false, jarFile = join(root, jarPath), database = DATABASE } = {}) {
+  const childEnvironment = { ...sanitizedEnvironment(process.env), AUTHORITY_PRO_MODE: 'data-local', AUTHORITY_PRO_DATABASE: database, ...environment };
   for (const key of removeKeys) delete childEnvironment[key];
   const child = spawn(join(root, jdkPath, 'bin/java.exe'), ['-Xmx256m', '-XX:MaxMetaspaceSize=128m', '-Djava.awt.headless=true',
     '-XX:-CreateCoredumpOnCrash', '-XX:ErrorFile=NUL', '-jar', jarFile, ...args], {
@@ -888,7 +895,7 @@ async function ready(child, signal, budget) {
 export async function main(args) {
   const options = parseArguments(args);
   if (options.command === 'plan') {
-    console.log(JSON.stringify({ database: DATABASE, phaseA: options.phaseA, port: 8080, profile: 'data-local',
+    console.log(JSON.stringify({ database: options.database, phaseA: options.phaseA, port: 8080, profile: 'data-local',
       maximumRequests: 600, deadlineMinutes: 10, minimumFreeMiB: 640, jvmHeapMiB: 256, jvmMetaspaceMiB: 128,
       effects: ['read catalog via disposable database only', 'seed seven run-owned accounts and two tenants in one transaction',
         'start one owned backend; HTTP checks and controlled session timestamps',
@@ -913,7 +920,10 @@ export async function main(args) {
   const phaseDirectory = join(root, 'tmp/l08-integrated', options.phaseA);
   const phaseHeader = JSON.parse(readFileSync(join(phaseDirectory, 'header.json'), 'utf8'));
   const phaseItems = JSON.parse(readFileSync(join(phaseDirectory, 'items.json'), 'utf8'));
+  const database = options.database;
+  const copy = database === COPY_DATABASE;
   const marker = validatePhaseA(phaseHeader, phaseItems);
+  demand(phaseHeader.target.database === database, 'DATABASE_SELECTION_INVALID');
   const frozen = freezeInputs();
   demand(frozen.hashes[jarPath] === phaseHeader.artifacts.backendJar.sha256, 'PHASE_A_JAR_DRIFT');
   const packagedReceipt = join(root, 'backend/target/packaged-artifact.sha256');
@@ -961,15 +971,16 @@ export async function main(args) {
   try {
     const { state, passwords } = accessLocalEnvironment();
     secrets.push(...Object.values(passwords));
+    if (copy) verifyLiveCopyMarker(COPY_DATABASE, passwords[roles.admin], 'TARGET_MARKER_DRIFT');
     demand(state.containerId === phaseHeader.target.containerId, 'CONTAINER_ID_DRIFT');
     const dedicated = dockerState();
     demand(dedicated.running && dedicated.health === 'healthy', 'CONTAINER_NOT_HEALTHY');
     before = { dedicated, protected: protectedContainerSnapshot() };
-    admin = new pg.Client(connectionOptions(DATABASE, roles.admin, passwords[roles.admin]));
+    admin = new pg.Client(connectionOptions(database, roles.admin, passwords[roles.admin]));
     admin.on('error', databaseFailure);
     await admin.connect();
-    target = await validateTarget(admin, marker, phaseHeader);
-    owner = new pg.Client(connectionOptions(DATABASE, roles.owner, passwords[roles.owner]));
+    target = await validateTarget(admin, marker, phaseHeader, database);
+    owner = new pg.Client(connectionOptions(database, roles.owner, passwords[roles.owner]));
     owner.on('error', databaseFailure);
     await owner.connect();
     await owner.query('SET ROLE authority_pro_owner');
@@ -981,7 +992,7 @@ export async function main(args) {
       + 'WHERE expiry_time > (extract(epoch from clock_timestamp())*1000)::bigint) AS sessions, '
       + '(SELECT count(*)::int FROM identity.login_throttle) AS throttle, '
       + '(SELECT count(*)::int FROM pg_stat_activity WHERE datname=$1 AND pid<>pg_backend_pid() AND pid<>$2) AS other_clients',
-      [DATABASE, owner.processID])).rows[0];
+      [database, owner.processID])).rows[0];
     evidence('quiet-target.json', quiet);
     validateQuietTarget(quiet.sessions, quiet.other_clients, quiet.throttle);
     const storePrivileges = await sessionPrivileges(owner);
@@ -997,7 +1008,7 @@ export async function main(args) {
     await seedFixtures(owner, fixtures);
     evidence('seed.json', { committed: true, accounts: 7, tenants: 2, companies: 4, sites: 1 });
     demand(!abort.signal.aborted, 'RUN_INTERRUPTED');
-    backend = launch(passwords[roles.runtime], directory, abort);
+    backend = launch(passwords[roles.runtime], directory, abort, { database });
     await ready(backend, abort.signal, budget);
     verifyListener(backend);
     const { runHttpMatrix } = await import('./l08-http-matrix.mjs');
@@ -1015,14 +1026,14 @@ export async function main(args) {
         } catch { return null; }
       }).filter(Boolean)
       : [];
-    const l05Evidence = selectL05PoolEvidence(l05Runs);
+    const l05Evidence = selectL05PoolEvidence(l05Runs, copy ? COPY_DATABASE : 'authority_pro_l05_identity_test');
     record({ item: 10, name: 'tx-pool-scope-clear-reuse',
       status: l05Evidence ? 'PASS' : 'FAIL',
       observed: l05Evidence
         ? { evidence: l05Evidence.file, runId: l05Evidence.value.runId, createdAt: l05Evidence.value.createdAt,
           checks: L05_POOL_CHECKS, mainDatabaseUnchanged: l05Evidence.value.mainDatabaseUnchanged }
         : { evidence: null, candidates: l05Runs.length },
-      limits: ['not re-executed here: the L05 identity qualification exercises pooled JDBC reuse and rollback scope clearing on authority_pro_l05_identity_test',
+      limits: [`not re-executed here: the L05 identity qualification exercises pooled JDBC reuse and rollback scope clearing on ${copy ? COPY_DATABASE : 'authority_pro_l05_identity_test'}`,
         'the reference is accepted only from a completed L05 run that recorded both checks and left the main database unchanged'] });
     // Item 8: operator-issued global revocation is CLI-only (no administrative HTTP route). The
     // guarded revoke-sessions-local mode runs on the disposable database against one live
@@ -1033,7 +1044,7 @@ export async function main(args) {
       { body: { login: fixtures.auditor.login, password } });
     const revocationMe = await revocationJar.request('GET', '/api/v1/auth/me');
     const revocationTool = spawnSync(process.execPath,
-      [join(root, 'tools/operator-sessions.mjs'), '--execute', '--database', DATABASE, '--account', fixtures.auditor.login],
+      [join(root, 'tools/operator-sessions.mjs'), '--execute', '--database', database, '--account', fixtures.auditor.login],
       { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 120000, maxBuffer: 64 * 1024,
         env: { ...process.env, AUTHORITY_PRO_SESSIONS_REVOKE: 'execute' } });
     const revocationCount = Number(/\bSESSIONS_REVOKE_OK\b.*\bsessions=(\d+)/.exec(revocationTool.stdout ?? '')?.[1] ?? NaN);
@@ -1123,7 +1134,7 @@ export async function main(args) {
     cleanup.portFree = await portIsFree(8080);
     demand(cleanup.portFree, 'BACKEND_STOP_UNCONFIRMED');
     stopping = undefined;
-    backend = launch(randomUUID(), directory, abort);
+    backend = launch(randomUUID(), directory, abort, { database });
     const refusal = await waitExit(backend, 60000, abort.signal);
     const refusalPortFree = await portIsFree(8080);
     if (!refusal.exited) await stopBackend();
@@ -1134,7 +1145,7 @@ export async function main(args) {
     for (const variant of BOOT_REFUSALS) {
       demand(!abort.signal.aborted, 'RUN_DEADLINE_EXCEEDED');
       stopping = undefined;
-      backend = launch(randomUUID(), directory, abort, { ...variant, capture: true });
+      backend = launch(randomUUID(), directory, abort, { ...variant, capture: true, database });
       const outcome = await waitExit(backend, 30000, abort.signal);
       const portFree = await portIsFree(8080);
       if (!outcome.exited) await stopBackend();
@@ -1146,7 +1157,7 @@ export async function main(args) {
         ...(outcome.exited ? {} : { limits: ['still alive at 30 s and then force-stopped; no HTTP probe was issued'] }) });
     }
     stopping = undefined;
-    backend = launch(passwords[roles.runtime], directory, abort);
+    backend = launch(passwords[roles.runtime], directory, abort, { database });
     await ready(backend, abort.signal, budget);
     verifyListener(backend);
     const recoveryJar = createClient({ signal: abort.signal, secrets, budget });
@@ -1179,7 +1190,7 @@ export async function main(args) {
           fault, workRoot: join(variantRoot, fault.name) });
         demand(hash(readFileSync(frozenJarFile)) === frozenSha256, 'FROZEN_JAR_MUTATED');
         stopping = undefined;
-        backend = launch(passwords[roles.runtime], directory, abort, { jarFile: variantJar });
+        backend = launch(passwords[roles.runtime], directory, abort, { jarFile: variantJar, database });
         await ready(backend, abort.signal, budget);
         verifyListener(backend);
         const faultJar = createClient({ signal: abort.signal, secrets, budget });
@@ -1220,7 +1231,7 @@ export async function main(args) {
           status: entry.inventoryStatus, code: entry.inventoryCode, modulesExposed: entry.modulesExposed })) },
         limits: ['each variant is booted and probed independently; no variant is reused'] });
       stopping = undefined;
-      backend = launch(passwords[roles.runtime], directory, abort);
+      backend = launch(passwords[roles.runtime], directory, abort, { database });
       await ready(backend, abort.signal, budget);
       verifyListener(backend);
       const catalogueRecoveryJar = createClient({ signal: abort.signal, secrets, budget });

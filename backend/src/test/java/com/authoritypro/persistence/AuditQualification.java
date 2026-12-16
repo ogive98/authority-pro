@@ -35,6 +35,8 @@ import java.util.UUID;
 /** Explicit executable only: isolated L04 database, no JUnit discovery and no provisioning. */
 public final class AuditQualification {
     private static final String DATABASE = "authority_pro_l04_audit_test";
+    private static final String COPY_DATABASE = "authority_pro_copy_rehearsal";
+    private static String activeDatabase = DATABASE;
     private static final String OWNER = "authority_pro_owner";
     private static final String RUNTIME = "authority_pro_runtime";
     private static final String MIGRATION_V2 = "V2__audit_foundation.sql";
@@ -67,11 +69,12 @@ public final class AuditQualification {
             String database = input.readLine();
             require(migratorPassword != null && !migratorPassword.isEmpty());
             require(runtimePassword != null && !runtimePassword.isEmpty());
-            require(DATABASE.equals(database));
+            require(DATABASE.equals(database) || COPY_DATABASE.equals(database));
+            activeDatabase = database;
             require(input.readLine() == null);
             passed("input_contract");
             run(migratorPassword, runtimePassword);
-            report.println("AUDIT_QUALIFICATION_OK checks=" + checks + " database=" + DATABASE);
+            report.println("AUDIT_QUALIFICATION_OK checks=" + checks + " database=" + activeDatabase);
         } catch (Throwable failure) {
             SQLException sql = sqlException(failure);
             String state = sql == null ? "none" : sql.getSQLState();
@@ -85,16 +88,18 @@ public final class AuditQualification {
 
     private static void run(String migratorPassword, String runtimePassword) throws Exception {
         activeCheck = "migration";
-        int executed = LocalDatabase.migrateAuditTest(migratorPassword);
-        require(executed == 0 || executed == 1 || executed == 2);
-        try (HikariDataSource migrator = LocalDatabase.migrationDataSource(DATABASE, migratorPassword)) {
+        boolean copy = COPY_DATABASE.equals(activeDatabase);
+        int executed =
+                copy ? LocalDatabase.migrate(migratorPassword) : LocalDatabase.migrateAuditTest(migratorPassword);
+        require(copy ? executed == 0 : executed == 0 || executed == 1 || executed == 2);
+        try (HikariDataSource migrator = LocalDatabase.migrationDataSource(activeDatabase, migratorPassword)) {
             check(
                     "effective_owner_and_history",
                     () -> raw(migrator, true, false, c -> {
-                        require(DATABASE.equals(text(c, "SELECT current_database()")));
+                        require(activeDatabase.equals(text(c, "SELECT current_database()")));
                         require(OWNER.equals(text(c, "SELECT current_user")));
                         require("authority_pro_migrator".equals(text(c, "SELECT session_user")));
-                        eq(2, number(c, "SELECT count(*) FROM public.flyway_schema_history"));
+                        eq(copy ? 10 : 2, number(c, "SELECT count(*) FROM public.flyway_schema_history"));
                         eq(
                                 1,
                                 number(
@@ -107,12 +112,13 @@ public final class AuditQualification {
                                 number(
                                         c,
                                         "SELECT count(*) FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' "
-                                                + "AND nspname <> 'information_schema' AND nspname NOT IN ('public','tenancy','audit')"));
+                                                + "AND nspname <> 'information_schema' AND nspname NOT IN ('public','tenancy','audit'"
+                                                + (copy ? ",'identity','access'" : "") + ")"));
                         return null;
                     }));
             seed(migrator);
             activeCheck = "runtime_pool";
-            try (HikariDataSource runtime = LocalDatabase.runtimeDataSource(DATABASE, runtimePassword)) {
+            try (HikariDataSource runtime = LocalDatabase.runtimeDataSource(activeDatabase, runtimePassword)) {
                 runtime.setMaximumPoolSize(1);
                 runtime.setMinimumIdle(0);
                 TenantTransactions tx = new TenantTransactions(runtime);

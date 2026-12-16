@@ -6,6 +6,7 @@ import { freemem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { accessLocalEnvironment } from './local-environment.mjs';
+import { COPY_DATABASE, COPY_EVIDENCE_DIRECTORY, assertEligibleDatabase, verifyLiveCopyMarker } from './copy-target.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const evidenceDirectory = join(root, 'tmp', 'sessions-revoke');
@@ -20,7 +21,7 @@ const activationValue = 'execute';
 export const ELIGIBLE_DATABASES = Object.freeze(['authority_pro_l07_ui_test']);
 const loginPattern = /^[a-z0-9][a-z0-9._@-]{2,127}$/;
 
-export function parseArguments(args) {
+export function parseArguments(args, evidenceDirectory = COPY_EVIDENCE_DIRECTORY) {
   assert.ok(Array.isArray(args), 'Arguments must be an array');
   const parsed = { execute: false };
   for (let index = 0; index < args.length; index++) {
@@ -38,8 +39,7 @@ export function parseArguments(args) {
     }
   }
   assert.equal(parsed.execute, true, 'SESSIONS_REVOKE_REFUSED --execute is required; no change was made');
-  assert.ok(ELIGIBLE_DATABASES.includes(parsed.database),
-    `SESSIONS_REVOKE_REFUSED ${String(parsed.database ?? 'missing').slice(0, 64)} is not an eligible qualification database`);
+  assertEligibleDatabase(parsed.database, ELIGIBLE_DATABASES, 'SESSIONS_REVOKE_REFUSED', evidenceDirectory);
   assert.match(parsed.account ?? '', loginPattern, 'SESSIONS_REVOKE_REFUSED --account must be a normalized login');
   return parsed;
 }
@@ -65,6 +65,9 @@ export function sanitizedEnvironment(environment = process.env) {
 
 function packaged(parsed) {
   const { passwords } = accessLocalEnvironment();
+  if (parsed.database === COPY_DATABASE) {
+    verifyLiveCopyMarker(COPY_DATABASE, passwords.authority_pro_operator, 'SESSIONS_REVOKE_REFUSED');
+  }
   const password = passwords[provisioner];
   assert.ok(typeof password === 'string' && password.length >= 32,
     'SESSIONS_REVOKE_REFUSED the provisioner password is missing from the store');
