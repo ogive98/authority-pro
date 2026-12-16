@@ -21,7 +21,7 @@ evidence `tmp/copy-rehearsal/ee7f4b67-5c67-4b05-b1d8-d7cc5995a096.json`
 stage. `tools/copy-rehearsal.mjs` and its eleven refusal and helper tests
 exist; the `migrate-local` backend guard accepts the copy selection only for
 that mode (283 unit and 8 packaged tests green locally on Temurin 21.0.13+9).
-**G3 CODE DELIVERED 2026-12-16 at `4fd23cb` under Option A (bounded copy mode per suite) and an explicit owner code-only go, then G3 EXECUTED 2026-12-16 on the fixed copy** under a separate explicit owner go (copy only, suite by suite, no drop, no forced container): each database-targeting qualification suite gained a guarded copy mode (fixed copy only, passed restore and migrate evidence plus live copy marker required, every other database including main refused, refusal tests); the backend guard accepts the copy selection for every non-skeleton suite mode, and the Java qualifiers accept the copy as their target. Twelve new tool tests cover the copy authorization helper and per-suite refusals (337 tool tests, 283 unit and 8 packaged tests green locally). The G3 run required two copy-only corrections, committed at `7829c1b`: the L05 catalogue check expects six `TENANT_OWNER` permissions on the V10 copy (V5 adds `platform.inventory.read`) and the L07 copy prepare resets the leftover L05 provisioning guard (`COPY_GUARD_RESET`) before provisioner reconciliation. All suites listed in S3 ran green on the retained V10 copy (L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle, reset, sessions, retention and integrity anchor/verify), host checks passed, the copy is retained and main is unchanged; details and limits are in §7. **G4 remains not started.**  
+**G3 CODE DELIVERED 2026-12-16 at `4fd23cb` under Option A (bounded copy mode per suite) and an explicit owner code-only go, then G3 EXECUTED 2026-12-16 on the fixed copy** under a separate explicit owner go (copy only, suite by suite, no drop, no forced container): each database-targeting qualification suite gained a guarded copy mode (fixed copy only, passed restore and migrate evidence plus live copy marker required, every other database including main refused, refusal tests); the backend guard accepts the copy selection for every non-skeleton suite mode, and the Java qualifiers accept the copy as their target. Twelve new tool tests cover the copy authorization helper and per-suite refusals (337 tool tests, 283 unit and 8 packaged tests green locally). The G3 run required two copy-only corrections, committed at `7829c1b`: the L05 catalogue check expects six `TENANT_OWNER` permissions on the V10 copy (V5 adds `platform.inventory.read`) and the L07 copy prepare resets the leftover L05 provisioning guard (`COPY_GUARD_RESET`) before provisioner reconciliation. All suites listed in S3 ran green on the retained V10 copy (L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle, reset, sessions, retention and integrity anchor/verify), host checks passed, the copy is retained and main is unchanged; details and limits are in §7. **G4 plan version 1 was later prepared as documentation only in S4 (not executed).**  
 **Document validation status:** UPDATED 2026-12-16 — owner review pending.
 
 ## 1. Purpose and authority
@@ -327,25 +327,38 @@ restoring the pre-migration sealed archive into a clean target, verifying its
 fingerprints, and pointing the runtime back; every write after the archive's
 snapshot is lost.
 
-Proposed rollback outline to be completed and timed from the rehearsal
-measurements:
+**Rollback plan version 1 — prepared 2026-12-16 as documentation only (not
+executed).** Flyway migrations are forward-only (`cleanDisabled true`,
+`validateOnMigrate true`), so a rollback is a restore and cut-over, never a
+down migration, a history edit or a write to main without a separate signed
+decision. Scope and authority:
 
-1. Trigger and authority: blocking finding on the migrated target or owner
-   decision; the rollback of main is itself a separate signed decision.
-2. Quiescence: stop application/runtime writers; confirm no active sessions.
-3. Archive selection: the pre-migration sealed archive with valid manifest
-   (§2.1); passphrase from the owner or the sealed envelope.
-4. Restore into a clean database and verify catalog/Flyway matches the
-   manifest (same checks as S1).
-5. Cut-over: recreate the target from the verified restore; never restore
-   over a live target; preserve the failed copy for inspection until the
-   rollback is accepted.
-6. Verify, restart, record evidence and the data-loss window (time since the
-   archive snapshot), then the owner decision record.
+- main `authority_pro` stays at V1; no rollback of main is armed, and any
+  future main migration or rollback needs its own explicit owner decision,
+  with the main rollback itself carrying the separate signed approval
+  (precondition 5);
+- the fixed copy is disposed only through the guarded `drop` command of
+  `tools/copy-rehearsal.mjs` under its own explicit go; it is retained at V10
+  today and no drop was authorized;
+- any migrated target during rehearsal returns to its pre-migration sealed
+  archive; every write after the archive snapshot is lost.
+
+| Step | Action | Verification | Authority |
+|---|---|---|---|
+| 1. Trigger and decision | Record the blocking finding or owner decision, the target and the archive snapshot | Named target, archive snapshot timestamp, data-loss window `restore start − snapshot` accepted in the decision record | Owner explicit go (main: separate signed decision) |
+| 2. Quiescence | Stop owned application/runtime writers; confirm no active sessions or other client on the target | Quiet-target counts at zero, owned processes stopped, port free | Owner go naming the target |
+| 3. Archive selection | Use the pre-migration sealed archive and manifest of §2.1; passphrase entered masked by the owner or recovered from the sealed envelope | Archive and manifest SHA-256 re-verified; plaintext sidecar is not treated as authenticated proof | Owner passphrase action |
+| 4. Clean restore | Restore into a clean database or the fixed copy only; never over a live target; preserve the failed target for inspection until acceptance | Restore success token, catalog/Flyway equal to the manifest, audit block verified when present | Owner go naming restore and target |
+| 5. Cut-over | Point the runtime back to the verified restore only after restore checks pass | Runtime startup and smoke checks on the restored target; failed target kept until owner acceptance | Owner go naming cut-over |
+| 6. Record and verify | Write non-secret evidence with measured durations, data-loss window and cleanup; re-run `environment:verify` | Evidence file linked in §7, main and protected containers unchanged | Owner acceptance |
 
 Timing measured in this rehearsal comes from a 16,273-byte empty V1 skeleton
-and is not representative of real volume; it must be re-measured on a
-real-volume archive under D2 before any main-migration decision. Precondition
+on the same host and is not representative of real volume: G1 restore 312 ms
+(full stage 2 674 ms); G2 migrate 5 336 ms (full stage 7 398 ms); G3 evidence
+records span 12:44:12Z to 13:18:22Z wall clock (about 34 min 10 s, including
+pauses, not a rollback measurement). **No rollback timing exists**: no
+destructive rollback or drop was executed. The plan must be re-measured on a
+real-volume archive under D2 before any main-migration decision; precondition
 4 stays unmet until a timed record exists and is reviewed.
 
 ### S5 — Preservation and teardown
@@ -366,14 +379,14 @@ result record.
 | Gap | State today (2026-12-16) | Work needed | Authorization |
 |---|---|---|---|
 | G1 — persistent restore into a fixed copy | EXECUTED 2026-12-16 — PASS: `tools/copy-rehearsal.mjs` restored the sealed V1 archive into `authority_pro_copy_rehearsal`; copy retained with marker `copy-rehearsal-7b1ab481-e978-4076-9366-fd734f8255cd`; restore 312 ms; catalog/Flyway match; main unchanged; evidence `tmp/copy-rehearsal/7b1ab481-e978-4076-9366-fd734f8255cd.json` | execution go naming migrate for G2; drop only on its own go | restore executed |
-| G2 — migrate the copy to V10 | EXECUTED 2026-12-16 — PASS: `COPY_REHEARSAL_MIGRATE_OK count=9 history=10` on the marked copy; V2–V10 applied, ten successful Flyway rows, main unchanged, copy retained at V10 for G3; evidence `tmp/copy-rehearsal/ee7f4b67-5c67-4b05-b1d8-d7cc5995a096.json` | execution go naming migrate (done); next is G3 owner choice | migrate executed; suite not started |
+| G2 — migrate the copy to V10 | EXECUTED 2026-12-16 — PASS: `COPY_REHEARSAL_MIGRATE_OK count=9 history=10` on the marked copy; V2–V10 applied, ten successful Flyway rows, main unchanged, copy retained at V10 for G3; evidence `tmp/copy-rehearsal/ee7f4b67-5c67-4b05-b1d8-d7cc5995a096.json` | G3 executed the same day; drop only on its own go | migrate executed; suite executed on copy |
 | G3 — suite on the copy | EXECUTED 2026-12-16 on the fixed copy — PASS for the local V1-skeleton copy with stated limits: copy mode delivered at `4fd23cb`, copy-only corrections `7829c1b` (L05 copy-aware catalogue, L07 `COPY_GUARD_RESET`); L04 36 checks, L05 47, L06 19, L07 reusable + eleven journeys + verify, L07 sessions revoked through the guarded tool, L08 252 checks PASS 0 FAIL (`acceptance=false`, global items NOT RUN, item 11 ABSENT), lifecycle enable/disable, password reset, retention 0 removed, integrity 16 rows MATCH; `npm test` 337 passing, frontend coverage green, `check:backend` 283 unit + 8 packaged with Spotless; final `environment:verify` green, main canonical fingerprint unchanged `b78ef770…`, copy retained at V10 | drop only on its own explicit go; G4 preparation next; no main qualification or real-volume claim | executed on the copy; not a main or real-volume qualification |
-| G4 — timed rollback plan | no rollback document or timing exists; Flyway forward-only; G3 added local durations only (copy restore/migrate and suite run times) | complete §3 S4 template with measured durations from G1/G2/G3; re-measure on real volume under D2 | documentation preparation only (no rollback/drop execution) |
+| G4 — timed rollback plan | DOCUMENTATION PREPARED 2026-12-16 — version 1 in S4: scope, authority, six-step restore/cut-over procedure, data-loss window and measured skeleton timings (restore 312 ms, migrate 5 336 ms); no rollback executed, no timed rollback record exists; Flyway forward-only | review plan v1; re-measure rollback on real volume under D2 only under a separate go | documentation preparation only (done); no rollback/drop execution |
 | G5 — rejection/evidence tests | DELIVERED FOR G1/G2/G3 and EXERCISED: 11 tool tests cover archive/manifest/marker/receipt/environment/token refusals; 12 more cover the G3 copy authorization helper and per-suite refusals; backend tests cover copy selection refusals and malformed stdin; evidence records carry no secret fields by construction | G1/G2/G3 refusal tests green in `npm test` (337 tool tests); the 2026-12-16 G3 run produced non-secret evidence on the copy only | exercised on G1/G2/G3 execution |
 
-G1–G3 are executed on the fixed copy; G4 remains not started. G5 tooling is
-delivered and exercised. The copy is retained at V10 pending an explicit drop
-go.
+G1–G3 are executed on the fixed copy; G4 plan v1 is prepared as documentation
+only and not executed. G5 tooling is delivered and exercised. The copy is
+retained at V10 pending an explicit drop go.
 
 ## 5. Precondition mapping — ADR-0015 §7
 
@@ -382,7 +395,7 @@ go.
 | 1. Restore drill | Same-cluster V1 drill passed 2026-11-30; first main archive restored 2026-12-07 and same-host off-site-copy restores; machine-B drill formally re-scoped (D1 option B) | No |
 | 2. Flyway validate and checksum audit | Green on empty disposable databases in CI; never run against the main database | No — would be exercised on the copy in S2 |
 | 3. Migration on a copy, full security suite on it | Restore of the sealed main V1 archive into the copy executed 2026-12-16 (G1), migration V2–V10 executed on that copy the same day (G2: nine applied, ten Flyway rows, main unchanged), and the bounded security and qualification suite executed on that same copy the same day (G3: L04/L05/L06/L07/L08, lifecycle/reset/sessions, retention/integrity, host checks green, final verify green); the copy is the empty V1 skeleton, so this is local copy qualification only, not main, real-volume or production qualification | G1–G3 executed on the copy; main stays V1, real-volume and signed approval remain absent |
-| 4. Timed rollback plan | Not done: template in S4; G1/G2/G3 measured durations exist but no rollback plan document exists yet | Outline only; documentation preparation next, no rollback execution |
+| 4. Timed rollback plan | Plan version 1 documented in S4 on 2026-12-16 (scope, authority, six steps, data-loss window, skeleton timings); no rollback executed, so no timed rollback record or real-volume timing exists | G4 documentation plan prepared; precondition still unmet; no execution |
 | 5. Signed approval | Absent | Out of scope — separate owner decision after 1–4 |
 
 ## 6. Pass criteria and stop conditions (for a future run)
@@ -450,7 +463,7 @@ separate explicit go.
 | Copy marker and run UUID | Marker unchanged `copy-rehearsal-7b1ab481-e978-4076-9366-fd734f8255cd`; per-suite evidence IDs above |
 | Host-only checks | `npm test` 337 passing, 0 failing; frontend `npm run test:coverage` exit 0; `npm run check:backend` BUILD SUCCESS with 283 unit/architecture/contract and 8 packaged tests, JaCoCo gate and Spotless clean; `npm run check:docs` 0 errors, 120 documents, 1606 links, 12 diagrams |
 | Suite options chosen (A/B) and per-suite results | Option A executed on the copy only; no suite ran against main or another database, no drop, no container start/stop was executed by G3 (owned backends were started and stopped by their tools) |
-| Rollback plan version and measured durations | NOT STARTED — G4; G3 produced local suite durations only, no rollback execution |
+| Rollback plan version and measured durations | G4 plan version 1 prepared after G3 as documentation only in S4 (skeleton timings); no rollback executed, no timed rollback record exists |
 | Main fingerprint before/after, `environment:verify` | Main stays at V1: canonical fingerprint `b78ef7702dbacb57e1ec80d61fc20d98b86be5554cf511cc2fa099c57de1af41`, 18 entries, `1|1|V1__tenancy_foundation.sql|true`, read-only re-check after G3 identical; final `environment:verify` green `2026-12-16T13:24:40.852Z`, three protected containers observed unchanged, no concurrent change |
 | Cleanup: copy dropped, container state, evidence list | Copy retained at V10 with marker intact (no drop); dedicated container untouched; L08-owned backend stopped and `portFree=true` per its cleanup record; evidence files listed in the per-suite row, all under ignored `tmp/` and without secret fields |
 | Findings and limits | (1) L05 copy catalogue needed the V10-aware six-permission assertion; (2) L07 copy prepare needed `COPY_GUARD_RESET` to clear the L05 provisioning singleton—both fixed copy-only at `7829c1b`; (3) L07 leaves active sessions, revoked with the guarded copy tool before L08; (4) L08 `acceptance=false`, items remain NOT RUN as full protocol items, item 11 ABSENT; (5) copy is the empty V1 skeleton with replay fixtures, not real volume; (6) G3 changes nothing for main qualification, production, RPO/RTO or signed approval |
