@@ -143,6 +143,25 @@ class PackagedSkeletonIT {
                 "revoke-sessions-local")) {
             assertRefused(Map.of("AUTHORITY_PRO_MODE", mode), List.of(), List.of(), "MAIN_DATABASE_NOT_QUALIFIED");
         }
+        assertRefused(
+                Map.of("AUTHORITY_PRO_DATABASE", LocalDatabase.COPY_REHEARSAL_DATABASE),
+                List.of(),
+                List.of(),
+                "MODE_REQUIRED");
+        for (String mode : List.of(
+                "skeleton-local",
+                "data-local",
+                "provision-local",
+                "disable-local",
+                "enable-local",
+                "reset-local",
+                "revoke-sessions-local")) {
+            assertRefused(
+                    Map.of("AUTHORITY_PRO_MODE", mode, "AUTHORITY_PRO_DATABASE", LocalDatabase.COPY_REHEARSAL_DATABASE),
+                    List.of(),
+                    List.of(),
+                    "DATABASE_SELECTION_INVALID");
+        }
     }
 
     @Test
@@ -218,6 +237,34 @@ class PackagedSkeletonIT {
                     } finally {
                         stop(run.process());
                     }
+                }
+            }
+            for (String input : List.of(
+                    "",
+                    "\n",
+                    "private-input",
+                    "x".repeat(257) + "\n",
+                    "private-input\nextra\n",
+                    "private-input\rwrong\n")) {
+                var run = start(
+                        Map.of(
+                                "AUTHORITY_PRO_MODE",
+                                "migrate-local",
+                                "AUTHORITY_PRO_DATABASE",
+                                LocalDatabase.COPY_REHEARSAL_DATABASE),
+                        List.of(),
+                        List.of(),
+                        false);
+                try {
+                    try (var stdin = run.process().getOutputStream()) {
+                        stdin.write(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    assertThat(run.process().waitFor(15, TimeUnit.SECONDS)).isTrue();
+                    assertThat(run.process().exitValue()).isEqualTo(2);
+                    assertThat(Files.readString(run.log()).strip()).isEqualTo("DATABASE_STARTUP_REFUSED");
+                    assertThat(socket.isClosed()).isFalse();
+                } finally {
+                    stop(run.process());
                 }
             }
             for (String mode : List.of("disable-local", "enable-local", "revoke-sessions-local")) {

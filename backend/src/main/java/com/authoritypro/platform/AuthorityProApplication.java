@@ -163,7 +163,9 @@ public class AuthorityProApplication {
                 }
             }
             String selection = environment.get("AUTHORITY_PRO_DATABASE");
-            if (selection != null && !LocalDatabase.DISPOSABLE_TEST_DATABASE.equals(selection)) {
+            if (selection != null
+                    && !LocalDatabase.DISPOSABLE_TEST_DATABASE.equals(selection)
+                    && !LocalDatabase.COPY_REHEARSAL_DATABASE.equals(selection)) {
                 throw new IllegalArgumentException("DATABASE_SELECTION_INVALID");
             }
             String mode = environment.get("AUTHORITY_PRO_MODE");
@@ -184,6 +186,9 @@ public class AuthorityProApplication {
                     };
             if (parsed != Mode.SKELETON_LOCAL && selection == null) {
                 throw new IllegalArgumentException("MAIN_DATABASE_NOT_QUALIFIED");
+            }
+            if (LocalDatabase.COPY_REHEARSAL_DATABASE.equals(selection) && parsed != Mode.MIGRATE_LOCAL) {
+                throw new IllegalArgumentException("DATABASE_SELECTION_INVALID");
             }
             return new SkeletonSettings(parsed);
         }

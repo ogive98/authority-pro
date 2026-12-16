@@ -28,6 +28,8 @@ public final class LocalDatabase {
     private static final String INVENTORY_TEST_DATABASE = "authority_pro_l06_inventory_test";
     /** Disposable database for authenticated browser evidence; selected only through AUTHORITY_PRO_DATABASE. */
     public static final String DISPOSABLE_TEST_DATABASE = "authority_pro_l07_ui_test";
+    /** Disposable copy of the sealed main V1 archive; selected only through AUTHORITY_PRO_DATABASE for migrate-local. */
+    public static final String COPY_REHEARSAL_DATABASE = "authority_pro_copy_rehearsal";
 
     private static final Set<String> DATABASES = Set.of(
             DATABASE,
@@ -36,7 +38,8 @@ public final class LocalDatabase {
             AUDIT_TEST_DATABASE,
             IDENTITY_TEST_DATABASE,
             INVENTORY_TEST_DATABASE,
-            DISPOSABLE_TEST_DATABASE);
+            DISPOSABLE_TEST_DATABASE,
+            COPY_REHEARSAL_DATABASE);
 
     private enum Profile {
         MAIN,
@@ -139,7 +142,12 @@ public final class LocalDatabase {
     }
 
     public static int migrate(String password) {
-        return migrate(selectedDatabase(), password);
+        String selection = System.getenv("AUTHORITY_PRO_DATABASE");
+        if (selection == null) return migrate(DATABASE, password);
+        if (!DISPOSABLE_TEST_DATABASE.equals(selection) && !COPY_REHEARSAL_DATABASE.equals(selection)) {
+            throw refused();
+        }
+        return migrate(selection, password);
     }
 
     public static int migrateAuditTest(String password) {
@@ -159,7 +167,8 @@ public final class LocalDatabase {
         if (!AUDIT_TEST_DATABASE.equals(database)
                 && !IDENTITY_TEST_DATABASE.equals(database)
                 && !INVENTORY_TEST_DATABASE.equals(database)
-                && !DISPOSABLE_TEST_DATABASE.equals(database)) {
+                && !DISPOSABLE_TEST_DATABASE.equals(database)
+                && !COPY_REHEARSAL_DATABASE.equals(database)) {
             throw refused();
         }
         try (HikariDataSource source = migrationDataSource(database, password)) {
@@ -421,7 +430,8 @@ public final class LocalDatabase {
         String database = textValue(connection, "SELECT current_database()");
         if (IDENTITY_TEST_DATABASE.equals(database)
                 || INVENTORY_TEST_DATABASE.equals(database)
-                || DISPOSABLE_TEST_DATABASE.equals(database)) {
+                || DISPOSABLE_TEST_DATABASE.equals(database)
+                || COPY_REHEARSAL_DATABASE.equals(database)) {
             return Profile.IDENTITY;
         }
         if (AUDIT_TEST_DATABASE.equals(database)) return Profile.AUDIT;

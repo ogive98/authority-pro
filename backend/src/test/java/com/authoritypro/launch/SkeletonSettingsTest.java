@@ -145,4 +145,52 @@ class SkeletonSettingsTest {
                     .hasMessage("DATABASE_SELECTION_INVALID");
         }
     }
+
+    @Test
+    void allowsTheCopyRehearsalDatabaseSelectionOnlyForMigrateLocal() {
+        assertThat(SkeletonSettings.from(
+                                Map.of(
+                                        "AUTHORITY_PRO_MODE",
+                                        "migrate-local",
+                                        "AUTHORITY_PRO_DATABASE",
+                                        LocalDatabase.COPY_REHEARSAL_DATABASE),
+                                new Properties(),
+                                new String[0])
+                        .mode())
+                .isEqualTo(SkeletonSettings.Mode.MIGRATE_LOCAL);
+        assertThatThrownBy(() -> SkeletonSettings.from(
+                        Map.of("AUTHORITY_PRO_DATABASE", LocalDatabase.COPY_REHEARSAL_DATABASE),
+                        new Properties(),
+                        new String[0]))
+                .hasMessage("MODE_REQUIRED");
+        assertThatThrownBy(() -> SkeletonSettings.from(
+                        Map.of("AUTHORITY_PRO_MODE", "migrate-local"), new Properties(), new String[0]))
+                .hasMessage("MAIN_DATABASE_NOT_QUALIFIED");
+        for (String mode : new String[] {
+            "skeleton-local",
+            "data-local",
+            "provision-local",
+            "disable-local",
+            "enable-local",
+            "reset-local",
+            "revoke-sessions-local"
+        }) {
+            var environment = new HashMap<>(Map.of(
+                    "AUTHORITY_PRO_MODE", mode, "AUTHORITY_PRO_DATABASE", LocalDatabase.COPY_REHEARSAL_DATABASE));
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("DATABASE_SELECTION_INVALID");
+        }
+        for (String selection : new String[] {
+            "authority_pro_copy_rehearsal2",
+            "Authority_pro_copy_rehearsal",
+            "authority_pro_copy_rehearsal ",
+            "authority_pro_copy_rehearsal_",
+            ""
+        }) {
+            var environment =
+                    new HashMap<>(Map.of("AUTHORITY_PRO_MODE", "migrate-local", "AUTHORITY_PRO_DATABASE", selection));
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("DATABASE_SELECTION_INVALID");
+        }
+    }
 }

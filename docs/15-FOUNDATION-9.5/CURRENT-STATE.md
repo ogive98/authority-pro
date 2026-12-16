@@ -44,7 +44,7 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 281 unit/architecture/contract tests plus 8 packaged
+- The backend builds and passes 283 unit/architecture/contract tests plus 8 packaged
   integration tests (local clean verify 2026-12-05, including five session-lifetime
   regression tests, five session-store failure filter tests, nine audit-store contract tests, the capability
   contract-type fixture, the attempt-admission tests and ten control-plane audit
@@ -266,7 +266,7 @@ the same package, with its evidence link and date.
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
 - Documentation checks pass with 0 errors: 120 documents, 1606 links, 12 diagrams, plus
-  314 tool tests.
+  325 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and
@@ -466,8 +466,9 @@ deletes the expired session and returns none before any protected route can use 
 lifetime, and the 30-minute idle / 8-hour absolute / three-session policy is unchanged.
 Five focused unit tests cover just-before, exact-boundary and later lookup, recent
 activity not extending the deadline, missing sessions and creation-time preservation.
-The full backend clean verify passed with 281 unit/architecture/contract and 8 packaged
-tests (including the ten control-plane audit tests), coverage met and Spotless clean on
+The full backend clean verify passed with 283 unit/architecture/contract and 8 packaged
+tests (2026-12-16, including the copy-rehearsal selection guards; 281 on 2026-12-05
+with the ten control-plane audit tests), coverage met and Spotless clean on
 Temurin 21.0.13+9. This is local
 repository-level evidence only: no JDBC/filter route matrix and no remote CI run qualify
 the correction, so R-018 remains open to that extent. Update 2026-12-11: the L08 sweep
@@ -562,7 +563,7 @@ Detailed contradictions and their corrections are in the
 
 The Level A closure decisions were recorded by the owner on 2026-12-16 in the [closure decision brief](CLOSURE-DECISION-BRIEF.md) §5: D1 option B (H09 formally re-scoped, deferred until deployment or hosting, residual risk accepted); D2 option A (real-volume protocol and thresholds recorded, acceptance withheld until a real-volume archive exists); D3 option A (Lite is the only Foundation recovery target, Standard approved policy inactive); D4 option A (main stays V1, copy-rehearsal package before any reopening); D5 option A (bounded closure with the named limits, then Level B contract design only).
 
-On 2026-12-16 the D4 copy-rehearsal package was prepared as a protocol only — restore the sealed main V1 archive into a fixed disposable copy, apply V2–V10, qualify the copy, measure a rollback — with its tooling gaps listed and nothing built or executed: [copy-rehearsal package](phase-8/03-COPY-REHEARSAL-PACKAGE.md). The main database stays at V1 and precondition 3 of ADR-0015 §7 is unchanged.
+On 2026-12-16 the D4 copy-rehearsal package was prepared as a protocol only — restore the sealed main V1 archive into a fixed disposable copy, apply V2–V10, qualify the copy, measure a rollback — with its tooling gaps listed and nothing built or executed: [copy-rehearsal package](phase-8/03-COPY-REHEARSAL-PACKAGE.md). Later on 2026-12-16 the owner authorized the G1/G2 code work only, without any database or container execution: the guarded `tools/copy-rehearsal.mjs` (restore/migrate/drop, fixed copy `authority_pro_copy_rehearsal`, refusal helpers, eleven new tool tests) and the `migrate-local` backend guard accepting that copy selection only for `migrate-local` (two new backend tests; 283 unit and 8 packaged tests green locally) were delivered in code and unit-tested; no restore, migration, backup, container or database action was run. The main database stays at V1, gaps G3/G4 remain not started, and precondition 3 of ADR-0015 §7 is unchanged.
 
 | Decision | Question | Impact if unresolved |
 |---|---|---|

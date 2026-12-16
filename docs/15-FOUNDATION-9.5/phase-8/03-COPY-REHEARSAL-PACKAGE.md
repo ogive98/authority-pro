@@ -4,11 +4,13 @@
 ([closure brief](../CLOSURE-DECISION-BRIEF.md) §4 D4, §5): keep
 [ADR-0015](../../adr/ADR-0015-main-database-level.md) option B, main stays at
 V1, and prepare the copy-rehearsal package before any reopening.  
-**Delivery status:** NOT EXECUTED — protocol, gap analysis and proposed guarded
-tool contract only. No code, guard, tool, schema, migration, database,
-container, backup, passphrase, key, CI or deployment action was taken to
-produce this document. Nothing here authorizes a run.  
-**Document validation status:** PREPARED — owner review pending.
+**Delivery status:** G1/G2 CODE DELIVERED 2026-12-16 under an explicit owner
+code-only go — NOT EXECUTED. `tools/copy-rehearsal.mjs` and its eleven refusal
+and helper tests exist; the `migrate-local` backend guard accepts the copy
+selection only for that mode (283 unit and 8 packaged tests green locally on
+Temurin 21.0.13+9). No restore, migration, backup, database, container,
+passphrase or deployment action was run. G3 and G4 remain not started.  
+**Document validation status:** UPDATED 2026-12-16 — owner review pending.
 
 ## 1. Purpose and authority
 
@@ -100,8 +102,11 @@ A rehearsal tool must keep the same rule.
 2. Protected container snapshot unchanged; memory guard 640 MiB respected;
    verified environment (`tmp/l03/environment.json`) required.
 3. The copy is created only by the rehearsal tool, identified by its marker,
-   and dropped in the tool's `finally` path (also on failure); if cleanup
-   fails, the evidence is marked failed and the retained database is named.
+   dropped in the restore tool's failure path (also on failure); a successful
+   restore keeps the marked copy for the migrate and suite stages, and the
+   explicit `drop` command removes it after a passed restore evidence record;
+   if cleanup fails, the evidence is marked failed and the retained database is
+   named.
 4. The container is stopped at the end only if the tool started it.
 5. Evidence JSON is non-secret: archive name and hashes, durations, match
    flags, fingerprints, marker, run UUID — never the passphrase, role
@@ -132,23 +137,35 @@ is no option to restore to another name or to keep it. `restore:drill` dumps
 the live main directly (not the sealed archive), uses the same fixed target
 and drops it in `finally`.
 
-Proposed guarded tool `tools/copy-rehearsal.mjs` (not built) with a single
-command, for example `npm run rehearsal:copy -- --archive <absolute path>`:
+Proposed guarded tool `tools/copy-rehearsal.mjs` (built 2026-12-16, not
+executed), single command family, for example
+`npm run rehearsal:copy -- restore --archive <absolute path>`, `migrate`, or
+`drop`:
 
 - accepts only an absolute archive path outside the repository, an existing
   main-source name pattern and manifest, archive SHA-256 equal to the
   manifest, plaintext SHA-256 equal to `dumpSha256`, bounded PostgreSQL custom
-  dump header, manifest Flyway exactly one V1 row and `sourceKind: main`;
-- prompts the passphrase masked on a TTY (refuses otherwise);
+  dump header, manifest Flyway exactly one V1 row without audit block and
+  `sourceKind: main`;
+- prompts the passphrase masked on a TTY (refuses otherwise; never from an
+  argument, environment variable or file);
 - refuses if `authority_pro_copy_rehearsal` exists, if the environment is not
   verified, or if the memory guard fails — exit 2 with `COPY_REHEARSAL_REFUSED
-  <reason>`;
-- creates the copy per §2.3, restores, compares catalog and Flyway against
-  the manifest (audit only if a block is present), records the durations,
-  compares the main fingerprint before/after, writes the evidence JSON and
-  drops the copy in `finally`;
+  <reason>`; runtime failures write a failed evidence record and exit 1 with
+  `COPY_REHEARSAL_FAILED`;
+- creates the copy (owner, `TEMPLATE template0`), restores with
+  `pg_restore --single-transaction --exit-on-error`, compares catalog and
+  Flyway against the manifest (audit absent for V1), hardens the copy
+  (revoke PUBLIC, connect for migrator/runtime, connection limit 8, marker
+  comment, `public` schema owned by `authority_pro_owner` with usage for
+  migrator/runtime), records the durations, compares the main fingerprint
+  before/after, writes the non-secret evidence JSON under
+  `tmp/copy-rehearsal/`, and **keeps the copy on success** (a failed restore
+  drops it);
 - success token proposal: `COPY_REHEARSAL_RESTORE_OK` with pointer to the
-  evidence file.
+  evidence file; `migrate` and `drop` require the marker plus a passed restore
+  evidence record and emit `COPY_REHEARSAL_MIGRATE_OK` /
+  `COPY_REHEARSAL_DROP_OK`.
 
 Expected result on the 2026-12-07 archive: catalog and Flyway equal to the
 manifest (`match.catalog=true`, `match.flyway=true`, 18 entries, V1 row),
@@ -164,21 +181,25 @@ The nine migrations to apply on top of V1 are `V2__audit_foundation.sql`,
 `V9__audit_retention_tenant_enumeration.sql`,
 `V10__audit_orphan_tenant_enumeration.sql`.
 
-Today the packaged launcher cannot migrate the copy:
-`SkeletonSettings` refuses any `AUTHORITY_PRO_DATABASE` value other than
-`authority_pro_l07_ui_test` (`DATABASE_SELECTION_INVALID`), and
-`LocalDatabase.migrate` refuses every database except the L04, L05, L06 and
-L07 test databases (main included). Applying V2–V10 to the copy therefore
-needs a bounded code change with its own go:
+Today (before the 2026-12-16 G2 code) the packaged launcher could not migrate
+the copy: `SkeletonSettings` refused any `AUTHORITY_PRO_DATABASE` value other
+than `authority_pro_l07_ui_test` (`DATABASE_SELECTION_INVALID`), and
+`LocalDatabase.migrate` refused every database except the L04, L05, L06 and
+L07 test databases (main included). The bounded code change was delivered on
+2026-12-16 (not executed) with its own code go:
 
-- add `authority_pro_copy_rehearsal` to the migration allowlist and accept it
-  as `AUTHORITY_PRO_DATABASE` selection **only** for `migrate-local`; every
-  other mode still refuses it; main stays refused without selection
-  (`MAIN_DATABASE_NOT_QUALIFIED`);
-- update `SkeletonSettingsTest` and `PackagedSkeletonIT`: refusal of the copy
-  name for `data-local`, `provision-local` and other non-migration modes;
-  unknown names still `DATABASE_SELECTION_INVALID`; main still refused; clean
-  verify and the eight packaged integration tests stay green.
+- `authority_pro_copy_rehearsal` is added to the migration allowlist and
+  accepted as `AUTHORITY_PRO_DATABASE` selection **only** for `migrate-local`;
+  every other mode refuses it with `DATABASE_SELECTION_INVALID`; main stays
+  refused without selection (`MAIN_DATABASE_NOT_QUALIFIED`);
+- `SkeletonSettingsTest` and `PackagedSkeletonIT` cover the copy acceptance for
+  `migrate-local`, its refusal for every other mode and skeleton-local, unknown
+  and near-copy names, main still refused, and malformed stdin refusal before
+  any connection; clean verify and the eight packaged integration tests stay
+  green (283 unit tests). The `migrate` command of `tools/copy-rehearsal.mjs`
+  runs the packaged jar with a sanitized environment, the migrator password on
+  stdin only, a packaged-receipt match check, and verifies the executed count
+  plus a ten-row Flyway history and an unchanged main fingerprint.
 
 Expected: first `npm`-wrapped invocation prints `MIGRATION_OK count=9`
 (V2–V10); a second invocation prints `MIGRATION_OK count=0`; Flyway
@@ -266,13 +287,13 @@ result record.
 
 ## 4. Gap register (what exists, what must be built)
 
-| Gap | State today | Work needed | Authorization |
+| Gap | State today (2026-12-16) | Work needed | Authorization |
 |---|---|---|---|
-| G1 — persistent restore into a fixed copy | `backup:verify` restores only to `authority_pro_restore_drill` and drops it in `finally`; `restore:drill` dumps live main and digests only V1–V5 | new guarded tool `tools/copy-rehearsal.mjs` + refusal tests + npm script; evidence under `tmp/copy-rehearsal/` | code go, then execution go |
-| G2 — migrate the copy to V10 | `SkeletonSettings` accepts only `authority_pro_l07_ui_test`; `LocalDatabase.migrate` refuses the copy | add `authority_pro_copy_rehearsal` to migration allowlist and to the `migrate-local` selection only, tests updated | code go |
+| G1 — persistent restore into a fixed copy | CODE DELIVERED, NOT EXECUTED: `tools/copy-rehearsal.mjs` restores into `authority_pro_copy_rehearsal`, keeps the marked copy on success, drops it on failure, explicit `drop`; 11 tool tests | execution go naming restore | code done; execution go still separate |
+| G2 — migrate the copy to V10 | CODE DELIVERED, NOT EXECUTED: copy selection accepted only for `migrate-local`; migration allowlist updated; 2 new backend tests, 283 unit + 8 packaged green | execution go naming migrate | code done; execution go still separate |
 | G3 — suite on the copy | every suite hardcodes its own disposable database and marker (§3 S3) | bounded copy mode per suite, or accept the narrow claim of Option B | owner choice, then code go |
 | G4 — timed rollback plan | no rollback document or timing exists; Flyway forward-only | complete §3 S4 template with measured durations; re-measure on real volume under D2 | preparation after rehearsal |
-| G5 — rejection/evidence tests | none for a copy-rehearsal tool | refusal tests: target exists, archive invalid/hash mismatch, manifest not V1 main, non-TTY passphrase, unverified environment, unknown database selected, main selected in any mode; no-secret evidence check | code go |
+| G5 — rejection/evidence tests | DELIVERED FOR G1/G2: 11 tool tests cover archive/manifest/marker/receipt/environment/token refusals; backend tests cover copy selection refusals and malformed stdin; evidence records carry no secret fields by construction | execution-stage checks with the first authorized run | code done |
 
 Nothing in G1–G5 is started by this document.
 

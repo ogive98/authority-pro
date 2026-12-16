@@ -362,7 +362,7 @@ function writeArchive(destination, passphrase, body, catalog, flyway, kind, audi
   return { name, archive, manifest };
 }
 
-function readHidden(prompt) {
+export function readHidden(prompt) {
   if (!process.stdin.isTTY) throw new Error('PASSPHRASE_INTERACTIVE_REQUIRED');
   return new Promise((resolvePromise, rejectPromise) => {
     const stdin = process.stdin;
