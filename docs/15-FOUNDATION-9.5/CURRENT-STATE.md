@@ -265,7 +265,7 @@ the same package, with its evidence link and date.
   install were executed on 2026-12-08 after the extractor was pinned to the System32
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
-- Documentation checks pass with 0 errors: 119 documents, 1591 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 120 documents, 1606 links, 12 diagrams, plus
   314 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -561,6 +561,8 @@ Detailed contradictions and their corrections are in the
 ## 5. Open owner decisions
 
 The Level A closure decisions were recorded by the owner on 2026-12-16 in the [closure decision brief](CLOSURE-DECISION-BRIEF.md) §5: D1 option B (H09 formally re-scoped, deferred until deployment or hosting, residual risk accepted); D2 option A (real-volume protocol and thresholds recorded, acceptance withheld until a real-volume archive exists); D3 option A (Lite is the only Foundation recovery target, Standard approved policy inactive); D4 option A (main stays V1, copy-rehearsal package before any reopening); D5 option A (bounded closure with the named limits, then Level B contract design only).
+
+On 2026-12-16 the D4 copy-rehearsal package was prepared as a protocol only — restore the sealed main V1 archive into a fixed disposable copy, apply V2–V10, qualify the copy, measure a rollback — with its tooling gaps listed and nothing built or executed: [copy-rehearsal package](phase-8/03-COPY-REHEARSAL-PACKAGE.md). The main database stays at V1 and precondition 3 of ADR-0015 §7 is unchanged.
 
 | Decision | Question | Impact if unresolved |
 |---|---|---|

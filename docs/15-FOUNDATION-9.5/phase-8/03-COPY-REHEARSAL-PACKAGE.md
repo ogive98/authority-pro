@@ -1,0 +1,341 @@
+# Copy-rehearsal package — sealed main V1 archive to V10 on a disposable copy (D4 option A)
+
+**Decision status:** PREPARED 2026-12-16 under owner decision D4 option A
+([closure brief](../CLOSURE-DECISION-BRIEF.md) §4 D4, §5): keep
+[ADR-0015](../../adr/ADR-0015-main-database-level.md) option B, main stays at
+V1, and prepare the copy-rehearsal package before any reopening.  
+**Delivery status:** NOT EXECUTED — protocol, gap analysis and proposed guarded
+tool contract only. No code, guard, tool, schema, migration, database,
+container, backup, passphrase, key, CI or deployment action was taken to
+produce this document. Nothing here authorizes a run.  
+**Document validation status:** PREPARED — owner review pending.
+
+## 1. Purpose and authority
+
+The recorded D4 option A text asks, before any reopening of X-01, to:
+*restore the sealed main V1 archive into a disposable copy, apply V2–V10 on
+that copy, run the full security and qualification suite on it, write a timed
+rollback plan, then obtain a signed owner approval* (the
+[closure brief](../CLOSURE-DECISION-BRIEF.md), §4 D4). The same decision "authorize[s] no
+execution, migration, restore, drill, code or deployment" by itself (§5).
+
+The package maps to the five preconditions of ADR-0015 §7 — specifically
+precondition 3 (migration rehearsed on a copy, full security suite run on it)
+and precondition 4 (timed rollback plan). Precondition 5 (signed approval) is
+not addressed here.
+
+This document is a preparation record, not evidence that precondition 3 or 4
+is met. Section 4 lists what does not exist yet (gaps G1–G5). Closing those
+gaps is code work (Level C) that needs its own explicit owner go; executing
+the rehearsal on a database needs another explicit go naming the action.
+
+What a rehearsal would and would not be:
+
+- It would be: a same-host restore of the sealed V1 archive into a fixed
+  disposable copy, the forward migration of that copy to V10, a qualification
+  campaign on the copy, and measured restore timings feeding a rollback
+  design.
+- It would not be: a main-database migration, a reopening of ADR-0015, a
+  deployment, a host-loss proof (D1 option B keeps H09 deferred), real-volume
+  acceptance (D2 option A withholds it), an RPO/RTO acceptance (ADR-0016), or
+  a production-readiness claim.
+
+## 2. Inputs and invariants
+
+### 2.1 Sealed main V1 archive (existing, dated)
+
+Local folder outside the repository: `C:\Users\admin\AUTHORITY-BACKUPS`.
+
+| Field | Value |
+|---|---|
+| Archive and manifest | `authority_pro-v1-20261207T081726Z-71952d6d.dump.apb` and `.dump.apb.json` (version 3) |
+| Archive bytes | 16,273 |
+| Archive SHA-256 | `b08638625fcbce3e79f2ef539ef3037df20ef190b24a53484941ed4cb6dca636` |
+| Dump plaintext SHA-256 | `1ff7e8269f3366b1fc001a16895b333018019ee74a55c308c83668fc54a4d2f0` |
+| Created at | 2026-12-07T08:17:26.633Z |
+| Source / kind / state | `authority_pro` / `main` / "main database at V1; dump is read-only" |
+| Cipher / KDF | aes-256-gcm / scrypt N=32768 r=8 p=1 keyBytes=32 |
+| Catalog | 18 entries, SHA-256 `b78ef7702dbacb57e1ec80d61fc20d98b86be5554cf511cc2fa099c57de1af41` |
+| Flyway | 1 row: `1\|1\|V1__tenancy_foundation.sql\|true` |
+| Audit block | absent — version-3 manifests carry one only from schema V2 onward |
+| Scope recorded | "manual local test destination; not off-host; no RPO/RTO acceptance" |
+
+`acceptanceEvidence: true` in this manifest is the tool-level flag for a main
+archive; it is not an ADR-0016 acceptance. The pair has no `.sig` sidecar and
+no pinned-key provenance signature (R-020: only the drill key is pinned, no
+production key exists). The rehearsal relies on the manifest SHA-256 values,
+which are plaintext and unauthenticated — a named limit carried here.
+
+The off-site copy on `D:\AUTHORITY-BACKUPS` is not required for a same-host
+rehearsal and its attachment is not assumed. Taking a fresh main archive
+needs the interactive `backup:run` (owner terminal) and its own go; this
+package presumes the 2026-12-07 archive unless a fresh one is explicitly
+authorized and validated first.
+
+### 2.2 Passphrase
+
+Main-source archive handling refuses a non-interactive terminal:
+`PASSPHRASE_INTERACTIVE_REQUIRED` (`demoPassphraseFromEnv` accepts only the
+`demo` kind through `AUTHORITY_PRO_DEMO_PASSPHRASE`). The passphrase is typed
+by the owner in a masked terminal prompt, is never passed as an argument or
+environment variable, never written to a file, evidence JSON or shell history.
+A rehearsal tool must keep the same rule.
+
+### 2.3 Fixed names proposed for the copy
+
+| Item | Proposal |
+|---|---|
+| Database | `authority_pro_copy_rehearsal` (does not exist on the host today) |
+| Owner | `authority_pro_owner` |
+| Creation | `TEMPLATE template0`, `CONNECTION LIMIT 8`, `ALLOW_CONNECTIONS false` then `true` (same sequence as the L07 draft) |
+| Grants | `REVOKE ALL FROM PUBLIC`; `GRANT CONNECT` to `authority_pro_migrator`, `authority_pro_runtime` (and `authority_pro_provisioner` only if a suite needs it) |
+| Schema `public` | owned by `authority_pro_owner`, `REVOKE ALL FROM PUBLIC`, `USAGE` to migrator and runtime |
+| Marker | `COMMENT ON DATABASE … IS 'copy-rehearsal-<uuid>'`, matching a run-owned JSON record under `tmp/copy-rehearsal/` |
+
+### 2.4 Invariants during every rehearsal stage
+
+1. Main `authority_pro` stays at V1: read-only fingerprint (catalog, Flyway
+   history, `environment:verify`) taken before and after every stage and
+   compared equal. Never dumped into, restored over, migrated or dropped.
+2. Protected container snapshot unchanged; memory guard 640 MiB respected;
+   verified environment (`tmp/l03/environment.json`) required.
+3. The copy is created only by the rehearsal tool, identified by its marker,
+   and dropped in the tool's `finally` path (also on failure); if cleanup
+   fails, the evidence is marked failed and the retained database is named.
+4. The container is stopped at the end only if the tool started it.
+5. Evidence JSON is non-secret: archive name and hashes, durations, match
+   flags, fingerprints, marker, run UUID — never the passphrase, role
+   passwords or dump content.
+6. The packaged receipt (`backend/target/packaged-artifact.sha256`) must
+   match the JAR used; `check:backend` regenerates it and any rehearsal
+   record cites the JAR SHA-256.
+
+## 3. Proposed protocol (stages; each owner-gated; none executed)
+
+### S0 — Preflight (read-only)
+
+`npm run environment:verify`; confirm main Flyway history has exactly one row
+(`V1__tenancy_foundation.sql`); check free memory ≥ 640 MiB; verify the
+archive pair exists, re-hash the archive against the manifest and compare the
+manifest values of §2.1; confirm `authority_pro_copy_rehearsal` is absent;
+record commit, JAR SHA-256, container state, timestamp.
+
+### S1 — Restore the sealed archive into the fixed copy (gap G1)
+
+Today: `backup:verify` (`tools/backup-run.mjs` `executeVerify`) validates the
+archive and manifest, checks the fixed target `authority_pro_restore_drill`
+is absent, creates it, restores with `pg_restore --single-transaction
+--exit-on-error`, compares catalog/Flyway (and audit when the manifest has a
+block), times the restore, then **drops the target in `finally`**. The target
+name is a module constant and `restore()` passes `--dbname=${target}`; there
+is no option to restore to another name or to keep it. `restore:drill` dumps
+the live main directly (not the sealed archive), uses the same fixed target
+and drops it in `finally`.
+
+Proposed guarded tool `tools/copy-rehearsal.mjs` (not built) with a single
+command, for example `npm run rehearsal:copy -- --archive <absolute path>`:
+
+- accepts only an absolute archive path outside the repository, an existing
+  main-source name pattern and manifest, archive SHA-256 equal to the
+  manifest, plaintext SHA-256 equal to `dumpSha256`, bounded PostgreSQL custom
+  dump header, manifest Flyway exactly one V1 row and `sourceKind: main`;
+- prompts the passphrase masked on a TTY (refuses otherwise);
+- refuses if `authority_pro_copy_rehearsal` exists, if the environment is not
+  verified, or if the memory guard fails — exit 2 with `COPY_REHEARSAL_REFUSED
+  <reason>`;
+- creates the copy per §2.3, restores, compares catalog and Flyway against
+  the manifest (audit only if a block is present), records the durations,
+  compares the main fingerprint before/after, writes the evidence JSON and
+  drops the copy in `finally`;
+- success token proposal: `COPY_REHEARSAL_RESTORE_OK` with pointer to the
+  evidence file.
+
+Expected result on the 2026-12-07 archive: catalog and Flyway equal to the
+manifest (`match.catalog=true`, `match.flyway=true`, 18 entries, V1 row),
+restore time recorded (prior restores from this pair took 199–596 ms on the
+same host).
+
+### S2 — Apply V2–V10 on the copy (gap G2)
+
+The nine migrations to apply on top of V1 are `V2__audit_foundation.sql`,
+`V3__identity_access_foundation.sql`, `V4__session_store_and_provisioning.sql`,
+`V5__platform_inventory_permission.sql`, `V6__login_throttle_store.sql`,
+`V7__identity_account_lifecycle.sql`, `V8__identity_password_reset.sql`,
+`V9__audit_retention_tenant_enumeration.sql`,
+`V10__audit_orphan_tenant_enumeration.sql`.
+
+Today the packaged launcher cannot migrate the copy:
+`SkeletonSettings` refuses any `AUTHORITY_PRO_DATABASE` value other than
+`authority_pro_l07_ui_test` (`DATABASE_SELECTION_INVALID`), and
+`LocalDatabase.migrate` refuses every database except the L04, L05, L06 and
+L07 test databases (main included). Applying V2–V10 to the copy therefore
+needs a bounded code change with its own go:
+
+- add `authority_pro_copy_rehearsal` to the migration allowlist and accept it
+  as `AUTHORITY_PRO_DATABASE` selection **only** for `migrate-local`; every
+  other mode still refuses it; main stays refused without selection
+  (`MAIN_DATABASE_NOT_QUALIFIED`);
+- update `SkeletonSettingsTest` and `PackagedSkeletonIT`: refusal of the copy
+  name for `data-local`, `provision-local` and other non-migration modes;
+  unknown names still `DATABASE_SELECTION_INVALID`; main still refused; clean
+  verify and the eight packaged integration tests stay green.
+
+Expected: first `npm`-wrapped invocation prints `MIGRATION_OK count=9`
+(V2–V10); a second invocation prints `MIGRATION_OK count=0`; Flyway
+`validate` is green on V1–V10; the copy's Flyway history has ten rows. The
+fresh-database L07 prepare expects ten migrations overall (`EXPECTED_MIGRATIONS
+= 10`); a V1 copy receives nine.
+
+### S3 — Full security and qualification suite on the copy (gap G3)
+
+No existing qualification suite accepts a restored-and-migrated copy: each one
+provisions or requires its own fixed database and marker —
+
+| Suite / tool | Database it requires |
+|---|---|
+| `audit:l04` | `authority_pro_l04_audit_test` |
+| `identity:l05` | `authority_pro_l05_identity_test` |
+| `inventory:l06` | `authority_pro_l06_inventory_test` |
+| `l08:http` | `authority_pro_l07_ui_test` |
+| `ui:l07:prepare/run/verify` | `authority_pro_l07_ui_test` with `l07-ui-<uuid>` marker and DPAPI operator store |
+| `identity:lifecycle` / `reset` / `sessions` | `authority_pro_l07_ui_test` only |
+| `audit:retention` / `audit:integrity` | their own eligible list of disposable databases (never main) |
+| `backup:demo` / `backup:verify` | source `authority_pro_l07_ui_test`; fixed restore target `authority_pro_restore_drill` |
+| `restore:drill` | live main source, fixed target; V1–V5 digest list only |
+
+Running "the full security and qualification suite on the copy" therefore
+needs one of two owner choices before it can be claimed:
+
+- **Option A (proposed) — bounded copy mode per suite.** Add an explicit,
+  guarded option to each suite so it can target `authority_pro_copy_rehearsal`
+  only when the marker matches the current rehearsal evidence; refusal tests
+  for every other database including main; suite by suite, each under its own
+  approval, with `npm test` and clean verify green. The suite list is today's
+  security and qualification set: backend clean verify (281 unit/architecture/
+  contract + 8 packaged integration), frontend tests, `npm test` tool tests,
+  `check:docs`, L04, L05, L06, L07 UI journeys, L08 HTTP sweep, identity
+  lifecycle/reset/sessions, audit retention/integrity, `environment:verify`.
+- **Option B — narrow claim.** Keep the suites on their fresh disposable
+  databases and record that precondition 3's "full suite on the copy" is only
+  partially met (restore + migration on the copy; suites elsewhere). Honest,
+  but does not close precondition 3 as written.
+
+Without Option A executed, the rehearsal must not claim precondition 3.
+
+### S4 — Timed rollback plan (gap G4)
+
+Flyway migrations are forward-only: no down migrations, `cleanDisabled true`,
+`validateOnMigrate true`. Rolling back a migrated database therefore means
+restoring the pre-migration sealed archive into a clean target, verifying its
+fingerprints, and pointing the runtime back; every write after the archive's
+snapshot is lost.
+
+Proposed rollback outline to be completed and timed from the rehearsal
+measurements:
+
+1. Trigger and authority: blocking finding on the migrated target or owner
+   decision; the rollback of main is itself a separate signed decision.
+2. Quiescence: stop application/runtime writers; confirm no active sessions.
+3. Archive selection: the pre-migration sealed archive with valid manifest
+   (§2.1); passphrase from the owner or the sealed envelope.
+4. Restore into a clean database and verify catalog/Flyway matches the
+   manifest (same checks as S1).
+5. Cut-over: recreate the target from the verified restore; never restore
+   over a live target; preserve the failed copy for inspection until the
+   rollback is accepted.
+6. Verify, restart, record evidence and the data-loss window (time since the
+   archive snapshot), then the owner decision record.
+
+Timing measured in this rehearsal comes from a 16,273-byte empty V1 skeleton
+and is not representative of real volume; it must be re-measured on a
+real-volume archive under D2 before any main-migration decision. Precondition
+4 stays unmet until a timed record exists and is reviewed.
+
+### S5 — Preservation and teardown
+
+`environment:verify` after the last stage; main fingerprint equal to S0;
+protected containers unchanged; copy dropped (or named in a failed evidence
+record if the drop failed); container stopped if the tool started it; evidence
+files listed.
+
+### S6 — Evidence record
+
+Fill the table of §7 only during an authorized run; one JSON file per stage or
+one combined record under `tmp/copy-rehearsal/` (ignored), linked from the
+result record.
+
+## 4. Gap register (what exists, what must be built)
+
+| Gap | State today | Work needed | Authorization |
+|---|---|---|---|
+| G1 — persistent restore into a fixed copy | `backup:verify` restores only to `authority_pro_restore_drill` and drops it in `finally`; `restore:drill` dumps live main and digests only V1–V5 | new guarded tool `tools/copy-rehearsal.mjs` + refusal tests + npm script; evidence under `tmp/copy-rehearsal/` | code go, then execution go |
+| G2 — migrate the copy to V10 | `SkeletonSettings` accepts only `authority_pro_l07_ui_test`; `LocalDatabase.migrate` refuses the copy | add `authority_pro_copy_rehearsal` to migration allowlist and to the `migrate-local` selection only, tests updated | code go |
+| G3 — suite on the copy | every suite hardcodes its own disposable database and marker (§3 S3) | bounded copy mode per suite, or accept the narrow claim of Option B | owner choice, then code go |
+| G4 — timed rollback plan | no rollback document or timing exists; Flyway forward-only | complete §3 S4 template with measured durations; re-measure on real volume under D2 | preparation after rehearsal |
+| G5 — rejection/evidence tests | none for a copy-rehearsal tool | refusal tests: target exists, archive invalid/hash mismatch, manifest not V1 main, non-TTY passphrase, unverified environment, unknown database selected, main selected in any mode; no-secret evidence check | code go |
+
+Nothing in G1–G5 is started by this document.
+
+## 5. Precondition mapping — ADR-0015 §7
+
+| Precondition | State on 2026-12-16 | Changed by this package |
+|---|---|---|
+| 1. Restore drill | Same-cluster V1 drill passed 2026-11-30; first main archive restored 2026-12-07 and same-host off-site-copy restores; machine-B drill formally re-scoped (D1 option B) | No |
+| 2. Flyway validate and checksum audit | Green on empty disposable databases in CI; never run against the main database | No — would be exercised on the copy in S2 |
+| 3. Migration on a copy, full security suite on it | Not done: no restored copy has been migrated; gaps G1–G3 | Prepared only; execution needs an explicit go after G1–G3 |
+| 4. Timed rollback plan | Not done: template in S4 | Outline only; timing requires the rehearsal |
+| 5. Signed approval | Absent | Out of scope — separate owner decision after 1–4 |
+
+## 6. Pass criteria and stop conditions (for a future run)
+
+A restore stage passes on `COPY_REHEARSAL_RESTORE_OK`, archive and manifest
+hashes equal, `match.catalog` and `match.flyway` true, main fingerprint
+unchanged, cleanup complete. A migration stage passes on first `MIGRATION_OK
+count=9`, repeat `MIGRATION_OK count=0`, Flyway validate green, ten history
+rows. The rehearsal passes only when every stage above is green and the
+evidence files are written.
+
+Stop immediately on: any main-database difference; a catalog/Flyway mismatch
+after restore; an unexpected migration count; a cleanup failure leaving the
+copy behind; a protected-container change or memory-guard failure; any
+evidence file containing secret material; any request to continue without a
+separate explicit go.
+
+## 7. Result record (fill only during an authorized run)
+
+| Field | Value |
+|---|---|
+| Owner go references (one per stage) | |
+| Commit and JAR SHA-256 | |
+| Start / end (UTC), hostname, OS build | |
+| Archive name, bytes, archive SHA-256, manifest SHA-256 | |
+| Restore result, durations (restore ms), `match.catalog` / `match.flyway` | |
+| Migration result: first count, repeat count, Flyway validate | |
+| Copy marker and run UUID | |
+| Suite options chosen (A/B) and per-suite results | |
+| Rollback plan version and measured durations | |
+| Main fingerprint before/after, `environment:verify` | |
+| Cleanup: copy dropped, container state, evidence list | |
+| Findings and limits | |
+
+## 8. What this document does not authorize
+
+Any execution, restore, migration, database or container command, backup,
+passphrase entry, key action, code or guard change, test change, CI change or
+deployment. It does not reopen X-01 or ADR-0015, does not change the main
+database (stays V1), does not relaunch H09 (D1 option B), does not activate
+Standard/PITR (D3 option A), does not claim real-volume or RPO/RTO acceptance
+(D2 option A, ADR-0016), and does not satisfy precondition 3 or 4 by itself.
+
+## Related
+
+- [Closure decision brief](../CLOSURE-DECISION-BRIEF.md)
+- [Current state](../CURRENT-STATE.md)
+- [X-01 revisit brief](../X-01-REVISIT-BRIEF.md)
+- [ADR-0015 — Main database level](../../adr/ADR-0015-main-database-level.md)
+- [ADR-0016 — Backup and recovery targets](../../adr/ADR-0016-backup-recovery-targets.md)
+- [Database ownership and migration map](../phase-2/03-DB-OWNERSHIP-AND-MIGRATION-MAP.md)
+- [Backup and restore runbook](00-BACKUP-RESTORE-RUNBOOK.md)
+- [Off-site drill plan](01-OFFSITE-DRILL-PLAN.md)
+- [H09 main/off-site recovery dossier](02-H09-MAIN-OFFSITE-RECOVERY-DOSSIER.md)
+- [Implementation evidence matrix](../IMPLEMENTATION-EVIDENCE-MATRIX.md)

@@ -122,6 +122,7 @@ controllers and fails the backend job when a path or HTTP method differs.
 - [Backup and restore runbook (draft)](15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md)
 - [Off-site timed drill plan (prepared only)](15-FOUNDATION-9.5/phase-8/01-OFFSITE-DRILL-PLAN.md)
 - [H09 decisions dossier — main/off-host recovery (prepared for owner decision)](15-FOUNDATION-9.5/phase-8/02-H09-MAIN-OFFSITE-RECOVERY-DOSSIER.md)
+- [Copy-rehearsal package — prepared protocol, not executed](15-FOUNDATION-9.5/phase-8/03-COPY-REHEARSAL-PACKAGE.md)
 
 ### Phase 10 — performance baseline
 
