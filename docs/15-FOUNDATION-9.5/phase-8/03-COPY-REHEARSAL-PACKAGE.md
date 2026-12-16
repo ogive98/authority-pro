@@ -5,11 +5,17 @@
 [ADR-0015](../../adr/ADR-0015-main-database-level.md) option B, main stays at
 V1, and prepare the copy-rehearsal package before any reopening.  
 **Delivery status:** G1/G2 CODE DELIVERED 2026-12-16 under an explicit owner
-code-only go — NOT EXECUTED. `tools/copy-rehearsal.mjs` and its eleven refusal
-and helper tests exist; the `migrate-local` backend guard accepts the copy
-selection only for that mode (283 unit and 8 packaged tests green locally on
-Temurin 21.0.13+9). No restore, migration, backup, database, container,
-passphrase or deployment action was run. G3 and G4 remain not started.  
+code-only go; **G1 RESTORE EXECUTED 2026-12-16** under a separate explicit
+owner go (restore only, no migrate, no drop, container already running) —
+PASS, copy retained at V1 with marker
+`copy-rehearsal-7b1ab481-e978-4076-9366-fd734f8255cd`, restore 312 ms,
+catalog/Flyway equal to the manifest, main fingerprint unchanged, evidence
+`tmp/copy-rehearsal/7b1ab481-e978-4076-9366-fd734f8255cd.json` (ignored);
+`environment:verify` green after the stage (three protected containers
+unchanged). `tools/copy-rehearsal.mjs` and its eleven refusal and helper tests
+exist; the `migrate-local` backend guard accepts the copy selection only for
+that mode (283 unit and 8 packaged tests green locally on Temurin 21.0.13+9).
+G2 migrate was not executed; G3 and G4 remain not started.  
 **Document validation status:** UPDATED 2026-12-16 — owner review pending.
 
 ## 1. Purpose and authority
@@ -289,7 +295,7 @@ result record.
 
 | Gap | State today (2026-12-16) | Work needed | Authorization |
 |---|---|---|---|
-| G1 — persistent restore into a fixed copy | CODE DELIVERED, NOT EXECUTED: `tools/copy-rehearsal.mjs` restores into `authority_pro_copy_rehearsal`, keeps the marked copy on success, drops it on failure, explicit `drop`; 11 tool tests | execution go naming restore | code done; execution go still separate |
+| G1 — persistent restore into a fixed copy | EXECUTED 2026-12-16 — PASS: `tools/copy-rehearsal.mjs` restored the sealed V1 archive into `authority_pro_copy_rehearsal`; copy retained with marker `copy-rehearsal-7b1ab481-e978-4076-9366-fd734f8255cd`; restore 312 ms; catalog/Flyway match; main unchanged; evidence `tmp/copy-rehearsal/7b1ab481-e978-4076-9366-fd734f8255cd.json` | execution go naming migrate for G2; drop only on its own go | restore executed |
 | G2 — migrate the copy to V10 | CODE DELIVERED, NOT EXECUTED: copy selection accepted only for `migrate-local`; migration allowlist updated; 2 new backend tests, 283 unit + 8 packaged green | execution go naming migrate | code done; execution go still separate |
 | G3 — suite on the copy | every suite hardcodes its own disposable database and marker (§3 S3) | bounded copy mode per suite, or accept the narrow claim of Option B | owner choice, then code go |
 | G4 — timed rollback plan | no rollback document or timing exists; Flyway forward-only | complete §3 S4 template with measured durations; re-measure on real volume under D2 | preparation after rehearsal |
@@ -303,7 +309,7 @@ Nothing in G1–G5 is started by this document.
 |---|---|---|
 | 1. Restore drill | Same-cluster V1 drill passed 2026-11-30; first main archive restored 2026-12-07 and same-host off-site-copy restores; machine-B drill formally re-scoped (D1 option B) | No |
 | 2. Flyway validate and checksum audit | Green on empty disposable databases in CI; never run against the main database | No — would be exercised on the copy in S2 |
-| 3. Migration on a copy, full security suite on it | Not done: no restored copy has been migrated; gaps G1–G3 | Prepared only; execution needs an explicit go after G1–G3 |
+| 3. Migration on a copy, full security suite on it | Restore of the sealed main V1 archive into the copy executed 2026-12-16 (copy at V1, retained); migration V2–V10 and the suite on it NOT DONE — gaps G2 execution and G3 | G1 restore executed; G2 execution and G3 still open |
 | 4. Timed rollback plan | Not done: template in S4 | Outline only; timing requires the rehearsal |
 | 5. Signed approval | Absent | Out of scope — separate owner decision after 1–4 |
 
@@ -326,18 +332,18 @@ separate explicit go.
 
 | Field | Value |
 |---|---|
-| Owner go references (one per stage) | |
-| Commit and JAR SHA-256 | |
-| Start / end (UTC), hostname, OS build | |
-| Archive name, bytes, archive SHA-256, manifest SHA-256 | |
-| Restore result, durations (restore ms), `match.catalog` / `match.flyway` | |
-| Migration result: first count, repeat count, Flyway validate | |
-| Copy marker and run UUID | |
-| Suite options chosen (A/B) and per-suite results | |
-| Rollback plan version and measured durations | |
-| Main fingerprint before/after, `environment:verify` | |
-| Cleanup: copy dropped, container state, evidence list | |
-| Findings and limits | |
+| Owner go references (one per stage) | G1 restore go 2026-12-16 (restore only; no migrate/drop/forced container); G2 migrate not given |
+| Commit and JAR SHA-256 | Commit `3e5f710` (tool at HEAD before the run); no JAR used by G1 (container `pg_restore` only) |
+| Start / end (UTC), hostname, OS build | Evidence written 2026-12-16T10:38:52.552Z; total 2 674 ms; hostname/OS build not recorded by the tool |
+| Archive name, bytes, archive SHA-256, manifest SHA-256 | `authority_pro-v1-20261207T081726Z-71952d6d.dump.apb`, 16 273 bytes, `b08638625fcbce3e79f2ef539ef3037df20ef190b24a53484941ed4cb6dca636`; manifest dump SHA-256 `1ff7e8269f3366b1fc001a16895b333018019ee74a55c308c83668fc54a4d2f0` |
+| Restore result, durations (restore ms), `match.catalog` / `match.flyway` | PASS; restore 312 ms (total 2 674 ms); `match.catalog=true` (18 entries, SHA-256 `b78ef770…`), `match.flyway=true` (one V1 row), audit null |
+| Migration result: first count, repeat count, Flyway validate | NOT RUN — G2 awaits its own go |
+| Copy marker and run UUID | `copy-rehearsal-7b1ab481-e978-4076-9366-fd734f8255cd` / `7b1ab481-e978-4076-9366-fd734f8255cd` |
+| Suite options chosen (A/B) and per-suite results | NOT STARTED — G3 owner choice pending |
+| Rollback plan version and measured durations | NOT STARTED — G4 |
+| Main fingerprint before/after, `environment:verify` | Main before and after identical: `b78ef7702dbacb57e1ec80d61fc20d98b86be5554cf511cc2fa099c57de1af41`, 18 entries, `1|1|V1__tenancy_foundation.sql|true`; re-checked independently after the stage; `environment:verify` green 2026-12-16T10:43:55.097Z, three protected containers unchanged |
+| Cleanup: copy dropped, container state, evidence list | Copy retained (`databaseRetained=true`) at V1 for G2 with owner `authority_pro_owner`, connection limit 8, connect granted to migrator/runtime only, `public` schema owner `authority_pro_owner`; container already running before the run (`startedByTool=false`), untouched; evidence `tmp/copy-rehearsal/7b1ab481-e978-4076-9366-fd734f8255cd.json` (no secret field) |
+| Findings and limits | Passphrase entered masked by the owner (non-TTY refused by design); restore of a 16 273-byte empty V1 skeleton, not representative of real volume; local test scope, not off-host, no RPO/RTO or provenance acceptance; G1 changes nothing in ADR-0015 §7 preconditions 2–5 |
 
 ## 8. What this document does not authorize
 
