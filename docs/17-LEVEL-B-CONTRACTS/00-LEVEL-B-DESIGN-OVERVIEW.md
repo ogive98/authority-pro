@@ -8,8 +8,8 @@ D5 option A (bounded closure, then Level B contract design only) and D1 option B
 baseline only on 2026-12-17; approval authorizes no code and no execution, and
 Level B exit remains a separate question. Owner design decisions recorded on
 2026-12-17 (design only): tightened identifier pattern, segment budget and
-separate namespaces (01 §4), read-model storage, availability query contract
-and freshness source (03 §6.1–§6.3). **Level C executed 2026-12-17** under a
+separate namespaces (01 §4), read-model storage, availability query contract,
+freshness source and assembler placement (03 §6.1–§6.4). **Level C executed 2026-12-17** under a
 separate explicit owner go naming Level C: a test-only fail-closed validator,
 inert fixture data and conformance tests exist under `tools/` only (05 §6).  
 **Delivery status:** DESIGN DOCUMENTS PLUS TEST-ONLY LEVEL C TOOLING
@@ -47,7 +47,7 @@ own explicit owner go.
 |---|---|---|
 | [01 — Catalogue record dialect](01-CATALOGUE-RECORD-DIALECT.md) | Separate `authority-catalogue-record` dialect, closed envelope, fourteen metadata families, validation rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — no schema file; test-only validator exists (Level C 2026-12-17) |
 | [02 — Universal Capability Contract](02-UNIVERSAL-CAPABILITY-CONTRACT.md) | UCC sixteen required facts, seven categories, kinds representable in manifest `0.1.0`, identifier rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — no runtime code; mutation rules exercised by the test-only validator (Level C 2026-12-17) |
-| [03 — Registry read model](03-REGISTRY-READ-MODEL.md) | One assembled read model, seven logical views, seven distinct states, failure vocabulary, freshness and conflict behavior | DESIGN BASELINE APPROVED 2026-12-17 (design only) within ADR-0029 boundary; storage and availability query contract decided design-only (§6.1–§6.3); no projection, assembler placement open (§6.4) |
+| [03 — Registry read model](03-REGISTRY-READ-MODEL.md) | One assembled read model, seven logical views, seven distinct states, failure vocabulary, freshness and conflict behavior | DESIGN BASELINE APPROVED 2026-12-17 (design only) within ADR-0029 boundary; storage, availability query contract, freshness source and assembler placement (option A) decided design-only (§6.1–§6.4); no projection |
 | [04 — Dependency and compatibility rules](04-DEPENDENCY-AND-COMPATIBILITY-RULES.md) | Independent version axes, exact-version rules, graph rules, compatibility states, change rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — runtime rules stay `À CONCEVOIR`; test-only validator checks identifier budget, versions, self-dependency and cycles |
 | [05 — Inert fixtures](05-INERT-FIXTURES.md) | Inert illustrative records (valid and invalid) with expected outcomes and the twelve conformance tests | ILLUSTRATIVE DESIGN APPROVED 2026-12-17 (design only) — machine-validated 2026-12-17 as test-only Level C: F-01/F-02 PASS, F-03–F-08 REJECT, 12/12 register §11 tests pass locally |
 
@@ -57,16 +57,16 @@ own explicit owner go.
 |---|---|---|
 | Approved catalogue schema | 01, 05 | Design baseline **approved 2026-12-17 (design only)**; no schema file exists; test-only validator exists (Level C 2026-12-17) |
 | Approved UCC | 02 | Design baseline **approved 2026-12-17 (design only)**; no runtime code exists; mutation rules enforced by the test-only validator |
-| Registry ownership | 03 (within ADR-0029) | Design baseline **approved 2026-12-17 (design only)** beyond ADR-0029; storage and availability query contract decided design-only (§6.1–§6.3); assembler placement (§6.4) open |
+| Registry ownership | 03 (within ADR-0029) | Design baseline **approved 2026-12-17 (design only)** beyond ADR-0029; storage, availability query contract, freshness source and assembler placement decided design-only (§6.1–§6.4); no projection or registry code |
 | Dependency and compatibility rules | 04, 03 | Design baseline **approved 2026-12-17 (design only)**; runtime rules stay `À CONCEVOIR`; test-only validator checks identifier budget, versions, self-dependency and cycles |
 | Inert technical fixtures validated | 05 | **Machine-validated test-only 2026-12-17 (Level C)**: F-01/F-02 structure PASS, F-03–F-08 REJECT with the stated codes, 12/12 register §11 conformance tests pass locally |
 
 Level B is therefore **approved as design baseline, with its inert-fixture
 validation item now machine-checked in test-only form (2026-12-17), not
 exited**. The remaining open items in §5 and the Level B exit decision stay
-with the owner: assembler placement (§6.4), the compatibility tuple format and
-the deprecation window remain open, and no schema file, runtime validator,
-projection, storage or registry code exists.
+with the owner: the compatibility tuple format, the deprecation window and how
+owner-established states reach an availability evaluation remain open, and no
+schema file, runtime validator, projection, storage or registry code exists.
 
 ## 4. Binding invariants (unchanged by this package)
 
@@ -94,16 +94,17 @@ projection, storage or registry code exists.
 | Approval of this design package (01–05) | All | **APPROVED as design baseline only on 2026-12-17** |
 | Catalogue dialect name and version number | 01 §2 | **Confirmed as design baseline 2026-12-17**: `authority-catalogue-record` and initial version `0.1.0` (proposed name/version) |
 | Identifier-length spike (five-segment capability ID against the manifest `contractId` limit) | 01 §3, 02 §4 | **DECIDED (design only) 2026-12-17** after the measured spike (01 §4.1): catalogue pattern tightened to forbid trailing/doubled hyphens, variable-segment budget ≤ 115, namespaces kept separate with no 1:1 mapping; design rules only, no validator or dialect file |
-| Physical storage of the read model and availability query contract | 03 §6 | **DECIDED (design only) 2026-12-17** in 03 §6.1–§6.3: in-memory projection only, internal read-only query port without HTTP, startup scan only; assembler placement (03 §6.4) remains open Level C; any persistence would need its own approval |
+| Physical storage of the read model and availability query contract | 03 §6 | **DECIDED (design only) 2026-12-17** in 03 §6.1–§6.3: in-memory projection only, internal read-only query port without HTTP, startup scan only; assembler placement decided in 03 §6.4 (option A, design only); any persistence would need its own approval |
 | Machine validation of the inert fixtures | 05 | **EXECUTED 2026-12-17 (test-only, Level C)** under a separate explicit owner go: `tools/catalogue-record-validator.mjs`, `tools/level-c-fixtures.mjs` and `tools/level-c-conformance.test.mjs` (12 register §11 conformance tests + 8 fixture tests + 13 validator checks, 33 tests); `npm test` 370/370 local; manifest schema SHA-256 unchanged; Level B exit still an owner decision |
-| Assembler placement of the read model | 03 §6.4 | **OPEN — Level C design**; no placement decided |
+| Assembler placement of the read model | 03 §6.4 | **DECIDED (design only) 2026-12-17**: option A — inside the existing `runtime` root, adjacent to the L06 catalogue assembler, fed by compiled provider-owned declaration resources; no new root, edge, named export or manifest field; how owner-established states reach an availability evaluation stays open |
 | Envelope refinement of ADR-0030 §5 (identity fields added) | 01 §3 | **Confirmed as design baseline 2026-12-17** (blueprint Identity fields added) |
 
 Design-only preparation, measurement and decisions of 2026-12-17: the spike
 was executed once as a local read-only measurement and its result recorded in
 01 §4.1 and 02 §4; the owner then recorded the identifier decisions (01 §4) and
-the read-model decisions (03 §6.1–§6.3). The Level C plan sketch (05 §6) and
-assembler placement (03 §6.4) remain written proposals; later on 2026-12-17 the
+the read-model decisions (03 §6.1–§6.3) and later the assembler placement
+decision (03 §6.4, option A). The Level C plan sketch (05 §6) remained a
+written proposal; later on 2026-12-17 the
 owner gave the separate explicit go naming Level C, and the test-only
 validator, inert fixtures and twelve conformance tests were delivered under
 `tools/` and pass locally (05 §6). That execution authorizes nothing beyond

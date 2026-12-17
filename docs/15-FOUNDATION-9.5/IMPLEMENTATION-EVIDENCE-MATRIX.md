@@ -153,8 +153,11 @@ in some documents; the drift is recorded in the
   3–128 and both patterns) and followed by design-only owner decisions
   (tightened catalogue pattern, variable-segment budget ≤ 115, namespaces
   separate; in-memory projection only, internal read-only query port, startup
-  scan only), while assembler placement and the read-model open questions
-  remain open. Later on 2026-12-17, under a separate explicit owner go naming
+  scan only), and later the assembler placement decision (03 §6.4, design
+  only): option A, inside the existing runtime root adjacent to the L06
+  catalogue assembler, compiled declaration resources at startup, no new root,
+  edge, named export or manifest field; the remaining read-model open
+  questions stay open. Later on 2026-12-17, under a separate explicit owner go naming
   Level C, the test-only fail-closed catalogue validator, the eight inert
   fixtures and the twelve register §11 conformance tests were delivered under
   `tools/` only and pass locally (`npm test` 370/370, `npm run check:docs`

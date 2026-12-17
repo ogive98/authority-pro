@@ -5,8 +5,8 @@ detailed within the boundary approved by
 [ADR-0029](../adr/ADR-0029-registry-consolidation.md) (approved 2026-12-14,
 option A: one physical read model assembled by Runtime, seven logical views).
 The design is approved as baseline only; owner design decisions were recorded
-on 2026-12-17 for physical storage, availability query contract and freshness
-signal source (§6.1–§6.3), while assembler placement (§6.4) remains open.
+on 2026-12-17 for physical storage, availability query contract, freshness
+signal source and assembler placement (§6.1–§6.4).
 No code is authorized.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No projection, storage, assembler,
 endpoint, availability service or registry code exists. The read model is never
@@ -124,10 +124,10 @@ to the vocabulary stays an owner decision.
 
 ## 6. Design decisions and open items
 
-The read-model design is approved as design baseline only. Three owner design
+The read-model design is approved as design baseline only. Four owner design
 decisions were recorded on 2026-12-17 (design only): physical storage (§6.1),
-availability query contract (§6.2) and freshness signal source (§6.3).
-Assembler placement (§6.4) remains open. None of these decisions authorizes
+availability query contract (§6.2), freshness signal source (§6.3) and
+assembler placement (§6.4, option A). None of these decisions authorizes
 code, projection, storage, endpoint or persistence.
 
 ### 6.1 Physical storage / assembly form — DECIDED (design only) 2026-12-17
@@ -171,10 +171,52 @@ unresolved — no event bus, second log or polling scheduler is introduced).
 Freshness is evaluated at query time; stale evidence is reported
 `CAPABILITY_STALE` and never available.
 
-### 6.4 Assembler placement — OPEN
+### 6.4 Assembler placement — DECIDED (design only) 2026-12-17
 
-Where Runtime's assembler lives inside the closed roots without adding an edge
-remains a Level C design question; no placement is decided here.
+**Owner decision (design only) 2026-12-17:** option A is selected — the
+assembler lives inside the existing `runtime` root, adjacent to the L06
+catalogue assembler, fed by compiled provider-owned declaration resources at
+startup. No code, assembler, projection or endpoint is authorized; the
+consequences below stay recorded and open.
+
+**Proposal record (prepared and decided 2026-12-17 — authorizes no code).**
+The proposal is grounded in the delivered architecture: the five roots
+`com.authoritypro.platform.identity`, `tenancy`, `access`, `audit` and `runtime`
+are all `CLOSED` with empty `allowedDependencies` except
+`access -> audit::attempt-admission`; `audit.admission` (`attempt-admission`)
+is the only named interface; the architecture tests enforce exactly five
+roots, one edge and that single named export; Runtime already owns catalogue,
+descriptor validation, readiness and lifecycle coordination and hosts the L06
+assembly split (`runtime/application/ModuleCatalogueAssembler` and
+`runtime/infrastructure/manifest/ClasspathModuleCatalogueLoader` over compiled
+`authority-pro/modules/*.json` resources) without any cross-root edge.
+
+| Option | Placement | Verdict |
+|---|---|---|
+| A | Inside the existing `runtime` root, adjacent to the L06 catalogue assembler: a pure projection/assembler in `runtime/application` and a startup scan of compiled provider-owned declaration resources in `runtime/infrastructure`, wired like `ModuleCatalogueConfiguration` | **Selected by the owner 2026-12-17 (design only)** |
+| B | A new root or package outside the five roots | Rejected: a sixth root or unapproved package fails the immediate-roots architecture rule and contradicts the five closed roots (ADR-0002) |
+| C | Each view fragment assembled in its provider root and merged by Runtime | Rejected: needs new named exports and new Runtime-to-provider edges, forbidden by ADR-0029 §4 constraint 8; no provider export is approved |
+| D | Spring events, bean lookups or polling between roots | Rejected/deferred: §6.3 decided startup scan only; ADR-0006 is unresolved (no event bus) and dynamic bean or class resolution is forbidden by Module Runtime §2 |
+
+**Option A in detail.** Runtime never imports provider code and providers never
+import Runtime: the read model's inputs are provider-owned declaration
+resources compiled onto the classpath (the same controlled build/classpath
+pattern as the compiled module descriptors), validated fail-closed at startup
+by the runtime-owned assembler together with the already validated manifests.
+No root, edge, named export or manifest field changes; the architecture tests
+stay as they are. Consequences that remain explicit and open: states owned
+outside Runtime cannot be established by the assembler — `authorized` stays an
+Access decision recomputed on the caller's request path (as Access's
+authorization chain already guards Runtime's inventory endpoint today without
+an edge), `entitled` belongs to a future entitlement owner (none exists), and
+`implemented handler` binding evidence is provider metadata only. The §6.2
+output envelope stays as designed and stays fail-closed: when an owner-owned
+state is not established, the evaluation names it as missing and returns
+`executable: false` rather than assuming a decision; `executable: true` cannot
+be produced by the port alone while `authorized` or `entitled` lack an
+owner-supplied input, and how owner decisions reach an availability evaluation
+(a separately approved edge or caller-side composition) stays a separate later
+owner decision. The Access-denial vocabulary gap noted in §4 stays open.
 
 ## 7. Security review
 
@@ -198,9 +240,10 @@ of this read model. The read-model-specific tests listed in ADR-0029 §9 (no
 second writer, no new cross-root edge, runtime availability, the read model
 cannot activate a runtime path) remain `NOT WRITTEN` because no read model
 exists. The read model design is `À CONCEVOIR`; nothing in this document is
-implemented or accepted beyond the design-baseline approval and the §6.1–§6.3
+implemented or accepted beyond the design-baseline approval and the §6.1–§6.4
 design decisions of 2026-12-17, which authorize no code, projection, storage or
-endpoint. Assembler placement (§6.4) remains open.
+endpoint. How owner-established states reach an availability evaluation
+remains open.
 
 ## Related documents
 

@@ -414,10 +414,12 @@ the authorized scope, followed by the execution outcome.
   (`RECORD_OVERSIZED`) and an F-02 structure pass stays `DOCUMENTÉ`, never
   available or executable.
 - **Still open:** Level B remains approved as design baseline, not exited.
-  Assembler placement (03 §6.4), read-model projection and port, the
-  read-model-specific tests of ADR-0029 §9, the compatibility tuple format and
-  the deprecation window remain open; no runtime use of the validator, schema
-  file, registry code, storage or endpoint is authorized.
+  Read-model projection and port, the read-model-specific tests of ADR-0029
+  §9, the compatibility tuple format, the deprecation window and how
+  owner-established states reach an availability evaluation remain open; the
+  assembler placement was decided later the same day as design only (option A
+  in the existing runtime root, 03 §6.4; no code exists). No runtime use of the
+  validator, schema file, registry code, storage or endpoint is authorized.
 
 ## Related documents
 
