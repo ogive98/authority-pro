@@ -1,8 +1,8 @@
 # Foundation 9.5 closure — owner decision brief
 
 **Decision status:** OWNER DECISIONS RECORDED 2026-12-16 — D1 option B (formal dated re-scope), D2 option A, D3 option A, D4 option A, D5 option A; see §5.
-**Delivery status:** PREPARED from dated evidence only. No database, container, backup, key, code, migration or CI action was performed for this brief.
-**Document validation status:** RECORDED — brief drafted 2026-12-14; owner decisions entered 2026-12-16 (§5).
+**Delivery status:** PREPARED from dated evidence only. No database, container, backup, key, code, migration or CI action was performed for this brief. Closure review draft prepared 2026-12-17 from executed G1–G3, G4 plan version 1 and the Level B design-only package; owner review pending.  
+**Document validation status:** RECORDED — brief drafted 2026-12-14; owner decisions entered 2026-12-16 (§5); closure review draft 2026-12-17 (§6.1).
 
 ## 1. Purpose
 
@@ -18,6 +18,9 @@ The [global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-A
 | Recovery | Same-cluster V1 drill 2026-11-30; first main V1 archive 2026-12-07 (16,273 bytes, restore 232 ms); hash-equal off-site copy restored five times from the same host; first escrow recovery test passed | [ADR-0016](../adr/ADR-0016-backup-recovery-targets.md), [ADR-0028](../adr/ADR-0028-backup-passphrase-escrow.md) |
 | H09 | D1–D6 decided option A on 2026-12-12, drill key pinned (keyId `b47869c4…`); execution DEFERRED 2026-12-12 — no machine-B restore, no negative run, no acceptance | [H09 dossier](phase-8/02-H09-MAIN-OFFSITE-RECOVERY-DOSSIER.md) |
 | Main database | Still V1; ADR-0015 option B enforced by `MAIN_DATABASE_NOT_QUALIFIED` | [ADR-0015](../adr/ADR-0015-main-database-level.md) |
+| Copy rehearsal (D4) | G1 restore, G2 migrate V2–V10 and G3 bounded security/qualification suite executed 2026-12-16 on the fixed copy `authority_pro_copy_rehearsal` (empty V1 skeleton); local copy qualification only, main stays V1 and unchanged; copy retained at V10 with marker, no drop | copy-rehearsal package §7 (ignored evidence under `tmp/`) |
+| Rollback plan (G4) | Plan version 1 prepared 2026-12-16 as documentation only: scope, authority, six-step restore/cut-over, data-loss window and skeleton timings; no rollback executed, no timed rollback record | copy-rehearsal package §3 S4 |
+| Level B contracts | Design-only package opened 2026-12-16: overview, catalogue record dialect, UCC, registry read model, dependency/compatibility rules, inert fixtures; prepared, approval pending, no code, machine validation `NOT RUN` | `docs/17-LEVEL-B-CONTRACTS` |
 | Global blueprint decisions | ADR-0029 to ADR-0034 approved 2026-12-14 (option A); design only, no implementation | [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md), [ADR-0034](../adr/ADR-0034-business-module-composition-root.md) |
 
 ## 3. Decisions at a glance
@@ -85,8 +88,8 @@ ADR-0015 option B keeps the main database at V1 and refuses data-capable modes w
 |---|---|
 | Restore drill | Same-cluster V1 drill and same-host off-site-copy restores done; machine-B drill deferred (D1) |
 | Flyway `validate` and checksum audit | Green on disposable databases in CI; never run against the main database |
-| Migration rehearsed on a copy, full security suite | Not done: no V1 archive copy has been migrated and qualified |
-| Timed rollback plan | Not done |
+| Migration rehearsed on a copy, full security suite | Executed 2026-12-16: restore and V2–V10 migrate on the fixed copy, then bounded suite green (G1–G3) on the empty V1-skeleton copy only; not main, not real volume |
+| Timed rollback plan | Plan version 1 prepared 2026-12-16 as documentation only; no rollback executed, no timed rollback record |
 | Signed approval | Absent |
 
 - **Option A (recommended) — keep option B.** Before any reopening, prepare a copy-rehearsal package: restore the sealed main V1 archive into a disposable copy, apply V2–V10 on that copy, run the full security and qualification suite on it, then write a timed rollback plan. This is the next logical step and touches no main data.
@@ -95,7 +98,7 @@ ADR-0015 option B keeps the main database at V1 and refuses data-capable modes w
 
 **Recommendation:** Option A; keep the main database at V1 until the copy-rehearsal package passes and the owner signs a reopening.
 
-**Owner decision (2026-12-16): Option A — keep ADR-0015 option B.** The main database stays at V1; before any reopening, prepare the copy-rehearsal package (restore the sealed main V1 archive into a disposable copy, apply V2–V10 on that copy, run the full security and qualification suite, write a timed rollback plan), then a signed owner approval.
+**Owner decision (2026-12-16): Option A — keep ADR-0015 option B.** The main database stays at V1; before any reopening, prepare the copy-rehearsal package (restore the sealed main V1 archive into a disposable copy, apply V2–V10 on that copy, run the full security and qualification suite, write a timed rollback plan), then a signed owner approval. The same-day G1–G3 execution and G4 plan preparation change nothing in D4: main stays V1; precondition 3 has local empty-skeleton-copy evidence only, and preconditions 4 and 5 remain unmet.
 
 ### D5 — Closure record
 
@@ -133,6 +136,30 @@ Owner instruction recorded on 2026-12-16: "go" given after presentation of the r
 - X-02: no TLS/proxy deployment rehearsal; the production profile is tested at slice level only.
 - U-08: no representative database-backed load, query counts or SLO; mutation testing absent; the ignore list is untested against a real finding.
 - No production deployment, no main-database migration, no scheduler, no production signing key.
+
+### 6.1 Closure review draft — prepared 2026-12-17 (owner review pending)
+
+This is a review draft, not an approved closure record. D1 is resolved by its formal dated re-scope and D2–D5 are recorded (2026-12-16). The review authorizes no execution, migration, restore, rollback, drop, drill, code or deployment.
+
+**Gate readiness**
+
+- Copy rehearsal: G1 restore, G2 migrate V2–V10 and G3 bounded suite executed 2026-12-16 on the fixed copy `authority_pro_copy_rehearsal` (empty V1 skeleton); copy retained at V10 with its marker, no drop and no rollback; main canonical fingerprint unchanged at V1 (`b78ef7702dbacb57e1ec80d61fc20d98b86be5554cf511cc2fa099c57de1af41`, 18 entries, one V1 Flyway row); final `environment:verify` green with three protected containers unchanged. G4 rollback plan version 1 is documentation only, with no timed rollback record.
+- Documentation gate: local `npm run check:docs` reports 0 errors, 120 documents, 1606 links, 12 diagrams; `npm test` 337 passing; local `check:backend` 283 unit/architecture/contract and 8 packaged tests with Spotless clean; local frontend coverage green. Remote CI is 5/5 green at `6b80ff1` (run 49813365360). These checks must be re-run on the final closure commit carrying this review edit before owner sign-off.
+- Evidence inventory by level: E5 local copy (G1–G3: L04 36 checks, L05 47, L06 19, L07 eleven journeys and verify, L08 252 checks PASS with `acceptance=false` and global items `NOT RUN`, item 11 `ABSENT`, lifecycle/reset/sessions/retention/integrity anchor-verify MATCH); E4 local/remote (packaged backend, frontend and tool suites, five CI jobs including V1–V10 on an empty disposable database); E4 qualification-only (H08 audit snapshot/dump on the disposable database); E1/E2 design and decision records (G4 plan v1, H09 dossier and D1 re-scope, ADR-0029–0034, Level B design package 00–05). The named limits of §6 remain part of this closure review unchanged.
+- ADR-0015 §7 preconditions: 1 restore drill met as same-host evidence, machine-B/H09 deferred under D1 option B; 2 Flyway validate/checksum exercised on disposable databases and the copy, never on main; 3 local copy qualification executed on the empty V1 skeleton only; 4 timed rollback plan unmet (documentation version 1 only); 5 signed approval absent. Main stays at V1 under D4 option A.
+
+**Level B review order (design-only until a separate explicit go)**
+
+1. Owner reviews the G4 plan version 1 and this closure review draft, and confirms the closure commit candidate.
+2. Re-run `npm run check:docs`, `npm test`, `check:backend` as needed and remote CI on that final commit; record commit and run identifiers.
+3. Owner approval decision on the Level B design package 00–05 (all items remain approval pending).
+4. Confirm the catalogue dialect name `authority-catalogue-record` and initial version `0.1.0`.
+5. Approve and bound the identifier-length spike measurement before dialect adoption.
+6. Decide the physical storage and availability query contract for the registry read model.
+7. Confirm the ADR-0030 §5 envelope refinement (identity fields).
+8. Only after a separate explicit go, authorize Level C machine validation of the inert fixtures (validator and conformance tests); no runtime loading code.
+9. Keep copy drop, G4 real-volume rollback timing, main migration/reopening and H09 execution behind their own explicit owner go; no production opening without H09.
+10. Record the owner sign-off/decision on this review and update the closure record with final commit, CI run and remaining named limits.
 
 ## 7. What this brief does not authorize
 

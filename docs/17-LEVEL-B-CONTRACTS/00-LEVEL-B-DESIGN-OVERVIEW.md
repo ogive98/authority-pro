@@ -9,7 +9,9 @@ it is a separate owner decision.
 fixture runner, migration, endpoint, registry or runtime loading exists. The
 frozen eleven-field module manifest `0.1.0` is untouched.  
 **Validation status:** documentation checks only (`npm run check:docs`). No
-catalogue fixture has been machine-validated; no validator is authorized.
+catalogue fixture has been machine-validated; no validator is authorized. A
+closure review draft was prepared 2026-12-17 in the closure decision brief
+§6.1 (owner review pending); package approval and Level B exit remain open.
 
 ## 1. Purpose and authority
 
