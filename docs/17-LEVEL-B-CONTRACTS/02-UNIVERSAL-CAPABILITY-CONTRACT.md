@@ -92,7 +92,9 @@ It may remain `DOCUMENTÉ` with the missing facts written
   (`authority.<family>.<domain>.<component>.<capability>`) fits the manifest
   `contractId` limit and pattern is `UNKNOWN — REQUIRES VERIFICATION`
   (ADR-0030 §4 constraint 5). This design adopts nothing until a bounded spike
-  measures it and the owner records the result. Until then the two namespaces
+  measures it and the owner records the result. A proposed scope, two
+  hypotheses (pattern and length budget) and the output gate were prepared on
+  2026-12-17 in 01 §4.1; the spike is not run. Until then the two namespaces
   stay separate and the mapping is held by the read model.
 - Renaming a capability ID is a new capability plus a deprecation window; an ID
   is never reused for a different semantic meaning.

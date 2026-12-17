@@ -347,6 +347,20 @@ None is executed; none is machine-validated. Writing and running them is
 Level C work requiring explicit owner authorization; the design-baseline
 approval of 2026-12-17 does not authorize it.
 
+## 6. Level C plan sketch (prepared 2026-12-17 — NOT AUTHORIZED)
+
+This is a plan sketch only. No validator, test, runner or fixture file exists
+and nothing below is authorized until a separate explicit owner go.
+
+| Aspect | Proposed scope |
+|---|---|
+| Deliverables | (1) fail-closed validator for `authority-catalogue-record` `0.1.0` implementing the validation rules of 01 §9 (closed root and nested sets, required envelope fields, enums, twelve families, component types, identifier pattern, UCC kinds, rejection of executable and secret-like content, 64 KiB cap proposal); (2) test-only inert fixture data extracted verbatim from the eight inline records F-01–F-08 of §2–§4 (no runtime loading, no JSON fixture in application paths); (3) the twelve conformance tests of §5 mapped to register §11; (4) a small test runner configuration |
+| Proposed location and stack | Node tooling under `tools/` alongside the existing test tooling, with tests declared to the repository tool suite; no new dependency if it can be avoided; no build, deployment or container change |
+| Forbidden surface | Manifest `0.1.0` and its schema, the five closed Modulith roots and the approved edge, Access/Audit/session/RLS, backend or frontend application code, endpoints, registry code or runtime loading, any database or migration; the validator is never imported by application runtime code |
+| Acceptance criteria | Every fixture produces its expected outcome (F-01 and F-02 structure PASS; F-03–F-08 REJECT with the expected code where stated); twelve of twelve conformance tests pass; negative cases fail closed; manifest checksum unchanged; repository tool suite and documentation checks green with counters updated only as required; remote CI 5/5 |
+| Explicitly out of scope | Read-model projection or assembler (03 stays `À CONCEVOIR`), availability port, HTTP surface, storage, production signing or packaging, identifier-length spike (01 §4.1), any change to the dialect contents approved on 2026-12-17 |
+| Gate | Separate explicit owner go naming Level C (validator and conformance tests); after implementation the status of each test and fixture is updated from `NOT WRITTEN`/`NOT RUN` with dated evidence |
+
 ## Related documents
 
 - [Level B design overview](00-LEVEL-B-DESIGN-OVERVIEW.md)

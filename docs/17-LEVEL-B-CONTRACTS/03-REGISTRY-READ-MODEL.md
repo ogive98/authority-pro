@@ -115,19 +115,54 @@ decided here.
 ## 6. Open design items (owner decision still required)
 
 The read-model design is approved as design baseline only; these items remain
-open and are not decided by that approval.
+open and are not decided by that approval. A decision proposal was prepared on
+2026-12-17 for items 1–3; it is a proposal only and authorizes no code.
 
-1. **Physical storage / assembly form.** Proposal: an in-memory projection
-   rebuilt from provider sources at startup and on change signals; no
-   persistence, no migration, no owned table. Any persistence would need its
-   own approval.
-2. **Availability query contract.** Proposal to be detailed separately: no HTTP
-   surface, endpoint or response envelope is decided here (ADR-0029 §5).
-3. **Freshness signal source.** How provider sources signal change (startup
-   scan only vs change notification) is undecided; no event bus or second log
-   is authorized (ADR-0006 unresolved).
-4. **Assembler placement.** Where Runtime's assembler lives inside the closed
-   roots without adding an edge is a Level C design question.
+### 6.1 Physical storage / assembly form — proposed decision
+
+Proposal: the read model is an **in-memory projection only**, configured in
+Runtime and assembled at startup from provider sources; no owned database
+table, no persistence, no migration, no snapshot, no backup surface. Recovery
+is rebuild, never restore (ADR-0029 §7; §5 above). No storage engine, cache or
+file format is chosen here. Any persistence would need its own approval.
+
+### 6.2 Availability query contract — proposed decision
+
+An internal read-only query port owned by Runtime, with no HTTP surface,
+endpoint, route or transport envelope decided (ADR-0029 §5).
+
+- **Query kinds (proposed):** (a) resolve one capability by its symbolic ID;
+  (b) list the entries of one logical view with state and failure code;
+  (c) explain one capability — which of the seven states hold and which input
+  fails. Every query is side-effect free and never triggers a state change.
+- **Inputs:** view or target ID; caller context reference (tenant or
+  organization identifier only — never credentials, tokens or payloads);
+  optional as-of request for freshness reporting.
+- **Output envelope (proposed):** `capabilityId` or entry reference; `view`;
+  the highest state among the seven that currently holds; `executable`
+  (boolean, true only when all seven hold); `failure` (one code of the §4
+  vocabulary or null, always present when `executable` is false); `freshness`
+  (source, evaluation time, stale flag); `entries` (metadata references only);
+  `conflicts` (conflict list, never hidden). An empty healthy result and an
+  assembly failure are distinguishable by the presence of a failure code.
+- **Determinism and isolation:** availability is computed at query time,
+  never cached as a grant; the response never grants a permission,
+  entitlement, activation or handler binding. Access remains authoritative
+  even if this port fails; the port returns metadata and states only, never
+  secrets or tenant payloads.
+
+### 6.3 Freshness signal source — proposed decision
+
+Proposal: startup scan only for the design baseline; change notification is
+deferred until a transport or mechanism is separately authorized (ADR-0006
+unresolved — no event bus, second log or polling scheduler is introduced).
+Freshness is evaluated at query time; stale evidence is reported
+`CAPABILITY_STALE` and never available.
+
+### 6.4 Assembler placement — open
+
+Where Runtime's assembler lives inside the closed roots without adding an edge
+remains a Level C design question; no placement is decided here.
 
 ## 7. Security review
 

@@ -81,10 +81,15 @@ validation needs a separately approved Level C step.
 |---|---|---|
 | Approval of this design package (01–05) | All | **APPROVED as design baseline only on 2026-12-17** |
 | Catalogue dialect name and version number | 01 §2 | **Confirmed as design baseline 2026-12-17**: `authority-catalogue-record` and initial version `0.1.0` (proposed name/version) |
-| Identifier-length spike (five-segment capability ID against the manifest `contractId` limit) | 01 §3, 02 §4 | **OPEN — NOT RUN** (`UNKNOWN — REQUIRES VERIFICATION`); bounded measurement needs its own approval before adoption |
-| Physical storage of the read model and availability query contract | 03 §6 | **OPEN** — design decision still pending; any persistence would need its own approval |
-| Machine validation of the inert fixtures | 05 | **OPEN — NOT AUTHORIZED**; Level C authorization (validator and conformance tests) is needed |
+| Identifier-length spike (five-segment capability ID against the manifest `contractId` limit) | 01 §3, 02 §4 | **OPEN — NOT RUN** (`UNKNOWN — REQUIRES VERIFICATION`); bounded scope, hypotheses and output gate prepared 2026-12-17 in 01 §4.1; running it needs its own approval before adoption |
+| Physical storage of the read model and availability query contract | 03 §6 | **OPEN** — decision proposal prepared 2026-12-17 in 03 §6.1–§6.3 (in-memory projection only, read-only internal query port, startup scan only); owner decision still pending; any persistence would need its own approval |
+| Machine validation of the inert fixtures | 05 | **OPEN — NOT AUTHORIZED**; Level C plan sketch prepared 2026-12-17 in 05 §6; Level C authorization (validator and conformance tests) is still needed |
 | Envelope refinement of ADR-0030 §5 (identity fields added) | 01 §3 | **Confirmed as design baseline 2026-12-17** (blueprint Identity fields added) |
+
+Design-only preparation of 2026-12-17: the spike scope (01 §4.1), the
+read-model decision proposal (03 §6.1–§6.4) and the Level C plan sketch (05 §6)
+are written proposals; none is executed, approved as a decision or authorized
+as code. Level B stays approved as design baseline, not exited.
 
 ## 6. What this package does not authorize
 

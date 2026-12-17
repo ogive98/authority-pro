@@ -156,10 +156,10 @@ This is the approved bounded closure record under D5 option A. D1 is resolved by
 2. Gates re-run on the approval commit (`npm run check:docs`, `npm test`, remote CI); commit and run identifiers tracked in git history and the remote workflow run — **re-run on the approval commit**.
 3. Owner approval of the Level B design package 00–05 — **APPROVED as design baseline only 2026-12-17**.
 4. Catalogue dialect name `authority-catalogue-record` and initial version `0.1.0` — **confirmed as design baseline 2026-12-17**.
-5. Identifier-length spike measurement before dialect adoption — **OPEN, NOT RUN** (`UNKNOWN — REQUIRES VERIFICATION`); needs its own bounded approval before adoption.
-6. Physical storage and availability query contract for the registry read model — **OPEN**; design decision still to be taken, any persistence needs its own approval.
+5. Identifier-length spike measurement before dialect adoption — **OPEN, NOT RUN** (`UNKNOWN — REQUIRES VERIFICATION`); bounded scope, two hypotheses and output gate prepared 2026-12-17 in 01 §4.1; running needs its own explicit go.
+6. Physical storage and availability query contract for the registry read model — **OPEN**; decision proposal prepared 2026-12-17 in 03 §6.1–§6.3 (in-memory projection only, read-only internal query port, startup scan only); assembler placement stays Level C; any persistence needs its own approval.
 7. ADR-0030 §5 envelope refinement (identity fields) — **confirmed as design baseline 2026-12-17**.
-8. Level C machine validation of the inert fixtures (validator and conformance tests) — **NOT AUTHORIZED**; requires a separate explicit owner go; no runtime loading code.
+8. Level C machine validation of the inert fixtures (validator and conformance tests) — **NOT AUTHORIZED**; plan sketch prepared 2026-12-17 in 05 §6; requires a separate explicit owner go; no runtime loading code.
 9. Copy drop, G4 real-volume rollback timing, main migration/reopening and H09 execution — **still behind their own explicit owner go**; no production opening without H09.
 10. Owner sign-off on this closure record — **recorded 2026-12-17**; final approval commit, CI run and remaining named limits carried as above.
 

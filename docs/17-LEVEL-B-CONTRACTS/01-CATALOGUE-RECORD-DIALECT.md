@@ -101,6 +101,21 @@ with the manifest descriptor cap (proposal, not enforced anywhere today).
   ([03 — Registry read model](03-REGISTRY-READ-MODEL.md) §3), never by editing
   the manifest.
 
+### 4.1 Bounded spike scope for the identifier length (prepared 2026-12-17 — NOT RUN)
+
+This is the proposed scope of the bounded spike; running it needs its own
+explicit owner go. No code, script or measurement exists.
+
+| Aspect | Proposed scope |
+|---|---|
+| Question | Can a five-segment catalogue ID `authority.<family>.<domain>.<component>.<capability>` coexist with the frozen manifest `contractId` (3–128 characters, pattern `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`) without changing manifest `0.1.0`? |
+| Inputs (read-only) | The `contractId` definition of the frozen manifest schema; the illustrative catalogue IDs of 05; the proposed catalogue pattern of §4 |
+| Hypothesis H1 (pattern) | The manifest pattern treats `.` and `-` as equivalent separators, so a hyphenated segment matches as several manifest segments; the spike measures whether every illustrative ID matches both patterns and records any divergence |
+| Hypothesis H2 (length) | The illustrative IDs fit within 3–128 characters; if the manifest namespace is ever claimed, a segment budget (`authority` 9 + 4 dots + the four variable segments) bounds the total at 128 characters, i.e. variable segments sum ≤ 115 |
+| Measurements | Per illustrative ID: character length, match against the catalogue pattern and against the manifest `contractId` pattern; worst-case length from the longest proposed segment values; result table (pass/fail per hypothesis) |
+| Method and limits | Local, deterministic, read-only calculation or manual count; no database, container, network, application code, manifest edit or dependency addition; one bounded pass; if a script is wanted, writing it needs its own code go |
+| Output and gate | Result recorded in this section and in 02 §4; until recorded the status stays `UNKNOWN — REQUIRES VERIFICATION`; dialect adoption waits for the owner to record the result; if H1 or H2 fails, the two namespaces stay separate and the read-model mapping remains the only bridge |
+
 ## 5. Ownership
 
 - One record, one accountable owner (the owner named by the
