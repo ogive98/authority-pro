@@ -112,8 +112,11 @@ Rules:
 2. No live dependency solver is designed, approved or authorized; resolution is
    described as a future read-model behaviour only.
 3. Deprecation window length and migration-plan format are undecided.
-4. The five-segment catalogue ID vs manifest `contractId` limit remains
-   `UNKNOWN — REQUIRES VERIFICATION` (spike required, [01](01-CATALOGUE-RECORD-DIALECT.md) §4).
+4. The five-segment catalogue ID vs manifest `contractId` limit was measured
+   on 2026-12-17 ([01](01-CATALOGUE-RECORD-DIALECT.md) §4.1): the seven
+   illustrative IDs fit 3–128 and both patterns; hyphen-placement edge cases
+   and a segment budget (sum ≤ 115) are recorded; adoption of any mapping or
+   pattern tightening remains an owner decision.
 
 ## Related documents
 

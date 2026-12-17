@@ -91,30 +91,74 @@ with the manifest descriptor cap (proposal, not enforced anywhere today).
   never reused for a different semantic capability; independent of UI route and
   display language; never encoded with a version suffix (the version lives in
   `contractVersion`).
-- **Length status:** compatibility of the five-segment form with the manifest
-  `contractId` limit (3–128 characters, pattern
-  `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`) is
-  `UNKNOWN — REQUIRES VERIFICATION`. It must be measured by a bounded spike
-  before adoption (ADR-0030 §4 constraint 5); the spike is not run. A catalogue ID is not
+- **Length status:** measured 2026-12-17 by the bounded local spike (§4.1):
+  all seven illustrative catalogue IDs fit the manifest `contractId` limit
+  (3–128 characters) and pattern
+  `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`, with two measured caveats — the
+  proposed catalogue pattern admits hyphen placements the manifest pattern
+  rejects, and a segment budget would be needed if the five-segment form ever
+  maps to `contractId`. Adoption of the mapping remains an owner decision. A
+  catalogue ID is not
   automatically a manifest capability ID; the registry link between the two
   namespaces is owned by the read model
   ([03 — Registry read model](03-REGISTRY-READ-MODEL.md) §3), never by editing
   the manifest.
 
-### 4.1 Bounded spike scope for the identifier length (prepared 2026-12-17 — NOT RUN)
+### 4.1 Bounded spike — scope and result (measured 2026-12-17)
 
-This is the proposed scope of the bounded spike; running it needs its own
-explicit owner go. No code, script or measurement exists.
+The scope below was approved and executed once on 2026-12-17 as a local,
+read-only, single-pass measurement (no file added, no database, container,
+network, application code, manifest edit or dependency). No committed script
+exists.
 
-| Aspect | Proposed scope |
+| Aspect | Scope |
 |---|---|
 | Question | Can a five-segment catalogue ID `authority.<family>.<domain>.<component>.<capability>` coexist with the frozen manifest `contractId` (3–128 characters, pattern `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`) without changing manifest `0.1.0`? |
 | Inputs (read-only) | The `contractId` definition of the frozen manifest schema; the illustrative catalogue IDs of 05; the proposed catalogue pattern of §4 |
 | Hypothesis H1 (pattern) | The manifest pattern treats `.` and `-` as equivalent separators, so a hyphenated segment matches as several manifest segments; the spike measures whether every illustrative ID matches both patterns and records any divergence |
 | Hypothesis H2 (length) | The illustrative IDs fit within 3–128 characters; if the manifest namespace is ever claimed, a segment budget (`authority` 9 + 4 dots + the four variable segments) bounds the total at 128 characters, i.e. variable segments sum ≤ 115 |
 | Measurements | Per illustrative ID: character length, match against the catalogue pattern and against the manifest `contractId` pattern; worst-case length from the longest proposed segment values; result table (pass/fail per hypothesis) |
-| Method and limits | Local, deterministic, read-only calculation or manual count; no database, container, network, application code, manifest edit or dependency addition; one bounded pass; if a script is wanted, writing it needs its own code go |
-| Output and gate | Result recorded in this section and in 02 §4; until recorded the status stays `UNKNOWN — REQUIRES VERIFICATION`; dialect adoption waits for the owner to record the result; if H1 or H2 fails, the two namespaces stay separate and the read-model mapping remains the only bridge |
+| Output and gate | Result recorded in this section and in 02 §4; dialect adoption waits for the owner to record the result; if H1 or H2 fails, the two namespaces stay separate and the read-model mapping remains the only bridge |
+
+**Measured result**
+
+| Fixture | Catalogue ID | Length | In 3–128 | Catalogue pattern | Manifest `contractId` pattern | Variable-segment sum |
+|---|---|---|---|---|---|---|
+| F-01 | `authority.f01.platform.runtime.lifecycle-read` | 45 | yes | match | match | 32 |
+| F-02 | `authority.business.sales.orders.confirm` | 39 | yes | match | match | 26 |
+| F-03 | `authority.f02.sales.billing.invoice-read` | 40 | yes | match | match | 27 |
+| F-04 | `authority.f02.sales.orders.list` | 31 | yes | match | match | 18 |
+| F-06 | `authority.f02.sales.orders.archive` | 34 | yes | match | match | 21 |
+| F-07 | `authority.f02.sales.orders.delete` | 33 | yes | match | match | 20 |
+| F-08 | `authority.f02.sales.orders.run` | 30 | yes | match | match | 17 |
+
+Reference: the F-05 manifest fragment `contractId` `sales.orders.on-confirmed`
+is 25 characters and matches the manifest pattern (it is a manifest entry, not
+a catalogue ID). Summary: seven catalogue IDs, lengths 30–45 (min F-08, max
+F-01), 7/7 in 3–128 and 7/7 matching both patterns; variable-segment sums
+17–32, all ≤ 115.
+
+- **H1 — confirmed for the seven illustrative IDs; edge divergence
+  measured.** Hyphens act as separators for the manifest regex (F-01
+  `lifecycle-read` and F-03 `invoice-read` match). However the proposed
+  catalogue pattern `[a-z][a-z0-9-]*` also accepts a trailing hyphen
+  (`…runtime.lifecycle-`, 41 characters) and a doubled hyphen
+  (`…runtime.life--cycle`, 42 characters), which the manifest pattern rejects.
+  A 1:1 link between the namespaces would therefore require forbidding
+  trailing/doubled hyphens in the catalogue pattern or normalising the link.
+- **H2 — confirmed for the illustrative IDs; no unbounded guarantee.** The
+  worst case using the longest observed segment per position is 50 characters
+  (9 + 4 + 8 + 8 + 7 + 14). A domain at the envelope limit of 64 characters
+  already yields at least 80 characters, and longer component or capability
+  segments can exceed 128. The proposed budget (variable segments sum ≤ 115,
+  total = 13 + sum ≤ 128) bounds the form.
+
+**Outcome:** the `UNKNOWN — REQUIRES VERIFICATION` qualifier is lifted for
+this measured scope. The adoption decision — tightening the catalogue pattern,
+adopting the optional segment budget, or any 1:1 mapping to `contractId` —
+remains an owner decision; until then the two namespaces stay separate and the
+read-model mapping is the only bridge. No code, schema file, validator or
+manifest change was made.
 
 ## 5. Ownership
 

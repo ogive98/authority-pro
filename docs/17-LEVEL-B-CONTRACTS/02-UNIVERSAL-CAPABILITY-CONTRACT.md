@@ -90,12 +90,15 @@ It may remain `DOCUMENTÉ` with the missing facts written
   segment capability IDs.
 - **Spike required:** whether the full five-segment catalogue form
   (`authority.<family>.<domain>.<component>.<capability>`) fits the manifest
-  `contractId` limit and pattern is `UNKNOWN — REQUIRES VERIFICATION`
-  (ADR-0030 §4 constraint 5). This design adopts nothing until a bounded spike
-  measures it and the owner records the result. A proposed scope, two
-  hypotheses (pattern and length budget) and the output gate were prepared on
-  2026-12-17 in 01 §4.1; the spike is not run. Until then the two namespaces
-  stay separate and the mapping is held by the read model.
+  `contractId` limit and pattern was measured on 2026-12-17 by the bounded
+  local spike whose scope, hypotheses and result are recorded in 01 §4 (no
+  committed script, no manifest edit). Result: 7/7 illustrative IDs fit
+  3–128 characters and both patterns (lengths 30–45; variable-segment sums
+  17–32 ≤ 115); the catalogue pattern also accepts trailing or doubled hyphens
+  that the manifest pattern rejects, and a segment budget (sum ≤ 115) is
+  needed for any 1:1 mapping. Adoption of a mapping or pattern tightening
+  remains an owner decision; until then the two namespaces stay separate and
+  the mapping is held by the read model.
 - Renaming a capability ID is a new capability plus a deprecation window; an ID
   is never reused for a different semantic meaning.
 

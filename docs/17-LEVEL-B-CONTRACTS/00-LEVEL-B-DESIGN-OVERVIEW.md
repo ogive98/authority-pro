@@ -52,7 +52,8 @@ own explicit owner go.
 | Inert technical fixtures validated | 05 | Eight illustrative fixtures drafted and approved as design only 2026-12-17; manual rule check only; machine validation `NOT RUN` (no validator authorized) |
 
 Level B is therefore **approved as design baseline, not exited**. The open
-items in §5 still must be closed: the identifier-length spike is not run, the
+items in §5 still must be closed: the identifier-length spike was measured on
+2026-12-17 and its adoption decision remains open, the
 physical storage and availability query contract are open, and machine
 validation needs a separately approved Level C step.
 
@@ -81,15 +82,17 @@ validation needs a separately approved Level C step.
 |---|---|---|
 | Approval of this design package (01–05) | All | **APPROVED as design baseline only on 2026-12-17** |
 | Catalogue dialect name and version number | 01 §2 | **Confirmed as design baseline 2026-12-17**: `authority-catalogue-record` and initial version `0.1.0` (proposed name/version) |
-| Identifier-length spike (five-segment capability ID against the manifest `contractId` limit) | 01 §3, 02 §4 | **OPEN — NOT RUN** (`UNKNOWN — REQUIRES VERIFICATION`); bounded scope, hypotheses and output gate prepared 2026-12-17 in 01 §4.1; running it needs its own approval before adoption |
+| Identifier-length spike (five-segment capability ID against the manifest `contractId` limit) | 01 §3, 02 §4 | **MEASURED 2026-12-17** in 01 §4.1 (local read-only single pass): 7/7 illustrative IDs fit 3–128 and both patterns; hyphen-placement edge and segment-budget caveats recorded; adoption/pattern decision still open, no dialect change |
 | Physical storage of the read model and availability query contract | 03 §6 | **OPEN** — decision proposal prepared 2026-12-17 in 03 §6.1–§6.3 (in-memory projection only, read-only internal query port, startup scan only); owner decision still pending; any persistence would need its own approval |
 | Machine validation of the inert fixtures | 05 | **OPEN — NOT AUTHORIZED**; Level C plan sketch prepared 2026-12-17 in 05 §6; Level C authorization (validator and conformance tests) is still needed |
 | Envelope refinement of ADR-0030 §5 (identity fields added) | 01 §3 | **Confirmed as design baseline 2026-12-17** (blueprint Identity fields added) |
 
-Design-only preparation of 2026-12-17: the spike scope (01 §4.1), the
+Design-only preparation and measurement of 2026-12-17: the spike scope (01
+§4.1) was executed once as a local read-only measurement and its result
+recorded there and in 02 §4; the
 read-model decision proposal (03 §6.1–§6.4) and the Level C plan sketch (05 §6)
-are written proposals; none is executed, approved as a decision or authorized
-as code. Level B stays approved as design baseline, not exited.
+remain written proposals, executed or authorized in no way. Level B stays
+approved as design baseline, not exited.
 
 ## 6. What this package does not authorize
 
