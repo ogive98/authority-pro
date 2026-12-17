@@ -1,8 +1,10 @@
-# Universal Capability Contract — design proposal
+# Universal Capability Contract — approved design baseline
 
-**Decision status:** DESIGN PROPOSAL — prepared 2026-12-16 under
+**Decision status:** DESIGN BASELINE APPROVED (design only) 2026-12-17 —
+prepared 2026-12-16 under
 [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md) (approved 2026-12-14,
-option A) and the Level B design opening (closure decision D5 option A).  
+option A) and the Level B design opening (closure decision D5 option A). The
+approval covers the design only and authorizes no code.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No code, schema file, validator,
 contract engine, handler registry or runtime loading exists. The UCC is
 expressed as catalogue record content
@@ -122,8 +124,10 @@ No implementation, validator or conformance test exists. The twelve
 conformance tests of the
 [extension contract register](../16-GLOBAL-PLATFORM-BLUEPRINT/EXTENSION-CONTRACT-REGISTER.md)
 §11 remain `NOT WRITTEN`; the fixture proposals are in
-[05 — Inert fixtures](05-INERT-FIXTURES.md). UCC approval by the owner is an
-open item of the [overview](00-LEVEL-B-DESIGN-OVERVIEW.md) §5.
+[05 — Inert fixtures](05-INERT-FIXTURES.md). The UCC design is approved as
+design baseline only on 2026-12-17; conformance tests remain `NOT WRITTEN` and
+are not authorized without a separate Level C owner go
+([overview](00-LEVEL-B-DESIGN-OVERVIEW.md) §5).
 
 ## Related documents
 

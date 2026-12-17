@@ -1,9 +1,12 @@
-# Registry read model — design proposal
+# Registry read model — approved design baseline
 
-**Decision status:** DESIGN PROPOSAL — detailed within the boundary approved by
+**Decision status:** DESIGN BASELINE APPROVED (design only) 2026-12-17 —
+detailed within the boundary approved by
 [ADR-0029](../adr/ADR-0029-registry-consolidation.md) (approved 2026-12-14,
 option A: one physical read model assembled by Runtime, seven logical views).
-Anything this document adds beyond ADR-0029 awaits a separate owner decision.  
+The design is approved as baseline only; the open items of §6 (physical storage,
+availability query contract, freshness signal source, assembler placement)
+remain open decisions.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No projection, storage, assembler,
 endpoint, availability service or registry code exists. The read model is never
 written to by any runtime path today.  
@@ -109,7 +112,10 @@ decided here.
   authoritative even when the read model is unavailable; an empty but healthy
   result is distinguishable from an assembly failure.
 
-## 6. Open design items (owner decision required)
+## 6. Open design items (owner decision still required)
+
+The read-model design is approved as design baseline only; these items remain
+open and are not decided by that approval.
 
 1. **Physical storage / assembly form.** Proposal: an in-memory projection
    rebuilt from provider sources at startup and on change signals; no
@@ -139,7 +145,8 @@ decided here.
 No assembler, projection, availability service, endpoint or test exists. The
 required Level C tests listed in ADR-0029 §9 remain `NOT WRITTEN`. The read
 model design is `À CONCEVOIR`; nothing in this document is implemented or
-accepted.
+accepted beyond the design-baseline approval of 2026-12-17, which authorizes no
+code, projection, storage or endpoint.
 
 ## Related documents
 

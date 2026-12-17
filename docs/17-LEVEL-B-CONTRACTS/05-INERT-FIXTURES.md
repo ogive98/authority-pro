@@ -1,7 +1,10 @@
-# Inert fixtures — design draft (not machine-validated)
+# Inert fixtures — approved illustrative design (not machine-validated)
 
-**Decision status:** DRAFT — prepared 2026-12-16 as illustrative fixture
-proposals under [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md).  
+**Decision status:** ILLUSTRATIVE DESIGN APPROVED (design only) 2026-12-17 —
+prepared 2026-12-16 as illustrative fixture proposals under
+[ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md). The approval covers
+the illustrative design only; it authorizes no validator, runner, test or
+fixture file.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No `.json` fixture file is added to
 the repository; every record below is inline text for review. No validator,
 runner or test exists. Every fixture is **manually reviewed only** and its
@@ -20,7 +23,9 @@ conformance tests of the
 §11, which remain `NOT WRITTEN`.
 
 Machine validation of these fixtures is Level C work and needs a separate
-owner authorization. Status on 2026-12-16: manual review only, `NOT RUN`.
+owner authorization. Status on 2026-12-17: illustrative design approved as
+design only, manual review only, machine validation `NOT RUN`, no Level C
+authorization.
 
 ## 2. Fixture index and expected outcomes
 
@@ -323,7 +328,7 @@ prohibited (01 §9 rule 10); the grammar has no executable field.
 
 ## 5. Conformance tests (register §11) — status
 
-| # | Test (register §11) | Fixture / design reference | Status on 2026-12-16 |
+| # | Test (register §11) | Fixture / design reference | Status on 2026-12-17 |
 |---|---|---|---|
 | 1 | Reject unknown manifest root and nested properties | F-04 (catalogue analogue); manifest frozen schema | NOT WRITTEN |
 | 2 | Reject a dependency cycle and a self-dependency | 04 §3 | NOT WRITTEN |
@@ -339,7 +344,8 @@ prohibited (01 §9 rule 10); the grammar has no executable field.
 | 12 | Prove an extension cannot widen permissions or data ownership | F-06; 02 §6 | NOT WRITTEN |
 
 None is executed; none is machine-validated. Writing and running them is
-Level C work requiring explicit owner authorization.
+Level C work requiring explicit owner authorization; the design-baseline
+approval of 2026-12-17 does not authorize it.
 
 ## Related documents
 

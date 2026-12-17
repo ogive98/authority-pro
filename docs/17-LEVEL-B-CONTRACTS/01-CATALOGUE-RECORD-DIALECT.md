@@ -1,14 +1,16 @@
-# Catalogue record dialect — design proposal
+# Catalogue record dialect — approved design baseline
 
-**Decision status:** DESIGN PROPOSAL — prepared 2026-12-16 under
+**Decision status:** DESIGN BASELINE APPROVED (design only) 2026-12-17 —
+prepared 2026-12-16 under
 [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md) (approved 2026-12-14,
-option A). Approval of this dialect is a separate owner decision.  
+option A). This approves the design only; no schema file or validator is
+authorized.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No schema file, validator, fixture
 runner, endpoint, storage or loader exists. The frozen manifest `0.1.0` is not
 edited, reinterpreted or extended.  
-**Proposed dialect name and version:** `authority-catalogue-record` `0.1.0`
-(proposed initial version; the number shares digits with the manifest schema
-version but is an independent dialect — an open item in the
+**Dialect name and version (confirmed as design baseline 2026-12-17):**
+`authority-catalogue-record` `0.1.0` (initial version; the number shares digits
+with the manifest schema version but is an independent dialect — an item of the
 [overview](00-LEVEL-B-DESIGN-OVERVIEW.md) §5).
 
 ## 1. Purpose and binding rules
@@ -51,7 +53,7 @@ proposed in ADR-0030 §5. Relative to that proposed list, this design adds the
 Identity facts `technicalName`, `displayName`, `description`, `publisher`,
 `domain`, `version`, `contractVersion` and `lifecycleState`, because ADR-0030
 places Identity in the envelope and blueprint §6.1 requires those facts
-(open item for owner confirmation, overview §5). `lifecycleState` repeats the
+(confirmed as design baseline 2026-12-17). `lifecycleState` repeats the
 Lifecycle family state only for identity completeness; the authoritative
 lifecycle value is `extensions.lifecycle.state` when that block is present.
 
@@ -93,7 +95,7 @@ with the manifest descriptor cap (proposal, not enforced anywhere today).
   `contractId` limit (3–128 characters, pattern
   `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`) is
   `UNKNOWN — REQUIRES VERIFICATION`. It must be measured by a bounded spike
-  before adoption (ADR-0030 §4 constraint 5). A catalogue ID is not
+  before adoption (ADR-0030 §4 constraint 5); the spike is not run. A catalogue ID is not
   automatically a manifest capability ID; the registry link between the two
   namespaces is owned by the read model
   ([03 — Registry read model](03-REGISTRY-READ-MODEL.md) §3), never by editing
@@ -191,7 +193,8 @@ or tenant data.
 - `operational`: `implementationBindingRef` (symbolic provider-owned reference), `healthRef`, `metricsRef`, `logsRef`, `tracingRef`, `resources[]`, `executionLimits`, `recoveryRef`, `backupRef`, `availabilityTarget`, `operationalDependencies[]`.
 
 The enum values marked *proposed* are new design values, not existing code or
-approved policy; they are submitted with this package for owner approval.
+approved policy; they are confirmed as design baseline only with this package
+on 2026-12-17, with no validator built and no 64 KiB cap enforced.
 
 ## 9. Validation rules (fail closed)
 
@@ -244,7 +247,8 @@ No schema file, no validator, no machine-checked fixture, no storage, no
 endpoint, no registry code. Proposed record content is not proof of anything:
 a record remains `DOCUMENTÉ` until repository implementation evidence exists.
 Machine validation of the fixtures in [05](05-INERT-FIXTURES.md) is Level C
-work requiring a separate owner authorization.
+work requiring a separate owner authorization; it is not authorized by the
+design-baseline approval of 2026-12-17.
 
 ## Related documents
 

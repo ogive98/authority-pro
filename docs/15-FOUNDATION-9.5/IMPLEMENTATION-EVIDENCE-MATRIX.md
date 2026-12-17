@@ -146,10 +146,11 @@ in some documents; the drift is recorded in the
   on the empty V1 skeleton copy with replay fixtures, not on main or real
   volume; the copy is retained at V10, no rollback was executed, and the timed
   rollback plan G4 exists only as a documentation version 1 (no timed rollback
-  record or real-volume timing). A closure review draft prepared 2026-12-17 in
-  the closure decision brief §6.1 maps D1–D5 and this evidence to a ten-item
-  Level B design-only review order; it is a draft, not an approved closure
-  record, and authorizes no execution.
+  record or real-volume timing). On 2026-12-17 the owner approved the bounded
+  closure record and the Level B design package 00–05 as design baseline only
+  in the closure decision brief §6.1; the identifier-length spike, the
+  read-model storage and availability query contract, and Level C fixture
+  machine validation remain open, and the approval authorizes no execution.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

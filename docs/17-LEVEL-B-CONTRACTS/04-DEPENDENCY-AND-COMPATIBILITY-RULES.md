@@ -1,9 +1,10 @@
-# Dependency and compatibility rules — design proposal
+# Dependency and compatibility rules — approved design baseline
 
-**Decision status:** DESIGN PROPOSAL — prepared 2026-12-16 under
+**Decision status:** DESIGN BASELINE APPROVED (design only) 2026-12-17 —
+prepared 2026-12-16 under
 [ADR-0029](../adr/ADR-0029-registry-consolidation.md) and
-[ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md); owner approval is a
-separate decision.  
+[ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md). The approval covers
+the design only and authorizes no code.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No solver, resolver, validator,
 schema, migration or runtime check exists.  
 **Status:** `À CONCEVOIR` for every rule below.
