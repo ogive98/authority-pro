@@ -4,7 +4,9 @@
 prepared 2026-12-16 under
 [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md) (approved 2026-12-14,
 option A). This approves the design only; no schema file or validator is
-authorized.  
+authorized. **Owner design decisions recorded 2026-12-17 (design only):**
+tightened identifier pattern and segment budget (§4), namespaces kept separate;
+no schema, validator or code is created.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No schema file, validator, fixture
 runner, endpoint, storage or loader exists. The frozen manifest `0.1.0` is not
 edited, reinterpreted or extended.  
@@ -85,8 +87,14 @@ with the manifest descriptor cap (proposal, not enforced anywhere today).
 - Target pattern (blueprint §5.3, register §3.2):
   `authority.<family>.<domain>.<component>.<capability>`, lowercase segments,
   hyphens allowed inside a segment, dots separating segments.
-- Proposed catalogue-side pattern:
-  `^authority\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$`.
+- **Catalogue-side pattern (tightened as design decision 2026-12-17 on the
+  spike result):**
+  `^authority\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`
+  — four variable segments, each starting with a letter and allowing hyphens
+  only between alphanumeric runs (never trailing or doubled). Every such ID
+  is syntactically acceptable to the manifest `contractId` pattern; the seven
+  illustrative IDs still validate and the two measured hyphen edge cases are
+  rejected.
 - Globally unique within the catalogue; stable across compatible releases;
   never reused for a different semantic capability; independent of UI route and
   display language; never encoded with a version suffix (the version lives in
@@ -94,11 +102,12 @@ with the manifest descriptor cap (proposal, not enforced anywhere today).
 - **Length status:** measured 2026-12-17 by the bounded local spike (§4.1):
   all seven illustrative catalogue IDs fit the manifest `contractId` limit
   (3–128 characters) and pattern
-  `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`, with two measured caveats — the
-  proposed catalogue pattern admits hyphen placements the manifest pattern
-  rejects, and a segment budget would be needed if the five-segment form ever
-  maps to `contractId`. Adoption of the mapping remains an owner decision. A
-  catalogue ID is not
+  `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`. Owner design decisions recorded on
+  2026-12-17 (design only): the catalogue pattern is tightened to forbid
+  trailing and doubled hyphens (§4), a segment budget bounds the four variable
+  segments at a sum ≤ 115 (total identifier ≤ 128), and the catalogue and
+  manifest namespaces stay separate — no 1:1 mapping is adopted. A catalogue
+  ID is not
   automatically a manifest capability ID; the registry link between the two
   namespaces is owned by the read model
   ([03 — Registry read model](03-REGISTRY-READ-MODEL.md) §3), never by editing
@@ -153,12 +162,18 @@ F-01), 7/7 in 3–128 and 7/7 matching both patterns; variable-segment sums
   segments can exceed 128. The proposed budget (variable segments sum ≤ 115,
   total = 13 + sum ≤ 128) bounds the form.
 
-**Outcome:** the `UNKNOWN — REQUIRES VERIFICATION` qualifier is lifted for
-this measured scope. The adoption decision — tightening the catalogue pattern,
-adopting the optional segment budget, or any 1:1 mapping to `contractId` —
-remains an owner decision; until then the two namespaces stay separate and the
-read-model mapping is the only bridge. No code, schema file, validator or
-manifest change was made.
+**Outcome and owner decisions (2026-12-17, design only):** the
+`UNKNOWN — REQUIRES VERIFICATION` qualifier is lifted for this measured scope,
+and the owner recorded three decisions: (1) the catalogue pattern is tightened
+to `[a-z][a-z0-9]*(?:-[a-z0-9]+)*` per variable segment, verified locally
+against the same inputs — 7/7 illustrative IDs still match the tightened
+pattern and the manifest pattern, while `…lifecycle-` (41 characters) and
+`…life--cycle` (42 characters) are now rejected by both; (2) the four variable
+segments must sum to ≤ 115 characters so the total stays ≤ 128; (3) the
+catalogue and manifest namespaces stay separate, with no 1:1 mapping to
+`contractId`, the read-model mapping remaining the only bridge. The tightened
+pattern and budget are design rules only: no validator exists to enforce them
+(Level C, not authorized) and no schema, code or manifest change was made.
 
 ## 5. Ownership
 

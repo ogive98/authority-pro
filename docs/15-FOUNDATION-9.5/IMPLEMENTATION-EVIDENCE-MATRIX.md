@@ -150,9 +150,11 @@ in some documents; the drift is recorded in the
   closure record and the Level B design package 00–05 as design baseline only
   in the closure decision brief §6.1; the identifier-length spike was then
   measured as a local read-only single pass (7/7 illustrative IDs fit
-  3–128 and both patterns; adoption decision open), while the adopt/pattern
-  decision, the read-model storage and availability query contract, and Level C
-  fixture machine validation remain open; none authorizes execution.
+  3–128 and both patterns) and followed by design-only owner decisions
+  (tightened catalogue pattern, variable-segment budget ≤ 115, namespaces
+  separate; in-memory projection only, internal read-only query port, startup
+  scan only), while assembler placement, the read-model open questions and
+  Level C fixture machine validation remain open; none authorizes execution.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

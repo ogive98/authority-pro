@@ -96,9 +96,12 @@ It may remain `DOCUMENTÉ` with the missing facts written
   3–128 characters and both patterns (lengths 30–45; variable-segment sums
   17–32 ≤ 115); the catalogue pattern also accepts trailing or doubled hyphens
   that the manifest pattern rejects, and a segment budget (sum ≤ 115) is
-  needed for any 1:1 mapping. Adoption of a mapping or pattern tightening
-  remains an owner decision; until then the two namespaces stay separate and
-  the mapping is held by the read model.
+  needed for any 1:1 mapping. Owner design decisions recorded 2026-12-17
+  (design only): the catalogue pattern is tightened to forbid trailing and
+  doubled hyphens (7/7 illustrative IDs still valid, both edge cases rejected),
+  the variable-segment budget ≤ 115 is adopted as a design rule, and the two
+  namespaces stay separate with no 1:1 mapping; the mapping is held by the
+  read model and no validator enforces these rules yet.
 - Renaming a capability ID is a new capability plus a deprecation window; an ID
   is never reused for a different semantic meaning.
 

@@ -4,9 +4,10 @@
 detailed within the boundary approved by
 [ADR-0029](../adr/ADR-0029-registry-consolidation.md) (approved 2026-12-14,
 option A: one physical read model assembled by Runtime, seven logical views).
-The design is approved as baseline only; the open items of §6 (physical storage,
-availability query contract, freshness signal source, assembler placement)
-remain open decisions.  
+The design is approved as baseline only; owner design decisions were recorded
+on 2026-12-17 for physical storage, availability query contract and freshness
+signal source (§6.1–§6.3), while assembler placement (§6.4) remains open.
+No code is authorized.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No projection, storage, assembler,
 endpoint, availability service or registry code exists. The read model is never
 written to by any runtime path today.  
@@ -112,33 +113,35 @@ decided here.
   authoritative even when the read model is unavailable; an empty but healthy
   result is distinguishable from an assembly failure.
 
-## 6. Open design items (owner decision still required)
+## 6. Design decisions and open items
 
-The read-model design is approved as design baseline only; these items remain
-open and are not decided by that approval. A decision proposal was prepared on
-2026-12-17 for items 1–3; it is a proposal only and authorizes no code.
+The read-model design is approved as design baseline only. Three owner design
+decisions were recorded on 2026-12-17 (design only): physical storage (§6.1),
+availability query contract (§6.2) and freshness signal source (§6.3).
+Assembler placement (§6.4) remains open. None of these decisions authorizes
+code, projection, storage, endpoint or persistence.
 
-### 6.1 Physical storage / assembly form — proposed decision
+### 6.1 Physical storage / assembly form — DECIDED (design only) 2026-12-17
 
-Proposal: the read model is an **in-memory projection only**, configured in
-Runtime and assembled at startup from provider sources; no owned database
-table, no persistence, no migration, no snapshot, no backup surface. Recovery
-is rebuild, never restore (ADR-0029 §7; §5 above). No storage engine, cache or
-file format is chosen here. Any persistence would need its own approval.
+The read model is an **in-memory projection only**, configured in Runtime and
+assembled at startup from provider sources; no owned database table, no
+persistence, no migration, no snapshot, no backup surface. Recovery is
+rebuild, never restore (ADR-0029 §7; §5 above). No storage engine, cache or
+file format is chosen. Any persistence would need its own approval.
 
-### 6.2 Availability query contract — proposed decision
+### 6.2 Availability query contract — DECIDED (design only) 2026-12-17
 
 An internal read-only query port owned by Runtime, with no HTTP surface,
 endpoint, route or transport envelope decided (ADR-0029 §5).
 
-- **Query kinds (proposed):** (a) resolve one capability by its symbolic ID;
+- **Query kinds:** (a) resolve one capability by its symbolic ID;
   (b) list the entries of one logical view with state and failure code;
   (c) explain one capability — which of the seven states hold and which input
   fails. Every query is side-effect free and never triggers a state change.
 - **Inputs:** view or target ID; caller context reference (tenant or
   organization identifier only — never credentials, tokens or payloads);
   optional as-of request for freshness reporting.
-- **Output envelope (proposed):** `capabilityId` or entry reference; `view`;
+- **Output envelope:** `capabilityId` or entry reference; `view`;
   the highest state among the seven that currently holds; `executable`
   (boolean, true only when all seven hold); `failure` (one code of the §4
   vocabulary or null, always present when `executable` is false); `freshness`
@@ -151,15 +154,15 @@ endpoint, route or transport envelope decided (ADR-0029 §5).
   even if this port fails; the port returns metadata and states only, never
   secrets or tenant payloads.
 
-### 6.3 Freshness signal source — proposed decision
+### 6.3 Freshness signal source — DECIDED (design only) 2026-12-17
 
-Proposal: startup scan only for the design baseline; change notification is
+Startup scan only for the design baseline; change notification is
 deferred until a transport or mechanism is separately authorized (ADR-0006
 unresolved — no event bus, second log or polling scheduler is introduced).
 Freshness is evaluated at query time; stale evidence is reported
 `CAPABILITY_STALE` and never available.
 
-### 6.4 Assembler placement — open
+### 6.4 Assembler placement — OPEN
 
 Where Runtime's assembler lives inside the closed roots without adding an edge
 remains a Level C design question; no placement is decided here.
@@ -180,8 +183,9 @@ remains a Level C design question; no placement is decided here.
 No assembler, projection, availability service, endpoint or test exists. The
 required Level C tests listed in ADR-0029 §9 remain `NOT WRITTEN`. The read
 model design is `À CONCEVOIR`; nothing in this document is implemented or
-accepted beyond the design-baseline approval of 2026-12-17, which authorizes no
-code, projection, storage or endpoint.
+accepted beyond the design-baseline approval and the §6.1–§6.3 design
+decisions of 2026-12-17, which authorize no code, projection, storage or
+endpoint.
 
 ## Related documents
 

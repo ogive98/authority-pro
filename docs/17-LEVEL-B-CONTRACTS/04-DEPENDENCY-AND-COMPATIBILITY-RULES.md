@@ -113,10 +113,11 @@ Rules:
    described as a future read-model behaviour only.
 3. Deprecation window length and migration-plan format are undecided.
 4. The five-segment catalogue ID vs manifest `contractId` limit was measured
-   on 2026-12-17 ([01](01-CATALOGUE-RECORD-DIALECT.md) §4.1): the seven
-   illustrative IDs fit 3–128 and both patterns; hyphen-placement edge cases
-   and a segment budget (sum ≤ 115) are recorded; adoption of any mapping or
-   pattern tightening remains an owner decision.
+   on 2026-12-17 ([01](01-CATALOGUE-RECORD-DIALECT.md) §4.1) and owner design
+   decisions were recorded the same day (design only): the catalogue pattern
+   is tightened to forbid trailing and doubled hyphens, the variable-segment
+   budget ≤ 115 is adopted, and the catalogue and manifest namespaces stay
+   separate with no 1:1 mapping; no validator enforces these rules yet.
 
 ## Related documents
 
