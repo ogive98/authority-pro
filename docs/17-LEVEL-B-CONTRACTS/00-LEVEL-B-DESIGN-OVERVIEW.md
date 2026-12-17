@@ -9,14 +9,21 @@ baseline only on 2026-12-17; approval authorizes no code and no execution, and
 Level B exit remains a separate question. Owner design decisions recorded on
 2026-12-17 (design only): tightened identifier pattern, segment budget and
 separate namespaces (01 §4), read-model storage, availability query contract
-and freshness source (03 §6.1–§6.3).  
-**Delivery status:** DESIGN DOCUMENT ONLY. No code, schema file, validator,
-fixture runner, migration, endpoint, registry or runtime loading exists. The
-frozen eleven-field module manifest `0.1.0` is untouched.  
-**Validation status:** documentation checks only (`npm run check:docs`). No
-catalogue fixture has been machine-validated; no validator is authorized. The
-bounded closure record is recorded 2026-12-17 in the closure decision brief §6.1;
-package approval is recorded (design only) and Level B exit remains open.
+and freshness source (03 §6.1–§6.3). **Level C executed 2026-12-17** under a
+separate explicit owner go naming Level C: a test-only fail-closed validator,
+inert fixture data and conformance tests exist under `tools/` only (05 §6).  
+**Delivery status:** DESIGN DOCUMENTS PLUS TEST-ONLY LEVEL C TOOLING
+(`tools/catalogue-record-validator.mjs`, `tools/level-c-fixtures.mjs`,
+`tools/level-c-conformance.test.mjs`). No schema file, runtime validator,
+fixture file in application paths, migration, endpoint, registry code, storage
+or runtime loading exists. The frozen eleven-field module manifest `0.1.0` and
+its schema are untouched (schema SHA-256 unchanged).  
+**Validation status:** `npm run check:docs` green and `npm test` 370/370
+passing locally on 2026-12-17, including 33 Level C tests. All eight inert
+fixtures produce their expected outcome and 12/12 register §11 conformance tests
+pass. The bounded closure record is recorded 2026-12-17 in the closure decision
+brief §6.1; package approval is recorded (design only) and Level B exit remains
+open.
 
 ## 1. Purpose and authority
 
@@ -38,27 +45,28 @@ own explicit owner go.
 
 | Document | Content | Status |
 |---|---|---|
-| [01 — Catalogue record dialect](01-CATALOGUE-RECORD-DIALECT.md) | Separate `authority-catalogue-record` dialect, closed envelope, fourteen metadata families, validation rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — no schema file |
-| [02 — Universal Capability Contract](02-UNIVERSAL-CAPABILITY-CONTRACT.md) | UCC sixteen required facts, seven categories, kinds representable in manifest `0.1.0`, identifier rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — no code |
-| [03 — Registry read model](03-REGISTRY-READ-MODEL.md) | One assembled read model, seven logical views, seven distinct states, failure vocabulary, freshness and conflict behavior | DESIGN BASELINE APPROVED 2026-12-17 (design only) within ADR-0029 boundary; storage and availability query contract remain open |
-| [04 — Dependency and compatibility rules](04-DEPENDENCY-AND-COMPATIBILITY-RULES.md) | Independent version axes, exact-version rules, graph rules, compatibility states, change rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — rules stay `À CONCEVOIR` |
-| [05 — Inert fixtures](05-INERT-FIXTURES.md) | Inert illustrative records (valid and invalid) with expected outcomes and the twelve conformance tests | ILLUSTRATIVE DESIGN APPROVED 2026-12-17 (design only) — manually reviewed only, NOT machine-validated |
+| [01 — Catalogue record dialect](01-CATALOGUE-RECORD-DIALECT.md) | Separate `authority-catalogue-record` dialect, closed envelope, fourteen metadata families, validation rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — no schema file; test-only validator exists (Level C 2026-12-17) |
+| [02 — Universal Capability Contract](02-UNIVERSAL-CAPABILITY-CONTRACT.md) | UCC sixteen required facts, seven categories, kinds representable in manifest `0.1.0`, identifier rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — no runtime code; mutation rules exercised by the test-only validator (Level C 2026-12-17) |
+| [03 — Registry read model](03-REGISTRY-READ-MODEL.md) | One assembled read model, seven logical views, seven distinct states, failure vocabulary, freshness and conflict behavior | DESIGN BASELINE APPROVED 2026-12-17 (design only) within ADR-0029 boundary; storage and availability query contract decided design-only (§6.1–§6.3); no projection, assembler placement open (§6.4) |
+| [04 — Dependency and compatibility rules](04-DEPENDENCY-AND-COMPATIBILITY-RULES.md) | Independent version axes, exact-version rules, graph rules, compatibility states, change rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — runtime rules stay `À CONCEVOIR`; test-only validator checks identifier budget, versions, self-dependency and cycles |
+| [05 — Inert fixtures](05-INERT-FIXTURES.md) | Inert illustrative records (valid and invalid) with expected outcomes and the twelve conformance tests | ILLUSTRATIVE DESIGN APPROVED 2026-12-17 (design only) — machine-validated 2026-12-17 as test-only Level C: F-01/F-02 PASS, F-03–F-08 REJECT, 12/12 register §11 tests pass locally |
 
 ## 3. Level B exit criteria mapping
 
-| Blueprint Level B exit item | Addressed in | Status on 2026-12-16 |
+| Blueprint Level B exit item | Addressed in | Status on 2026-12-17 |
 |---|---|---|
-| Approved catalogue schema | 01, 05 | Design baseline **approved 2026-12-17 (design only)**; no schema file exists |
-| Approved UCC | 02 | Design baseline **approved 2026-12-17 (design only)**; no code exists |
-| Registry ownership | 03 (within ADR-0029) | Design baseline **approved 2026-12-17 (design only)** beyond ADR-0029; storage and availability query contract open |
-| Dependency and compatibility rules | 04, 03 | Design baseline **approved 2026-12-17 (design only)**; rules stay `À CONCEVOIR` |
-| Inert technical fixtures validated | 05 | Eight illustrative fixtures drafted and approved as design only 2026-12-17; manual rule check only; machine validation `NOT RUN` (no validator authorized) |
+| Approved catalogue schema | 01, 05 | Design baseline **approved 2026-12-17 (design only)**; no schema file exists; test-only validator exists (Level C 2026-12-17) |
+| Approved UCC | 02 | Design baseline **approved 2026-12-17 (design only)**; no runtime code exists; mutation rules enforced by the test-only validator |
+| Registry ownership | 03 (within ADR-0029) | Design baseline **approved 2026-12-17 (design only)** beyond ADR-0029; storage and availability query contract decided design-only (§6.1–§6.3); assembler placement (§6.4) open |
+| Dependency and compatibility rules | 04, 03 | Design baseline **approved 2026-12-17 (design only)**; runtime rules stay `À CONCEVOIR`; test-only validator checks identifier budget, versions, self-dependency and cycles |
+| Inert technical fixtures validated | 05 | **Machine-validated test-only 2026-12-17 (Level C)**: F-01/F-02 structure PASS, F-03–F-08 REJECT with the stated codes, 12/12 register §11 conformance tests pass locally |
 
-Level B is therefore **approved as design baseline, not exited**. The open
-items in §5 still must be closed: the identifier-length spike and read-model
-storage, availability query and freshness decisions are recorded as design-only
-decisions on 2026-12-17, while assembler placement remains open and machine
-validation needs a separately approved Level C step.
+Level B is therefore **approved as design baseline, with its inert-fixture
+validation item now machine-checked in test-only form (2026-12-17), not
+exited**. The remaining open items in §5 and the Level B exit decision stay
+with the owner: assembler placement (§6.4), the compatibility tuple format and
+the deprecation window remain open, and no schema file, runtime validator,
+projection, storage or registry code exists.
 
 ## 4. Binding invariants (unchanged by this package)
 
@@ -87,15 +95,19 @@ validation needs a separately approved Level C step.
 | Catalogue dialect name and version number | 01 §2 | **Confirmed as design baseline 2026-12-17**: `authority-catalogue-record` and initial version `0.1.0` (proposed name/version) |
 | Identifier-length spike (five-segment capability ID against the manifest `contractId` limit) | 01 §3, 02 §4 | **DECIDED (design only) 2026-12-17** after the measured spike (01 §4.1): catalogue pattern tightened to forbid trailing/doubled hyphens, variable-segment budget ≤ 115, namespaces kept separate with no 1:1 mapping; design rules only, no validator or dialect file |
 | Physical storage of the read model and availability query contract | 03 §6 | **DECIDED (design only) 2026-12-17** in 03 §6.1–§6.3: in-memory projection only, internal read-only query port without HTTP, startup scan only; assembler placement (03 §6.4) remains open Level C; any persistence would need its own approval |
-| Machine validation of the inert fixtures | 05 | **OPEN — NOT AUTHORIZED**; Level C plan sketch prepared 2026-12-17 in 05 §6; Level C authorization (validator and conformance tests) is still needed |
+| Machine validation of the inert fixtures | 05 | **EXECUTED 2026-12-17 (test-only, Level C)** under a separate explicit owner go: `tools/catalogue-record-validator.mjs`, `tools/level-c-fixtures.mjs` and `tools/level-c-conformance.test.mjs` (12 register §11 conformance tests + 8 fixture tests + 13 validator checks, 33 tests); `npm test` 370/370 local; manifest schema SHA-256 unchanged; Level B exit still an owner decision |
+| Assembler placement of the read model | 03 §6.4 | **OPEN — Level C design**; no placement decided |
 | Envelope refinement of ADR-0030 §5 (identity fields added) | 01 §3 | **Confirmed as design baseline 2026-12-17** (blueprint Identity fields added) |
 
 Design-only preparation, measurement and decisions of 2026-12-17: the spike
 was executed once as a local read-only measurement and its result recorded in
 01 §4.1 and 02 §4; the owner then recorded the identifier decisions (01 §4) and
 the read-model decisions (03 §6.1–§6.3). The Level C plan sketch (05 §6) and
-assembler placement (03 §6.4) remain written proposals; nothing is executed as
-code or authorized. Level B stays approved as design baseline, not exited.
+assembler placement (03 §6.4) remain written proposals; later on 2026-12-17 the
+owner gave the separate explicit go naming Level C, and the test-only
+validator, inert fixtures and twelve conformance tests were delivered under
+`tools/` and pass locally (05 §6). That execution authorizes nothing beyond
+test-only tooling. Level B stays approved as design baseline, not exited.
 
 ## 6. What this package does not authorize
 
@@ -104,7 +116,9 @@ container, database, backup, drill, CI or deployment action; any change to
 manifest `0.1.0`, the five roots, permissions, audit, tenancy or RLS. H09 stays
 formally re-scoped (D1 option B); Standard/PITR stays inactive (D3 option A);
 real-volume acceptance stays withheld (D2 option A); the main database stays V1
-(D4 option A).
+(D4 option A). The separately authorized Level C test-only tooling of
+2026-12-17 (05 §6) changes none of these limits: it is never imported by
+application runtime code and grants nothing.
 
 ## Related documents
 

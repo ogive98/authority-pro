@@ -101,7 +101,9 @@ It may remain `DOCUMENTÉ` with the missing facts written
   doubled hyphens (7/7 illustrative IDs still valid, both edge cases rejected),
   the variable-segment budget ≤ 115 is adopted as a design rule, and the two
   namespaces stay separate with no 1:1 mapping; the mapping is held by the
-  read model and no validator enforces these rules yet.
+  read model, and since the 2026-12-17 Level C execution the test-only
+  validator enforces the tightened pattern and budget while no runtime
+  validator exists.
 - Renaming a capability ID is a new capability plus a deprecation window; an ID
   is never reused for a different semantic meaning.
 
@@ -128,14 +130,20 @@ flags never replace an Access decision (ADR-0032).
 
 ## 7. Status and evidence
 
-No implementation, validator or conformance test exists. The twelve
-conformance tests of the
+No runtime implementation, runtime validator or contract engine exists. Under
+the separate Level C owner go of 2026-12-17, a test-only validator
+(`tools/catalogue-record-validator.mjs`) and the twelve conformance tests of
+the
 [extension contract register](../16-GLOBAL-PLATFORM-BLUEPRINT/EXTENSION-CONTRACT-REGISTER.md)
-§11 remain `NOT WRITTEN`; the fixture proposals are in
-[05 — Inert fixtures](05-INERT-FIXTURES.md). The UCC design is approved as
-design baseline only on 2026-12-17; conformance tests remain `NOT WRITTEN` and
-are not authorized without a separate Level C owner go
-([overview](00-LEVEL-B-DESIGN-OVERVIEW.md) §5).
+§11 exist in `tools/level-c-conformance.test.mjs` and pass locally; the
+fixtures are in
+[05 — Inert fixtures](05-INERT-FIXTURES.md). The validator enforces the
+mutation requirements of §6.4 (`MUTATION_PERMISSION_REQUIRED`,
+`MUTATION_AUDIT_REQUIRED`), and the frozen manifest `0.1.0` enum keeps the
+catalogue-only kinds out of manifests (test 5). Tests 9–12 run against a
+test-only reference model of the seven states, not a runtime service. The UCC
+design remains approved as design baseline only; no runtime use of the
+validator is authorized ([overview](00-LEVEL-B-DESIGN-OVERVIEW.md) §5).
 
 ## Related documents
 

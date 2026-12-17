@@ -3,13 +3,18 @@
 **Decision status:** DESIGN BASELINE APPROVED (design only) 2026-12-17 —
 prepared 2026-12-16 under
 [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md) (approved 2026-12-14,
-option A). This approves the design only; no schema file or validator is
+option A). This approves the design only; no schema file or runtime validator is
 authorized. **Owner design decisions recorded 2026-12-17 (design only):**
 tightened identifier pattern and segment budget (§4), namespaces kept separate;
-no schema, validator or code is created.  
-**Delivery status:** DESIGN DOCUMENT ONLY. No schema file, validator, fixture
-runner, endpoint, storage or loader exists. The frozen manifest `0.1.0` is not
-edited, reinterpreted or extended.  
+no schema or runtime code is created. **Level C executed 2026-12-17** under a
+separate explicit owner go: a test-only fail-closed validator,
+`tools/catalogue-record-validator.mjs`, enforces the rules below; it is never
+imported by application runtime code and grants nothing.  
+**Delivery status:** DESIGN DOCUMENT PLUS TEST-ONLY VALIDATOR. No schema file,
+runtime validator, endpoint, storage, registry code or loader exists
+(`tools/level-c-fixtures.mjs` and `tools/level-c-conformance.test.mjs` are test
+tooling only, see `docs/17-LEVEL-B-CONTRACTS/05-INERT-FIXTURES.md` §6). The frozen manifest `0.1.0` is
+not edited, reinterpreted or extended.  
 **Dialect name and version (confirmed as design baseline 2026-12-17):**
 `authority-catalogue-record` `0.1.0` (initial version; the number shares digits
 with the manifest schema version but is an independent dialect — an item of the
@@ -80,7 +85,9 @@ lifecycle value is `extensions.lifecycle.state` when that block is present.
 
 All levels are closed: unknown root or nested properties are rejected. No
 custom-properties container exists. Proposed record size cap: 64 KiB, aligned
-with the manifest descriptor cap (proposal, not enforced anywhere today).
+with the manifest descriptor cap; since the 2026-12-17 Level C execution the
+test-only validator enforces it (`RECORD_OVERSIZED`), while no runtime enforces
+it.
 
 ## 4. Catalogue identifier namespace
 
@@ -172,8 +179,9 @@ pattern and the manifest pattern, while `…lifecycle-` (41 characters) and
 segments must sum to ≤ 115 characters so the total stays ≤ 128; (3) the
 catalogue and manifest namespaces stay separate, with no 1:1 mapping to
 `contractId`, the read-model mapping remaining the only bridge. The tightened
-pattern and budget are design rules only: no validator exists to enforce them
-(Level C, not authorized) and no schema, code or manifest change was made.
+pattern and budget are design rules only: since the 2026-12-17 Level C
+execution the test-only validator enforces them (`INVALID_IDENTIFIER`), no
+schema file or runtime validator exists, and no manifest change was made.
 
 ## 5. Ownership
 
@@ -193,6 +201,11 @@ pattern and budget are design rules only: no validator exists to enforce them
 `Connector`, `Extension`, `Workflow`, `Agent`, `Template`, `Industry Pack`,
 `Country Pack`, `Data Entity`, `Event`, `Command`, `Query`, `Policy`,
 `Resource`.
+
+Count note (Level C, 2026-12-17): the heading says twenty-two while blueprint
+§5.1 and the enumeration above name twenty-three component types; the test-only
+validator accepts exactly the twenty-three listed names. The heading wording is
+left unchanged because the approved dialect contents were not to be edited.
 
 ### 6.2 Product families (twelve, blueprint §3)
 
@@ -268,7 +281,9 @@ or tenant data.
 
 The enum values marked *proposed* are new design values, not existing code or
 approved policy; they are confirmed as design baseline only with this package
-on 2026-12-17, with no validator built and no 64 KiB cap enforced.
+on 2026-12-17. Since the 2026-12-17 Level C execution the test-only validator
+implements this draft grammar and the 64 KiB cap; no runtime grammar or schema
+file exists.
 
 ## 9. Validation rules (fail closed)
 
@@ -302,7 +317,12 @@ on 2026-12-17, with no validator built and no 64 KiB cap enforced.
 14. The validator never writes to the registry: acceptance yields a validated
     record for the read model assembler, nothing more.
 
-None of these rules is implemented: no validator exists (status `NOT RUN`).
+Since the 2026-12-17 Level C execution a test-only validator implements these
+rules (`tools/catalogue-record-validator.mjs`, exercised by
+`tools/level-c-conformance.test.mjs`); the fixtures of
+`05-INERT-FIXTURES.md` §2 PASS or are rejected as stated. No runtime validator,
+schema file or registry code exists; rule 14 is unchanged: the validator only
+accepts or rejects data.
 
 ## 10. Security review (abuse cases and controls)
 
@@ -317,12 +337,14 @@ None of these rules is implemented: no validator exists (status `NOT RUN`).
 
 ## 11. What does not exist yet
 
-No schema file, no validator, no machine-checked fixture, no storage, no
-endpoint, no registry code. Proposed record content is not proof of anything:
-a record remains `DOCUMENTÉ` until repository implementation evidence exists.
-Machine validation of the fixtures in [05](05-INERT-FIXTURES.md) is Level C
-work requiring a separate owner authorization; it is not authorized by the
-design-baseline approval of 2026-12-17.
+No schema file, no runtime validator, no machine-checked fixture in application
+paths, no storage, no endpoint, no registry code. Test-only Level C tooling
+exists under `tools/` since 2026-12-17 (validator, inert fixture data and
+conformance tests, `05-INERT-FIXTURES.md` §6). Proposed record content is
+not proof of anything: a record remains `DOCUMENTÉ` until repository
+implementation evidence exists. Machine validation of the fixtures in
+[05](05-INERT-FIXTURES.md) is exercised by the repository tool suite; no
+runtime loading is authorized.
 
 ## Related documents
 

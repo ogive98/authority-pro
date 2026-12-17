@@ -1,14 +1,17 @@
-# Inert fixtures — approved illustrative design (not machine-validated)
+# Inert fixtures — approved illustrative design (machine-validated, test-only)
 
 **Decision status:** ILLUSTRATIVE DESIGN APPROVED (design only) 2026-12-17 —
 prepared 2026-12-16 as illustrative fixture proposals under
 [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md). The approval covers
-the illustrative design only; it authorizes no validator, runner, test or
-fixture file.  
-**Delivery status:** DESIGN DOCUMENT ONLY. No `.json` fixture file is added to
-the repository; every record below is inline text for review. No validator,
-runner or test exists. Every fixture is **manually reviewed only** and its
-expected outcome is a proposal, not a machine-checked result.  
+the illustrative design only; it authorizes no runtime code, runner or fixture
+file in application paths. **Level C executed 2026-12-17** under a separate
+explicit owner go naming Level C: a fail-closed test-only validator, the eight
+inert records as test-only data and the twelve conformance tests exist under
+`tools/` only and are never imported by application runtime code.  
+**Delivery status:** TEST-ONLY TOOLING. `tools/catalogue-record-validator.mjs`,
+`tools/level-c-fixtures.mjs` and `tools/level-c-conformance.test.mjs` exist; no
+`.json` fixture file is added to the repository; no runtime loading, registry
+code, storage, endpoint or schema file exists.  
 **Inertness:** these examples are never loaded, activated or referenced by any
 runtime path.
 
@@ -22,10 +25,12 @@ conformance tests of the
 [extension contract register](../16-GLOBAL-PLATFORM-BLUEPRINT/EXTENSION-CONTRACT-REGISTER.md)
 §11, which remain `NOT WRITTEN`.
 
-Machine validation of these fixtures is Level C work and needs a separate
-owner authorization. Status on 2026-12-17: illustrative design approved as
-design only, manual review only, machine validation `NOT RUN`, no Level C
-authorization.
+Machine validation of these fixtures was Level C work needing a separate owner
+authorization. Status on 2026-12-17: illustrative design approved as design
+only, manual review only at that point; later the same day the owner gave the
+separate explicit go naming Level C and the fixtures were machine-validated by
+test-only tooling (§5–§6). No runtime code, storage, endpoint or fixture file in
+application paths was created.
 
 ## 2. Fixture index and expected outcomes
 
@@ -39,6 +44,15 @@ authorization.
 | F-06 | Catalogue record with undeclared required permission | REJECT `PERMISSION_UNDECLARED` | 01 §9 rule 11; test 4/12 — pending access catalogue check |
 | F-07 | Catalogue record `EXISTANT` with empty evidence | REJECT | 01 §9 rule 6; 01 §7 |
 | F-08 | Catalogue record carrying a `script` key | REJECT | 01 §9 rule 10; 01 §10 — no executable content |
+
+Machine validation result (2026-12-17, test-only): F-01 and F-02 PASS on
+structure; F-03–F-08 are REJECTED whole, F-06 with `PERMISSION_UNDECLARED` when
+the declared-permission context is empty. Every outcome is asserted by
+`tools/level-c-conformance.test.mjs`. F-05 is rejected by the frozen manifest
+schema through `manifestErrors` (`tools/validate-docs.mjs`); F-02's permission
+declaration check stays `UNKNOWN — REQUIRES VERIFICATION` unless a
+`declaredPermissions` context is supplied, because no access catalogue exists
+yet.
 
 ## 3. Valid examples
 
@@ -330,27 +344,32 @@ prohibited (01 §9 rule 10); the grammar has no executable field.
 
 | # | Test (register §11) | Fixture / design reference | Status on 2026-12-17 |
 |---|---|---|---|
-| 1 | Reject unknown manifest root and nested properties | F-04 (catalogue analogue); manifest frozen schema | NOT WRITTEN |
-| 2 | Reject a dependency cycle and a self-dependency | 04 §3 | NOT WRITTEN |
-| 3 | Reject duplicate capability declarations across providers | 03 §4 `CAPABILITY_AMBIGUOUS` | NOT WRITTEN |
-| 4 | Reject an undeclared UI permission | F-06 analogue for `ui` | NOT WRITTEN |
-| 5 | Reject a capability kind outside command/query/event in the current dialect | F-05 | NOT WRITTEN |
-| 6 | Reject an oversized descriptor | 01 §3 64 KiB cap proposal | NOT WRITTEN |
-| 7 | Reject a catalogue record carrying an unknown metadata family | F-03 | NOT WRITTEN |
-| 8 | Prove a catalogue record cannot activate a runtime path | F-04; 03 §7 | NOT WRITTEN |
-| 9 | Prove authorization is evaluated even when entitlement and flag are true | 02 §5; 03 §3 | NOT WRITTEN |
-| 10 | Prove a stale, ambiguous or unhealthy provider never reports available | 03 §4, §5 | NOT WRITTEN |
-| 11 | Prove an AI tool call uses the same permission path as a human caller | 02 §6 | NOT WRITTEN |
-| 12 | Prove an extension cannot widen permissions or data ownership | F-06; 02 §6 | NOT WRITTEN |
+| 1 | Reject unknown manifest root and nested properties | F-04 (catalogue analogue); manifest frozen schema | WRITTEN — PASS (test-only 2026-12-17: manifest root/nested mutations and F-04 `UNKNOWN_FIELD`) |
+| 2 | Reject a dependency cycle and a self-dependency | 04 §3 | WRITTEN — PASS (test-only 2026-12-17: `DEPENDENCY_CYCLE`, `SELF_DEPENDENCY`) |
+| 3 | Reject duplicate capability declarations across providers | 03 §4 `CAPABILITY_AMBIGUOUS` | WRITTEN — PASS (test-only 2026-12-17: `CAPABILITY_AMBIGUOUS`, `OWNERSHIP_CONFLICT`) |
+| 4 | Reject an undeclared UI permission | F-06 analogue for `ui` | WRITTEN — PASS (test-only 2026-12-17: manifest `Undeclared UI permission` and catalogue `PERMISSION_UNDECLARED`; the catalogue `ui` block has no permission field) |
+| 5 | Reject a capability kind outside command/query/event in the current dialect | F-05 | WRITTEN — PASS (test-only 2026-12-17: F-05 and full manifest with `trigger` rejected; `command`, `query`, `event` accepted) |
+| 6 | Reject an oversized descriptor | 01 §3 64 KiB cap proposal | WRITTEN — PASS (test-only 2026-12-17: record over 64 KiB rejected `RECORD_OVERSIZED`) |
+| 7 | Reject a catalogue record carrying an unknown metadata family | F-03 | WRITTEN — PASS (test-only 2026-12-17: F-03 rejected `UNKNOWN_EXTENSION_FAMILY`, no partial acceptance) |
+| 8 | Prove a catalogue record cannot activate a runtime path | F-04; 03 §7 | WRITTEN — PASS (test-only 2026-12-17: F-04 and unknown `loader`/`route`/`handler`/`activation`/`class`/`entryPoint` fields rejected; validator source is import-free and exposes no load/activate/register/execute/write/parse export) |
+| 9 | Prove authorization is evaluated even when entitlement and flag are true | 02 §5; 03 §3 | WRITTEN — PASS (test-only 2026-12-17: reference availability evaluator; Access denial holds state 4, not executable, missing `authorized`, `failure: null` — vocabulary observation in §6) |
+| 10 | Prove a stale, ambiguous or unhealthy provider never reports available | 03 §4, §5 | WRITTEN — PASS (test-only 2026-12-17: all eleven §4 failure codes exercised on the reference evaluator) |
+| 11 | Prove an AI tool call uses the same permission path as a human caller | 02 §6 | WRITTEN — PASS (test-only 2026-12-17: AI record with `ai` block validates; same evaluator result as a human caller for an equal Access decision; denied Access is not executable despite `authorizedTools`) |
+| 12 | Prove an extension cannot widen permissions or data ownership | F-06; 02 §6 | WRITTEN — PASS (test-only 2026-12-17: F-06 `PERMISSION_UNDECLARED`; no grant in the validator result; no `dataOwnership` field or `extensions.dataOwnership` family; `ui.permissions` unknown; manifest resource scope stays tenant/control-plane; `commercial.entitlementRef` never satisfies entitlement) |
 
-None is executed; none is machine-validated. Writing and running them is
-Level C work requiring explicit owner authorization; the design-baseline
-approval of 2026-12-17 does not authorize it.
+All twelve tests are written in `tools/level-c-conformance.test.mjs` and pass
+locally (2026-12-17). Tests 9–12 are machine-checked against a test-only
+reference model of the seven states and the §4 failure vocabulary embedded in
+the test file; they are not a read-model implementation (no projection,
+assembler, port or endpoint exists). The repository tool suite ran 370/370
+green locally and the frozen manifest schema SHA-256 stayed
+`58229fe2fd3699ed3dc278da55305417041494614068b4b7954522b49c56fce7`.
 
-## 6. Level C plan sketch (prepared 2026-12-17 — NOT AUTHORIZED)
+## 6. Level C plan sketch (prepared 2026-12-17 — AUTHORIZED AND EXECUTED 2026-12-17, test-only)
 
-This is a plan sketch only. No validator, test, runner or fixture file exists
-and nothing below is authorized until a separate explicit owner go.
+This sketch was prepared on 2026-12-17 as a proposal. Later the same day the
+owner gave the separate explicit go naming Level C; the table below is kept as
+the authorized scope, followed by the execution outcome.
 
 | Aspect | Proposed scope |
 |---|---|
@@ -360,6 +379,45 @@ and nothing below is authorized until a separate explicit owner go.
 | Acceptance criteria | Every fixture produces its expected outcome (F-01 and F-02 structure PASS; F-03–F-08 REJECT with the expected code where stated); twelve of twelve conformance tests pass; negative cases fail closed; manifest checksum unchanged; repository tool suite and documentation checks green with counters updated only as required; remote CI 5/5 |
 | Explicitly out of scope | Read-model projection or assembler (03 stays `À CONCEVOIR`), availability port, HTTP surface, storage, production signing or packaging, identifier-length spike (01 §4.1), any change to the dialect contents approved on 2026-12-17 |
 | Gate | Separate explicit owner go naming Level C (validator and conformance tests); after implementation the status of each test and fixture is updated from `NOT WRITTEN`/`NOT RUN` with dated evidence |
+
+**Execution outcome (2026-12-17, test-only):**
+
+- **Delivered:** `tools/catalogue-record-validator.mjs` — pure, import-free,
+  fail-closed validator (`validateCatalogueRecord`, `validateCatalogue`) for
+  dialect `authority-catalogue-record` `0.1.0`, implementing the 01 §9 rules
+  with structured error codes (`UNKNOWN_FIELD`, `MISSING_FIELD`,
+  `DIALECT_VERSION_UNSUPPORTED`, `INVALID_IDENTIFIER`, `INVALID_VERSION`,
+  `INVALID_ENUM`, `UNKNOWN_EXTENSION_FAMILY`, `RECORD_OVERSIZED`,
+  `EXISTANT_WITHOUT_EVIDENCE`, `LIFECYCLE_STATE_CONFLICT`,
+  `PERMISSION_UNDECLARED`, `OWNERSHIP_CONFLICT`, `CAPABILITY_AMBIGUOUS`,
+  `SELF_DEPENDENCY`, `DEPENDENCY_CYCLE`, `PROHIBITED_CONTENT`,
+  `MUTATION_PERMISSION_REQUIRED`, `MUTATION_AUDIT_REQUIRED`);
+  `tools/level-c-fixtures.mjs` — the eight fixtures F-01–F-08 verbatim as
+  test-only data; `tools/level-c-conformance.test.mjs` — the twelve register
+  §11 conformance tests, eight fixture tests and thirteen validator unit/guard
+  tests (33 tests), declared to the `npm test` script. No new dependency.
+- **Gates:** `npm test` 370/370 passing locally; `npm run check:docs` green;
+  frozen manifest schema SHA-256 unchanged
+  (`58229fe2fd3699ed3dc278da55305417041494614068b4b7954522b49c56fce7`). Remote
+  CI result is tracked on the commit.
+- **Observations recorded without editing the approved dialect:** (a) 01 §6.1
+  heading says "twenty-two" component types while blueprint §5.1 and the
+  enumeration list twenty-three; the validator accepts the twenty-three listed
+  names and the heading wording is left untouched; (b) the permission
+  declaration check needs an explicit `declaredPermissions` context because no
+  access catalogue exists yet — without it the check reports
+  `UNKNOWN — REQUIRES VERIFICATION` (F-02); (c) the 03 §4 failure vocabulary
+  has no code for an Access denial ("entitled but not authorized"): the
+  test-only reference evaluator reports state 4 held, `executable: false`,
+  missing state `authorized` and `failure: null`; no vocabulary code was
+  invented; (d) the 64 KiB cap is enforced by the test-only validator
+  (`RECORD_OVERSIZED`) and an F-02 structure pass stays `DOCUMENTÉ`, never
+  available or executable.
+- **Still open:** Level B remains approved as design baseline, not exited.
+  Assembler placement (03 §6.4), read-model projection and port, the
+  read-model-specific tests of ADR-0029 §9, the compatibility tuple format and
+  the deprecation window remain open; no runtime use of the validator, schema
+  file, registry code, storage or endpoint is authorized.
 
 ## Related documents
 

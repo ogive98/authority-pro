@@ -117,7 +117,12 @@ Rules:
    decisions were recorded the same day (design only): the catalogue pattern
    is tightened to forbid trailing and doubled hyphens, the variable-segment
    budget ≤ 115 is adopted, and the catalogue and manifest namespaces stay
-   separate with no 1:1 mapping; no validator enforces these rules yet.
+   separate with no 1:1 mapping. Under the separate Level C go of 2026-12-17
+   the test-only validator enforces the tightened pattern and budget
+   (`INVALID_IDENTIFIER`), exact three-part versions (`INVALID_VERSION`),
+   self-dependencies (`SELF_DEPENDENCY`) and capability dependency cycles
+   (`DEPENDENCY_CYCLE`); no runtime validator or solver exists and the graph
+   rules above stay `À CONCEVOIR` at runtime.
 
 ## Related documents
 

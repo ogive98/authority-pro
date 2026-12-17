@@ -159,9 +159,11 @@ This is the approved bounded closure record under D5 option A. D1 is resolved by
 5. Identifier-length spike and pattern decision — **MEASURED AND DECIDED (design only) 2026-12-17** (result in 01 §4.1): 7/7 illustrative IDs fit 3–128 and both patterns (lengths 30–45); decisions recorded: catalogue pattern tightened to forbid trailing/doubled hyphens (7/7 IDs still valid, both edge cases rejected), variable-segment budget ≤ 115, namespaces kept separate with no 1:1 mapping; design rules only, no validator.
 6. Physical storage and availability query contract for the registry read model — **DECIDED (design only) 2026-12-17** in 03 §6.1–§6.3: in-memory projection only, internal read-only query port without HTTP, startup scan only; assembler placement (03 §6.4) remains open Level C; any persistence needs its own approval.
 7. ADR-0030 §5 envelope refinement (identity fields) — **confirmed as design baseline 2026-12-17**.
-8. Level C machine validation of the inert fixtures (validator and conformance tests) — **NOT AUTHORIZED**; plan sketch prepared 2026-12-17 in 05 §6; requires a separate explicit owner go; no runtime loading code.
+8. Level C machine validation of the inert fixtures (validator and conformance tests) — **AUTHORIZED AND EXECUTED 2026-12-17 (test-only)** under a separate explicit owner go naming Level C: `tools/catalogue-record-validator.mjs`, `tools/level-c-fixtures.mjs`, `tools/level-c-conformance.test.mjs` (33 tests: 12 register §11 conformance, 8 fixtures, 13 validator checks); `npm test` 370/370 and `check:docs` green locally; manifest `0.1.0` schema SHA-256 unchanged; no runtime loading code, schema file, projection, storage, endpoint or database action.
 9. Copy drop, G4 real-volume rollback timing, main migration/reopening and H09 execution — **still behind their own explicit owner go**; no production opening without H09.
 10. Owner sign-off on this closure record — **recorded 2026-12-17**; final approval commit, CI run and remaining named limits carried as above.
+
+Later on 2026-12-17, under the separate explicit owner go naming Level C, item 8 was executed as test-only tooling under `tools/` (see `05-INERT-FIXTURES.md` §6 in `docs/17-LEVEL-B-CONTRACTS/`). That execution authorizes nothing beyond test-only tooling: Level B stays approved as design baseline only and not exited, items 5–7 keep their design-only status, and items 9–10 are unchanged.
 
 ## 7. What this brief does not authorize
 

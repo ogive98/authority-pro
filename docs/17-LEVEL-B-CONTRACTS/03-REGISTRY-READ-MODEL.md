@@ -96,6 +96,15 @@ The codes are a proposal vocabulary; mapping a failure to an HTTP status or an
 error body is part of the open availability query contract (§6) and is not
 decided here.
 
+Level C observation (2026-12-17): test 9 of the twelve conformance tests
+reported in `05-INERT-FIXTURES.md` §5 exercises this vocabulary on a
+test-only reference model and confirmed that the table has no code for an
+Access denial ("entitled but not authorized"): the reference evaluation reports
+state 4 `implemented handler` held, `executable: false`, missing state
+`authorized` and `failure: null`, while "authorized but not entitled" is
+`ENTITLEMENT_MISSING`. No code was invented; whether a distinct code is added
+to the vocabulary stays an owner decision.
+
 ## 5. Freshness, conflicts and rebuild
 
 - **Freshness:** a view's freshness is a property of its source. An entry whose
@@ -180,12 +189,18 @@ remains a Level C design question; no placement is decided here.
 
 ## 8. Status and evidence
 
-No assembler, projection, availability service, endpoint or test exists. The
-required Level C tests listed in ADR-0029 §9 remain `NOT WRITTEN`. The read
-model design is `À CONCEVOIR`; nothing in this document is implemented or
-accepted beyond the design-baseline approval and the §6.1–§6.3 design
-decisions of 2026-12-17, which authorize no code, projection, storage or
-endpoint.
+No assembler, projection, availability service, endpoint or registry code
+exists. Under the separate Level C owner go of 2026-12-17, the twelve
+conformance tests of the extension contract register §11 were written in
+`tools/level-c-conformance.test.mjs` and pass locally; tests 9–12 use a
+test-only reference model of §3–§4 inside the test file, not an implementation
+of this read model. The read-model-specific tests listed in ADR-0029 §9 (no
+second writer, no new cross-root edge, runtime availability, the read model
+cannot activate a runtime path) remain `NOT WRITTEN` because no read model
+exists. The read model design is `À CONCEVOIR`; nothing in this document is
+implemented or accepted beyond the design-baseline approval and the §6.1–§6.3
+design decisions of 2026-12-17, which authorize no code, projection, storage or
+endpoint. Assembler placement (§6.4) remains open.
 
 ## Related documents
 
