@@ -352,9 +352,9 @@ prohibited (01 §9 rule 10); the grammar has no executable field.
 | 6 | Reject an oversized descriptor | 01 §3 64 KiB cap proposal | WRITTEN — PASS (test-only 2026-12-17: record over 64 KiB rejected `RECORD_OVERSIZED`) |
 | 7 | Reject a catalogue record carrying an unknown metadata family | F-03 | WRITTEN — PASS (test-only 2026-12-17: F-03 rejected `UNKNOWN_EXTENSION_FAMILY`, no partial acceptance) |
 | 8 | Prove a catalogue record cannot activate a runtime path | F-04; 03 §7 | WRITTEN — PASS (test-only 2026-12-17: F-04 and unknown `loader`/`route`/`handler`/`activation`/`class`/`entryPoint` fields rejected; validator source is import-free and exposes no load/activate/register/execute/write/parse export) |
-| 9 | Prove authorization is evaluated even when entitlement and flag are true | 02 §5; 03 §3 | WRITTEN — PASS (test-only 2026-12-17: reference availability evaluator; Access denial holds state 4, not executable, missing `authorized`, `failure: null` — vocabulary observation in §6) |
-| 10 | Prove a stale, ambiguous or unhealthy provider never reports available | 03 §4, §5 | WRITTEN — PASS (test-only 2026-12-17: all eleven §4 failure codes exercised on the reference evaluator) |
-| 11 | Prove an AI tool call uses the same permission path as a human caller | 02 §6 | WRITTEN — PASS (test-only 2026-12-17: AI record with `ai` block validates; same evaluator result as a human caller for an equal Access decision; denied Access is not executable despite `authorizedTools`) |
+| 9 | Prove authorization is evaluated even when entitlement and flag are true | 02 §5; 03 §3 | WRITTEN — PASS (test-only 2026-12-17: reference availability evaluator; Access denial holds state 4, not executable, missing `authorized`, `failure: AUTHORIZATION_DENIED` — twelfth §4 code, design only) |
+| 10 | Prove a stale, ambiguous or unhealthy provider never reports available | 03 §4, §5 | WRITTEN — PASS (test-only 2026-12-17: all twelve §4 failure codes exercised on the reference evaluator) |
+| 11 | Prove an AI tool call uses the same permission path as a human caller | 02 §6 | WRITTEN — PASS (test-only 2026-12-17: AI record with `ai` block validates; same evaluator result as a human caller for an equal Access decision; denied Access is not executable despite `authorizedTools` and reports `AUTHORIZATION_DENIED`) |
 | 12 | Prove an extension cannot widen permissions or data ownership | F-06; 02 §6 | WRITTEN — PASS (test-only 2026-12-17: F-06 `PERMISSION_UNDECLARED`; no grant in the validator result; no `dataOwnership` field or `extensions.dataOwnership` family; `ui.permissions` unknown; manifest resource scope stays tenant/control-plane; `commercial.entitlementRef` never satisfies entitlement) |
 
 All twelve tests are written in `tools/level-c-conformance.test.mjs` and pass
@@ -400,26 +400,29 @@ the authorized scope, followed by the execution outcome.
   frozen manifest schema SHA-256 unchanged
   (`58229fe2fd3699ed3dc278da55305417041494614068b4b7954522b49c56fce7`). Remote
   CI result is tracked on the commit.
-- **Observations recorded without editing the approved dialect:** (a) 01 §6.1
-  heading says "twenty-two" component types while blueprint §5.1 and the
-  enumeration list twenty-three; the validator accepts the twenty-three listed
-  names and the heading wording is left untouched; (b) the permission
+- **Observations recorded, then resolved by owner-delegated design decisions
+  (design only, 2026-12-17):** (a) 01 §6.1 now says "twenty-three" component
+  types, aligned on blueprint §5.1, the enumeration and the validator, which
+  accepted the twenty-three listed names all along (wording correction of an
+  enumeration that already listed twenty-three names); (b) the permission
   declaration check needs an explicit `declaredPermissions` context because no
   access catalogue exists yet — without it the check reports
-  `UNKNOWN — REQUIRES VERIFICATION` (F-02); (c) the 03 §4 failure vocabulary
-  has no code for an Access denial ("entitled but not authorized"): the
-  test-only reference evaluator reports state 4 held, `executable: false`,
-  missing state `authorized` and `failure: null`; no vocabulary code was
-  invented; (d) the 64 KiB cap is enforced by the test-only validator
-  (`RECORD_OVERSIZED`) and an F-02 structure pass stays `DOCUMENTÉ`, never
-  available or executable.
-- **Still open:** Level B remains approved as design baseline, not exited.
-  Read-model projection and port, the read-model-specific tests of ADR-0029
-  §9, the compatibility tuple format, the deprecation window and how
-  owner-established states reach an availability evaluation remain open; the
-  assembler placement was decided later the same day as design only (option A
-  in the existing runtime root, 03 §6.4; no code exists). No runtime use of the
-  validator, schema file, registry code, storage or endpoint is authorized.
+  `UNKNOWN — REQUIRES VERIFICATION` (F-02); remains an implementation-time
+  input; (c) the 03 §4 failure vocabulary now carries a twelfth code,
+  `AUTHORIZATION_DENIED`, distinct from `ENTITLEMENT_MISSING`: the test-only
+  reference evaluator reports state 4 held, `executable: false`, missing state
+  `authorized` and `failure: AUTHORIZATION_DENIED`; (d) the 64 KiB cap is
+  enforced by the test-only validator (`RECORD_OVERSIZED`) and an F-02
+  structure pass stays `DOCUMENTÉ`, never available or executable.
+- **Still open:** no read-model projection, port, runtime validator, schema
+  file, registry code, storage or endpoint exists, and none is authorized.
+  The owner-delegated design decisions of 2026-12-17 (design only) are
+  recorded in 03 §4 (`AUTHORIZATION_DENIED`), 03 §6.4 (assembler placement,
+  option A in the existing runtime root), 03 §6.5 (availability composition
+  boundary) and 04 §4.1–§4.2 (compatibility tuple format, deprecation window
+  and migration-plan record); Level B is recorded as exited at design level
+  only (00 §3, §5). The read-model-specific tests of ADR-0029 §9 stay
+  `NOT WRITTEN`; no runtime use of the validator is authorized.
 
 ## Related documents
 

@@ -145,16 +145,28 @@ after Foundation 9.5 closure and an explicit owner decision.
 
 ## Level B — contract design (design only)
 
-Designed 2026-12-16 under the closure decisions D5 option A and D1 option B.
-Design proposals only: no code, schema file, validator, fixture runner,
-endpoint, storage or runtime loading exists. Owner approval is pending.
+Designed 2026-12-16 under the closure decisions D5 option A and D1 option B;
+approved as design baseline on 2026-12-17 and recorded as exited at design
+level only on 2026-12-17 (owner-delegated). Test-only tooling under `tools/`
+machine-validates the inert fixtures; no runtime code, schema file,
+projection, endpoint, storage or runtime loading exists.
 
 - [Level B design overview](17-LEVEL-B-CONTRACTS/00-LEVEL-B-DESIGN-OVERVIEW.md)
 - [Catalogue record dialect](17-LEVEL-B-CONTRACTS/01-CATALOGUE-RECORD-DIALECT.md)
 - [Universal Capability Contract](17-LEVEL-B-CONTRACTS/02-UNIVERSAL-CAPABILITY-CONTRACT.md)
 - [Registry read model](17-LEVEL-B-CONTRACTS/03-REGISTRY-READ-MODEL.md)
 - [Dependency and compatibility rules](17-LEVEL-B-CONTRACTS/04-DEPENDENCY-AND-COMPATIBILITY-RULES.md)
-- [Inert fixtures — design draft, not machine-validated](17-LEVEL-B-CONTRACTS/05-INERT-FIXTURES.md)
+- [Inert fixtures — machine-validated (test-only, 2026-12-17)](17-LEVEL-B-CONTRACTS/05-INERT-FIXTURES.md)
+
+## Level C — extensibility contract design (design only)
+
+Design prepared 2026-12-17 (owner-delegated, design only) after the Level B
+exit record: eight Level C contracts (governed descriptors, capability
+registration, dependency resolution, lifecycle plan, version compatibility, UI
+contribution, trust boundary, technical package validation). No code exists;
+all eight stay `À CONCEVOIR`.
+
+- [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 
 ## Templates and fixtures
 

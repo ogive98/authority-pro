@@ -5,11 +5,17 @@
 [closure decision brief](../15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md) §5:
 D5 option A (bounded closure, then Level B contract design only) and D1 option B
 (H09 formally re-scoped). The owner approved this package (01–05) as design
-baseline only on 2026-12-17; approval authorizes no code and no execution, and
-Level B exit remains a separate question. Owner design decisions recorded on
+baseline only on 2026-12-17; approval authorizes no code and no execution.
+**Level B exit was recorded on 2026-12-17 at design level only
+(owner-delegated)** — see §3 and §5; it authorizes no code and is not a
+Level C implementation approval. Owner design decisions recorded on
 2026-12-17 (design only): tightened identifier pattern, segment budget and
 separate namespaces (01 §4), read-model storage, availability query contract,
-freshness source and assembler placement (03 §6.1–§6.4). **Level C executed 2026-12-17** under a
+freshness source, assembler placement and availability composition boundary
+(03 §6.1–§6.5), the `AUTHORIZATION_DENIED` code (03 §4), the compatibility
+tuple record format and the deprecation window with migration-plan record
+(04 §4.1–§4.2), and the Level C contract design (design only, `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md`).
+**Level C executed 2026-12-17** under a
 separate explicit owner go naming Level C: a test-only fail-closed validator,
 inert fixture data and conformance tests exist under `tools/` only (05 §6).  
 **Delivery status:** DESIGN DOCUMENTS PLUS TEST-ONLY LEVEL C TOOLING
@@ -21,9 +27,14 @@ its schema are untouched (schema SHA-256 unchanged).
 **Validation status:** `npm run check:docs` green and `npm test` 370/370
 passing locally on 2026-12-17, including 33 Level C tests. All eight inert
 fixtures produce their expected outcome and 12/12 register §11 conformance tests
-pass. The bounded closure record is recorded 2026-12-17 in the closure decision
-brief §6.1; package approval is recorded (design only) and Level B exit remains
-open.
+pass (the test-only reference evaluator now reports `AUTHORIZATION_DENIED` for
+an Access denial, §4 of 03). The bounded closure record is recorded 2026-12-17
+in the closure decision brief §6.1; package approval is recorded (design only).
+**Level B exit is recorded on 2026-12-17 at design level only
+(owner-delegated)** — the exit evidence is met as design artifacts and
+test-only validation, not as runtime implementation; remote CI result is
+tracked on the commit and stays affected by the GitHub billing block of
+2026-12-17.
 
 ## 1. Purpose and authority
 
@@ -55,18 +66,24 @@ own explicit owner go.
 
 | Blueprint Level B exit item | Addressed in | Status on 2026-12-17 |
 |---|---|---|
-| Approved catalogue schema | 01, 05 | Design baseline **approved 2026-12-17 (design only)**; no schema file exists; test-only validator exists (Level C 2026-12-17) |
-| Approved UCC | 02 | Design baseline **approved 2026-12-17 (design only)**; no runtime code exists; mutation rules enforced by the test-only validator |
-| Registry ownership | 03 (within ADR-0029) | Design baseline **approved 2026-12-17 (design only)** beyond ADR-0029; storage, availability query contract, freshness source and assembler placement decided design-only (§6.1–§6.4); no projection or registry code |
-| Dependency and compatibility rules | 04, 03 | Design baseline **approved 2026-12-17 (design only)**; runtime rules stay `À CONCEVOIR`; test-only validator checks identifier budget, versions, self-dependency and cycles |
-| Inert technical fixtures validated | 05 | **Machine-validated test-only 2026-12-17 (Level C)**: F-01/F-02 structure PASS, F-03–F-08 REJECT with the stated codes, 12/12 register §11 conformance tests pass locally |
+| Approved catalogue schema | 01, 05 | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only); no schema file exists; test-only validator exists (Level C 2026-12-17) |
+| Approved UCC | 02 | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only); no runtime code exists; mutation rules enforced by the test-only validator |
+| Registry ownership | 03 (within ADR-0029) | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only) beyond ADR-0029; storage, availability query contract, freshness source, assembler placement and composition boundary decided design-only (§6.1–§6.5); no projection or registry code |
+| Dependency and compatibility rules | 04, 03 | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only), tuple format and deprecation window decided design-only (§4.1–§4.2); runtime rules stay `À CONCEVOIR`; test-only validator checks identifier budget, versions, self-dependency and cycles |
+| Inert technical fixtures validated | 05 | **MET AT DESIGN LEVEL (test-only 2026-12-17)** — F-01/F-02 structure PASS, F-03–F-08 REJECT with the stated codes, 12/12 register §11 conformance tests pass locally |
 
-Level B is therefore **approved as design baseline, with its inert-fixture
-validation item now machine-checked in test-only form (2026-12-17), not
-exited**. The remaining open items in §5 and the Level B exit decision stay
-with the owner: the compatibility tuple format, the deprecation window and how
-owner-established states reach an availability evaluation remain open, and no
-schema file, runtime validator, projection, storage or registry code exists.
+**Level B exit record (owner-delegated, design level only, 2026-12-17):**
+all five blueprint §23 Level B exit-evidence items are met as approved design
+artifacts and test-only validation; Level B is recorded as **exited at design
+level only**. The remaining design questions named earlier (compatibility
+tuple format, deprecation window, how owner states reach an availability
+evaluation, Access-denial code) were decided design-only the same day (§5).
+This exit authorizes **no** schema file, runtime validator, projection,
+assembler, registry code, endpoint, storage, migration or fixture in
+application paths, and it is **not** an approval of Level C: Level C stays
+NOT STARTED in code, with a design-only contract prepared in
+`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md`. Remote CI
+remains billing-blocked on 2026-12-17; the validation stated here is local.
 
 ## 4. Binding invariants (unchanged by this package)
 
@@ -89,26 +106,40 @@ schema file, runtime validator, projection, storage or registry code exists.
 
 ## 5. Open items before Level B can be declared exited
 
+All rows are resolved or decided as of 2026-12-17 (design only); the Level B
+exit record is in §3.
+
 | Item | Where | Status / owner action needed |
 |---|---|---|
 | Approval of this design package (01–05) | All | **APPROVED as design baseline only on 2026-12-17** |
 | Catalogue dialect name and version number | 01 §2 | **Confirmed as design baseline 2026-12-17**: `authority-catalogue-record` and initial version `0.1.0` (proposed name/version) |
 | Identifier-length spike (five-segment capability ID against the manifest `contractId` limit) | 01 §3, 02 §4 | **DECIDED (design only) 2026-12-17** after the measured spike (01 §4.1): catalogue pattern tightened to forbid trailing/doubled hyphens, variable-segment budget ≤ 115, namespaces kept separate with no 1:1 mapping; design rules only, no validator or dialect file |
 | Physical storage of the read model and availability query contract | 03 §6 | **DECIDED (design only) 2026-12-17** in 03 §6.1–§6.3: in-memory projection only, internal read-only query port without HTTP, startup scan only; assembler placement decided in 03 §6.4 (option A, design only); any persistence would need its own approval |
-| Machine validation of the inert fixtures | 05 | **EXECUTED 2026-12-17 (test-only, Level C)** under a separate explicit owner go: `tools/catalogue-record-validator.mjs`, `tools/level-c-fixtures.mjs` and `tools/level-c-conformance.test.mjs` (12 register §11 conformance tests + 8 fixture tests + 13 validator checks, 33 tests); `npm test` 370/370 local; manifest schema SHA-256 unchanged; Level B exit still an owner decision |
-| Assembler placement of the read model | 03 §6.4 | **DECIDED (design only) 2026-12-17**: option A — inside the existing `runtime` root, adjacent to the L06 catalogue assembler, fed by compiled provider-owned declaration resources; no new root, edge, named export or manifest field; how owner-established states reach an availability evaluation stays open |
+| Machine validation of the inert fixtures | 05 | **EXECUTED 2026-12-17 (test-only, Level C)** under a separate explicit owner go: `tools/catalogue-record-validator.mjs`, `tools/level-c-fixtures.mjs` and `tools/level-c-conformance.test.mjs` (12 register §11 conformance tests + 8 fixture tests + 13 validator checks, 33 tests); `npm test` 370/370 local; manifest schema SHA-256 unchanged |
+| Assembler placement of the read model | 03 §6.4 | **DECIDED (design only) 2026-12-17**: option A — inside the existing `runtime` root, adjacent to the L06 catalogue assembler, fed by compiled provider-owned declaration resources; no new root, edge, named export or manifest field |
+| Availability composition boundary (how owner-established states reach an availability evaluation) | 03 §6.5 | **DECIDED (design only, owner-delegated) 2026-12-17**: the port returns projection facts only; `currently executable` is composed only at the enforcement point holding the caller's Access decision on the request path; missing owner input fails closed |
+| Failure code for an Access denial ("entitled but not authorized") | 03 §4 | **DECIDED (design only, owner-delegated) 2026-12-17**: twelfth code `AUTHORIZATION_DENIED`, distinct from `ENTITLEMENT_MISSING`; exercised on the test-only reference evaluator |
+| Compatibility tuple record format and evidence location | 04 §4.1 | **DECIDED (design only, owner-delegated) 2026-12-17**: immutable tuple record fields, exact versions only, conflicting records fail closed `CONTRACT_INCOMPATIBLE`, absence means untested; evidence stays in release evidence outside the record |
+| Deprecation window and migration-plan record format | 04 §4.2 | **DECIDED (design only, owner-delegated) 2026-12-17**: at least 180 days and at least one providing-module minor release, whichever ends later; migration-plan record format fixed; removal only at the next major with a migration plan |
 | Envelope refinement of ADR-0030 §5 (identity fields added) | 01 §3 | **Confirmed as design baseline 2026-12-17** (blueprint Identity fields added) |
+| Level B exit | §3 | **RECORDED 2026-12-17 at design level only (owner-delegated)** — no code, no runtime artifact, no Level C implementation approval |
 
 Design-only preparation, measurement and decisions of 2026-12-17: the spike
 was executed once as a local read-only measurement and its result recorded in
 01 §4.1 and 02 §4; the owner then recorded the identifier decisions (01 §4) and
 the read-model decisions (03 §6.1–§6.3) and later the assembler placement
 decision (03 §6.4, option A). The Level C plan sketch (05 §6) remained a
-written proposal; later on 2026-12-17 the
-owner gave the separate explicit go naming Level C, and the test-only
-validator, inert fixtures and twelve conformance tests were delivered under
-`tools/` and pass locally (05 §6). That execution authorizes nothing beyond
-test-only tooling. Level B stays approved as design baseline, not exited.
+written proposal; later on 2026-12-17 the owner gave the separate explicit go
+naming Level C, and the test-only validator, inert fixtures and twelve
+conformance tests were delivered under `tools/` and pass locally (05 §6). That
+execution authorizes nothing beyond test-only tooling. Later on 2026-12-17
+the owner delegated the next batch of recommended design decisions; recorded
+design-only the same day: the read-model decisions (03 §6.1–§6.5), the
+`AUTHORIZATION_DENIED` code (03 §4), the compatibility tuple record format
+and the deprecation window with migration-plan record (04 §4.1–§4.2), the
+component-type wording correction (01 §6.1, twenty-three types), and the
+Level B exit at design level only (§3). That delegation authorizes design
+records only, no code.
 
 ## 6. What this package does not authorize
 
@@ -119,7 +150,10 @@ formally re-scoped (D1 option B); Standard/PITR stays inactive (D3 option A);
 real-volume acceptance stays withheld (D2 option A); the main database stays V1
 (D4 option A). The separately authorized Level C test-only tooling of
 2026-12-17 (05 §6) changes none of these limits: it is never imported by
-application runtime code and grants nothing.
+application runtime code and grants nothing. The Level B exit record of
+2026-12-17 and the Level C design contract of
+`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` authorize
+nothing either.
 
 ## Related documents
 

@@ -4,7 +4,9 @@
 prepared 2026-12-16 under
 [ADR-0029](../adr/ADR-0029-registry-consolidation.md) and
 [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md). The approval covers
-the design only and authorizes no code.  
+the design only and authorizes no code. Owner design decisions were recorded
+on 2026-12-17 (design only): compatibility tuple record format (§4.1) and
+deprecation window with migration-plan record (§4.2).  
 **Delivery status:** DESIGN DOCUMENT ONLY. No solver, resolver, validator,
 schema, migration or runtime check exists.  
 **Status:** `À CONCEVOIR` for every rule below.
@@ -81,8 +83,76 @@ Rules:
    migration plan; it never alters manifest `0.1.0`.
 3. Published workflows and applications keep pinned capability versions;
    changing a version pointer is **not** a migration.
-4. The compatibility tuple record format (which tuple was tested, by which
-   evidence) is an open design item and not defined here.
+4. The compatibility tuple record format and where evidence lives are decided
+   in §4.1 (design only).
+
+### 4.1 Compatibility tuple record format — DECIDED (design only) 2026-12-17
+
+**Decision (design only, owner-delegated) 2026-12-17:** a compatibility tuple
+is recorded as one immutable design record with the fields below. The format
+is a design contract only — no file, schema, validator or storage exists.
+
+| Field | Type / rule |
+|---|---|
+| `tupleVersion` | Exact three-part version of this record format; initial value `0.1.0` (proposal) |
+| `capabilityId` | Catalogue identifier of the provided capability, exact as declared |
+| `capabilityContractVersion` | Exact three-part version on the capability contract axis (§2) |
+| `platformVersion` | Exact three-part platform version |
+| `moduleVersion` | Exact three-part version of the providing module release (`releaseVersion`) |
+| `manifestSchemaVersion` | Exact value of the frozen manifest schema the module declares (`0.1.0` today) |
+| `catalogueDialectVersion` | Exact three-part dialect version of the declaration (`catalogueVersion`) |
+| `dataSchemaVersion` | Optional exact reference to the forward-only migration set when the capability touches data; omitted when not applicable |
+| `outcome` | One closed value of the six states of §4 (`compatible`, `compatible with warnings`, `requires migration`, `incompatible`, `deprecated`, `unsupported`) |
+| `evidenceRefs` | Non-empty list of evidence references (concrete artefact or record identifiers, never secrets); required for `compatible`, `compatible with warnings`, `requires migration` and `deprecated` |
+| `recordedAt` | Date the tuple was recorded |
+
+Rules:
+
+1. Exact versions only; ranges, wildcards or "latest" are rejected.
+2. One tuple record per combination of the listed axes; two records for the
+   same combination with different outcomes are a conflict and fail closed
+   with `CONTRACT_INCOMPATIBLE`, never last-writer-wins.
+3. Absence of a tuple record means untested, therefore not compatible (§4
+   rule 1); it never defaults to `compatible`.
+4. Where evidence lives: evidence stays in release evidence documents and
+   commit-referenced artefacts outside the catalogue record and outside
+   manifest `0.1.0`; the tuple record carries references only, never evidence
+   content, secrets or tenant data.
+5. A tuple record is a technical compatibility fact: it never grants a
+   permission, entitlement, installation, activation or execution right and
+   never changes a runtime path.
+
+### 4.2 Deprecation window and migration-plan record — DECIDED (design only) 2026-12-17
+
+**Decision (design only, owner-delegated) 2026-12-17:**
+
+- **Deprecation window:** a deprecated capability contract version stays in
+  the `deprecated` state for at least **180 days and at least one minor
+  release of the providing module, whichever ends later**, counted from the
+  deprecation declaration. During the window the version remains honoured for
+  existing pinned consumers and new use is discouraged. Removal happens only
+  at the next major contract version and only with a migration plan; it never
+  alters manifest `0.1.0`.
+- **Migration-plan record format:** a migration plan is one immutable design
+  record with the fields below; it authorizes nothing by itself.
+
+| Field | Type / rule |
+|---|---|
+| `planVersion` | Exact three-part version of this record format; initial value `0.1.0` (proposal) |
+| `capabilityId` | Catalogue identifier of the capability |
+| `fromVersion` | Exact three-part contract version being left |
+| `toVersion` | Exact three-part contract version being adopted |
+| `consumerActions[]` | Ordered list of declared actions a consumer must take before switching; empty only when the change is purely additive and the record states why |
+| `dataSteps[]` | Ordered references to separately approved forward-only Flyway migrations (never inline SQL, never a down migration, never a destructive step without its own approval) |
+| `verificationEvidenceRefs[]` | Non-empty list of references to the evidence proving the migrated state |
+| `ownerApprovalRef` | Reference to the recorded owner approval of the plan |
+| `deprecationDeclaredAt` | Date the deprecation was declared; the window starts here |
+| `windowEndsAt` | Earliest date the window can end (at least 180 days after `deprecationDeclaredAt` and after at least one providing-module minor release); removal is allowed only after the later of the two |
+
+Rules: changing a version pointer is not a migration (§4 rule 3); a migration
+plan never deletes data as a side effect and never reopens the main database
+(D4 option A); the plan is documentation until its own implementation is
+separately authorized.
 
 ## 5. Resolution policy in the catalogue record
 
@@ -108,10 +178,15 @@ Rules:
 
 ## 7. Open items
 
-1. Compatibility tuple record format and where evidence lives (Level C design).
+1. Compatibility tuple record format and where evidence lives (design only)
+   were decided on 2026-12-17 (§4.1); no schema file, validator or storage
+   exists.
 2. No live dependency solver is designed, approved or authorized; resolution is
    described as a future read-model behaviour only.
-3. Deprecation window length and migration-plan format are undecided.
+3. Deprecation window (at least 180 days and at least one providing-module
+   minor release, whichever ends later) and migration-plan record format were
+   decided on 2026-12-17, design only (§4.2); no migration, removal or removal
+   date is authorized.
 4. The five-segment catalogue ID vs manifest `contractId` limit was measured
    on 2026-12-17 ([01](01-CATALOGUE-RECORD-DIALECT.md) §4.1) and owner design
    decisions were recorded the same day (design only): the catalogue pattern

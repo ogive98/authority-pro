@@ -6,7 +6,8 @@ detailed within the boundary approved by
 option A: one physical read model assembled by Runtime, seven logical views).
 The design is approved as baseline only; owner design decisions were recorded
 on 2026-12-17 for physical storage, availability query contract, freshness
-signal source and assembler placement (§6.1–§6.4).
+signal source, assembler placement and availability composition boundary
+(§6.1–§6.5), plus the `AUTHORIZATION_DENIED` vocabulary code (§4).
 No code is authorized.  
 **Delivery status:** DESIGN DOCUMENT ONLY. No projection, storage, assembler,
 endpoint, availability service or registry code exists. The read model is never
@@ -91,19 +92,23 @@ from "entitled but not authorized".
 | `COMPONENT_UNHEALTHY` | Health or readiness failed | Health signal |
 | `TENANT_CONTEXT_MISSING` | No valid tenant scope for a tenant capability | Tenant context |
 | `ENTITLEMENT_MISSING` | Not included in the tenant plan | Entitlement source |
+| `AUTHORIZATION_DENIED` | Access refused this caller, this action or this context | Access decision (recomputed) |
 
-The codes are a proposal vocabulary; mapping a failure to an HTTP status or an
-error body is part of the open availability query contract (§6) and is not
-decided here.
+The codes are the failure vocabulary carried by the §6.2 output envelope
+(`failure`, always present when `executable` is false). With the query contract
+decided as an internal read-only port without HTTP surface, no HTTP status
+mapping is introduced.
 
-Level C observation (2026-12-17): test 9 of the twelve conformance tests
-reported in `05-INERT-FIXTURES.md` §5 exercises this vocabulary on a
-test-only reference model and confirmed that the table has no code for an
-Access denial ("entitled but not authorized"): the reference evaluation reports
-state 4 `implemented handler` held, `executable: false`, missing state
-`authorized` and `failure: null`, while "authorized but not entitled" is
-`ENTITLEMENT_MISSING`. No code was invented; whether a distinct code is added
-to the vocabulary stays an owner decision.
+**Decision (design only) 2026-12-17, owner-delegated:** the gap observed in
+Level C is closed by adding a twelfth code, `AUTHORIZATION_DENIED`, distinct
+from `ENTITLEMENT_MISSING` (authorized but not entitled) and from
+`PERMISSION_UNDECLARED` (permission not declared). On the test-only reference
+evaluator of `tools/level-c-conformance.test.mjs`, an Access denial reports
+state 4 `implemented handler` held, missing state `authorized`,
+`executable: false` and `failure: AUTHORIZATION_DENIED`, while "authorized but
+not entitled" stays `ENTITLEMENT_MISSING`. This extends the design vocabulary
+only: no runtime code, endpoint or HTTP mapping exists, and the table keeps its
+proposal status until a read model is implemented.
 
 ## 5. Freshness, conflicts and rebuild
 
@@ -124,11 +129,12 @@ to the vocabulary stays an owner decision.
 
 ## 6. Design decisions and open items
 
-The read-model design is approved as design baseline only. Four owner design
+The read-model design is approved as design baseline only. Five owner design
 decisions were recorded on 2026-12-17 (design only): physical storage (§6.1),
-availability query contract (§6.2), freshness signal source (§6.3) and
-assembler placement (§6.4, option A). None of these decisions authorizes
-code, projection, storage, endpoint or persistence.
+availability query contract (§6.2), freshness signal source (§6.3),
+assembler placement (§6.4, option A) and availability composition boundary
+(§6.5). None of these decisions authorizes code, projection, storage, endpoint
+or persistence.
 
 ### 6.1 Physical storage / assembly form — DECIDED (design only) 2026-12-17
 
@@ -214,9 +220,45 @@ output envelope stays as designed and stays fail-closed: when an owner-owned
 state is not established, the evaluation names it as missing and returns
 `executable: false` rather than assuming a decision; `executable: true` cannot
 be produced by the port alone while `authorized` or `entitled` lack an
-owner-supplied input, and how owner decisions reach an availability evaluation
-(a separately approved edge or caller-side composition) stays a separate later
-owner decision. The Access-denial vocabulary gap noted in §4 stays open.
+owner-supplied input. How owner decisions reach an availability evaluation is
+decided in §6.5 (owner-delegated, design only). The Access-denial vocabulary
+gap noted in §4 is closed in §4 (design only).
+
+### 6.5 Availability composition boundary — DECIDED (design only) 2026-12-17
+
+**Owner decision (design only, owner-delegated) 2026-12-17:**
+
+- The Runtime query port of §6.2 returns **projection facts only**: the states
+  the projector can establish from compiled declarations, health and freshness
+  signals (states 1–4, handler evidence, freshness, conflicts) and the list
+  of owner-owned states that no input established.
+- The port never establishes `authorized` or `entitled` itself and never
+  returns `executable: true` on its own while those owner states have no
+  owner-supplied input. Missing owner input fails closed with the matching
+  code of §4: `AUTHORIZATION_DENIED` when Access did not authorize the
+  caller, action or context; `ENTITLEMENT_MISSING` when no entitlement owner
+  confirmed the tenant plan.
+- **Currently executable** is composed only at the enforcement point that
+  holds the caller's Access decision on the request path (the caller context
+  of §6.2 carries the tenant or organization identifier only, never a
+  credential, token or decision). Access applies its decision as it already
+  guards Runtime's inventory endpoint today — from its own request path,
+  without a Runtime-to-Access edge in either direction.
+- No new root, manifest field, named export, credential, token cache, HTTP
+  surface or cached grant is introduced. A cached or precomputed "executable"
+  value is never returned as a grant.
+- Entitlement stays a future owner (none exists); until such an owner supplies
+  entitlement facts, every capability stays `ENTITLEMENT_MISSING` for the
+  composition, never available.
+- If a later design wants owner states delivered to Runtime through a
+  mechanism (for example a named export or an approved event mechanism), that
+  is a separate owner decision with its own architecture review — it does not
+  follow from this boundary.
+
+Consequence: the §6.2 envelope keeps `executable` and `failure`; the port
+fills `executable: false` with the missing owner state named when owner input
+is absent, and only the enforcement point that holds both the port answer and
+the Access decision may treat a capability as currently executable.
 
 ## 7. Security review
 
@@ -240,10 +282,11 @@ of this read model. The read-model-specific tests listed in ADR-0029 §9 (no
 second writer, no new cross-root edge, runtime availability, the read model
 cannot activate a runtime path) remain `NOT WRITTEN` because no read model
 exists. The read model design is `À CONCEVOIR`; nothing in this document is
-implemented or accepted beyond the design-baseline approval and the §6.1–§6.4
+implemented or accepted beyond the design-baseline approval and the §6.1–§6.5
 design decisions of 2026-12-17, which authorize no code, projection, storage or
-endpoint. How owner-established states reach an availability evaluation
-remains open.
+endpoint. The §4 failure vocabulary is extended by `AUTHORIZATION_DENIED` and
+how owner-established states reach an availability evaluation is decided in
+§6.5 — both design only, owner-delegated on 2026-12-17.
 
 ## Related documents
 

@@ -74,7 +74,7 @@ lifecycle value is `extensions.lifecycle.state` when that block is present.
 | `publisher` | string | Non-empty owner reference (publisher of the record) |
 | `owner` | string | Single authoritative owner reference (§5); not both `owner` and `publisher` may disagree on accountability |
 | `domain` | string | 1–64 characters, lowercase technical token |
-| `componentType` | string | Closed enum of the twenty-two canonical types, §6 |
+| `componentType` | string | Closed enum of the twenty-three canonical types, §6 |
 | `family` | string | Closed enum `F01`–`F12`, §6 |
 | `version` | string | Exact three-part version of the described component |
 | `contractVersion` | string | Exact three-part version; for a capability record this is the UCC contract version |
@@ -194,7 +194,7 @@ schema file or runtime validator exists, and no manifest change was made.
 
 ## 6. Closed enumerations
 
-### 6.1 Component types (twenty-two, blueprint §5.1)
+### 6.1 Component types (twenty-three, blueprint §5.1)
 
 `Platform Foundation`, `Platform Engine`, `Business Module`, `Submodule`,
 `Capability`, `Functionality`, `Builder`, `Studio`, `Application`, `Portal`,
@@ -202,10 +202,11 @@ schema file or runtime validator exists, and no manifest change was made.
 `Country Pack`, `Data Entity`, `Event`, `Command`, `Query`, `Policy`,
 `Resource`.
 
-Count note (Level C, 2026-12-17): the heading says twenty-two while blueprint
-§5.1 and the enumeration above name twenty-three component types; the test-only
-validator accepts exactly the twenty-three listed names. The heading wording is
-left unchanged because the approved dialect contents were not to be edited.
+Count note (2026-12-17, wording correction): the heading previously said
+twenty-two while blueprint §5.1 and the enumeration above name twenty-three
+component types; the heading now reads twenty-three and the test-only validator
+accepts exactly the listed names. The enumeration and the closed contents are
+unchanged.
 
 ### 6.2 Product families (twelve, blueprint §3)
 
@@ -293,7 +294,7 @@ file exists.
    otherwise rejected.
 3. `id` matches §4 and is unique across the catalogue; a duplicate is rejected
    (`CAPABILITY_AMBIGUOUS` in the read model) and no winner is picked silently.
-4. `componentType` is one of the twenty-two types; `family` is one of `F01`–`F12`.
+4. `componentType` is one of the twenty-three types; `family` is one of `F01`–`F12`.
 5. `owner` is a single non-empty owner reference; conflicting owners fail closed
    (`OWNERSHIP_CONFLICT`).
 6. `status` is one of the four principal statuses; `EXISTANT` without a concrete

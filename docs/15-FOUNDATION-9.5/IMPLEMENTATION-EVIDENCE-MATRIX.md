@@ -62,7 +62,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 113 passing across 16 files (local rerun 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 370 passing (local 2026-12-17, adding thirty-three test-only Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
-| Documentation validation | 0 errors, 120 documents, 1606 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 121 documents, 1607 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; re-executed on the fixed copy `authority_pro_copy_rehearsal` 2026-12-16 (G3: L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle/reset/sessions, retention and integrity anchor/verify MATCH); main database unchanged at V1 and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, copy modes, `environment:verify` |
 | Browser journeys (eleven, L08 item 13) | 11 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-11 (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky), every journey annotated by a DOM digest; re-executed on the fixed copy 2026-12-16 in G3 (`L07_UI_JOURNEYS_OK journeys=11 database=authority_pro_copy_rehearsal`); earlier two-journey runs on 2026-12-01 and 2026-12-03 remain recorded above; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
 
@@ -157,15 +157,24 @@ in some documents; the drift is recorded in the
   only): option A, inside the existing runtime root adjacent to the L06
   catalogue assembler, compiled declaration resources at startup, no new root,
   edge, named export or manifest field; the remaining read-model open
-  questions stay open. Later on 2026-12-17, under a separate explicit owner go naming
+  questions stay open at that point (later decided design-only, see below). Later on 2026-12-17, under a separate explicit owner go naming
   Level C, the test-only fail-closed catalogue validator, the eight inert
   fixtures and the twelve register §11 conformance tests were delivered under
   `tools/` only and pass locally (`npm test` 370/370, `npm run check:docs`
   green; F-01/F-02 PASS, F-03–F-08 REJECT with the expected codes; manifest
-  `0.1.0` schema SHA-256 unchanged); no runtime validator, schema file,
-  projection, storage, endpoint or database action exists, and Level B stays
-  approved as design baseline only, not exited. None of these records
-  authorizes execution.
+  `0.1.0` schema SHA-256 unchanged). Later still on 2026-12-17, under the
+  owner-delegated next batch of recommended design decisions (design only),
+  recorded: the availability composition boundary (03 §6.5), the twelfth
+  failure code `AUTHORIZATION_DENIED` (03 §4, exercised on the test-only
+  reference evaluator), the compatibility tuple record format and deprecation
+  window with migration-plan record (04 §4.1–§4.2), the component-type wording
+  correction to twenty-three (01 §6), the **Level B exit at design level only**
+  (00 §3), and the Level C contract design in
+  `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` (eight
+  contracts, all `À CONCEVOIR`, Level C not started in code). No runtime
+  validator, schema file, projection, assembler, endpoint, storage, registry
+  code, migration or database action exists; none of these records authorizes
+  code or execution; remote CI stayed billing-blocked on 2026-12-17.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

@@ -80,7 +80,7 @@ function evaluateAvailability(input) {
     : !compatible ? 'CONTRACT_INCOMPATIBLE'
     : !dependencySatisfied ? 'DEPENDENCY_UNSATISFIED'
     : !handlerBound ? 'IMPLEMENTATION_ABSENT'
-    : accessDecision !== true ? null
+    : accessDecision !== true ? 'AUTHORIZATION_DENIED'
     : !entitled ? 'ENTITLEMENT_MISSING'
     : !tenantContextValid ? 'TENANT_CONTEXT_MISSING'
     : !healthy ? 'COMPONENT_UNHEALTHY'
@@ -237,7 +237,8 @@ test('conformance 9 — prove authorization is evaluated even when entitlement a
   assert.equal(entitledWithFlag.executable, false);
   assert.ok(entitledWithFlag.missingStates.includes('authorized'));
   assert.ok(entitledWithFlag.heldStates.includes('implemented handler'));
-  assert.equal(entitledWithFlag.failure, null);
+  assert.equal(entitledWithFlag.failure, 'AUTHORIZATION_DENIED');
+  assert.notEqual(entitledWithFlag.failure, 'ENTITLEMENT_MISSING');
   const authorizedNotEntitled = evaluateAvailability({ ...GREEN, entitled: false, featureFlag: true });
   assert.equal(authorizedNotEntitled.executable, false);
   assert.equal(authorizedNotEntitled.failure, 'ENTITLEMENT_MISSING');
@@ -259,6 +260,7 @@ test('conformance 10 — prove a stale, ambiguous or unhealthy provider never re
     [{ handlerBound: false }, 'IMPLEMENTATION_ABSENT'],
     [{ tenantContextValid: false }, 'TENANT_CONTEXT_MISSING'],
     [{ entitled: false }, 'ENTITLEMENT_MISSING'],
+    [{ accessDecision: false }, 'AUTHORIZATION_DENIED'],
   ];
   for (const [override, code] of cases) {
     const result = evaluateAvailability({ ...GREEN, ...override });
@@ -266,7 +268,7 @@ test('conformance 10 — prove a stale, ambiguous or unhealthy provider never re
     assert.equal(result.failure, code);
     assert.equal(result.heldStates.includes('currently executable'), false);
   }
-  assert.equal(new Set(cases.map(([, code]) => code)).size, 11);
+  assert.equal(new Set(cases.map(([, code]) => code)).size, 12);
 });
 
 // Register §11 test 11
@@ -290,6 +292,7 @@ test('conformance 11 — prove an AI tool call uses the same permission path as 
   const deniedHuman = evaluateAvailability({ ...GREEN, callerKind: 'human', accessDecision: false });
   assert.deepEqual(deniedTool, deniedHuman);
   assert.equal(deniedTool.executable, false);
+  assert.equal(deniedTool.failure, 'AUTHORIZATION_DENIED');
   assert.ok(deniedTool.missingStates.includes('authorized'));
   assert.equal(evaluateAvailability.length, 1);
 });

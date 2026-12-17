@@ -692,8 +692,8 @@ the owner declares Level A closed.
 | Level | Purpose | Entry condition | Exit evidence | Current |
 |---|---|---|---|---|
 | A | Protect and qualify the Foundation | Existing approvals | Foundation closure: H09 decision executed or formally re-scoped, real-volume acceptance, Standard/PITR position, X-01 resolution | OPEN; H09 deferred |
-| B | Universal contracts and metadata | A closed or owner-authorized contract-only work | Approved catalogue schema, UCC, registry ownership, dependency and compatibility rules; inert technical fixtures validated | PREPARATION ONLY |
-| C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | NOT STARTED |
+| B | Universal contracts and metadata | A closed or owner-authorized contract-only work | Approved catalogue schema, UCC, registry ownership, dependency and compatibility rules; inert technical fixtures validated | EXIT RECORDED AT DESIGN LEVEL ONLY (2026-12-17, owner-delegated); no code authorized |
+| C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | NOT STARTED IN CODE; contract design prepared design-only (2026-12-17) |
 | D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | NOT STARTED |
 | E | Authority Studio and builders | D approved | Valid artifact generation, validation, preview/simulation, publication approval, traceability | NOT STARTED |
 | F | AI and agents | E approved; AI Gateway and tool authorization contracts | Provider abstraction, tool discovery, configurator, agent builder/runtime, governance and metering | NOT STARTED |
@@ -703,9 +703,15 @@ the owner declares Level A closed.
 
 Level A is not closed. The H09 off-site drill was deferred by the owner on
 2026-12-12; a deferred drill is not partial proof. Real-volume acceptance,
-Standard/PITR and X-01 remain open. Level B documentation may proceed because
+Standard/PITR and X-01 remain open. Level B documentation proceeded because
 the owner selected "contracts first"; that is not permission to implement the
-contracts in code.
+contracts in code. On 2026-12-17 the owner delegated the next batch of
+recommended design decisions: Level B is recorded as exited at design level
+only (approved catalogue schema, UCC, registry ownership, dependency and
+compatibility rules, inert technical fixtures validated by test-only tooling
+under `tools/`), with no runtime artifact and no code authorized; a Level C
+contract design is prepared design-only under `docs/18-LEVEL-C-EXTENSIBILITY/`
+and Level C remains not started.
 
 ## 24. Acceptance criteria
 
