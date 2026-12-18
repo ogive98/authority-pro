@@ -5,11 +5,14 @@ prepared 2026-12-16 under
 [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md) (approved 2026-12-14,
 option A) and the Level B design opening (closure decision D5 option A). The
 approval covers the design only and authorizes no code.  
-**Delivery status:** DESIGN DOCUMENT ONLY. No code, schema file, validator,
-contract engine, handler registry or runtime loading exists. The UCC is
+**Delivery status:** DESIGN DOCUMENT PLUS TEST-ONLY VALIDATOR AND BOUNDED
+RUNTIME RECORD VALIDATOR. No schema file, contract engine, handler registry or
+runtime loading path exists beyond the Level C slice 1 startup validation
+(2026-12-18, inside the existing `runtime` root: `CatalogueRecordValidator`
+enforces the record constraints and mutation rules fail-closed). The UCC is
 expressed as catalogue record content
 ([01 — Catalogue record dialect](01-CATALOGUE-RECORD-DIALECT.md)); it is never
-activated by any runtime path.  
+activated by any runtime path and grants nothing.  
 **Status of every capability named below:** `DOCUMENTÉ` or `À CONCEVOIR` only.
 
 ## 1. Scope

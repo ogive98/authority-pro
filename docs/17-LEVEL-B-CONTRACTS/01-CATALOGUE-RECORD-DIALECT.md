@@ -10,10 +10,15 @@ no schema or runtime code is created. **Level C executed 2026-12-17** under a
 separate explicit owner go: a test-only fail-closed validator,
 `tools/catalogue-record-validator.mjs`, enforces the rules below; it is never
 imported by application runtime code and grants nothing.  
-**Delivery status:** DESIGN DOCUMENT PLUS TEST-ONLY VALIDATOR. No schema file,
-runtime validator, endpoint, storage, registry code or loader exists
-(`tools/level-c-fixtures.mjs` and `tools/level-c-conformance.test.mjs` are test
-tooling only, see `docs/17-LEVEL-B-CONTRACTS/05-INERT-FIXTURES.md` §6). The frozen manifest `0.1.0` is
+**Delivery status:** DESIGN DOCUMENT PLUS TEST-ONLY VALIDATOR AND BOUNDED
+RUNTIME VALIDATOR. No schema file, endpoint, storage, HTTP registry surface or
+packaged catalogue record resource exists (`tools/level-c-fixtures.mjs` and
+`tools/level-c-conformance.test.mjs` are test tooling only, see
+`docs/17-LEVEL-B-CONTRACTS/05-INERT-FIXTURES.md` §6). Under a separate
+explicit owner go, Level C slice 1 (2026-12-18) added a fail-closed runtime
+validator and startup registration projection inside the existing `runtime`
+root (`CatalogueRecordValidator`, `CapabilityRegistryAssembler`; see
+`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12). The frozen manifest `0.1.0` is
 not edited, reinterpreted or extended.  
 **Dialect name and version (confirmed as design baseline 2026-12-17):**
 `authority-catalogue-record` `0.1.0` (initial version; the number shares digits
@@ -86,8 +91,9 @@ lifecycle value is `extensions.lifecycle.state` when that block is present.
 All levels are closed: unknown root or nested properties are rejected. No
 custom-properties container exists. Proposed record size cap: 64 KiB, aligned
 with the manifest descriptor cap; since the 2026-12-17 Level C execution the
-test-only validator enforces it (`RECORD_OVERSIZED`), while no runtime enforces
-it.
+test-only validator enforces it (`RECORD_OVERSIZED`); since Level C slice 1
+(2026-12-18) the runtime validator and loader enforce it at startup
+(`RECORD_OVERSIZED`).
 
 ## 4. Catalogue identifier namespace
 
@@ -180,8 +186,9 @@ segments must sum to ≤ 115 characters so the total stays ≤ 128; (3) the
 catalogue and manifest namespaces stay separate, with no 1:1 mapping to
 `contractId`, the read-model mapping remaining the only bridge. The tightened
 pattern and budget are design rules only: since the 2026-12-17 Level C
-execution the test-only validator enforces them (`INVALID_IDENTIFIER`), no
-schema file or runtime validator exists, and no manifest change was made.
+execution the test-only validator enforces them (`INVALID_IDENTIFIER`); since
+Level C slice 1 (2026-12-18) the runtime validator enforces them at startup
+too; no schema file exists and no manifest change was made.
 
 ## 5. Ownership
 
@@ -321,9 +328,12 @@ file exists.
 Since the 2026-12-17 Level C execution a test-only validator implements these
 rules (`tools/catalogue-record-validator.mjs`, exercised by
 `tools/level-c-conformance.test.mjs`); the fixtures of
-`05-INERT-FIXTURES.md` §2 PASS or are rejected as stated. No runtime validator,
-schema file or registry code exists; rule 14 is unchanged: the validator only
-accepts or rejects data.
+`05-INERT-FIXTURES.md` §2 PASS or are rejected as stated. Since Level C slice 1
+(2026-12-18, separate explicit owner go) a fail-closed runtime validator and
+startup registration projection exist inside the `runtime` root
+(`CatalogueRecordValidator`, `CapabilityRegistryAssembler`); no schema file
+exists; rule 14 is unchanged: validation only accepts or rejects data and
+registration never grants.
 
 ## 10. Security review (abuse cases and controls)
 
@@ -338,14 +348,19 @@ accepts or rejects data.
 
 ## 11. What does not exist yet
 
-No schema file, no runtime validator, no machine-checked fixture in application
-paths, no storage, no endpoint, no registry code. Test-only Level C tooling
-exists under `tools/` since 2026-12-17 (validator, inert fixture data and
-conformance tests, `05-INERT-FIXTURES.md` §6). Proposed record content is
-not proof of anything: a record remains `DOCUMENTÉ` until repository
-implementation evidence exists. Machine validation of the fixtures in
-[05](05-INERT-FIXTURES.md) is exercised by the repository tool suite; no
-runtime loading is authorized.
+No schema file, no machine-checked fixture in application paths, no storage, no
+endpoint, no HTTP registry surface, no packaged catalogue record resource.
+Test-only Level C tooling exists under `tools/` since 2026-12-17 (validator,
+inert fixture data and conformance tests, `05-INERT-FIXTURES.md` §6). Since
+Level C slice 1 (2026-12-18, separate explicit owner go) a fail-closed runtime
+validator and startup registration projection exist inside the existing
+`runtime` root; dependency resolution, lifecycle evaluation, version
+compatibility, trust verification, package validation and the remaining
+registry read views do not exist. Proposed record content is not proof of
+anything: a record remains `DOCUMENTÉ` until repository implementation evidence
+exists. Machine validation of the fixtures in
+[05](05-INERT-FIXTURES.md) is exercised by the repository tool suite; runtime
+loading beyond the bounded slice 1 startup scan is not authorized.
 
 ## Related documents
 

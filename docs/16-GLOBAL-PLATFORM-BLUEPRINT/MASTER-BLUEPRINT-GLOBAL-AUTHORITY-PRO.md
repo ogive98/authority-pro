@@ -710,8 +710,14 @@ recommended design decisions: Level B is recorded as exited at design level
 only (approved catalogue schema, UCC, registry ownership, dependency and
 compatibility rules, inert technical fixtures validated by test-only tooling
 under `tools/`), with no runtime artifact and no code authorized; a Level C
-contract design is prepared design-only under `docs/18-LEVEL-C-EXTENSIBILITY/`
-and Level C remains not started.
+contract design is prepared design-only under `docs/18-LEVEL-C-EXTENSIBILITY/`.
+On 2026-12-18 two bounded Level C slices were executed under separate explicit
+owner goes: slice 0 (test-only tooling under `tools/`) and slice 1 (fail-closed
+runtime catalogue-record validator, startup classpath scan and single-writer
+capability registration projection inside the existing `runtime` root; no HTTP
+surface, no packaged record resource, no grant). Level C is not exited;
+dependency resolution, lifecycle plan, version compatibility, trust boundary
+and technical package validation remain not started.
 
 ## 24. Acceptance criteria
 

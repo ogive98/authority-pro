@@ -182,8 +182,13 @@ Freshness is evaluated at query time; stale evidence is reported
 **Owner decision (design only) 2026-12-17:** option A is selected — the
 assembler lives inside the existing `runtime` root, adjacent to the L06
 catalogue assembler, fed by compiled provider-owned declaration resources at
-startup. No code, assembler, projection or endpoint is authorized; the
-consequences below stay recorded and open.
+startup. No code, assembler, projection or endpoint is authorized by this
+decision; the consequences below stay recorded and open. Amendment 2026-12-18:
+under a separate explicit owner go, Level C slice 1 implemented option A for
+registration only (startup scan, runtime validator, single-writer registration
+projection in `runtime`; see
+`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12); no read
+query port or endpoint exists.
 
 **Proposal record (prepared and decided 2026-12-17 — authorizes no code).**
 The proposal is grounded in the delivered architecture: the five roots
@@ -273,20 +278,30 @@ the Access decision may treat a capability as currently executable.
 
 ## 8. Status and evidence
 
-No assembler, projection, availability service, endpoint or registry code
-exists. Under the separate Level C owner go of 2026-12-17, the twelve
-conformance tests of the extension contract register §11 were written in
+Under the separate Level C owner go of 2026-12-17, the twelve conformance tests
+of the extension contract register §11 were written in
 `tools/level-c-conformance.test.mjs` and pass locally; tests 9–12 use a
 test-only reference model of §3–§4 inside the test file, not an implementation
-of this read model. The read-model-specific tests listed in ADR-0029 §9 (no
-second writer, no new cross-root edge, runtime availability, the read model
-cannot activate a runtime path) remain `NOT WRITTEN` because no read model
-exists. The read model design is `À CONCEVOIR`; nothing in this document is
-implemented or accepted beyond the design-baseline approval and the §6.1–§6.5
-design decisions of 2026-12-17, which authorize no code, projection, storage or
-endpoint. The §4 failure vocabulary is extended by `AUTHORIZATION_DENIED` and
-how owner-established states reach an availability evaluation is decided in
-§6.5 — both design only, owner-delegated on 2026-12-17.
+of this read model. Since Level C slice 1 (2026-12-18, separate explicit owner
+go), a bounded registration projection exists inside the `runtime` root:
+`CapabilityRegistryAssembler` (single writer) and
+`ClasspathCapabilityRegistryLoader` produce the immutable in-memory
+registration facts (registered capability entries, registered UI contributions
+and bounded per-declaration results with states `DECLARED -> VALIDATED ->
+REGISTERED`) from compiled catalogue records and frozen manifests. No
+availability service, read query port (§6.2), dependency-resolution view,
+lifecycle view, compatibility view, endpoint or storage exists, and no second
+writer or cross-root edge was added. The read-model-specific tests listed in
+ADR-0029 §9 (no second writer, no new cross-root edge, runtime availability,
+the read model cannot activate a runtime path) remain `NOT WRITTEN` beyond the
+slice 1 unit tests because no read query port exists. The read model design is
+`À CONCEVOIR` beyond the slice 1 registration projection; nothing in this
+document is implemented or accepted beyond the design-baseline approval, the
+§6.1–§6.5 design decisions of 2026-12-17 and the bounded slice 1 execution
+record of `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12.
+The §4 failure vocabulary is extended by `AUTHORIZATION_DENIED` and how
+owner-established states reach an availability evaluation is decided in §6.5 —
+both design only, owner-delegated on 2026-12-17.
 
 ## Related documents
 

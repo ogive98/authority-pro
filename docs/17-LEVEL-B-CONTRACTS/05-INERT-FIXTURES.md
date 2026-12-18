@@ -8,10 +8,14 @@ file in application paths. **Level C executed 2026-12-17** under a separate
 explicit owner go naming Level C: a fail-closed test-only validator, the eight
 inert records as test-only data and the twelve conformance tests exist under
 `tools/` only and are never imported by application runtime code.  
-**Delivery status:** TEST-ONLY TOOLING. `tools/catalogue-record-validator.mjs`,
-`tools/level-c-fixtures.mjs` and `tools/level-c-conformance.test.mjs` exist; no
-`.json` fixture file is added to the repository; no runtime loading, registry
-code, storage, endpoint or schema file exists.  
+**Delivery status:** TEST-ONLY TOOLING PLUS BOUNDED SLICE 1 RUNTIME VALIDATION.
+`tools/catalogue-record-validator.mjs`, `tools/level-c-fixtures.mjs` and
+`tools/level-c-conformance.test.mjs` exist; no `.json` fixture file is added to
+the repository; no storage, endpoint or schema file exists. Level C slice 1
+(2026-12-18, separate explicit owner go) added inside the existing `runtime`
+root a fail-closed runtime catalogue-record validator and a startup registration
+projection whose packaged scan is empty; these inert fixtures are never loaded,
+activated or referenced by that or any runtime path.  
 **Inertness:** these examples are never loaded, activated or referenced by any
 runtime path.
 

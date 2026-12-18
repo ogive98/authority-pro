@@ -7,14 +7,21 @@ The owner-delegated instruction of 2026-12-17 asked for the next batch of
 recommended design steps to be decided without blocking; it authorizes no
 code and no execution, and the Level C implementation entry remains a separate
 owner decision.
-**Delivery status:** DESIGN DOCUMENT ONLY. No descriptor family, registration
-code, resolver, lifecycle engine, compatibility checker, UI contribution
-loader, trust verification, package validator, endpoint, storage, migration or
-runtime loading exists. Exception recorded 2026-12-18: slice 0 of §12 was
-executed as test-only tooling under a separate explicit owner go (validators
-and inert fixtures under `tools/`, never imported by application code).
-**Status:** `À CONCEVOIR` for every contract below; nothing in this document is
-`EXISTANT` or `DOCUMENTÉ` beyond this design text.
+**Delivery status:** DESIGN DOCUMENT WITH TWO EXECUTED EXCEPTIONS. Slice 0 of
+§12 was executed on 2026-12-18 as test-only tooling under `tools/` (validators
+and inert fixtures, never imported by application code). Slice 1 of §12 was
+executed on 2026-12-18 under a separate explicit owner go inside the existing
+`runtime` root: fail-closed runtime validator of catalogue records, startup
+classpath scan and single-writer capability registration projection
+(`CatalogueRecordValidator`, `CapabilityRegistry`, `CapabilityRegistryAssembler`,
+`ClasspathCapabilityRegistryLoader`, `CapabilityRegistryConfiguration`). No
+dependency resolver, lifecycle engine, compatibility checker, trust
+verification, UI route loader, technical package validator, endpoint, storage,
+migration, schema file or packaged catalogue record resource exists.
+**Status:** `À CONCEVOIR` for every contract below except the bounded slice 1
+implementation of §2, §3 and the startup validation of §7; nothing in this
+document is `EXISTANT` or `DOCUMENTÉ` beyond this design text, and Level C is
+not exited.
 **Authority:** ADR-0029, ADR-0030, ADR-0032, ADR-0034, blueprint §23,
 extension contract register §11.
 
@@ -73,13 +80,20 @@ platform.
   descriptor; no partial acceptance.
 - **Single validation reference:** `tools/catalogue-record-validator.mjs`
   (test-only, Level C 2026-12-17) remains the reference for the catalogue
-  record; a runtime validator is not authorized by this document.
+  record. Since slice 1 (2026-12-18, separate explicit owner go) a fail-closed
+  runtime port validates records at startup from
+  `classpath*:authority-pro/catalogue-records/*.json`; no record resource is
+  packaged yet, so the packaged scan yields an empty healthy registry, and
+  startup is never partial.
 - **Ownership:** the provider owns its descriptor content; the platform owns
   the schema. Neither side edits the other; a descriptor never changes the
   schema it is validated against.
 - **Never:** execute, instantiate a class, open a route, load code, grant a
   permission, entitlement or activation.
-- **Status:** `À CONCEVOIR` (design prepared 2026-12-17).
+- **Status:** `À CONCEVOIR` as full contract; **slice 1 executed 2026-12-18**
+  (§12): runtime validator and startup scan inside the `runtime` root, bounded
+  codes, no schema file, no packaged record resource, no validation HTTP
+  surface.
 
 ## 3. Capability registration
 
@@ -104,7 +118,11 @@ registry projection without ever turning registration into a grant.
   No registration HTTP endpoint, no runtime unregister or swap in the design
   baseline.
 - **Never:** authorize, entitle, activate, install or execute a capability.
-- **Status:** `À CONCEVOIR` (design prepared 2026-12-17).
+- **Status:** `À CONCEVOIR` as full registry read model; **slice 1 executed
+  2026-12-18** (§12): single writer `CapabilityRegistryAssembler` builds the
+  immutable in-memory registration projection (`DECLARED -> VALIDATED ->
+  REGISTERED`) at startup, rejects per declaration with bounded codes, and
+  exposes no HTTP surface, no read query port and no grant.
 
 ## 4. Dependency resolution
 
@@ -196,7 +214,12 @@ contribution contract reuses the entry shape already frozen in manifest
   code (ADR-0008).
 - **Conformance:** a UI contribution never widens permissions or data
   ownership (conformance tests 4 and 12).
-- **Status:** `À CONCEVOIR` (shape fixed design-only 2026-12-17; no code).
+- **Status:** `À CONCEVOIR` as full UI contract; **slice 1 executed 2026-12-18**
+  (§12): manifest `ui.contributions[]` entries are re-validated for shape
+  (`navigation` only, symbolic `routeKey`, permission ID format), resolved
+  against declared permissions (`PERMISSION_UNDECLARED` otherwise) and
+  projected into the registration projection; no UI loader, no route opening
+  and no authorization exists.
 
 ## 8. Trust boundary
 
@@ -252,41 +275,45 @@ checks, and what a successful validation does not mean.
 
 | Blueprint §23 Level C exit item | Contract section | Status on 2026-12-17 |
 |---|---|---|
-| Governed descriptors | §2 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code |
-| Capability registration | §3 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code |
+| Governed descriptors | §2 | SLICE 1 BOUNDED IMPLEMENTATION 2026-12-18 — runtime validator and startup scan exist; no schema file, no packaged record resource; full contract `À CONCEVOIR` |
+| Capability registration | §3 | SLICE 1 BOUNDED IMPLEMENTATION 2026-12-18 — single-writer registration projection (`DECLARED -> VALIDATED -> REGISTERED`); no read query port, endpoint or grant; full read model `À CONCEVOIR` |
 | Dependency resolution | §4 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code |
 | Lifecycle plan | §5 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code |
 | Version compatibility | §6 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code |
-| UI contribution | §7 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code |
+| UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; no UI loader or route opening; full contract `À CONCEVOIR` |
 | Trust boundary | §8 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code |
 | Technical package validation | §9 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code |
 
-Level C is **designed, not started**: no exit evidence exists in code and
-Level C is not exited.
+Level C is **not exited**: slice 0 (test-only tooling) and slice 1 (bounded
+descriptors/registration slice inside `runtime`) exist on 2026-12-18, but no
+dependency resolver, lifecycle engine, compatibility checker, trust
+verification or package validator exists; Level C exit evidence in code stays
+unmet.
 
 ## 11. Open items before any Level C implementation
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICE 0 ONLY** — test-only validators and inert fixtures under `tools/` executed (see §12); slices 1–4 remain NOT AUTHORIZED |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICE 0 (test-only tooling) AND SLICE 1 (bounded runtime descriptors and registration, see §12)**; slices 2–4 remain NOT AUTHORIZED |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
-| Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | NOT DECIDED — separate design decision |
+| Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Provenance and signature mechanism for the trust boundary | NOT DECIDED — no key infrastructure action authorized |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
-## 12. Level C implementation plan sketch (slice 0 executed test-only 2026-12-18; slices 1–4 NOT AUTHORIZED)
+## 12. Level C implementation plan sketch (slices 0 and 1 executed 2026-12-18; slices 2–4 NOT AUTHORIZED)
 
 Prepared 2026-12-17 as a written proposal, on the model of the Level B Level C
 plan sketch that only became executable after a separate explicit owner go.
-Slice 0 was executed on 2026-12-18 under an explicit owner go naming it; slices
-1–4 remain proposals and nothing in them is authorized. The sketch exists so
-that a later owner go can name a bounded scope.
+Slice 0 was executed on 2026-12-18 under an explicit owner go naming it; slice
+1 was executed later on 2026-12-18 under a separate explicit owner go naming
+it. Slices 2–4 remain proposals and nothing in them is authorized. The sketch
+exists so that a later owner go can name a bounded scope.
 
 | Slice | Scope | Notes |
 |---|---|---|
 | 0 | Test-only inert fixtures and checks for the Level C records (tuple record, migration-plan record, lifecycle transition, UI contribution entry, package record) under `tools/` | **EXECUTED TEST-ONLY 2026-12-18** under explicit owner go — `tools/level-c-records-validator.mjs`, `tools/level-c-slice0-fixtures.mjs`, `tools/level-c-slice0.test.mjs`; never imported by application code |
-| 1 | Governed descriptors and capability registration inside the existing `runtime` root: validate catalogue records and UI contributions at startup, single registry writer, `declared -> validated -> registered`, duplicates fail closed (`CAPABILITY_AMBIGUOUS`, `OWNERSHIP_CONFLICT`) | NOT AUTHORIZED — follows the `03` §6.4 startup-scan pattern; architecture tests must stay green (five roots, one edge); no new named export, manifest field or HTTP surface |
+| 1 | Governed descriptors and capability registration inside the existing `runtime` root: validate catalogue records and UI contributions at startup, single registry writer, `declared -> validated -> registered`, duplicates fail closed (`CAPABILITY_AMBIGUOUS`, `OWNERSHIP_CONFLICT`) | **EXECUTED 2026-12-18** under explicit owner go — runtime validator, startup classpath scan and single-writer registration projection inside `runtime`; no new root, edge, named export, manifest field, HTTP surface, packaged record resource or grant (execution record below) |
 | 2 | Read-only dependency resolution and lifecycle-plan evaluation over registered entries: exact-only, DAG, deterministic diagnostics, nine metadata states | NOT AUTHORIZED — query behaviour only; no solver, no activation, no data deletion |
 | 3 | Version compatibility over recorded tuples and technical package validation at build time (`PASS`/`REJECT` with codes) | NOT AUTHORIZED — untested tuple not compatible; `PASS` is never install, activation or entitlement |
 | 4 | Trust boundary provenance and signature checks | NOT AUTHORIZED — last slice; depends on the provenance/signature decision, which is not taken and authorizes no key action |
@@ -308,6 +335,51 @@ that a later owner go can name a bounded scope.
   `deprecationDeclaredAt` and `windowEndsAt` alone and stays an owner
   verification duty; `consumerActions[]` entries are prose (max 512
   characters) while every other reference field is a single token.
+- **Slice 1 execution record (2026-12-18, explicit owner go):**
+  `backend/src/main/java/com/authoritypro/platform/runtime/application/`:
+  `CatalogueRecordValidator` (fail-closed port of the reference dialect: closed
+  16-field envelope, 13 closed extension blocks, identifier pattern and segment
+  budget, exact three-part versions, evidence and lifecycle agreement,
+  mutation declaration rules, prohibited-content scan; bounded codes, record
+  content never echoed), `CatalogueRecord` and `CatalogueRecordException`;
+  `CapabilityRegistry` (immutable projection with `CapabilityEntry`,
+  `UiContributionEntry`, `RegistrationResult`, `RegistrationState`,
+  `DescriptorFamily`, `Outcome`) and `CapabilityRegistryAssembler` (single
+  writer: per-record rejection, duplicate ids reject every declaration with
+  `CAPABILITY_AMBIGUOUS` and add `OWNERSHIP_CONFLICT` when owners differ,
+  undeclared permissions reject with `PERMISSION_UNDECLARED`, UI contributions
+  from the frozen manifests are validated for shape and declared permission
+  and projected). `backend/src/main/java/com/authoritypro/platform/runtime/infrastructure/registry/`:
+  `ClasspathCapabilityRegistryLoader` (default scan
+  `classpath*:authority-pro/catalogue-records/*.json`, bounded 64 KiB + 1 read
+  so over-limit records are per-record `RECORD_OVERSIZED` rejections, unreadable
+  resource set yields `DESCRIPTORS_UNREADABLE`, unavailable module catalogue
+  yields `MODULE_CATALOGUE_UNAVAILABLE`) and `CapabilityRegistryConfiguration`
+  (`@Bean capabilityRegistry`). No new root, edge, named export, manifest
+  field, HTTP endpoint, health indicator, schema file, migration, dependency or
+  packaged catalogue record resource: the packaged scan is empty and healthy;
+  record content remains provider-owned. Backend tests
+  `backend/src/test/java/com/authoritypro/registry/` add `CatalogueRecordValidatorTest`
+  (9), `CapabilityRegistryTest` (12) and `ClasspathCapabilityRegistryLoaderTest`
+  (3), with a test-only fixture resource under
+  `backend/src/test/resources/authority-pro/registry-fixtures/`. Local
+  `node tools/check-backend.mjs --offline` with the portable Temurin 21.0.13+9
+  JDK is BUILD SUCCESS: 307 unit/architecture/contract tests and 8 packaged
+  tests, Spotless, JaCoCo gate and the five-roots/one-edge architecture test
+  green. The tool suite is unchanged (383/383). Manifest `0.1.0` and its schema
+  are untouched (SHA-256 `58229fe2fd3699ed3dc278da55305417041494614068b4b7954522b49c56fce7`).
+  Validation is local only; remote CI stays billing-blocked.
+- **Slice 1 observations for later slices:** UI contribution permissions are
+  resolved against the union of permission ids declared across the compiled
+  manifests, not only the owning manifest; shape failures stop a declaration at
+  `DECLARED`, registration failures (duplicate ids, undeclared permission) at
+  `VALIDATED`; records are grouped for duplicate detection only after individual
+  validation, so an invalid duplicate reports its validation code only; an
+  unavailable module catalogue makes the whole registry unavailable and empty,
+  never partial; results are sorted by family, source and entry reference and
+  entries by id for deterministic equality. The runtime validator is an
+  independent Java port of the reference dialect — no cross-language drift test
+  exists yet and remains a concern for slices 2–3.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -330,7 +402,10 @@ Standard/PITR stays inactive (D3 option A); real-volume acceptance stays
 withheld (D2 option A). The test-only Level C tooling of 2026-12-17 under
 `tools/` is not extended, imported or authorized for runtime use by this
 document; slice 0 of §12 (2026-12-18) stays test-only under `tools/` and
-authorizes nothing beyond the explicit owner go that named it.
+authorizes nothing beyond the explicit owner go that named it. Slice 1 of §12
+(2026-12-18) stays bounded to the startup validation and registration
+projection inside the existing `runtime` root described in its execution
+record; slices 2–4 are not authorized.
 
 ## Related documents
 

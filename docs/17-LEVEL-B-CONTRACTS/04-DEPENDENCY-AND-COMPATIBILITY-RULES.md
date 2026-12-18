@@ -7,8 +7,13 @@ prepared 2026-12-16 under
 the design only and authorizes no code. Owner design decisions were recorded
 on 2026-12-17 (design only): compatibility tuple record format (§4.1) and
 deprecation window with migration-plan record (§4.2).  
-**Delivery status:** DESIGN DOCUMENT ONLY. No solver, resolver, validator,
-schema, migration or runtime check exists.  
+**Delivery status:** DESIGN DOCUMENT PLUS TEST-ONLY VALIDATOR AND BOUNDED
+RUNTIME RECORD CHECK. No solver, resolver, schema, migration or compatibility
+check exists. Record-level version syntax, self-dependency and identifier budget
+are checked by the test-only validator and, since the Level C slice 1 execution
+of 2026-12-18, by the fail-closed runtime `CatalogueRecordValidator` inside the
+existing `runtime` root. Compatibility tuples, deprecation windows and runtime
+dependency resolution remain design-only and `À CONCEVOIR`.  
 **Status:** `À CONCEVOIR` for every rule below.
 
 ## 1. Scope

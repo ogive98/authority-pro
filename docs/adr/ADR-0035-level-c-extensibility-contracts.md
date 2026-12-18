@@ -3,10 +3,17 @@
 **Decision status:** ACCEPTED (design only) 2026-12-17 — owner-delegated
 decision on 2026-12-17; acceptance authorizes no code, schema file or runtime
 artifact.  
-**Capability status:** NOT IMPLEMENTED — no descriptor family, registration
-code, resolver, lifecycle engine, compatibility checker, UI contribution
-loader, trust verification or package validator exists; all eight contracts
-stay `À CONCEVOIR`.  
+**Capability status:** PARTIALLY IMPLEMENTED BY BOUNDED SLICES 0 AND 1
+(2026-12-18) — slice 0 is test-only tooling under `tools/`; slice 1 adds,
+inside the existing `runtime` root only, the fail-closed runtime validator of
+catalogue records, the startup classpath scan and the single-writer capability
+registration projection (`CatalogueRecordValidator`, `CapabilityRegistry`,
+`CapabilityRegistryAssembler`, `ClasspathCapabilityRegistryLoader`,
+`CapabilityRegistryConfiguration`). No dependency resolver, lifecycle engine,
+compatibility checker, trust verification, technical package validator, UI
+route loader, HTTP surface or packaged catalogue record resource exists; slices
+2–4 stay NOT AUTHORIZED; all eight contracts stay `À CONCEVOIR` as full
+contracts and Level C is not exited.  
 **Proposal date:** 2026-12-17.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; owner-delegated
@@ -104,8 +111,11 @@ authorization authority; Audit remains the single critical-audit owner.
 
 - Level C has an accepted design baseline to implement from when the owner
   gives a separate explicit go naming the Level C implementation scope.
-- Level C remains **NOT STARTED in code** and **not exited**; nothing in this
-  ADR or in the design document is exit evidence in code.
+- Level C remains **not exited**; nothing in this ADR or in the design document
+  is exit evidence in code. Bounded slices 0 (test-only tooling) and 1
+  (runtime catalogue-record validator and capability registration projection
+  inside the existing `runtime` root) were executed on 2026-12-18 under
+  separate explicit owner goes; slices 2–4 remain **NOT AUTHORIZED**.
 - Any deviation from the baseline during a future implementation requires a
   new ADR or an explicit amendment recorded here.
 - The design open items stay tracked in the Level C contract design §11 (owner
@@ -150,4 +160,24 @@ Slice 0 of the Level C plan sketch was executed test-only on 2026-12-18 under a
 separate explicit owner go: `tools/level-c-records-validator.mjs`,
 `tools/level-c-slice0-fixtures.mjs` and `tools/level-c-slice0.test.mjs`
 (13 tests; local tool suite 383/383). It adds no runtime code, no schema file
-and no manifest change; slices 1–4 remain not authorized.
+and no manifest change.
+
+Slice 1 of the Level C plan sketch was executed on 2026-12-18 under a separate
+explicit owner go: fail-closed runtime validator of catalogue records, startup
+classpath scan of `classpath*:authority-pro/catalogue-records/*.json` and
+single-writer capability registration projection inside the existing `runtime`
+root (`runtime.application.CatalogueRecordValidator`, `CatalogueRecord`,
+`CatalogueRecordException`, `CapabilityRegistry`, `CapabilityRegistryAssembler`;
+`runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader`,
+`CapabilityRegistryConfiguration`). Declarations move `DECLARED -> VALIDATED ->
+REGISTERED`; duplicate ids reject every declaration (`CAPABILITY_AMBIGUOUS`,
+plus `OWNERSHIP_CONFLICT` when owners differ), undeclared permissions reject
+(`PERMISSION_UNDECLARED`), UI contributions from frozen manifests are validated
+and projected, and a registered entry is never a grant or proof of a handler.
+It adds no new root, edge, named export, manifest field, HTTP endpoint, health
+indicator, schema file, migration or packaged record resource; the packaged
+scan is empty and healthy. Backend regression: 24 new tests, local
+`check:backend` BUILD SUCCESS with 307 unit/architecture/contract and 8 packaged
+tests, Spotless, JaCoCo and architecture tests green; validation is local only
+(remote CI stays billing-blocked on 2026-12-18). Slices 2–4 remain not
+authorized.
