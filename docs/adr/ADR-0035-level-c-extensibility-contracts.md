@@ -181,3 +181,10 @@ scan is empty and healthy. Backend regression: 24 new tests, local
 tests, Spotless, JaCoCo and architecture tests green; validation is local only
 (remote CI stays billing-blocked on 2026-12-18). Slices 2–4 remain not
 authorized.
+
+A slice 2 design preparation (design only, NOT AUTHORIZED) was recorded on
+2026-12-18 in the Level C contract design §12: proposed read-only dependency
+resolution and lifecycle-plan evaluation over registered entries inside the
+existing `runtime` root, with proposed registered declaration facts, query
+port, exact-only rules, cycle diagnostic, transition table and tests. It
+authorizes no slice 2 code and no query port.

@@ -301,7 +301,12 @@ document is implemented or accepted beyond the design-baseline approval, the
 record of `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12.
 The §4 failure vocabulary is extended by `AUTHORIZATION_DENIED` and how
 owner-established states reach an availability evaluation is decided in §6.5 —
-both design only, owner-delegated on 2026-12-17.
+both design only, owner-delegated on 2026-12-17. On 2026-12-18 a slice 2 design
+preparation (design only, NOT AUTHORIZED) was recorded in
+`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12: it proposes
+extending the registered entry with bounded dependency and lifecycle metadata
+and a read-only internal query port over registered entries; no query port,
+dependency view or lifecycle evaluator exists.
 
 ## Related documents
 

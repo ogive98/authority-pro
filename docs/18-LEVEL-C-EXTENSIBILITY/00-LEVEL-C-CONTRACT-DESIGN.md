@@ -17,7 +17,8 @@ classpath scan and single-writer capability registration projection
 `ClasspathCapabilityRegistryLoader`, `CapabilityRegistryConfiguration`). No
 dependency resolver, lifecycle engine, compatibility checker, trust
 verification, UI route loader, technical package validator, endpoint, storage,
-migration, schema file or packaged catalogue record resource exists.
+migration, schema file or packaged catalogue record resource exists. A slice 2
+design preparation (design only, NOT AUTHORIZED) is recorded in §12.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slice 1
 implementation of §2, §3 and the startup validation of §7; nothing in this
 document is `EXISTANT` or `DOCUMENTÉ` beyond this design text, and Level C is
@@ -294,7 +295,7 @@ unmet.
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICE 0 (test-only tooling) AND SLICE 1 (bounded runtime descriptors and registration, see §12)**; slices 2–4 remain NOT AUTHORIZED |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICE 0 (test-only tooling) AND SLICE 1 (bounded runtime descriptors and registration, see §12)**; slice 2 design prepared design-only on 2026-12-18 (§12), NOT AUTHORIZED; slices 2–4 remain NOT AUTHORIZED |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Provenance and signature mechanism for the trust boundary | NOT DECIDED — no key infrastructure action authorized |
@@ -380,6 +381,98 @@ exists so that a later owner go can name a bounded scope.
   entries by id for deterministic equality. The runtime validator is an
   independent Java port of the reference dialect — no cross-language drift test
   exists yet and remains a concern for slices 2–3.
+- **Slice 2 design preparation (design only, 2026-12-18 — NOT AUTHORIZED;
+  proposed scope for an explicit owner go naming slice 2):** read-only
+  dependency resolution and lifecycle-plan evaluation over registered entries
+  through the internal read-only query port of `03` §6.2, entirely inside the
+  existing `runtime` root (pure evaluators in `runtime.application`; no HTTP
+  surface, endpoint, health indicator, new root, edge, named export, manifest
+  field, schema file, migration, dependency or packaged resource). Evaluation
+  returns projection facts only (`03` §6.5) and never returns
+  `executable: true`: while no Access decision and no entitlement owner input
+  exists, `executable` stays `false` with the matching owner-missing code
+  (`AUTHORIZATION_DENIED`; `ENTITLEMENT_MISSING` because no entitlement owner
+  exists). It never grants, activates, installs, executes or deletes; there is
+  no solver. Proposed decisions to be confirmed by the slice 2 go:
+  1. **Registered declaration facts.** The slice 1 registration projection is
+     extended to retain, copied only from validated records and bounded:
+     `requiredCapabilities`, `optionalCapabilities`, `requiredModules`,
+     `platformVersions`, `incompatibilities` (each `{id, version}`),
+     `constraints` (declared bounded strings, carried only), `resolutionPolicy`
+     (`exact-only`) and the authoritative lifecycle state
+     (`extensions.lifecycle.state` when present, else envelope `lifecycleState`).
+     No raw record bytes; rejected declarations never enter evaluation.
+  2. **Read-only query port.** The three query kinds of `03` §6.2 (resolve one
+     capability by ID; list one logical view with state and failure code;
+     explain one capability) are exposed as an internal Java-level port owned
+     by Runtime. Slice 2 populates only dependency and lifecycle facts over the
+     already projected Module, Capability and UI facts; the Contract, Policy,
+     Connector and Tool views stay undeclared and are reported as empty with an
+     explicit missing-input fact, never inferred. Queries are side-effect free,
+     take the caller context reference (tenant or organization identifier only)
+     and optional as-of, and return immutable deterministic records sorted by
+     identifier.
+  3. **Dependency rules.** Nodes are REGISTERED capabilities; edges are
+     declaring -> dependency, direction one-way, `exact-only`. Required
+     capability absent from registered entries -> `DEPENDENCY_UNSATISFIED`;
+     present with a different `contractVersion` -> `CONTRACT_INCOMPATIBLE`; an
+     identifier whose declarations were rejected as duplicates ->
+     `CAPABILITY_AMBIGUOUS` (plus `OWNERSHIP_CONFLICT` when owners differ),
+     never a silent winner. Self-dependency is already a validation rejection
+     (`SELF_DEPENDENCY`). Optional dependency absent -> explicit degraded fact,
+     never a failure and never silently omitted; present with a wrong exact
+     version -> `CONTRACT_INCOMPATIBLE`. Declared `incompatibilities[]` are
+     facts: when both sides are present at the declared versions the pair
+     yields `CONTRACT_INCOMPATIBLE`, never a solver instruction.
+     `requiredModules[]` are checked against the compiled module manifests of
+     the same `ModuleCatalogue` (exact module id and `releaseVersion`);
+     absence/mismatch -> `DEPENDENCY_UNSATISFIED`/`CONTRACT_INCOMPATIBLE`, and
+     an unavailable module catalogue keeps the registry unavailable and
+     fail-closed. `platformVersions[]` and `constraints[]` have no
+     owner-supplied input today: when declared they are reported as unresolved
+     inputs with `DEPENDENCY_UNSATISFIED`, never assumed satisfied; constraints
+     are carried as declared facts only.
+  4. **Cycles and ordering.** A cycle among registered entries yields a
+     `DEPENDENCY_CYCLE` diagnostic (the code already named in §4 of this
+     document; added as the thirteenth failure code of the query vocabulary,
+     distinct from the twelve of `03` §4) without recursive or infinite
+     traversal; affected entries are never reported available. Ordering is a
+     deterministic topological order over the acyclic remainder, providers
+     before dependents (Kahn, lexicographic tie-break on `catalogueId`);
+     diagnostics are sorted by (`capabilityId`, code, reference); the same
+     input set yields an identical output regardless of input order.
+  5. **Lifecycle-plan evaluation.** Nine metadata states only (`01` §9). A
+     transition request uses the slice 0 record shape (`componentId`,
+     `fromState`, `toState`, `guardRefs[]`, `evidenceRefs[]`,
+     `ownerApprovalRef`, `plannedAt`). Proposed closed transition table to be
+     confirmed: `Draft -> Validated | Archived`;
+     `Validated -> Approved | Draft | Archived`;
+     `Approved -> Available | Disabled | Archived`;
+     `Available -> Enabled | Disabled | Deprecated | Archived`;
+     `Enabled -> Disabled | Deprecated`;
+     `Disabled -> Enabled | Available | Deprecated | Retired | Archived`;
+     `Deprecated -> Retired | Archived`; `Retired -> Archived`; `Archived`
+     terminal. Evaluation checks that the component is registered, that
+     `fromState` equals the registered authoritative state (else refused with
+     the matching lifecycle code), that `toState` differs (`INVALID_TRANSITION`),
+     that the transition is in the closed table, and that guards and evidence
+     are present and shape-valid (`GUARD_REQUIRED`, `EVIDENCE_REQUIRED`, other
+     field codes reuse the slice 0 names); guards are references checked for
+     presence only, never executed. No evaluation performs a state change,
+     deletes data, reverses a migration, activates a runtime path or grants.
+  6. **Tests planned for the slice 2 go.** Unit tests for exact-version
+     match/mismatch, missing required dependency, optional degradation,
+     declared incompatibility, ambiguous provider, cycles, module dependency
+     checks, fail-closed platform input, topological determinism under
+     reordered input, lifecycle table acceptance/refusal, guard/evidence
+     presence, from-state agreement, and read-only isolation (no HTTP surface,
+     no new root/edge/export/manifest field, no grant, no data or activation
+     path). The JavaScript-reference/Java-validator drift guard noted in slice 1
+     observations remains a planned concern and is included only if the slice 2
+     go names it.
+  7. **Go wording.** Execution requires a separate explicit owner go naming
+     slice 2 and confirming or amending the proposed decisions above; until
+     then no slice 2 code, query port or runtime evaluation exists.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
