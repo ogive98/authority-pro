@@ -10,7 +10,9 @@ owner decision.
 **Delivery status:** DESIGN DOCUMENT ONLY. No descriptor family, registration
 code, resolver, lifecycle engine, compatibility checker, UI contribution
 loader, trust verification, package validator, endpoint, storage, migration or
-runtime loading exists.
+runtime loading exists. Exception recorded 2026-12-18: slice 0 of §12 was
+executed as test-only tooling under a separate explicit owner go (validators
+and inert fixtures under `tools/`, never imported by application code).
 **Status:** `À CONCEVOIR` for every contract below; nothing in this document is
 `EXISTANT` or `DOCUMENTÉ` beyond this design text.
 **Authority:** ADR-0029, ADR-0030, ADR-0032, ADR-0034, blueprint §23,
@@ -234,8 +236,9 @@ checks, and what a successful validation does not mean.
 - **Package record (design shape):** `packageId`, `moduleVersion`,
   `manifestRef`, `catalogueRecordRefs[]`, `dependencyRefs[]`,
   `compatibilityTupleRefs[]`, `uiContributionRefs[]`, `provenanceRef`,
-  `validationOutcome`, `validatedAt`; the outcome is `PASS` or `REJECT` with a
-  code list.
+  `validationOutcome`, `codeList[]`, `validatedAt`; the outcome is `PASS` or
+  `REJECT`; a `PASS` carries an empty code list and a `REJECT` at least one
+  uppercase code (`OUTCOME_CODE_CONFLICT`, `CODE_REQUIRED`).
 - **Meaning of PASS:** structurally valid and consistent metadata only — never
   installed, activated, authorized, entitled or executable.
 - **Ownership:** technical package management belongs to Runtime; commercial
@@ -265,28 +268,46 @@ Level C is not exited.
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | NOT GIVEN — separate decision; proposed first slice in §12 |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICE 0 ONLY** — test-only validators and inert fixtures under `tools/` executed (see §12); slices 1–4 remain NOT AUTHORIZED |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | NOT DECIDED — separate design decision |
 | Provenance and signature mechanism for the trust boundary | NOT DECIDED — no key infrastructure action authorized |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
-| Compatibility tuple and migration-plan records as files or tooling | NOT DECIDED — formats fixed in `04` §4.1–§4.2, no schema file exists |
+| Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
-## 12. Level C implementation plan sketch (proposal only — NOT AUTHORIZED)
+## 12. Level C implementation plan sketch (slice 0 executed test-only 2026-12-18; slices 1–4 NOT AUTHORIZED)
 
 Prepared 2026-12-17 as a written proposal, on the model of the Level B Level C
 plan sketch that only became executable after a separate explicit owner go.
-Nothing below is authorized; the sketch exists so that an owner go can name a
-bounded scope.
+Slice 0 was executed on 2026-12-18 under an explicit owner go naming it; slices
+1–4 remain proposals and nothing in them is authorized. The sketch exists so
+that a later owner go can name a bounded scope.
 
 | Slice | Scope | Notes |
 |---|---|---|
-| 0 | Test-only inert fixtures and checks for the Level C records (tuple record, migration-plan record, lifecycle transition, UI contribution entry, package record) under `tools/` | Test-only, never imported by application code, same model as the 2026-12-17 Level C tooling; separate explicit go naming it |
-| 1 | Governed descriptors and capability registration inside the existing `runtime` root: validate catalogue records and UI contributions at startup, single registry writer, `declared -> validated -> registered`, duplicates fail closed (`CAPABILITY_AMBIGUOUS`, `OWNERSHIP_CONFLICT`) | Follows the `03` §6.4 startup-scan pattern; architecture tests must stay green (five roots, one edge); no new named export, manifest field or HTTP surface |
-| 2 | Read-only dependency resolution and lifecycle-plan evaluation over registered entries: exact-only, DAG, deterministic diagnostics, nine metadata states | Query behaviour only; no solver, no activation, no data deletion |
-| 3 | Version compatibility over recorded tuples and technical package validation at build time (`PASS`/`REJECT` with codes) | Untested tuple not compatible; `PASS` is never install, activation or entitlement |
-| 4 | Trust boundary provenance and signature checks | Last slice; depends on the provenance/signature decision, which is not taken and authorizes no key action |
+| 0 | Test-only inert fixtures and checks for the Level C records (tuple record, migration-plan record, lifecycle transition, UI contribution entry, package record) under `tools/` | **EXECUTED TEST-ONLY 2026-12-18** under explicit owner go — `tools/level-c-records-validator.mjs`, `tools/level-c-slice0-fixtures.mjs`, `tools/level-c-slice0.test.mjs`; never imported by application code |
+| 1 | Governed descriptors and capability registration inside the existing `runtime` root: validate catalogue records and UI contributions at startup, single registry writer, `declared -> validated -> registered`, duplicates fail closed (`CAPABILITY_AMBIGUOUS`, `OWNERSHIP_CONFLICT`) | NOT AUTHORIZED — follows the `03` §6.4 startup-scan pattern; architecture tests must stay green (five roots, one edge); no new named export, manifest field or HTTP surface |
+| 2 | Read-only dependency resolution and lifecycle-plan evaluation over registered entries: exact-only, DAG, deterministic diagnostics, nine metadata states | NOT AUTHORIZED — query behaviour only; no solver, no activation, no data deletion |
+| 3 | Version compatibility over recorded tuples and technical package validation at build time (`PASS`/`REJECT` with codes) | NOT AUTHORIZED — untested tuple not compatible; `PASS` is never install, activation or entitlement |
+| 4 | Trust boundary provenance and signature checks | NOT AUTHORIZED — last slice; depends on the provenance/signature decision, which is not taken and authorizes no key action |
 
+- **Slice 0 execution record (2026-12-18, explicit owner go):**
+  `tools/level-c-records-validator.mjs` (import-free, Fail-closed, `{ ok, errors }`
+  result, 64 KiB cap, prohibited-content scan, six validators and two format
+  constants); `tools/level-c-slice0-fixtures.mjs` (35 frozen inert fixtures,
+  data only); `tools/level-c-slice0.test.mjs` (13 tests, including the drift
+  guard against the frozen manifest schema `uiContribution` entry and an
+  application-code isolation scan). The tool suite passes 383/383 locally on
+  2026-12-18 (370 + 13). Manifest `0.1.0` and its schema are untouched
+  (SHA-256 `58229fe2fd3699ed3dc278da55305417041494614068b4b7954522b49c56fce7`),
+  no runtime code, no schema file, no migration, no new dependency.
+- **Slice 0 observations for later slices:** a migration plan always requires at
+  least one consumer action (the formats of `04` §4.2 carry no purely additive
+  justification field); the "at least one minor release of the providing
+  module" part of the deprecation window (04 §4.2) is not checkable from
+  `deprecationDeclaredAt` and `windowEndsAt` alone and stays an owner
+  verification duty; `consumerActions[]` entries are prose (max 512
+  characters) while every other reference field is a single token.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -308,7 +329,8 @@ stays at V1 (D4 option A); H09 stays formally re-scoped (D1 option B);
 Standard/PITR stays inactive (D3 option A); real-volume acceptance stays
 withheld (D2 option A). The test-only Level C tooling of 2026-12-17 under
 `tools/` is not extended, imported or authorized for runtime use by this
-document.
+document; slice 0 of §12 (2026-12-18) stays test-only under `tools/` and
+authorizes nothing beyond the explicit owner go that named it.
 
 ## Related documents
 

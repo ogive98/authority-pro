@@ -145,3 +145,9 @@ artefact exists. Level B exit at design level only is recorded in the Level B
 overview §3; the closure decision brief §6.1 item 12 records the delegated
 decisions. Remote CI remains billing-blocked on 2026-12-17; validation stated
 in this record is local.
+
+Slice 0 of the Level C plan sketch was executed test-only on 2026-12-18 under a
+separate explicit owner go: `tools/level-c-records-validator.mjs`,
+`tools/level-c-slice0-fixtures.mjs` and `tools/level-c-slice0.test.mjs`
+(13 tests; local tool suite 383/383). It adds no runtime code, no schema file
+and no manifest change; slices 1–4 remain not authorized.
