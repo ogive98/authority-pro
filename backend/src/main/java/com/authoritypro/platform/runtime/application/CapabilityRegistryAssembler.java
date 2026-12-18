@@ -108,7 +108,11 @@ public final class CapabilityRegistryAssembler {
             List<String> conflict = conflicts.get(candidate.source());
             if (conflict != null) {
                 results.add(rejected(
-                        DescriptorFamily.CATALOGUE_RECORD, candidate.source(), RegistrationState.VALIDATED, conflict));
+                        DescriptorFamily.CATALOGUE_RECORD,
+                        candidate.source(),
+                        RegistrationState.VALIDATED,
+                        conflict,
+                        candidate.record().id()));
                 continue;
             }
             CatalogueRecord record = candidate.record();
@@ -117,7 +121,8 @@ public final class CapabilityRegistryAssembler {
                         DescriptorFamily.CATALOGUE_RECORD,
                         candidate.source(),
                         RegistrationState.VALIDATED,
-                        List.of("PERMISSION_UNDECLARED")));
+                        List.of("PERMISSION_UNDECLARED"),
+                        record.id()));
                 continue;
             }
             capabilities.add(new CapabilityEntry(
@@ -130,6 +135,7 @@ public final class CapabilityRegistryAssembler {
                     record.status(),
                     record.lifecycleState(),
                     candidate.digest(),
+                    record.dependency(),
                     RegistrationState.REGISTERED));
             results.add(new RegistrationResult(
                     DescriptorFamily.CATALOGUE_RECORD,
@@ -137,7 +143,8 @@ public final class CapabilityRegistryAssembler {
                     Outcome.ACCEPTED,
                     RegistrationState.REGISTERED,
                     record.id(),
-                    List.of()));
+                    List.of(),
+                    record.id()));
         }
 
         List<UiCandidate> uiValidated = new ArrayList<>();
@@ -202,7 +209,8 @@ public final class CapabilityRegistryAssembler {
                     Outcome.ACCEPTED,
                     RegistrationState.REGISTERED,
                     contribution.id(),
-                    List.of()));
+                    List.of(),
+                    null));
         }
 
         capabilities.sort(Comparator.comparing(CapabilityEntry::catalogueId));
@@ -250,7 +258,12 @@ public final class CapabilityRegistryAssembler {
 
     private static RegistrationResult rejected(
             DescriptorFamily family, String source, RegistrationState state, List<String> codes) {
-        return new RegistrationResult(family, source, Outcome.REJECTED, state, null, codes);
+        return rejected(family, source, state, codes, null);
+    }
+
+    private static RegistrationResult rejected(
+            DescriptorFamily family, String source, RegistrationState state, List<String> codes, String declaredId) {
+        return new RegistrationResult(family, source, Outcome.REJECTED, state, null, codes, declaredId);
     }
 
     private record CatalogueCandidate(String source, String digest, CatalogueRecord record) {}

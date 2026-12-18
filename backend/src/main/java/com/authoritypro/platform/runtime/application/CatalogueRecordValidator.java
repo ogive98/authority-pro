@@ -129,6 +129,13 @@ public final class CatalogueRecordValidator {
     private String recordId;
     private String lifecycleState;
     private List<String> requiredPermissions = List.of();
+    private List<CatalogueRecord.DependencyRef> requiredCapabilities = List.of();
+    private List<CatalogueRecord.DependencyRef> optionalCapabilities = List.of();
+    private List<CatalogueRecord.DependencyRef> requiredModules = List.of();
+    private List<CatalogueRecord.DependencyRef> platformVersions = List.of();
+    private List<CatalogueRecord.DependencyRef> incompatibilities = List.of();
+    private List<String> dependencyConstraints = List.of();
+    private String resolutionPolicy;
 
     private CatalogueRecordValidator(String descriptor) {
         this.descriptor = descriptor;
@@ -185,7 +192,15 @@ public final class CatalogueRecordValidator {
                 status,
                 state,
                 evidence,
-                requiredPermissions);
+                requiredPermissions,
+                new CatalogueRecord.DependencyFacts(
+                        requiredCapabilities,
+                        optionalCapabilities,
+                        requiredModules,
+                        platformVersions,
+                        incompatibilities,
+                        dependencyConstraints,
+                        resolutionPolicy));
     }
 
     private void scanContent(JsonNode value) {
@@ -514,38 +529,51 @@ public final class CatalogueRecordValidator {
                         "incompatibilities",
                         "constraints",
                         "resolutionPolicy"));
-        if (block.get("requiredCapabilities") != null) dependencyList(block.get("requiredCapabilities"), true, true);
-        if (block.get("optionalCapabilities") != null) dependencyList(block.get("optionalCapabilities"), true, true);
-        if (block.get("requiredModules") != null) dependencyList(block.get("requiredModules"), false, false);
-        if (block.get("platformVersions") != null) dependencyList(block.get("platformVersions"), false, false);
-        if (block.get("incompatibilities") != null) dependencyList(block.get("incompatibilities"), true, false);
-        if (block.get("constraints") != null) strings(block.get("constraints"));
+        if (block.get("requiredCapabilities") != null) {
+            requiredCapabilities = dependencyList(block.get("requiredCapabilities"), true, true);
+        }
+        if (block.get("optionalCapabilities") != null) {
+            optionalCapabilities = dependencyList(block.get("optionalCapabilities"), true, true);
+        }
+        if (block.get("requiredModules") != null) {
+            requiredModules = dependencyList(block.get("requiredModules"), false, false);
+        }
+        if (block.get("platformVersions") != null) {
+            platformVersions = dependencyList(block.get("platformVersions"), false, false);
+        }
+        if (block.get("incompatibilities") != null) {
+            incompatibilities = dependencyList(block.get("incompatibilities"), true, false);
+        }
+        if (block.get("constraints") != null) {
+            dependencyConstraints = strings(block.get("constraints"));
+        }
         if (block.get("resolutionPolicy") != null) {
             JsonNode policy = block.get("resolutionPolicy");
             if (!policy.isTextual() || !RESOLUTION_POLICY.contains(policy.asString())) throw fail(Code.INVALID_ENUM);
+            resolutionPolicy = policy.asString();
         }
     }
 
-    private void dependencyList(JsonNode value, boolean capability, boolean selfCheck) {
+    private List<CatalogueRecord.DependencyRef> dependencyList(JsonNode value, boolean capability, boolean selfCheck) {
         if (value == null || !value.isArray()) throw fail(Code.INVALID_FIELD);
+        List<CatalogueRecord.DependencyRef> refs = new ArrayList<>();
         for (JsonNode item : value) {
             if (item == null || !item.isObject()) throw fail(Code.INVALID_FIELD);
             keys(item, Set.of("id", "version"));
             required(item, List.of("id", "version"));
-            if (item.get("id") != null) {
-                if (capability) {
-                    catalogueId(item.get("id"));
-                    if (selfCheck
-                            && item.get("id").isTextual()
-                            && item.get("id").asString().equals(recordId)) {
-                        throw fail(Code.SELF_DEPENDENCY);
-                    }
-                } else {
-                    string(item.get("id"), 64, SYMBOLIC_ID, Code.INVALID_FIELD);
+            String id;
+            if (capability) {
+                id = catalogueId(item.get("id"));
+                if (selfCheck && id.equals(recordId)) {
+                    throw fail(Code.SELF_DEPENDENCY);
                 }
+            } else {
+                id = string(item.get("id"), 64, SYMBOLIC_ID, Code.INVALID_FIELD);
             }
-            if (item.get("version") != null) version(item.get("version"));
+            String version = version(item.get("version"));
+            refs.add(new CatalogueRecord.DependencyRef(id, version));
         }
+        return List.copyOf(refs);
     }
 
     private void ui(JsonNode block) {
@@ -695,9 +723,11 @@ public final class CatalogueRecordValidator {
         if (value == null || !value.isBoolean()) throw fail(Code.INVALID_FIELD);
     }
 
-    private void strings(JsonNode value) {
+    private List<String> strings(JsonNode value) {
         if (value == null || !value.isArray()) throw fail(Code.INVALID_FIELD);
-        for (JsonNode item : value) string(item);
+        List<String> entries = new ArrayList<>();
+        for (JsonNode item : value) entries.add(string(item));
+        return List.copyOf(entries);
     }
 
     private void keys(JsonNode block, Set<String> allowed) {

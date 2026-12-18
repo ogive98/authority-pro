@@ -23,11 +23,13 @@ inert fixture data and conformance tests exist under `tools/` only (05 §6).
 `tools/level-c-conformance.test.mjs`). No schema file, fixture file in
 application paths, migration, endpoint, storage or runtime loading exists.
 Amendment 2026-12-18: under separate explicit owner goes, Level C slice 0
-(test-only tooling) and slice 1 (fail-closed runtime catalogue-record
-validator, startup classpath scan and single-writer registration projection
-inside the existing `runtime` root) were executed; see
+(test-only tooling), slice 1 (fail-closed runtime catalogue-record validator,
+startup classpath scan and single-writer registration projection inside the
+existing `runtime` root) and slice 2 (read-only dependency resolution,
+lifecycle-plan evaluation and internal read-only query port inside the same
+root) were executed; see
 `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12. Level C is
-not exited and slices 2–4 are not authorized. The frozen eleven-field module
+not exited and slices 3–4 are not authorized. The frozen eleven-field module
 manifest `0.1.0` and its schema are untouched (schema SHA-256 unchanged).  
 **Validation status:** `npm run check:docs` green and `npm test` 370/370
 passing locally on 2026-12-17, including 33 Level C tests. All eight inert
@@ -63,8 +65,8 @@ own explicit owner go.
 |---|---|---|
 | [01 — Catalogue record dialect](01-CATALOGUE-RECORD-DIALECT.md) | Separate `authority-catalogue-record` dialect, closed envelope, fourteen metadata families, validation rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — no schema file; test-only validator exists (Level C 2026-12-17) |
 | [02 — Universal Capability Contract](02-UNIVERSAL-CAPABILITY-CONTRACT.md) | UCC sixteen required facts, seven categories, kinds representable in manifest `0.1.0`, identifier rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — no schema file; mutation rules exercised by the test-only validator (Level C 2026-12-17) and enforced fail-closed by the runtime `CatalogueRecordValidator` (Level C slice 1, 2026-12-18) |
-| [03 — Registry read model](03-REGISTRY-READ-MODEL.md) | One assembled read model, seven logical views, seven distinct states, failure vocabulary, freshness and conflict behavior | DESIGN BASELINE APPROVED 2026-12-17 (design only) within ADR-0029 boundary; storage, availability query contract, freshness source and assembler placement (option A) decided design-only (§6.1–§6.4); no read query port, availability service or other projection; only the bounded slice 1 registration projection exists (Level C 2026-12-18) |
-| [04 — Dependency and compatibility rules](04-DEPENDENCY-AND-COMPATIBILITY-RULES.md) | Independent version axes, exact-version rules, graph rules, compatibility states, change rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — runtime resolution stays `À CONCEVOIR`; test-only validator and runtime `CatalogueRecordValidator` check identifier budget, version syntax, self-dependency and cycles |
+| [03 — Registry read model](03-REGISTRY-READ-MODEL.md) | One assembled read model, seven logical views, seven distinct states, failure vocabulary, freshness and conflict behavior | DESIGN BASELINE APPROVED 2026-12-17 (design only) within ADR-0029 boundary; storage, availability query contract, freshness source and assembler placement (option A) decided design-only (§6.1–§6.4); bounded slice 1 registration projection and bounded slice 2 internal read-only query port exist inside `runtime` (Level C 2026-12-18), no HTTP surface, availability service or other projection |
+| [04 — Dependency and compatibility rules](04-DEPENDENCY-AND-COMPATIBILITY-RULES.md) | Independent version axes, exact-version rules, graph rules, compatibility states, change rules | DESIGN BASELINE APPROVED 2026-12-17 (design only) — bounded slice 2 read-only exact-only dependency resolution exists inside `runtime`; no solver; test-only validator and runtime `CatalogueRecordValidator` check identifier budget, version syntax, self-dependency and cycles |
 | [05 — Inert fixtures](05-INERT-FIXTURES.md) | Inert illustrative records (valid and invalid) with expected outcomes and the twelve conformance tests | ILLUSTRATIVE DESIGN APPROVED 2026-12-17 (design only) — machine-validated 2026-12-17 as test-only Level C: F-01/F-02 PASS, F-03–F-08 REJECT, 12/12 register §11 tests pass locally; fixtures never loaded by runtime |
 
 ## 3. Level B exit criteria mapping
@@ -73,8 +75,8 @@ own explicit owner go.
 |---|---|---|
 | Approved catalogue schema | 01, 05 | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only); no schema file exists; test-only validator exists (Level C 2026-12-17) |
 | Approved UCC | 02 | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only); no schema file exists; mutation rules enforced by the test-only validator and, since the bounded Level C slice 1 execution of 2026-12-18, by the runtime `CatalogueRecordValidator` |
-| Registry ownership | 03 (within ADR-0029) | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only) beyond ADR-0029; storage, availability query contract, freshness source, assembler placement and composition boundary decided design-only (§6.1–§6.5); only the bounded slice 1 registration projection exists (2026-12-18), no read query port, availability service or other projection |
-| Dependency and compatibility rules | 04, 03 | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only), tuple format and deprecation window decided design-only (§4.1–§4.2); runtime resolution stays `À CONCEVOIR`; test-only validator and runtime `CatalogueRecordValidator` check identifier budget, version syntax, self-dependency and cycles |
+| Registry ownership | 03 (within ADR-0029) | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only) beyond ADR-0029; storage, availability query contract, freshness source, assembler placement and composition boundary decided design-only (§6.1–§6.5); bounded slice 1 registration projection and bounded slice 2 internal read-only query port exist inside `runtime` (2026-12-18), no HTTP surface, availability service or other projection |
+| Dependency and compatibility rules | 04, 03 | **MET AT DESIGN LEVEL** — design baseline approved 2026-12-17 (design only), tuple format and deprecation window decided design-only (§4.1–§4.2); bounded slice 2 read-only exact-only dependency resolution exists inside `runtime`, no solver; test-only validator and runtime `CatalogueRecordValidator` check identifier budget, version syntax, self-dependency and cycles |
 | Inert technical fixtures validated | 05 | **MET AT DESIGN LEVEL (test-only 2026-12-17)** — F-01/F-02 structure PASS, F-03–F-08 REJECT with the stated codes, 12/12 register §11 conformance tests pass locally |
 
 **Level B exit record (owner-delegated, design level only, 2026-12-17):**
@@ -90,9 +92,11 @@ NOT STARTED in code, with a design-only contract prepared in
 `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md`. Remote CI
 remains billing-blocked on 2026-12-17; the validation stated here is local.
 Later on 2026-12-18, under separate explicit owner goes naming slice 0 (test-only
-tooling) and slice 1 (bounded runtime catalogue-record validation and capability
-registration inside the existing `runtime` root), those two slices were
-executed; Level C is still not exited and slices 2–4 remain not authorized
+tooling), slice 1 (bounded runtime catalogue-record validation and capability
+registration inside the existing `runtime` root) and slice 2 (bounded read-only
+dependency resolution, lifecycle-plan evaluation and internal read-only query
+port inside the same root), those three slices were executed; Level C is still
+not exited and slices 3–4 remain not authorized
 (see `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12).
 
 ## 4. Binding invariants (unchanged by this package)

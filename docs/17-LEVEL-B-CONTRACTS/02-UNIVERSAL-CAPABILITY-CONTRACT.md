@@ -9,7 +9,10 @@ approval covers the design only and authorizes no code.
 RUNTIME RECORD VALIDATOR. No schema file, contract engine, handler registry or
 runtime loading path exists beyond the Level C slice 1 startup validation
 (2026-12-18, inside the existing `runtime` root: `CatalogueRecordValidator`
-enforces the record constraints and mutation rules fail-closed). The UCC is
+enforces the record constraints and mutation rules fail-closed) and the bounded
+slice 2 read-only dependency and lifecycle evaluation (2026-12-18, same root:
+evaluation never activates a path, returns `executable: false` and grants
+nothing). The UCC is
 expressed as catalogue record content
 ([01 — Catalogue record dialect](01-CATALOGUE-RECORD-DIALECT.md)); it is never
 activated by any runtime path and grants nothing.  

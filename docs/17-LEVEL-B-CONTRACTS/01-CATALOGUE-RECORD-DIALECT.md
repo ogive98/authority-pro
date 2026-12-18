@@ -354,9 +354,12 @@ Test-only Level C tooling exists under `tools/` since 2026-12-17 (validator,
 inert fixture data and conformance tests, `05-INERT-FIXTURES.md` §6). Since
 Level C slice 1 (2026-12-18, separate explicit owner go) a fail-closed runtime
 validator and startup registration projection exist inside the existing
-`runtime` root; dependency resolution, lifecycle evaluation, version
-compatibility, trust verification, package validation and the remaining
-registry read views do not exist. Proposed record content is not proof of
+`runtime` root; since bounded slice 2 (2026-12-18, separate explicit owner go)
+read-only exact-only dependency resolution, closed-table lifecycle-plan
+evaluation and an internal read-only query port over registered entries exist
+inside the same root (no solver, no activation, no grant). Version
+compatibility checking, trust verification, package validation and the remaining
+registry read surfaces do not exist. Proposed record content is not proof of
 anything: a record remains `DOCUMENTÉ` until repository implementation evidence
 exists. Machine validation of the fixtures in
 [05](05-INERT-FIXTURES.md) is exercised by the repository tool suite; runtime

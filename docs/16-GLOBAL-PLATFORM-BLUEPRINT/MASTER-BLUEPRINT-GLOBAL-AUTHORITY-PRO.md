@@ -711,13 +711,16 @@ only (approved catalogue schema, UCC, registry ownership, dependency and
 compatibility rules, inert technical fixtures validated by test-only tooling
 under `tools/`), with no runtime artifact and no code authorized; a Level C
 contract design is prepared design-only under `docs/18-LEVEL-C-EXTENSIBILITY/`.
-On 2026-12-18 two bounded Level C slices were executed under separate explicit
-owner goes: slice 0 (test-only tooling under `tools/`) and slice 1 (fail-closed
+On 2026-12-18 three bounded Level C slices were executed under separate explicit
+owner goes: slice 0 (test-only tooling under `tools/`), slice 1 (fail-closed
 runtime catalogue-record validator, startup classpath scan and single-writer
 capability registration projection inside the existing `runtime` root; no HTTP
-surface, no packaged record resource, no grant). Level C is not exited;
-dependency resolution, lifecycle plan, version compatibility, trust boundary
-and technical package validation remain not started.
+surface, no packaged record resource, no grant) and slice 2 (read-only
+exact-only dependency resolution, closed-table lifecycle-plan evaluation and an
+internal read-only query port over registered entries inside the same root; no
+solver, no activation, no data deletion, no grant). Level C is not exited;
+version compatibility, trust boundary, technical package validation, UI
+contribution loading and slices 3–4 remain not started and not authorized.
 
 ## 24. Acceptance criteria
 

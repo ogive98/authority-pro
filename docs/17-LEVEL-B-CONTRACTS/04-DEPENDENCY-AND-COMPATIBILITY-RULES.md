@@ -8,12 +8,17 @@ the design only and authorizes no code. Owner design decisions were recorded
 on 2026-12-17 (design only): compatibility tuple record format (§4.1) and
 deprecation window with migration-plan record (§4.2).  
 **Delivery status:** DESIGN DOCUMENT PLUS TEST-ONLY VALIDATOR AND BOUNDED
-RUNTIME RECORD CHECK. No solver, resolver, schema, migration or compatibility
-check exists. Record-level version syntax, self-dependency and identifier budget
-are checked by the test-only validator and, since the Level C slice 1 execution
-of 2026-12-18, by the fail-closed runtime `CatalogueRecordValidator` inside the
-existing `runtime` root. Compatibility tuples, deprecation windows and runtime
-dependency resolution remain design-only and `À CONCEVOIR`.  
+RUNTIME RECORD CHECK AND READ-ONLY EVALUATION. No solver, schema, migration or
+compatibility-tuple check exists. Record-level version syntax, self-dependency
+and identifier budget are checked by the test-only validator and, since the
+Level C slice 1 execution of 2026-12-18, by the fail-closed runtime
+`CatalogueRecordValidator` inside the existing `runtime` root. Since the
+bounded slice 2 execution of 2026-12-18, `DependencyResolver` evaluates
+exact-only dependency resolution read-only over registered entries and
+`LifecyclePlanEvaluator` evaluates lifecycle plans against a closed table; no
+solver, activation, deletion or grant is involved. Compatibility tuples,
+deprecation windows and any live dependency resolution remain design-only and
+`À CONCEVOIR`.  
 **Status:** `À CONCEVOIR` for every rule below.
 
 ## 1. Scope

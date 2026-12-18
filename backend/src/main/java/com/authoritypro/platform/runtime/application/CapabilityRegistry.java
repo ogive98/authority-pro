@@ -39,6 +39,7 @@ public record CapabilityRegistry(
             String status,
             String lifecycleState,
             String digest,
+            CatalogueRecord.DependencyFacts dependency,
             RegistrationState state) {}
 
     /** Registered first-party UI contribution; it declares visibility, never authorization. */
@@ -65,7 +66,9 @@ public record CapabilityRegistry(
      * Outcome of one declaration. {@code source} is the compiled resource name for a catalogue
      * record or the module id for a UI contribution; {@code entryRef} is the registered reference
      * (catalogue id or contribution id) when accepted and {@code null} otherwise; {@code state} is
-     * the highest state the declaration reached; {@code codes} is bounded.
+     * the highest state the declaration reached; {@code declaredId} is the validated catalogue id
+     * when a record passed validation, including later rejections, and {@code null} otherwise;
+     * {@code codes} is bounded.
      */
     public record RegistrationResult(
             DescriptorFamily family,
@@ -73,7 +76,8 @@ public record CapabilityRegistry(
             Outcome outcome,
             RegistrationState state,
             String entryRef,
-            List<String> codes) {
+            List<String> codes,
+            String declaredId) {
 
         public RegistrationResult {
             codes = List.copyOf(codes);

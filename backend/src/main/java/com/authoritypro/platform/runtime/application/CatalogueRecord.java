@@ -23,10 +23,39 @@ public record CatalogueRecord(
         String status,
         String lifecycleState,
         List<String> evidence,
-        List<String> requiredPermissions) {
+        List<String> requiredPermissions,
+        DependencyFacts dependency) {
 
     public CatalogueRecord {
         evidence = List.copyOf(evidence);
         requiredPermissions = List.copyOf(requiredPermissions);
+        dependency = dependency == null ? DependencyFacts.empty() : dependency;
     }
+
+    /** Bounded dependency facts retained from {@code extensions.dependency}; facts only. */
+    public record DependencyFacts(
+            List<DependencyRef> requiredCapabilities,
+            List<DependencyRef> optionalCapabilities,
+            List<DependencyRef> requiredModules,
+            List<DependencyRef> platformVersions,
+            List<DependencyRef> incompatibilities,
+            List<String> constraints,
+            String resolutionPolicy) {
+
+        public DependencyFacts {
+            requiredCapabilities = List.copyOf(requiredCapabilities);
+            optionalCapabilities = List.copyOf(optionalCapabilities);
+            requiredModules = List.copyOf(requiredModules);
+            platformVersions = List.copyOf(platformVersions);
+            incompatibilities = List.copyOf(incompatibilities);
+            constraints = List.copyOf(constraints);
+        }
+
+        public static DependencyFacts empty() {
+            return new DependencyFacts(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null);
+        }
+    }
+
+    /** Exact identifier and exact three-part version pair declared by a dependency fact. */
+    public record DependencyRef(String id, String version) {}
 }

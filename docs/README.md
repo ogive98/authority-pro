@@ -148,10 +148,11 @@ after Foundation 9.5 closure and an explicit owner decision.
 Designed 2026-12-16 under the closure decisions D5 option A and D1 option B;
 approved as design baseline on 2026-12-17 and recorded as exited at design
 level only on 2026-12-17 (owner-delegated). Test-only tooling under `tools/`
-machine-validates the inert fixtures; a bounded Level C slice 1 (2026-12-18)
-adds a fail-closed runtime catalogue-record validator and startup registration
-projection inside the existing `runtime` root; no schema file, read query
-port, endpoint, storage or packaged record resource exists.
+machine-validates the inert fixtures; bounded Level C slices 1–2 (2026-12-18)
+add a fail-closed runtime catalogue-record validator, startup registration
+projection and read-only dependency, lifecycle and query evaluation inside the
+existing `runtime` root; no schema file, HTTP surface, cache, grant or packaged
+record resource exists.
 
 - [Level B design overview](17-LEVEL-B-CONTRACTS/00-LEVEL-B-DESIGN-OVERVIEW.md)
 - [Catalogue record dialect](17-LEVEL-B-CONTRACTS/01-CATALOGUE-RECORD-DIALECT.md)
@@ -160,7 +161,7 @@ port, endpoint, storage or packaged record resource exists.
 - [Dependency and compatibility rules](17-LEVEL-B-CONTRACTS/04-DEPENDENCY-AND-COMPATIBILITY-RULES.md)
 - [Inert fixtures — machine-validated (test-only, 2026-12-17)](17-LEVEL-B-CONTRACTS/05-INERT-FIXTURES.md)
 
-## Level C — extensibility contract design (design only, bounded slices 0–1 executed)
+## Level C — extensibility contract design (design only, bounded slices 0–2 executed)
 
 Design prepared 2026-12-17 (owner-delegated, design only) after the Level B
 exit record, accepted as design baseline in ADR-0035: eight Level C contracts
@@ -168,10 +169,12 @@ exit record, accepted as design baseline in ADR-0035: eight Level C contracts
 lifecycle plan, version compatibility, UI contribution, trust boundary,
 technical package validation) plus an implementation plan sketch (proposal
 only). Under separate explicit owner goes, slice 0 (test-only tooling under
-`tools/`) and slice 1 (bounded runtime catalogue-record validator and
-capability registration projection inside the existing `runtime` root) were
-executed on 2026-12-18; all eight stay `À CONCEVOIR` as full contracts, Level C
-is not exited and slices 2–4 remain not authorized.
+`tools/`), slice 1 (bounded runtime catalogue-record validator and capability
+registration projection inside the existing `runtime` root) and slice 2
+(read-only dependency resolution, lifecycle-plan evaluation and internal
+read-only query port inside the same root) were executed on 2026-12-18; all
+eight stay `À CONCEVOIR` as full contracts, Level C is not exited and slices
+3–4 remain not authorized.
 
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 

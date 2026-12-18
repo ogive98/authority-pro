@@ -58,7 +58,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 
 | Suite | Result | Command |
 |---|---|---|
-| Backend unit/architecture/contract | 307 passing, 0 failures (local clean verify 2026-12-18, adding twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
+| Backend unit/architecture/contract | 327 passing, 0 failures (local clean verify 2026-12-18, adding twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 113 passing across 16 files (local rerun 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 383 passing (local 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
@@ -202,12 +202,33 @@ in some documents; the drift is recorded in the
   (`CAPABILITY_AMBIGUOUS`, plus `OWNERSHIP_CONFLICT`), undeclared permissions
   fail closed (`PERMISSION_UNDECLARED`); UI contributions from frozen
   manifests validated and projected; a registered entry never grants.
-  Local `check:backend` 307 unit/architecture/contract and 8 packaged tests
-  (24 new), Spotless, JaCoCo and architecture tests green; manifest `0.1.0`
-  schema SHA-256 unchanged; no new root, edge, named export, manifest field,
-  HTTP surface, health indicator, schema file, migration or dependency; local
-  validation only (remote CI billing-blocked on 2026-12-18); slices 2–4 remain
-  not authorized and Level C is not exited.
+  Local `check:backend` 307 unit/architecture/contract at that slice and 8
+  packaged tests (24 new), Spotless, JaCoCo and architecture tests green;
+  manifest `0.1.0` schema SHA-256 unchanged; no new root, edge, named export,
+  manifest field, HTTP surface, health indicator, schema file, migration or
+  dependency; local validation only (remote CI billing-blocked on 2026-12-18);
+  slices 2–4 remained not authorized at that point.
+- Level C slice 2, executed 2026-12-18 under a separate explicit owner go
+  naming slice 2 and confirming the seven slice 2 design decisions: read-only
+  exact-only dependency resolution (`DependencyResolver`: Kahn order with
+  lexicographic tie-break, `DEPENDENCY_CYCLE` via strongly connected
+  components, degraded optional facts, sorted diagnostics), closed-table
+  lifecycle-plan evaluation (`LifecyclePlanEvaluator`: nine states, shape
+  codes, registered-state agreement, guards checked for presence only) and
+  internal read-only query port (`CapabilityReadModel`: resolve/explain/list
+  over seven logical views, `executable` always `false`, missing owner inputs
+  `AUTHORIZATION_DENIED` and `ENTITLEMENT_MISSING`, undeclared views
+  `VIEW_SOURCE_UNDECLARED`) wired as `@Bean capabilityReadModel` inside the
+  existing `runtime` root; validated dependency facts and `declaredId`
+  retained without changing validation. Local `check:backend` 327
+  unit/architecture/contract and 8 packaged tests (20 new: 8 dependency
+  resolver, 6 lifecycle evaluator, 6 read model), Spotless, JaCoCo and
+  architecture tests green; manifest `0.1.0` schema SHA-256 unchanged; no new
+  root, edge, named export, manifest field, HTTP surface, health indicator,
+  schema file, migration, dependency or packaged catalogue record resource; no
+  solver, no activation, no grant; local validation only (remote CI
+  billing-blocked on 2026-12-18); slices 3–4 remain not authorized and Level C
+  is not exited.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

@@ -290,23 +290,33 @@ registration facts (registered capability entries, registered UI contributions
 and bounded per-declaration results with states `DECLARED -> VALIDATED ->
 REGISTERED`) from compiled catalogue records and frozen manifests. No
 availability service, read query port (§6.2), dependency-resolution view,
-lifecycle view, compatibility view, endpoint or storage exists, and no second
-writer or cross-root edge was added. The read-model-specific tests listed in
-ADR-0029 §9 (no second writer, no new cross-root edge, runtime availability,
-the read model cannot activate a runtime path) remain `NOT WRITTEN` beyond the
-slice 1 unit tests because no read query port exists. The read model design is
-`À CONCEVOIR` beyond the slice 1 registration projection; nothing in this
+lifecycle view, compatibility view, endpoint or storage exists at slice 1, and no
+second writer or cross-root edge was added. On 2026-12-18 a slice 2 design
+preparation (design only, NOT AUTHORIZED) was recorded in
+`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12 proposing to
+extend the registered entry with bounded dependency and lifecycle metadata and
+an internal read-only query port over registered entries. Later the same day,
+under a separate explicit owner go naming slice 2, that slice was executed
+inside the existing `runtime` root: `DependencyResolver` (read-only exact-only
+resolution over registered entries), `LifecyclePlanEvaluator` (closed nine-state
+transition table) and `CapabilityReadModel` (internal read-only query port
+resolving, explaining and listing the seven logical views, wired as
+`@Bean capabilityReadModel`); `executable` is always `false`, missing owner
+inputs report `AUTHORIZATION_DENIED` and `ENTITLEMENT_MISSING`, undeclared
+Contract/Policy/Connector/Tool views report `VIEW_SOURCE_UNDECLARED`, and no
+HTTP surface, cache, persistence, availability service or grant exists. The
+read-model-specific tests listed in ADR-0029 §9 remain `NOT WRITTEN` beyond the
+slice 1 and slice 2 unit tests because no HTTP read surface exists. The read
+model design is `À CONCEVOIR` beyond the bounded slices 1–2; nothing in this
 document is implemented or accepted beyond the design-baseline approval, the
-§6.1–§6.5 design decisions of 2026-12-17 and the bounded slice 1 execution
-record of `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12.
+§6.1–§6.5 design decisions of 2026-12-17 and the bounded slice 1–2 execution
+records of `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12.
 The §4 failure vocabulary is extended by `AUTHORIZATION_DENIED` and how
 owner-established states reach an availability evaluation is decided in §6.5 —
-both design only, owner-delegated on 2026-12-17. On 2026-12-18 a slice 2 design
-preparation (design only, NOT AUTHORIZED) was recorded in
-`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12: it proposes
-extending the registered entry with bounded dependency and lifecycle metadata
-and a read-only internal query port over registered entries; no query port,
-dependency view or lifecycle evaluator exists.
+both design only, owner-delegated on 2026-12-17; slice 2 adds the
+read-model-execution codes `VIEW_SOURCE_UNDECLARED`, `REGISTRY_UNAVAILABLE` and
+`TENANT_CONTEXT_MISSING` outside the original twelve (recorded in the Level C
+contract design §12).
 
 ## Related documents
 

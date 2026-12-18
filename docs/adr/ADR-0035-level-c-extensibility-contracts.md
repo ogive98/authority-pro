@@ -3,17 +3,21 @@
 **Decision status:** ACCEPTED (design only) 2026-12-17 — owner-delegated
 decision on 2026-12-17; acceptance authorizes no code, schema file or runtime
 artifact.  
-**Capability status:** PARTIALLY IMPLEMENTED BY BOUNDED SLICES 0 AND 1
+**Capability status:** PARTIALLY IMPLEMENTED BY BOUNDED SLICES 0, 1 AND 2
 (2026-12-18) — slice 0 is test-only tooling under `tools/`; slice 1 adds,
 inside the existing `runtime` root only, the fail-closed runtime validator of
 catalogue records, the startup classpath scan and the single-writer capability
 registration projection (`CatalogueRecordValidator`, `CapabilityRegistry`,
 `CapabilityRegistryAssembler`, `ClasspathCapabilityRegistryLoader`,
-`CapabilityRegistryConfiguration`). No dependency resolver, lifecycle engine,
-compatibility checker, trust verification, technical package validator, UI
-route loader, HTTP surface or packaged catalogue record resource exists; slices
-2–4 stay NOT AUTHORIZED; all eight contracts stay `À CONCEVOIR` as full
-contracts and Level C is not exited.  
+`CapabilityRegistryConfiguration`); slice 2 adds, still inside the existing
+`runtime` root only, read-only exact-only dependency evaluation
+(`DependencyResolver`), closed-table lifecycle-plan evaluation
+(`LifecyclePlanEvaluator`) and the internal read-only query port
+(`CapabilityReadModel`, bean in `CapabilityRegistryConfiguration`). No
+compatibility-tuple checker, lifecycle executor, trust verification, technical
+package validator, UI route loader, HTTP surface, cache, grant or packaged
+catalogue record resource exists; slices 3–4 stay NOT AUTHORIZED; all eight
+contracts stay `À CONCEVOIR` as full contracts and Level C is not exited.  
 **Proposal date:** 2026-12-17.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; owner-delegated
@@ -112,10 +116,12 @@ authorization authority; Audit remains the single critical-audit owner.
 - Level C has an accepted design baseline to implement from when the owner
   gives a separate explicit go naming the Level C implementation scope.
 - Level C remains **not exited**; nothing in this ADR or in the design document
-  is exit evidence in code. Bounded slices 0 (test-only tooling) and 1
-  (runtime catalogue-record validator and capability registration projection
-  inside the existing `runtime` root) were executed on 2026-12-18 under
-  separate explicit owner goes; slices 2–4 remain **NOT AUTHORIZED**.
+  is exit evidence in code. Bounded slices 0 (test-only tooling), 1 (runtime
+  catalogue-record validator and capability registration projection inside the
+  existing `runtime` root) and 2 (read-only dependency evaluation, lifecycle
+  plan evaluation and internal read-only query port inside the existing
+  `runtime` root) were executed on 2026-12-18 under separate explicit owner
+  goes; slices 3–4 remain **NOT AUTHORIZED**.
 - Any deviation from the baseline during a future implementation requires a
   new ADR or an explicit amendment recorded here.
 - The design open items stay tracked in the Level C contract design §11 (owner
@@ -177,7 +183,7 @@ and projected, and a registered entry is never a grant or proof of a handler.
 It adds no new root, edge, named export, manifest field, HTTP endpoint, health
 indicator, schema file, migration or packaged record resource; the packaged
 scan is empty and healthy. Backend regression: 24 new tests, local
-`check:backend` BUILD SUCCESS with 307 unit/architecture/contract and 8 packaged
+`check:backend` BUILD SUCCESS with 307 unit/architecture/contract checks and 8 packaged
 tests, Spotless, JaCoCo and architecture tests green; validation is local only
 (remote CI stays billing-blocked on 2026-12-18). Slices 2–4 remain not
 authorized.
@@ -188,3 +194,29 @@ resolution and lifecycle-plan evaluation over registered entries inside the
 existing `runtime` root, with proposed registered declaration facts, query
 port, exact-only rules, cycle diagnostic, transition table and tests. It
 authorizes no slice 2 code and no query port.
+
+Slice 2 was then executed on 2026-12-18 under a separate explicit owner go
+confirming the proposed decisions: `runtime.application.DependencyResolver`
+(read-only exact-only resolution over registered entries, deterministic Kahn
+order with lexicographic tie-break, `DEPENDENCY_CYCLE` diagnostics via
+strongly connected components, degraded optional facts, sorted diagnostics),
+`runtime.application.LifecyclePlanEvaluator` (closed nine-state transition
+table, slice 0 shape codes, registered-state agreement, guards checked for
+presence only) and `runtime.application.CapabilityReadModel` (internal
+read-only query port resolving, explaining and listing the seven logical views;
+`executable` always `false`, missing owner inputs `AUTHORIZATION_DENIED` and
+`ENTITLEMENT_MISSING`; undeclared Contract/Policy/Connector/Tool views report
+`VIEW_SOURCE_UNDECLARED`), wired as `@Bean capabilityReadModel` in
+`CapabilityRegistryConfiguration`. `CatalogueRecord.DependencyFacts`,
+`CatalogueRecordValidator`, `CapabilityRegistry` and
+`CapabilityRegistryAssembler` were extended to retain validated dependency
+facts and the validated `declaredId` on registration results without changing
+any validation rule. No new root, edge, named export, manifest field, HTTP
+endpoint, health indicator, schema file, migration, dependency or packaged
+catalogue record resource; no solver, no activation, no data deletion, no
+grant. Backend tests add 20 tests (`DependencyResolverTest` 8,
+`LifecyclePlanEvaluatorTest` 6, `CapabilityReadModelTest` 6); local
+`check:backend` BUILD SUCCESS with 327 unit/architecture/contract and 8
+packaged tests, Spotless, JaCoCo and architecture tests green; validation is
+local only (remote CI stays billing-blocked on 2026-12-18). Slices 3–4 remain
+not authorized.
