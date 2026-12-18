@@ -2,8 +2,9 @@
 
 **Decision status:** DESIGN BASELINE PREPARED 2026-12-17 (owner-delegated,
 design only) — opened after the Level B exit record (`00-LEVEL-B-DESIGN-OVERVIEW.md`
-§3, §5). The owner-delegated instruction of 2026-12-17 asked for the next batch
-of recommended design steps to be decided without blocking; it authorizes no
+§3, §5); recorded as accepted design baseline in `docs/adr/ADR-0035-level-c-extensibility-contracts.md`.
+The owner-delegated instruction of 2026-12-17 asked for the next batch of
+recommended design steps to be decided without blocking; it authorizes no
 code and no execution, and the Level C implementation entry remains a separate
 owner decision.
 **Delivery status:** DESIGN DOCUMENT ONLY. No descriptor family, registration
@@ -169,27 +170,31 @@ closed state set and guarded transitions that never touch data or execution.
 ## 7. UI contribution
 
 **Purpose.** Let a provider declare which user-interface contribution it
-offers, within its declared permissions, as inert metadata.
+offers, within its declared permissions, as inert metadata. **Decided shape
+(design only, 2026-12-17): no second descriptor family is invented — the UI
+contribution contract reuses the entry shape already frozen in manifest
+`0.1.0` (`ui.contributions[]`).**
 
-- **Descriptor (design shape):** contribution identifier, contribution kind
-  (closed enum, to be fixed before implementation), declaring capability ID,
-  `requiredPermissions[]`, tenant scope, and a reference to the build-time
-  artefact that renders it. No executable payload, no inline script, no DSL,
-  no remote code URL, no class name, no credential.
-- **Permission rule:** every `requiredPermissions` entry must be declared by
-  the providing capability; an undeclared permission rejects the descriptor
-  (`PERMISSION_UNDECLARED`) and declaring it never grants it. A UI
-  contribution never widens permissions or data ownership (conformance tests 4
-  and 12).
+- **Frozen entry shape:** `{ id, kind, routeKey, permission }`; all four
+  fields required; unknown fields rejected by the frozen schema.
+- **Closed kind enum:** `navigation` only today. No other kind is admitted;
+  adding a kind would require a separate approved schema change, never a
+  silent extension of `0.1.0`.
+- **`routeKey`:** a symbolic key of a statically compiled Angular route — not
+  a URL and not an executable expression; it never opens a dynamic route.
+- **`permission`:** an existing declared permission ID; it must resolve to a
+  declared permission, otherwise the descriptor is rejected
+  (`PERMISSION_UNDECLARED`); declaring it never grants it. An unauthorized
+  caller's entry is hidden by the UI route guard and never authorized; backend
+  authorization is unchanged.
 - **Data rule:** a UI contribution owns no data; data ownership stays with the
-  capability and its declared resources.
-- **Loading rule:** contributions are consulted at build time; the platform
-  does not load code dynamically at runtime (ADR-0008) and metadata never
-  activates a route on its own.
-- **Failure:** unknown field, unknown contribution kind, undeclared permission
-  or prohibited content rejects the whole descriptor.
-- **Status:** `À CONCEVOIR` (design prepared 2026-12-17; descriptor schema not
-  yet fixed).
+  capability and its declared data ownership rules.
+- **View:** the UI view of the read model lists only approved contributions
+  with their permission references; it is not a route registry and never loads
+  code (ADR-0008).
+- **Conformance:** a UI contribution never widens permissions or data
+  ownership (conformance tests 4 and 12).
+- **Status:** `À CONCEVOIR` (shape fixed design-only 2026-12-17; no code).
 
 ## 8. Trust boundary
 
@@ -233,6 +238,9 @@ checks, and what a successful validation does not mean.
   code list.
 - **Meaning of PASS:** structurally valid and consistent metadata only — never
   installed, activated, authorized, entitled or executable.
+- **Ownership:** technical package management belongs to Runtime; commercial
+  licensing belongs to the future Licensing owner (blueprint §16); a package
+  never carries a commercial entitlement or bypasses lifecycle.
 - **Where:** build and CI validation and the controlled startup scan only; no
   package upload endpoint, no marketplace installer (Level H, out of scope).
 - **Status:** `À CONCEVOIR` (design prepared 2026-12-17).
@@ -257,14 +265,39 @@ Level C is not exited.
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | NOT GIVEN — separate decision |
-| ADR for the Level C contracts before any implementation | NOT WRITTEN — expected as ADR-0035 or later |
+| Explicit owner go naming the Level C implementation scope (which contract first) | NOT GIVEN — separate decision; proposed first slice in §12 |
+| ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | NOT DECIDED — separate design decision |
 | Provenance and signature mechanism for the trust boundary | NOT DECIDED — no key infrastructure action authorized |
-| UI contribution descriptor schema (closed kind enum) | NOT FIXED — design before implementation |
+| UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | NOT DECIDED — formats fixed in `04` §4.1–§4.2, no schema file exists |
 
-## 12. What this document does not authorize
+## 12. Level C implementation plan sketch (proposal only — NOT AUTHORIZED)
+
+Prepared 2026-12-17 as a written proposal, on the model of the Level B Level C
+plan sketch that only became executable after a separate explicit owner go.
+Nothing below is authorized; the sketch exists so that an owner go can name a
+bounded scope.
+
+| Slice | Scope | Notes |
+|---|---|---|
+| 0 | Test-only inert fixtures and checks for the Level C records (tuple record, migration-plan record, lifecycle transition, UI contribution entry, package record) under `tools/` | Test-only, never imported by application code, same model as the 2026-12-17 Level C tooling; separate explicit go naming it |
+| 1 | Governed descriptors and capability registration inside the existing `runtime` root: validate catalogue records and UI contributions at startup, single registry writer, `declared -> validated -> registered`, duplicates fail closed (`CAPABILITY_AMBIGUOUS`, `OWNERSHIP_CONFLICT`) | Follows the `03` §6.4 startup-scan pattern; architecture tests must stay green (five roots, one edge); no new named export, manifest field or HTTP surface |
+| 2 | Read-only dependency resolution and lifecycle-plan evaluation over registered entries: exact-only, DAG, deterministic diagnostics, nine metadata states | Query behaviour only; no solver, no activation, no data deletion |
+| 3 | Version compatibility over recorded tuples and technical package validation at build time (`PASS`/`REJECT` with codes) | Untested tuple not compatible; `PASS` is never install, activation or entitlement |
+| 4 | Trust boundary provenance and signature checks | Last slice; depends on the provenance/signature decision, which is not taken and authorizes no key action |
+
+- **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
+  execution (ADR-0009), a second durable mechanism while ADR-0006 is
+  unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
+  permissions, audit, tenancy or RLS, any main-database migration (main stays
+  at V1), and any grant from a record, registry entry or package.
+- **Gate per slice:** separate explicit owner go naming the slice; local
+  evidence recorded before the next slice is proposed.
+- **Exit:** blueprint §23 Level C exit evidence stays unmet until a slice
+  delivers it; this sketch is not exit evidence.
+
+## 13. What this document does not authorize
 
 No code, schema file, runtime validator, descriptor loader, registry writer,
 resolver, lifecycle engine, compatibility checker, UI contribution loader,
@@ -291,3 +324,4 @@ document.
 - `docs/adr/ADR-0030-catalogue-ucc-separation.md`
 - `docs/adr/ADR-0032-entitlement-license-flag-permission.md`
 - `docs/adr/ADR-0034-business-module-composition-root.md`
+- `docs/adr/ADR-0035-level-c-extensibility-contracts.md`

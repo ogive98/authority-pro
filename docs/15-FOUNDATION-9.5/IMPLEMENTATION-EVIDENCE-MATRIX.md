@@ -62,7 +62,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 113 passing across 16 files (local rerun 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 370 passing (local 2026-12-17, adding thirty-three test-only Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
-| Documentation validation | 0 errors, 121 documents, 1607 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 122 documents, 1621 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; re-executed on the fixed copy `authority_pro_copy_rehearsal` 2026-12-16 (G3: L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle/reset/sessions, retention and integrity anchor/verify MATCH); main database unchanged at V1 and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, copy modes, `environment:verify` |
 | Browser journeys (eleven, L08 item 13) | 11 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-11 (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky), every journey annotated by a DOM digest; re-executed on the fixed copy 2026-12-16 in G3 (`L07_UI_JOURNEYS_OK journeys=11 database=authority_pro_copy_rehearsal`); earlier two-journey runs on 2026-12-01 and 2026-12-03 remain recorded above; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
 
@@ -171,7 +171,10 @@ in some documents; the drift is recorded in the
   correction to twenty-three (01 §6), the **Level B exit at design level only**
   (00 §3), and the Level C contract design in
   `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` (eight
-  contracts, all `À CONCEVOIR`, Level C not started in code). No runtime
+  contracts, all `À CONCEVOIR`, Level C not started in code). ADR-0035
+  (accepted, design only) records that baseline, the UI contribution shape on
+  the frozen manifest `ui.contributions[]` entry and a Level C implementation
+  plan sketch (slices 0–4, proposal only, not authorized). No runtime
   validator, schema file, projection, assembler, endpoint, storage, registry
   code, migration or database action exists; none of these records authorizes
   code or execution; remote CI stayed billing-blocked on 2026-12-17.

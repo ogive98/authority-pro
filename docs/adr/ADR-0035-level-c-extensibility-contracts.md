@@ -1,0 +1,147 @@
+# ADR-0035 — Level C extensibility contracts (design baseline only)
+
+**Decision status:** ACCEPTED (design only) 2026-12-17 — owner-delegated
+decision on 2026-12-17; acceptance authorizes no code, schema file or runtime
+artifact.  
+**Capability status:** NOT IMPLEMENTED — no descriptor family, registration
+code, resolver, lifecycle engine, compatibility checker, UI contribution
+loader, trust verification or package validator exists; all eight contracts
+stay `À CONCEVOIR`.  
+**Proposal date:** 2026-12-17.  
+**Proposal owner:** Architecture governance maintainers.  
+**Decision authority:** Project owner (N1 architecture; owner-delegated
+instruction of 2026-12-17 covering the next batch of recommended design
+decisions).  
+**Governance level:** N1.  
+**Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §23
+(Level C exit evidence); [extension contract register](../16-GLOBAL-PLATFORM-BLUEPRINT/EXTENSION-CONTRACT-REGISTER.md) §11;
+[Platform Constitution](../00-GOVERNANCE/PLATFORM-CONSTITUTION.md).  
+**Related decisions:** [ADR-0029](ADR-0029-registry-consolidation.md) (single registry
+authority); [ADR-0030](ADR-0030-catalogue-ucc-separation.md) (catalogue and UCC
+dialect); [ADR-0032](ADR-0032-entitlement-license-flag-permission.md) (separate
+entitlement, license, flag, permission gates);
+[ADR-0034](ADR-0034-business-module-composition-root.md) (business composition
+root); [ADR-0008](ADR-0008-plugin-runtime.md) (no hot-loaded code) and
+[ADR-0009](ADR-0009-script-engine.md) (no script or DSL execution).  
+**Dependencies:** Level B exit at design level only (2026-12-17,
+[overview](../17-LEVEL-B-CONTRACTS/00-LEVEL-B-DESIGN-OVERVIEW.md) §3); the
+test-only catalogue validator `tools/catalogue-record-validator.mjs` (2026-12-17).  
+**Approval evidence:** Owner-delegated instruction of 2026-12-17 asking for the
+next batch of recommended design decisions without blocking; recorded in the
+[closure decision brief](../15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md) §6.1
+item 12 and mirrored in the [Level C contract design](../18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md).
+
+## 1. Context and problem
+
+Blueprint §23 names the Level C exit evidence as eight items: governed
+descriptors, capability registration, dependency resolution, lifecycle plan,
+version compatibility, UI contribution, trust boundary and technical package
+validation. Level B was recorded as exited at design level only on 2026-12-17.
+A Level C implementation would touch descriptor loading, the registry writer,
+dependency checks and trust decisions — all areas where the foundation's
+closed rules (five roots, single edge, frozen manifest `0.1.0`, no hot-loaded
+code, no DSL, Access as single authorization authority, main database at V1)
+could be weakened if work started without a fixed design baseline. The
+problem is therefore to fix the Level C contracts as a reviewable design
+baseline before any implementation is considered, without authorizing any
+code.
+
+## 2. Decision
+
+Accept, as **design baseline only**, the eight Level C contracts recorded in
+the [Level C contract design](../18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
+§2–§9:
+
+| Contract | Reference |
+|---|---|
+| Governed descriptors | Level C contract design §2 |
+| Capability registration | §3 |
+| Dependency resolution | §4 |
+| Lifecycle plan | §5 |
+| Version compatibility | §6 |
+| UI contribution | §7 |
+| Trust boundary | §8 |
+| Technical package validation | §9 |
+
+Key design points accepted with the baseline:
+
+1. Descriptors are static, build-time, closed-schema artefacts scanned from the
+   classpath at startup; manifest `0.1.0` and the catalogue dialect
+   `authority-catalogue-record` `0.1.0` are reused, never redefined.
+2. Registration has one writer (Runtime) and three states
+   (`declared -> validated -> registered`); it never is a grant and never
+   proves an implemented handler.
+3. Dependency resolution is `exact-only` on acyclic graphs with deterministic
+   diagnostics; no live solver is authorized.
+4. Lifecycle plans reuse the nine metadata lifecycle states of the dialect;
+   transitions are metadata only and never delete data or activate a path.
+5. Version compatibility applies the six states to recorded tuples only;
+   untested tuples are not compatible.
+6. The UI contribution contract reuses the frozen manifest
+   `ui.contributions[]` entry: kind `navigation` only, `routeKey` a symbolic
+   key of a statically compiled route, `permission` a declared permission that
+   hides the entry when absent and never authorizes.
+7. Trust is never self-granted by a descriptor or package; provenance comes
+   from the platform release process and recorded owner approval; anything
+   unverified fails closed.
+8. Technical package validation is a build-time check yielding `PASS` or
+   `REJECT` with codes; `PASS` never means installed, activated, authorized,
+   entitled or executable.
+
+## 3. Scope, non-scope and ownership
+
+In scope: the design baseline of the eight contracts, their binding invariants
+and their open items before any implementation. Out of scope: any code, schema
+file, runtime validator, descriptor loader, registry writer, resolver,
+lifecycle engine, compatibility checker, UI loader, trust verification,
+package validator, endpoint, storage or migration; any change to manifest
+`0.1.0`, the five roots, the single edge, permissions, audit, tenancy or RLS;
+the main database (stays at V1); H09 (stays re-scoped); Standard/PITR (stays
+inactive); real-volume acceptance (stays withheld). Access remains the single
+authorization authority; Audit remains the single critical-audit owner.
+
+## 4. Consequences
+
+- Level C has an accepted design baseline to implement from when the owner
+  gives a separate explicit go naming the Level C implementation scope.
+- Level C remains **NOT STARTED in code** and **not exited**; nothing in this
+  ADR or in the design document is exit evidence in code.
+- Any deviation from the baseline during a future implementation requires a
+  new ADR or an explicit amendment recorded here.
+- The design open items stay tracked in the Level C contract design §11 (owner
+  go, runtime validator placement, provenance/signature mechanism,
+  compatibility tuple and migration-plan record form as files or tooling).
+
+## 5. Alternatives considered
+
+- **Implement the Level C contracts directly now.** Rejected: no owner go
+  names Level C implementation; descriptor loading, registry writing and trust
+  decisions need a reviewed design first, and the remote CI is billing-blocked
+  on 2026-12-17.
+- **Defer Level C design until an implementation gate opens.** Rejected: the
+  owner-delegated next design step is non-blocking and design-only work costs
+  nothing to the foundation; a prepared baseline shortens a later gate.
+- **Extend the Level B package instead of a separate Level C document.**
+  Rejected: Level B is recorded exited at design level only; its dialect
+  documents stay unchanged and Level C contracts are a separate concern.
+
+## 6. Implementation gates before any code
+
+1. Separate explicit owner go naming the Level C implementation scope and the
+   first slice (proposed sketch in the Level C contract design §12).
+2. Placement and form of a runtime validator for catalogue records (the
+   startup-scan pattern of `03` §6.4 is the precedent), decided in its own
+   design step.
+3. Provenance and signature mechanism for the trust boundary, not decided; no
+   key infrastructure action is authorized.
+4. Frozen manifest `0.1.0`, five roots, single edge, Access/Audit ownership and
+   main database at V1 unchanged in any slice.
+
+## 7. Status and evidence
+
+Design baseline accepted 2026-12-17 (design only, owner-delegated). The Level C
+contract design document is `À CONCEVOIR` for the eight contracts; no runtime
+artefact exists. Level B exit at design level only is recorded in the Level B
+overview §3; the closure decision brief §6.1 item 12 records the delegated
+decisions. Remote CI remains billing-blocked on 2026-12-17; validation stated
+in this record is local.

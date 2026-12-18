@@ -161,10 +161,11 @@ projection, endpoint, storage or runtime loading exists.
 ## Level C — extensibility contract design (design only)
 
 Design prepared 2026-12-17 (owner-delegated, design only) after the Level B
-exit record: eight Level C contracts (governed descriptors, capability
-registration, dependency resolution, lifecycle plan, version compatibility, UI
-contribution, trust boundary, technical package validation). No code exists;
-all eight stay `À CONCEVOIR`.
+exit record, accepted as design baseline in ADR-0035: eight Level C contracts
+(governed descriptors, capability registration, dependency resolution,
+lifecycle plan, version compatibility, UI contribution, trust boundary,
+technical package validation) plus an implementation plan sketch (proposal
+only). No code exists; all eight stay `À CONCEVOIR`.
 
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 
@@ -214,6 +215,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0032 — Accepted four independent gates: entitlement, license, flag, permission](adr/ADR-0032-entitlement-license-flag-permission.md)
 - [0033 — Accepted AI Gateway and tool authorization boundary](adr/ADR-0033-ai-gateway-tool-authorization.md)
 - [0034 — Accepted business-module composition root and manifest dialect](adr/ADR-0034-business-module-composition-root.md)
+- [0035 — Accepted Level C extensibility contracts (design baseline only)](adr/ADR-0035-level-c-extensibility-contracts.md)
 
 ## Reference
 
