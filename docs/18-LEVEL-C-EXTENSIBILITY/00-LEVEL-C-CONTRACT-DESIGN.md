@@ -314,26 +314,29 @@ code stays unmet.
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
+| Placement and form of the slice 3 compatibility evaluator and technical package validator | **PREPARED (design only, NOT AUTHORIZED) 2026-12-18** — §12 slice 3 design preparation: pure `runtime.application` classes, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
 | Provenance and signature mechanism for the trust boundary | NOT DECIDED — no key infrastructure action authorized |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
-## 12. Level C implementation plan sketch (slices 0, 1 and 2 executed 2026-12-18; slices 3–4 NOT AUTHORIZED)
+## 12. Level C implementation plan sketch (slices 0, 1 and 2 executed 2026-12-18; slice 3 design prepared, NOT AUTHORIZED; slice 4 NOT AUTHORIZED)
 
 Prepared 2026-12-17 as a written proposal, on the model of the Level B Level C
 plan sketch that only became executable after a separate explicit owner go.
 Slice 0 was executed on 2026-12-18 under an explicit owner go naming it; slice
 1 was executed later on 2026-12-18 under a separate explicit owner go naming
 it; slice 2 was executed later on 2026-12-18 under a separate explicit owner go
-naming it. Slices 3–4 remain proposals and nothing in them is authorized. The
-sketch exists so that a later owner go can name a bounded scope.
+naming it. A slice 3 design preparation (design only, NOT AUTHORIZED) was
+recorded on 2026-12-18. Slices 3–4 remain proposals and nothing in them is
+authorized. The sketch exists so that a later owner go can name a bounded
+scope.
 
 | Slice | Scope | Notes |
 |---|---|---|
 | 0 | Test-only inert fixtures and checks for the Level C records (tuple record, migration-plan record, lifecycle transition, UI contribution entry, package record) under `tools/` | **EXECUTED TEST-ONLY 2026-12-18** under explicit owner go — `tools/level-c-records-validator.mjs`, `tools/level-c-slice0-fixtures.mjs`, `tools/level-c-slice0.test.mjs`; never imported by application code |
 | 1 | Governed descriptors and capability registration inside the existing `runtime` root: validate catalogue records and UI contributions at startup, single registry writer, `declared -> validated -> registered`, duplicates fail closed (`CAPABILITY_AMBIGUOUS`, `OWNERSHIP_CONFLICT`) | **EXECUTED 2026-12-18** under explicit owner go — runtime validator, startup classpath scan and single-writer registration projection inside `runtime`; no new root, edge, named export, manifest field, HTTP surface, packaged record resource or grant (execution record below) |
 | 2 | Read-only dependency resolution and lifecycle-plan evaluation over registered entries: exact-only, DAG, deterministic diagnostics, nine metadata states | **EXECUTED 2026-12-18** under explicit owner go — read-only `DependencyResolver`, `LifecyclePlanEvaluator` and internal query port `CapabilityReadModel` inside `runtime`; no solver, no activation, no data deletion, no HTTP surface, no grant (execution record below) |
-| 3 | Version compatibility over recorded tuples and technical package validation at build time (`PASS`/`REJECT` with codes) | NOT AUTHORIZED — untested tuple not compatible; `PASS` is never install, activation or entitlement |
+| 3 | Version compatibility over recorded tuples and technical package validation at build time (`PASS`/`REJECT` with codes) | NOT AUTHORIZED — design preparation recorded 2026-12-18 (§12); untested tuple not compatible; `PASS` is never install, activation or entitlement |
 | 4 | Trust boundary provenance and signature checks | NOT AUTHORIZED — last slice; depends on the provenance/signature decision, which is not taken and authorizes no key action |
 
 - **Slice 0 execution record (2026-12-18, explicit owner go):**
@@ -493,6 +496,67 @@ sketch exists so that a later owner go can name a bounded scope.
   noted in slice 1 remains absent and is not added by slice 2; the closed
   transition table is a slice 2 decision and any future change requires an
   explicit amendment.
+- **Slice 3 design preparation (design only, NOT AUTHORIZED, 2026-12-18):**
+  recorded on the owner's request to continue the logical sequence after slice
+  2; it authorizes no code, no build wiring and no provenance verification.
+  Proposed decisions for a future owner go naming slice 3:
+  1. **Scope split.** (a) read-only version compatibility evaluation over
+     already-recorded compatibility tuple facts (§6, `04` §4.1); (b) technical
+     package validation logic producing `PASS`/`REJECT` with bounded codes
+     (§9). Both stay inside the existing `runtime` root, in
+     `runtime.application`; no new root, edge, named export, manifest field,
+     HTTP surface, health indicator, schema file, migration, dependency or
+     packaged resource.
+  2. **Compatibility evaluator.** A pure `CompatibilityEvaluator` class; the
+     caller supplies immutable tuple facts and a query (capability id plus the
+     exact axes of `04` §4.1). Exact lookups only — no ranges, wildcards,
+     `latest` or solver; no caching, no storage, no state mutation and never a
+     grant.
+  3. **Compatibility results.** Only the six closed states of §6 are returned
+     (`compatible`, `compatible with warnings`, `requires migration`,
+     `incompatible`, `deprecated`, `unsupported`). An absent tuple returns
+     `compatible=false`, `state=null` and the bounded read-only code
+     `COMPATIBILITY_UNTESTED` — no seventh public state is invented.
+     Conflicting tuples for one axis combination fail closed with
+     `CONTRACT_INCOMPATIBLE`; malformed facts return `INVALID_RECORD`;
+     results are deterministic and equal on equal input.
+  4. **Technical package validator.** A pure `TechnicalPackageValidator` class
+     over already-assembled facts (the package record shape of §9, manifest
+     reference, catalogue records, dependency references, compatibility tuple
+     references, UI contribution references and provenance reference). It
+     reuses `CatalogueRecordValidator`, `CapabilityRegistry` and
+     `DependencyResolver` outcomes instead of re-implementing their rules and
+     returns `PASS` with an empty code list or `REJECT` with at least one
+     bounded code.
+  5. **Package codes (proposed closed set).** `MANIFEST_REF_MISSING`,
+     `CATALOGUE_RECORD_UNKNOWN`, `COMPATIBILITY_TUPLE_UNKNOWN`,
+     `UI_CONTRIBUTION_UNKNOWN`, `CAPABILITY_AMBIGUOUS`, `CAPABILITY_UNKNOWN`,
+     `DEPENDENCY_UNSATISFIED`, `CONTRACT_INCOMPATIBLE`, `PROVENANCE_MISSING`,
+     `UNSUPPORTED_PACKAGE_CONTENT`, `SIZE_LIMIT_EXCEEDED`, plus the slice 0
+     `OUTCOME_CODE_CONFLICT` and `CODE_REQUIRED`; no free-form code.
+  6. **Meaning boundaries.** `PASS` is metadata validity only — never
+     installed, activated, authorized, entitled or executable. Provenance is
+     checked for presence only and never verified in slice 3; unverified or
+     missing provenance stays untrusted and signature/provenance verification
+     remains slice 4. No key, secret or credential action is implied.
+  7. **Placement and wiring.** Pure classes only: no Spring bean, no startup
+     scan, no classpath tuple loader, no Maven plugin or CI change in slice 3;
+     tests invoke the classes directly. Wiring package validation into a
+     build/CI step and loading tuple files are separate decisions and require
+     their own explicit go. `CapabilityReadModel` is not modified and no
+     compatibility view is added.
+  8. **Planned tests.** `CompatibilityEvaluatorTest` and
+     `TechnicalPackageValidatorTest` under
+     `backend/src/test/java/com/authoritypro/registry/`, fixtures in test
+     resources only, covering the six states, untested/conflict/malformed
+     refusals, deterministic equality and non-mutation; local
+     `check:backend` only, remote CI stays billing-blocked.
+- **Slice 3 observations for the owner go:** the owner should confirm (a) both
+  classes stay in `runtime.application` with no build wiring, (b) the
+  `COMPATIBILITY_UNTESTED` code and the package code set, (c) presence-only
+  provenance, and (d) no `CapabilityReadModel` change. Any amendment is
+  recorded before execution; slice 3 stays NOT AUTHORIZED until a separate
+  explicit go names it.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,

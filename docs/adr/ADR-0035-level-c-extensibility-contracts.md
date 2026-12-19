@@ -220,3 +220,11 @@ grant. Backend tests add 20 tests (`DependencyResolverTest` 8,
 packaged tests, Spotless, JaCoCo and architecture tests green; validation is
 local only (remote CI stays billing-blocked on 2026-12-18). Slices 3–4 remain
 not authorized.
+
+A slice 3 design preparation (design only, NOT AUTHORIZED) was recorded on
+2026-12-18 in the Level C contract design §12: proposed read-only
+compatibility evaluation over recorded tuple facts and technical package
+validation logic returning `PASS`/`REJECT` with bounded codes inside the
+existing `runtime` root, as pure classes with caller-supplied facts, no Spring
+bean, no startup scan, no build or CI wiring and presence-only provenance. It
+authorizes no slice 3 code, no build wiring and no provenance verification.
