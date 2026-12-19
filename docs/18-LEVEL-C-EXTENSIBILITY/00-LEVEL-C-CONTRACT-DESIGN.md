@@ -7,7 +7,8 @@ The owner-delegated instruction of 2026-12-17 asked for the next batch of
 recommended design steps to be decided without blocking; it authorizes no
 code and no execution, and the Level C implementation entry remains a separate
 owner decision.
-**Delivery status:** DESIGN DOCUMENT WITH THREE EXECUTED SLICES. Slice 0 of
+**Delivery status:** DESIGN DOCUMENT WITH EVERY SLICE OF THE §12 SKETCH
+EXECUTED (0–4). Slice 0 of
 §12 was executed on 2026-12-18 as test-only tooling under `tools/` (validators
 and inert fixtures, never imported by application code). Slice 1 of §12 was
 executed on 2026-12-18 under a separate explicit owner go inside the existing
@@ -24,16 +25,22 @@ of §12 was executed on 2026-12-19 under a separate explicit owner go, still
 inside the existing `runtime` root: read-only exact-only version compatibility
 evaluation over caller-supplied tuple facts (`CompatibilityEvaluator`) and
 pure technical package validation with bounded codes
-(`TechnicalPackageValidator`, presence-only provenance). No trust
-verification, UI route loader, tuple loader, build or CI wiring, endpoint,
-storage, migration, schema file, packaged catalogue record resource or grant
-exists; slice 4 remains NOT AUTHORIZED. A slice 4 design preparation (design
-only, owner-delegated, NOT AUTHORIZED) was recorded on 2026-12-19 in §12; it
-adds no code and no key, secret or credential action.
+(`TechnicalPackageValidator`, presence-only provenance). Slice 4
+of §12 was executed on 2026-12-19 under a separate explicit owner go, still
+inside the existing `runtime` root: pure read-only provenance verification
+over caller-supplied facts (`ProvenanceVerifier`: detached Ed25519 signature
+through the JDK over a derived domain-separated statement, caller-supplied
+trust anchors, outcomes `VERIFIED`/`UNTRUSTED`), with no wiring. No trust
+anchor, real key, signing tool, signed artefact, registration gate, UI route
+loader, tuple loader, build or CI wiring, endpoint, storage, migration, schema
+file, packaged catalogue record resource or grant exists: the trust boundary
+is verification logic only and is not enforced at registration. The slice 4
+design preparation of 2026-12-19 in §12 is superseded by its execution record.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
-2 and 3 implementation of §2, §3 (registration and read-only query port), §4,
-§5, §6 (read-only compatibility evaluation), §9 (pure package validation) and
-the startup validation of §7; nothing in this document is `EXISTANT` or
+2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
+§4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
+verification, not enforced), §9 (pure package validation) and the startup
+validation of §7; nothing in this document is `EXISTANT` or
 `DOCUMENTÉ` beyond this design text, and Level C is not exited.
 **Authority:** ADR-0029, ADR-0030, ADR-0032, ADR-0034, blueprint §23,
 extension contract register §11.
@@ -269,10 +276,13 @@ decision outside the declarations themselves.
   follows from this contract.
 - **No grant:** trust in provenance never replaces a permission, entitlement,
   activation or Access decision.
-- **Status:** `À CONCEVOIR` (design prepared 2026-12-17). A slice 4 design
-  preparation (design only, owner-delegated, NOT AUTHORIZED) was recorded on
-  2026-12-19 in §12: it proposes how provenance would be verified and changes
-  nothing above; no verification code, trust anchor or key exists.
+- **Status:** `À CONCEVOIR` as full contract; **slice 4 executed 2026-12-19**
+  (§12): pure `ProvenanceVerifier` over caller-supplied facts, returning
+  `VERIFIED` or `UNTRUSTED` with bounded codes. Nothing above is changed and
+  nothing is enforced: no trust anchor is shipped, no real key exists, the
+  verifier is wired nowhere and the "not registered" rule of the fail-closed
+  bullet is applied by no runtime path; `VERIFIED` never means safe,
+  registered, installed, activated, authorized, entitled or executable.
 
 ## 9. Technical package validation
 
@@ -316,30 +326,33 @@ checks, and what a successful validation does not mean.
 | Lifecycle plan | §5 | SLICE 2 BOUNDED EVALUATION 2026-12-18 — read-only `LifecyclePlanEvaluator` with closed transition table; metadata only; full contract `À CONCEVOIR` |
 | Version compatibility | §6 | SLICE 3 BOUNDED EVALUATION 2026-12-19 — read-only exact-only `CompatibilityEvaluator` over caller-supplied tuple facts; no tuple file, loader, cache or grant; full contract `À CONCEVOIR` |
 | UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; no UI loader or route opening; full contract `À CONCEVOIR` |
-| Trust boundary | §8 | DESIGN PREPARED (design only) — `À CONCEVOIR`, no code; slice 4 design preparation recorded 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
+| Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); no anchor shipped, no real key, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
 | Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; full contract `À CONCEVOIR` |
 
 Level C is **not exited**: slice 0 (test-only tooling) and slices 1–2 (bounded
 descriptors/registration and read-only dependency/lifecycle evaluation inside
-`runtime`) exist on 2026-12-18, and slice 3 (read-only compatibility evaluation
-and technical package validation logic inside `runtime`) exists on 2026-12-19,
-but trust verification, a build/CI-wired package check and the remaining Level C
-exit evidence do not exist; Level C exit evidence in code stays unmet.
+`runtime`) exist on 2026-12-18, and slices 3 (read-only compatibility
+evaluation and technical package validation logic inside `runtime`) and 4
+(pure provenance verification logic inside `runtime`) exist on 2026-12-19, but
+trust enforcement at registration, a trust anchor source, a build/CI-wired
+package check, a tuple loader, UI contribution loading and the remaining
+Level C exit evidence do not exist; Level C exit evidence in code stays unmet
+and the exit stays a separate owner decision.
 
 ## 11. Open items before any Level C implementation
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12)**; slice 4 remains NOT AUTHORIZED |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12)**; no further implementation scope is authorized |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
 | Placement and form of the slice 3 compatibility evaluator and technical package validator | **DECIDED AND EXECUTED 2026-12-19 (slice 3)** — pure `runtime.application.CompatibilityEvaluator` and `TechnicalPackageValidator`, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
-| Provenance and signature mechanism for the trust boundary | **DESIGN DIRECTION PREPARED (design only, owner-delegated) 2026-12-19** (§12 slice 4 design preparation): detached Ed25519 signature over a derived canonical provenance statement, verified by a pure class against caller-supplied trust anchors; NOT AUTHORIZED and not binding until an owner go names slice 4 — no key infrastructure action authorized. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED |
+| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
-## 12. Level C implementation plan sketch (slices 0–2 executed 2026-12-18, slice 3 executed 2026-12-19; slice 4 NOT AUTHORIZED)
+## 12. Level C implementation plan sketch (slices 0–2 executed 2026-12-18, slices 3–4 executed 2026-12-19)
 
 Prepared 2026-12-17 as a written proposal, on the model of the Level B Level C
 plan sketch that only became executable after a separate explicit owner go.
@@ -349,9 +362,10 @@ it; slice 2 was executed later on 2026-12-18 under a separate explicit owner go
 naming it. A slice 3 design preparation (design only, NOT AUTHORIZED) was
 recorded on 2026-12-18 and slice 3 was executed on 2026-12-19 under a separate
 explicit owner go naming it. A slice 4 design preparation (design only,
-owner-delegated, NOT AUTHORIZED) was recorded on 2026-12-19 after the slice 3
-execution. Slice 4 remains a proposal and nothing in it is authorized. The
-sketch exists so that a later owner go can name a bounded scope.
+owner-delegated) was recorded on 2026-12-19 after the slice 3 execution, and
+slice 4 was executed later on 2026-12-19 under a separate explicit owner go
+naming it and its ephemeral in-memory test keys. Every slice of the sketch is
+now executed; nothing beyond the execution records below is authorized.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -359,7 +373,7 @@ sketch exists so that a later owner go can name a bounded scope.
 | 1 | Governed descriptors and capability registration inside the existing `runtime` root: validate catalogue records and UI contributions at startup, single registry writer, `declared -> validated -> registered`, duplicates fail closed (`CAPABILITY_AMBIGUOUS`, `OWNERSHIP_CONFLICT`) | **EXECUTED 2026-12-18** under explicit owner go — runtime validator, startup classpath scan and single-writer registration projection inside `runtime`; no new root, edge, named export, manifest field, HTTP surface, packaged record resource or grant (execution record below) |
 | 2 | Read-only dependency resolution and lifecycle-plan evaluation over registered entries: exact-only, DAG, deterministic diagnostics, nine metadata states | **EXECUTED 2026-12-18** under explicit owner go — read-only `DependencyResolver`, `LifecyclePlanEvaluator` and internal query port `CapabilityReadModel` inside `runtime`; no solver, no activation, no data deletion, no HTTP surface, no grant (execution record below) |
 | 3 | Version compatibility over recorded tuples and technical package validation at build time (`PASS`/`REJECT` with codes) | **EXECUTED 2026-12-19** under explicit owner go — read-only `CompatibilityEvaluator` and pure `TechnicalPackageValidator` inside `runtime`; untested tuple not compatible; `PASS` is never install, activation or entitlement; no build/CI wiring yet (execution record below) |
-| 4 | Trust boundary provenance and signature checks | NOT AUTHORIZED — last slice; design preparation recorded 2026-12-19 (design only, owner-delegated, below): pure read-only `ProvenanceVerifier` proposal over caller-supplied facts, no wiring, no trust anchor shipped; it authorizes no code and no key action |
+| 4 | Trust boundary provenance and signature checks | **EXECUTED 2026-12-19** under explicit owner go — pure read-only `ProvenanceVerifier` inside `runtime` over caller-supplied facts; detached Ed25519 through the JDK; `VERIFIED` is never safe, registered, installed, activated or entitled; no wiring, no anchor shipped, no real key, not enforced at registration (execution record below) |
 
 - **Slice 0 execution record (2026-12-18, explicit owner go):**
   `tools/level-c-records-validator.mjs` (import-free, Fail-closed, `{ ok, errors }`
@@ -663,8 +677,9 @@ sketch exists so that a later owner go can name a bounded scope.
   facts and claims; a claimed `REJECT` carrying codes forces `REJECT`; tuple
   facts are caller-supplied and package validation is not wired into any
   build/CI step, both separate decisions that require their own explicit go.
-- **Slice 4 design preparation (design only, owner-delegated, NOT AUTHORIZED,
-  2026-12-19):** recorded on the owner's request to continue the logical
+- **Slice 4 design preparation (design only, owner-delegated, 2026-12-19;
+  SUPERSEDED BY THE EXECUTION RECORD BELOW):** kept as the record of what was
+  proposed before the go. Recorded on the owner's request to continue the logical
   sequence after slice 3, under the owner's standing delegation of recommended
   design decisions (2026-12-19). It authorizes no code, no wiring, no
   registration gate and no key, secret or credential action. Proposed
@@ -809,8 +824,101 @@ sketch exists so that a later owner go can name a bounded scope.
   the closed code set; (e) ephemeral in-memory test key pairs as the only key
   material, with no real key, anchor, signing tool or signed artefact; (f) the
   seven items of decision 12 staying out of scope. Any amendment is recorded
-  before execution; slice 4 stays NOT AUTHORIZED until a separate explicit go
-  names it.
+  before execution. The owner gave that go on 2026-12-19, confirming (a)–(f)
+  without amendment.
+- **Slice 4 execution — provenance verification (EXECUTED 2026-12-19,
+  read-only, inside `runtime.application`):** executed on the owner's explicit
+  go naming slice 4 and its ephemeral in-memory test keys, with the design
+  preparation above confirmed unchanged. No new root, edge, named export,
+  manifest field, HTTP surface, health indicator, schema file, migration,
+  dependency, packaged resource, Spring bean, startup scan, loader, Maven
+  plugin or CI wiring; the slices 1–3 classes are not modified.
+  - `runtime.application.ProvenanceVerifier`: one pure class with a single
+    entry point `verify(VerificationInput)` returning a `ProvenanceResult`
+    (package id, outcome, trust level, key id, sorted codes). Inputs are the
+    nested immutable records `VerificationInput` (slice 3 `PackageFacts`,
+    registry, module catalogue, tuple facts, statement, detached signature,
+    trust anchors, owner approvals, observed artefact digest, `evaluatedAt`),
+    `ProvenanceStatement` (the eleven fields of decision 3),
+    `DetachedSignature`, `TrustAnchor` and `OwnerApproval`, plus the closed
+    one-value enum `SignatureAlgorithm` (`Ed25519`). It reads no clock, file,
+    environment variable, classpath resource, network or storage and caches
+    nothing.
+  - Verification rules, all fail-closed: package validation is re-run through
+    `TechnicalPackageValidator` and a non-`PASS` result adds
+    `PACKAGE_NOT_VALIDATED`; a claimed `PASS` is never accepted. The statement
+    shape is validated first (version `0.1.0`, reference grammar, catalogue
+    id, exact version, `sha256:` digests, 64-hex key id, canonical
+    `YYYY-MM-DDThh:mm:ssZ` instant). The statement is then bound to the
+    package (`PROVENANCE_REF_MISMATCH`, `SUBJECT_DIGEST_MISMATCH`), to the
+    observed artefact (`ARTEFACT_DIGEST_UNOBSERVED`,
+    `ARTEFACT_DIGEST_MISMATCH`), to an admitted level
+    (`TRUST_LEVEL_NOT_ADMITTED`), to the evaluation instant
+    (`STATEMENT_DATE_FUTURE`) and to exactly one supplied anchor
+    (`TRUST_ANCHOR_UNKNOWN`, `TRUST_ANCHOR_INVALID`, `TRUST_ANCHOR_REVOKED`,
+    `TRUST_LEVEL_MISMATCH`, `TRUST_ANCHOR_OUT_OF_WINDOW`); the anchor key id
+    is recomputed as the SHA-256 of the encoded public key and compared. The
+    Ed25519 signature is verified over the payload derived by the verifier
+    (`SIGNATURE_MISSING`, `SIGNATURE_ALGORITHM_UNSUPPORTED`,
+    `SIGNATURE_INVALID`). `approved-module-package` additionally requires one
+    matching owner approval fact (`OWNER_APPROVAL_MISSING`,
+    `OWNER_APPROVAL_MISMATCH`). `VERIFIED` is returned only when the code list
+    is empty and the signature was actually verified; every other result is
+    `UNTRUSTED` with no trust level and no key id. With an empty anchor set —
+    the only state outside tests, since no anchor is shipped — every
+    verification is `UNTRUSTED` with `TRUST_ANCHOR_UNKNOWN`.
+  - Tests added under `backend/src/test/java/com/authoritypro/registry/`:
+    `ProvenanceVerifierTest` (16) — both trust levels verified; missing
+    statement and signature; every signed field altered; wrong key and foreign
+    domain tag; malformed signatures; empty, unknown, invalid, conflicting,
+    revoked and out-of-window anchors; level binding and non-admitted levels;
+    subject, reference and artefact binding; future and non-canonical dates;
+    package not passing validation and claimed `PASS`; malformed, oversized
+    and prohibited content; determinism, non-mutation and absence of any
+    executable right. Key pairs are generated with the JDK `KeyPairGenerator`
+    in JVM memory per test and never written to disk; no test resource holds
+    key material, and the test re-implements the payload and subject encodings
+    as an independent oracle. Local `node tools/check-backend.mjs --offline`
+    with the portable Temurin 21.0.13+9 JDK is BUILD SUCCESS at this slice:
+    354 unit/architecture/contract checks and 8 packaged tests, Spotless,
+    JaCoCo gate and the five-roots/one-edge architecture test green. The tool
+    suite is unchanged (383/383). Manifest `0.1.0` and its schema are
+    untouched (SHA-256
+    `58229fe2fd3699ed3dc278da55305417041494614068b4b7954522b49c56fce7`). No
+    real, release or drill key was generated, imported, pinned or used; no
+    anchor file, signing tool or signed artefact exists; no secret or
+    credential was read or written. Validation is local only; remote CI stays
+    billing-blocked.
+- **Slice 4 observations for later decisions:** (1) the domain tag is itself
+  length-prefixed in both encodings; (2) a statement whose package id or
+  module version differs from the package facts reports
+  `SUBJECT_DIGEST_MISMATCH`, with no additional code; (3) a missing
+  `releaseEvidenceRef`, like any malformed statement field, is
+  `INVALID_RECORD`, and the semantic checks of a malformed statement are
+  skipped; (4) an invalid anchor (unsupported algorithm, non-canonical or
+  unparseable key, key id not matching the key, non-admitted level, unknown
+  status, invalid window) is `TRUST_ANCHOR_INVALID` and no signature is
+  checked against it; (5) two different anchors with the same key id are
+  `TRUST_ANCHOR_INVALID` and two different approvals with the same reference
+  are `OWNER_APPROVAL_MISMATCH`, while identical duplicates are tolerated;
+  only the anchor named by the statement is validated; (6) base64 values must
+  be canonical and instants must use the canonical UTC second spelling —
+  `24:00:00`, a leap second or an impossible date is `INVALID_RECORD`;
+  (7) `PACKAGE_NOT_VALIDATED` is reported alone, without copying the slice 3
+  codes, which a caller obtains from `TechnicalPackageValidator`; (8) the
+  prohibited-content and size guards apply to textual fields, not to the
+  base64 key and signature values, which are bounded by length and decoding;
+  (9) the anchor window bounds `issuedAt`, not `evaluatedAt`: a statement
+  issued inside the window stays verifiable after `notAfter`, so the holder
+  of an expired key can backdate a statement and revocation is the control;
+  (10) the result carries the package id only when it is a valid catalogue
+  id; (11) the encoding stays private to the class — a future signing tool
+  must reproduce it from decision 4 and be tested against this verifier.
+- **Slice 4 residual limits after execution:** the limits stated before the
+  go stand unchanged. Trust is enforced nowhere: registration and startup
+  behave exactly as after slice 1 and consult no provenance result. Every one
+  of the eight contracts now has a bounded implementation and each stays
+  `À CONCEVOIR` as a full contract; Level C is not exited.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -842,10 +950,11 @@ existing `runtime` root described in its execution record; slice 3 of §12
 (2026-12-19) stays bounded to the read-only compatibility evaluation and pure
 package validation inside the existing `runtime` root described in its
 execution record, with provenance presence only and no build/CI wiring; slice
-4 is not authorized. The slice 4 design preparation of 2026-12-19 in §12 is a
-proposal only: it authorizes no verification code, trust anchor, signing tool,
-signed artefact, registration gate or wiring, and no key, secret or credential
-action of any kind.
+4 of §12 (2026-12-19) stays bounded to the pure provenance verification inside
+the existing `runtime` root described in its execution record: it ships no
+trust anchor, signing tool or signed artefact, gates no registration, is wired
+nowhere and authorizes no key, secret or credential action of any kind beyond
+the ephemeral in-memory test key pairs named in its go.
 
 ## Related documents
 

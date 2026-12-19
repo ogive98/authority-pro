@@ -14,7 +14,9 @@ slice 2 read-only dependency and lifecycle evaluation (2026-12-18, same root:
 evaluation never activates a path, returns `executable: false` and grants
 nothing) and the bounded slice 3 read-only compatibility evaluation and pure
 package validation (2026-12-19, same root: caller-supplied facts only, no
-tuple loader and no grant). The UCC is
+tuple loader and no grant) and the bounded slice 4 pure provenance
+verification (2026-12-19, same root: caller-supplied facts and trust anchors
+only, none shipped, no wiring and no grant). The UCC is
 expressed as catalogue record content
 ([01 — Catalogue record dialect](01-CATALOGUE-RECORD-DIALECT.md)); it is never
 activated by any runtime path and grants nothing.  

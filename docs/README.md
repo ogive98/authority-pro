@@ -148,11 +148,11 @@ after Foundation 9.5 closure and an explicit owner decision.
 Designed 2026-12-16 under the closure decisions D5 option A and D1 option B;
 approved as design baseline on 2026-12-17 and recorded as exited at design
 level only on 2026-12-17 (owner-delegated). Test-only tooling under `tools/`
-machine-validates the inert fixtures; bounded Level C slices 1–3 (2026-12-18/19)
+machine-validates the inert fixtures; bounded Level C slices 1–4 (2026-12-18/19)
 add a fail-closed runtime catalogue-record validator, startup registration
-projection and read-only dependency, lifecycle, query, compatibility and
-package evaluation inside the existing `runtime` root; no schema file, HTTP
-surface, cache, grant or packaged record resource exists.
+projection and read-only dependency, lifecycle, query, compatibility, package
+and provenance evaluation inside the existing `runtime` root; no schema file,
+HTTP surface, cache, grant, trust anchor or packaged record resource exists.
 
 - [Level B design overview](17-LEVEL-B-CONTRACTS/00-LEVEL-B-DESIGN-OVERVIEW.md)
 - [Catalogue record dialect](17-LEVEL-B-CONTRACTS/01-CATALOGUE-RECORD-DIALECT.md)
@@ -161,7 +161,7 @@ surface, cache, grant or packaged record resource exists.
 - [Dependency and compatibility rules](17-LEVEL-B-CONTRACTS/04-DEPENDENCY-AND-COMPATIBILITY-RULES.md)
 - [Inert fixtures — machine-validated (test-only, 2026-12-17)](17-LEVEL-B-CONTRACTS/05-INERT-FIXTURES.md)
 
-## Level C — extensibility contract design (design only, bounded slices 0–3 executed)
+## Level C — extensibility contract design (design only, bounded slices 0–4 executed)
 
 Design prepared 2026-12-17 (owner-delegated, design only) after the Level B
 exit record, accepted as design baseline in ADR-0035: eight Level C contracts
@@ -174,9 +174,11 @@ registration projection inside the existing `runtime` root), slice 2
 (read-only dependency resolution, lifecycle-plan evaluation and internal
 read-only query port inside the same root) were executed on 2026-12-18, and
 slice 3 (read-only compatibility evaluation and pure technical package
-validation inside the same root, presence-only provenance, no wiring) was
-executed on 2026-12-19; all eight stay `À CONCEVOIR` as full contracts, Level C
-is not exited and slice 4 remains not authorized.
+validation inside the same root, presence-only provenance, no wiring) and
+slice 4 (pure read-only provenance verification inside the same root, no
+wiring, no trust anchor shipped, not enforced at registration) were executed
+on 2026-12-19; all eight stay `À CONCEVOIR` as full contracts, Level C is not
+exited and no further implementation scope is authorized.
 
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 

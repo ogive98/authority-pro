@@ -20,7 +20,9 @@ solver, activation, deletion or grant is involved. Since the bounded slice 3
 execution of 2026-12-19, `CompatibilityEvaluator` evaluates recorded tuple
 facts read-only and exactly, and `TechnicalPackageValidator` checks assembled
 package facts; there is no tuple loader, no tuple file, no deprecation clock
-and no live dependency resolution. Deprecation windows and any migration-plan
+and no live dependency resolution. The bounded slice 4 execution of
+2026-12-19 adds pure provenance verification (`ProvenanceVerifier`) and
+changes no dependency or compatibility rule. Deprecation windows and any migration-plan
 record remain design-only and `À CONCEVOIR`.  
 **Status:** `À CONCEVOIR` for every rule below.
 

@@ -3,8 +3,8 @@
 **Decision status:** ACCEPTED (design only) 2026-12-17 — owner-delegated
 decision on 2026-12-17; acceptance authorizes no code, schema file or runtime
 artifact.  
-**Capability status:** PARTIALLY IMPLEMENTED BY BOUNDED SLICES 0, 1, 2 AND 3
-(2026-12-18/19) — slice 0 is test-only tooling under `tools/`; slice 1 adds,
+**Capability status:** PARTIALLY IMPLEMENTED BY BOUNDED SLICES 0, 1, 2, 3 AND
+4 (2026-12-18/19) — slice 0 is test-only tooling under `tools/`; slice 1 adds,
 inside the existing `runtime` root only, the fail-closed runtime validator of
 catalogue records, the startup classpath scan and the single-writer capability
 registration projection (`CatalogueRecordValidator`, `CapabilityRegistry`,
@@ -17,11 +17,15 @@ registration projection (`CatalogueRecordValidator`, `CapabilityRegistry`,
 adds, still inside the existing `runtime` root only and with no wiring,
 read-only exact-only version compatibility evaluation over caller-supplied
 tuple facts (`CompatibilityEvaluator`) and pure technical package validation
-(`TechnicalPackageValidator`, presence-only provenance). No trust
-verification, UI route loader, lifecycle executor, HTTP surface, cache, build
-or CI wiring, grant or packaged catalogue record resource exists; slice 4 stays
-NOT AUTHORIZED; all eight contracts stay `À CONCEVOIR` as full contracts and
-Level C is not exited.  
+(`TechnicalPackageValidator`, presence-only provenance); slice 4
+adds, still inside the existing `runtime` root only and with no wiring, pure
+read-only provenance verification over caller-supplied facts
+(`ProvenanceVerifier`: detached Ed25519 signature through the JDK,
+caller-supplied trust anchors, none shipped). No trust enforcement at
+registration, trust anchor, real key, signing tool, UI route loader, lifecycle
+executor, HTTP surface, cache, build or CI wiring, grant or packaged catalogue
+record resource exists; every slice of the plan sketch is executed; all eight
+contracts stay `À CONCEVOIR` as full contracts and Level C is not exited.  
 **Proposal date:** 2026-12-17.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; owner-delegated
@@ -124,10 +128,12 @@ authorization authority; Audit remains the single critical-audit owner.
   catalogue-record validator and capability registration projection inside the
   existing `runtime` root), 2 (read-only dependency evaluation, lifecycle
   plan evaluation and internal read-only query port inside the existing
-  `runtime` root) were executed on 2026-12-18, and slice 3 (read-only
+  `runtime` root) were executed on 2026-12-18, and slices 3 (read-only
   compatibility evaluation and pure package validation, provenance presence
-  only, no wiring) was executed on 2026-12-19, each under separate explicit
-  owner goes; slice 4 remains **NOT AUTHORIZED**.
+  only, no wiring) and 4 (pure read-only provenance verification, no wiring,
+  no anchor shipped, not enforced at registration) were executed on
+  2026-12-19, each under separate explicit owner goes; no further
+  implementation scope is authorized.
 - Any deviation from the baseline during a future implementation requires a
   new ADR or an explicit amendment recorded here.
 - The design open items stay tracked in the Level C contract design §11 (owner
@@ -258,8 +264,9 @@ packaged tests, Spotless, JaCoCo and architecture tests green; validation is
 local only (remote CI stays billing-blocked on 2026-12-19). Slice 4 remains
 not authorized.
 
-A slice 4 design preparation (design only, owner-delegated, NOT AUTHORIZED) was
-recorded on 2026-12-19 in the Level C contract design §12, under the owner's
+A slice 4 design preparation (design only, owner-delegated; superseded by the
+slice 4 execution below) was recorded on 2026-12-19 in the Level C contract
+design §12, under the owner's
 standing delegation of recommended design decisions. It proposes, for gate 3 of
 §6, a direction for the provenance and signature mechanism: a pure read-only
 `runtime.application.ProvenanceVerifier` over caller-supplied facts, verifying
@@ -274,3 +281,35 @@ slice 4 code, no verification, no registration gate and no key, secret or
 credential action; trust anchor source and custody, the release signing
 procedure, artefact digest observation, the owner approval recording place and
 enforcement at registration stay undecided. Level C is not exited.
+
+Slice 4 was then executed on 2026-12-19 under a separate explicit owner go
+naming slice 4 and its ephemeral in-memory test keys, confirming the prepared
+decisions without amendment: `runtime.application.ProvenanceVerifier` (pure
+read-only verification over caller-supplied facts; re-runs
+`TechnicalPackageValidator` and never accepts a claimed `PASS`; derives the
+signed bytes from the statement fields under the domain tag
+`authority-pro/level-c/provenance-statement/0.1.0`; binds the statement to the
+package subject digest, the observed artefact digest, one admitted trust level
+and exactly one caller-supplied trust anchor whose key id is recomputed;
+verifies one detached Ed25519 signature through the JDK provider; requires a
+matching owner approval fact for `approved-module-package`; returns `VERIFIED`
+with an empty code list or `UNTRUSTED` with bounded sorted codes). This
+answers gate 3 of §6 for the verification mechanism only: no key
+infrastructure exists and none was authorized. No new root, edge, named
+export, manifest field, HTTP endpoint, health indicator, schema file,
+migration, dependency or packaged catalogue record resource; no Spring bean,
+startup scan, loader, Maven plugin or CI wiring; no change to the slices 1–3
+classes; no trust anchor shipped, so every verification outside tests is
+`UNTRUSTED`; no real, release or drill key generated, imported, pinned or
+used; no signing tool and no signed artefact; registration and startup are
+gated on no verification result. Backend tests add 16 tests
+(`ProvenanceVerifierTest`), with Ed25519 key pairs generated in JVM memory per
+test and never written to disk; local `check:backend` BUILD SUCCESS with 354
+unit/architecture/contract checks and 8 packaged tests, Spotless, JaCoCo and
+architecture tests green; validation is local only (remote CI stays
+billing-blocked on 2026-12-19). Every slice of the plan sketch is executed;
+the eight contracts stay `À CONCEVOIR` as full contracts and Level C is not
+exited. Trust anchor source and custody, the release signing procedure,
+artefact digest observation, the owner approval recording place, enforcement
+at registration, rollback detection and third-party packages remain separate
+decisions.

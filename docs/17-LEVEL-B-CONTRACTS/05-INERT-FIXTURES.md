@@ -19,7 +19,9 @@ separate explicit owner go) read-only dependency, lifecycle and query
 evaluation exists inside the same root without activation or grant; bounded
 slice 3 (2026-12-19) adds read-only compatibility evaluation and pure package
 validation over caller-supplied facts inside the same root, still without a
-tuple loader or grant; these inert
+tuple loader or grant, and bounded slice 4 (2026-12-19) adds pure provenance
+verification over caller-supplied facts with no trust anchor shipped; these
+inert
 fixtures are never loaded,
 activated or referenced by that or any runtime path.  
 **Inertness:** these examples are never loaded, activated or referenced by any

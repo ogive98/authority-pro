@@ -722,9 +722,14 @@ solver, no activation, no data deletion, no grant). On 2026-12-19 slice 3 was
 executed under a separate explicit owner go: read-only exact-only version
 compatibility evaluation over caller-supplied tuple facts and pure technical
 package validation with bounded codes inside the same root, with presence-only
-provenance, no tuple loader, no build or CI wiring and no grant. Level C is not
-exited; the trust boundary, UI contribution loading and slice 4 remain not
-started and not authorized.
+provenance, no tuple loader, no build or CI wiring and no grant. Also on
+2026-12-19 slice 4 was executed under a separate explicit owner go: pure
+read-only provenance verification over caller-supplied facts inside the same
+root (detached Ed25519 signature through the JDK, caller-supplied trust
+anchors, none shipped), with no wiring, no real key, no signing tool and no
+grant. Level C is not exited; trust enforcement at registration, the trust
+anchor source, UI contribution loading, the tuple loader and build or CI
+wiring remain not started and not authorized.
 
 ## 24. Acceptance criteria
 
