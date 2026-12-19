@@ -8,6 +8,7 @@ import com.authoritypro.platform.runtime.application.CatalogueRecord;
 import com.authoritypro.platform.runtime.application.CatalogueRecordException;
 import com.authoritypro.platform.runtime.application.CatalogueRecordException.Code;
 import com.authoritypro.platform.runtime.application.CatalogueRecordValidator;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.core.StreamReadFeature;
@@ -430,6 +431,21 @@ class CatalogueRecordValidatorTest {
                 withExtensions(
                         "{\"functional\": {\"purpose\": \"Change state.\", \"capabilityKind\": \"mutation\"}, \"security\": {\"requiredPermissions\": [\"platform.inventory.read\"], \"auditRequirement\": \"elevated\"}}"));
         assertEquals(List.of("platform.inventory.read"), declared.requiredPermissions());
+    }
+
+    @Test
+    void rejectsUnicodeSpaceOnlyTextAndOversizedIdentifiers() {
+        assertEquals(
+                Code.INVALID_FIELD,
+                rejected(BASE_RECORD.replace(
+                        "\"evidence\": [\"UNKNOWN — REQUIRES VERIFICATION\"]", "\"evidence\": [\"\u00A0\"]")));
+        assertEquals(
+                Code.INVALID_FIELD,
+                rejected(BASE_RECORD.replace("\"displayName\": \"Lifecycle read\"", "\"displayName\": \"\u00A0\"")));
+        String huge = BASE_RECORD.replace(
+                "authority.f01.platform.runtime.lifecycle-read", "authority.f01." + "a" + "-a".repeat(30000) + ".b.c");
+        assertTrue(huge.getBytes(StandardCharsets.UTF_8).length < CatalogueRecordValidator.MAX_RECORD_BYTES);
+        assertEquals(Code.INVALID_IDENTIFIER, rejected(huge));
     }
 
     @Test

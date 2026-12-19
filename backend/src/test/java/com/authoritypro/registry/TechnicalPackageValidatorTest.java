@@ -16,6 +16,8 @@ import com.authoritypro.platform.runtime.application.TechnicalPackageValidator.P
 import com.authoritypro.platform.runtime.application.TechnicalPackageValidator.PackageValidationResult;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -317,5 +319,109 @@ class TechnicalPackageValidatorTest {
                 VALIDATOR.validate(validFacts(), registry, ModuleCatalogue.unavailable("OVERSIZED"), List.of(TUPLE));
         assertEquals(List.of("MODULE_CATALOGUE_UNAVAILABLE"), noModules.codes());
         assertEquals("REJECT", noModules.outcome());
+    }
+
+    @Test
+    void boundsDeclaredIdsVersionsClaimedCodesAndTuplesWithoutThrowing() {
+        CapabilityRegistry registry = registry(descriptors("alpha.json", record(ALPHA, "0.1.0", "{}", "Runtime")));
+
+        PackageFacts prohibitedCode = new PackageFacts(
+                PACKAGE,
+                "0.1.0",
+                "runtime",
+                List.of(ALPHA),
+                List.of(),
+                List.of(),
+                List.of(),
+                PROVENANCE,
+                "REJECT",
+                List.of("password=hunter2"));
+        PackageValidationResult prohibitedClaim = VALIDATOR.validate(prohibitedCode, registry, modules(), List.of());
+        assertEquals("REJECT", prohibitedClaim.outcome());
+        assertEquals(List.of("INVALID_RECORD", "UNSUPPORTED_PACKAGE_CONTENT"), prohibitedClaim.codes());
+
+        PackageFacts lowerCaseCode = new PackageFacts(
+                PACKAGE,
+                "0.1.0",
+                "runtime",
+                List.of(ALPHA),
+                List.of(),
+                List.of(),
+                List.of(),
+                PROVENANCE,
+                "REJECT",
+                List.of("not-a-code"));
+        assertEquals(
+                List.of("INVALID_RECORD"),
+                VALIDATOR
+                        .validate(lowerCaseCode, registry, modules(), List.of())
+                        .codes());
+
+        PackageFacts prohibitedPackage = new PackageFacts(
+                "token=abc",
+                "0.1.0",
+                "runtime",
+                List.of(ALPHA),
+                List.of(),
+                List.of(),
+                List.of(),
+                PROVENANCE,
+                null,
+                null);
+        PackageValidationResult badPackage = VALIDATOR.validate(prohibitedPackage, registry, modules(), List.of());
+        assertNull(badPackage.packageId());
+        assertEquals(List.of("INVALID_RECORD", "UNSUPPORTED_PACKAGE_CONTENT"), badPackage.codes());
+
+        PackageFacts leadingZeroVersion = new PackageFacts(
+                PACKAGE, "01.0.0", "runtime", List.of(ALPHA), List.of(), List.of(), List.of(), PROVENANCE, null, null);
+        assertEquals(
+                List.of("INVALID_RECORD"),
+                VALIDATOR
+                        .validate(leadingZeroVersion, registry, modules(), List.of())
+                        .codes());
+
+        PackageFacts nullDependency =
+                facts(List.of(ALPHA), Arrays.asList((String) null), List.of(), List.of(), "runtime", PROVENANCE);
+        assertEquals(
+                List.of("INVALID_RECORD", "SIZE_LIMIT_EXCEEDED"),
+                VALIDATOR
+                        .validate(nullDependency, registry, modules(), List.of())
+                        .codes());
+
+        PackageFacts tupleRef =
+                facts(List.of(ALPHA), List.of(), List.of(TUPLE.ref()), List.of(), "runtime", PROVENANCE);
+        assertEquals(
+                List.of("COMPATIBILITY_TUPLE_UNKNOWN", "INVALID_RECORD"),
+                VALIDATOR
+                        .validate(tupleRef, registry, modules(), Arrays.asList((TupleFact) null))
+                        .codes());
+        TupleFact leadingZeroContract = new TupleFact(
+                "0.1.0",
+                ALPHA,
+                "01.0.0",
+                "1.0.0",
+                "0.1.0",
+                "0.1.0",
+                "0.1.0",
+                null,
+                "compatible",
+                List.of("evidence:release/2026-12-18"),
+                "2026-12-18");
+        assertEquals(
+                List.of("COMPATIBILITY_TUPLE_UNKNOWN", "INVALID_RECORD"),
+                VALIDATOR
+                        .validate(tupleRef, registry, modules(), List.of(leadingZeroContract))
+                        .codes());
+    }
+
+    @Test
+    void rejectsOversizedReferenceListsWithTheSizeCodeAlone() {
+        CapabilityRegistry registry = registry(descriptors("alpha.json", record(ALPHA, "0.1.0", "{}", "Runtime")));
+        PackageFacts oversized =
+                facts(Collections.nCopies(257, ALPHA), List.of(), List.of(), List.of(), "runtime", PROVENANCE);
+        PackageValidationResult result = VALIDATOR.validate(oversized, registry, modules(), List.of());
+        assertEquals(PACKAGE, result.packageId());
+        assertEquals("REJECT", result.outcome());
+        assertEquals(List.of("SIZE_LIMIT_EXCEEDED"), result.codes());
     }
 }

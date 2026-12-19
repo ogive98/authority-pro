@@ -22,6 +22,8 @@ public final class CatalogueRecordValidator {
     public static final int MAX_RECORD_BYTES = 64 * 1024;
     public static final int MAX_TEXT = 2000;
     public static final int SEGMENT_BUDGET = 115;
+    // "authority." + four segments + three dots + the budget; checked before the regex runs.
+    public static final int MAX_CATALOGUE_ID_LENGTH = "authority.".length() + SEGMENT_BUDGET + 3;
     public static final String UNKNOWN = "UNKNOWN — REQUIRES VERIFICATION";
 
     public static final List<String> COMPONENT_TYPES = List.of(
@@ -108,8 +110,7 @@ public final class CatalogueRecordValidator {
 
     private static final Pattern CATALOGUE_ID = Pattern.compile(
             "^authority\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$");
-    private static final Pattern EXACT_VERSION =
-            Pattern.compile("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$");
+    static final Pattern EXACT_VERSION = Pattern.compile("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$");
     private static final Pattern DOMAIN_TOKEN = Pattern.compile("^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$");
     private static final Pattern PERMISSION_ID = Pattern.compile("^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$");
     private static final Pattern SYMBOLIC_ID = Pattern.compile("^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$");
@@ -228,9 +229,9 @@ public final class CatalogueRecordValidator {
         for (JsonNode item : value) {
             if (item == null || !item.isTextual()) throw fail(Code.INVALID_FIELD);
             String entry = item.asString();
-            if (entry.trim().isEmpty()) throw fail(Code.INVALID_FIELD);
+            if (blank(entry)) throw fail(Code.INVALID_FIELD);
             entries.add(entry);
-            if (!entry.trim().equals(UNKNOWN)) concrete.add(entry);
+            if (!trim(entry).equals(UNKNOWN)) concrete.add(entry);
         }
         if ("EXISTANT".equals(status)) {
             if (concrete.isEmpty()) throw fail(Code.EXISTANT_WITHOUT_EVIDENCE);
@@ -682,7 +683,9 @@ public final class CatalogueRecordValidator {
     private String catalogueId(JsonNode value) {
         if (value == null || !value.isTextual()) throw fail(Code.INVALID_IDENTIFIER);
         String id = value.asString();
-        if (!CATALOGUE_ID.matcher(id).matches()) throw fail(Code.INVALID_IDENTIFIER);
+        if (id.length() > MAX_CATALOGUE_ID_LENGTH || !CATALOGUE_ID.matcher(id).matches()) {
+            throw fail(Code.INVALID_IDENTIFIER);
+        }
         String[] segments = id.split("\\.");
         int sum = 0;
         for (int index = 1; index < segments.length; index++) sum += segments[index].length();
@@ -713,10 +716,27 @@ public final class CatalogueRecordValidator {
     private String string(JsonNode value, int max, Pattern pattern, Code code) {
         if (value == null || !value.isTextual()) throw fail(code);
         String text = value.asString();
-        if (text.trim().isEmpty()) throw fail(code);
+        if (blank(text)) throw fail(code);
         if (text.length() > max) throw fail(code);
         if (pattern != null && !pattern.matcher(text).matches()) throw fail(code);
         return text;
+    }
+
+    // Mirrors the trim() of the test-only JavaScript reference, which also strips Unicode spaces.
+    private static boolean trimChar(char c) {
+        return c == ' ' || (c >= '\t' && c <= '\r') || c == '\uFEFF' || Character.isSpaceChar(c);
+    }
+
+    private static String trim(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && trimChar(text.charAt(start))) start++;
+        while (end > start && trimChar(text.charAt(end - 1))) end--;
+        return text.substring(start, end);
+    }
+
+    private static boolean blank(String text) {
+        return trim(text).isEmpty();
     }
 
     private void bool(JsonNode value) {

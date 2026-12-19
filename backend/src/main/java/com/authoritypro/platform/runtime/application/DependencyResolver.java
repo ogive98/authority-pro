@@ -6,10 +6,13 @@ import com.authoritypro.platform.runtime.application.CapabilityRegistry.Outcome;
 import com.authoritypro.platform.runtime.application.CapabilityRegistry.RegistrationResult;
 import com.authoritypro.platform.runtime.application.CatalogueRecord.DependencyFacts;
 import com.authoritypro.platform.runtime.application.CatalogueRecord.DependencyRef;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -223,55 +226,67 @@ public final class DependencyResolver {
         return List.copyOf(order);
     }
 
+    // Iterative Kosaraju: a deep dependency chain must not exhaust the JVM stack.
     private static Set<String> cyclicNodes(Map<String, Set<String>> edges) {
-        return new Tarjan(edges).run();
-    }
-
-    private static final class Tarjan {
-        private final Map<String, Set<String>> edges;
-        private final Map<String, Integer> index = new HashMap<>();
-        private final Map<String, Integer> low = new HashMap<>();
-        private final List<String> stack = new ArrayList<>();
-        private final Set<String> onStack = new HashSet<>();
-        private final Set<String> cyclic = new TreeSet<>();
-        private int counter;
-
-        private Tarjan(Map<String, Set<String>> edges) {
-            this.edges = edges;
-        }
-
-        private Set<String> run() {
-            for (String node : new TreeSet<>(edges.keySet())) {
-                if (!index.containsKey(node)) visit(node);
-            }
-            return cyclic;
-        }
-
-        private void visit(String node) {
-            index.put(node, counter);
-            low.put(node, counter);
-            counter++;
-            stack.add(node);
-            onStack.add(node);
-            for (String target : edges.getOrDefault(node, Set.of())) {
-                if (!edges.containsKey(target)) continue;
-                if (!index.containsKey(target)) {
-                    visit(target);
-                    low.put(node, Math.min(low.get(node), low.get(target)));
-                } else if (onStack.contains(target)) {
-                    low.put(node, Math.min(low.get(node), index.get(target)));
+        Set<String> nodes = new TreeSet<>(edges.keySet());
+        Set<String> visited = new HashSet<>();
+        List<String> finish = new ArrayList<>();
+        for (String start : nodes) {
+            if (!visited.add(start)) continue;
+            Deque<Frame> stack = new ArrayDeque<>();
+            stack.push(new Frame(start, edges.getOrDefault(start, Set.of()).iterator()));
+            while (!stack.isEmpty()) {
+                Frame frame = stack.peek();
+                if (frame.targets.hasNext()) {
+                    String target = frame.targets.next();
+                    if (edges.containsKey(target) && visited.add(target)) {
+                        stack.push(new Frame(
+                                target, edges.getOrDefault(target, Set.of()).iterator()));
+                    }
+                } else {
+                    finish.add(frame.node);
+                    stack.pop();
                 }
             }
-            if (low.get(node).equals(index.get(node))) {
-                List<String> component = new ArrayList<>();
-                String popped;
-                do {
-                    popped = stack.remove(stack.size() - 1);
-                    onStack.remove(popped);
-                    component.add(popped);
-                } while (!popped.equals(node));
-                if (component.size() > 1) cyclic.addAll(component);
+        }
+        Map<String, Set<String>> reversed = new TreeMap<>();
+        for (String node : nodes) reversed.put(node, new TreeSet<>());
+        for (Map.Entry<String, Set<String>> entry : edges.entrySet()) {
+            for (String target : entry.getValue()) {
+                if (reversed.containsKey(target)) reversed.get(target).add(entry.getKey());
             }
+        }
+        Set<String> assigned = new HashSet<>();
+        Set<String> cyclic = new TreeSet<>();
+        for (int index = finish.size() - 1; index >= 0; index--) {
+            String start = finish.get(index);
+            if (!assigned.add(start)) continue;
+            List<String> component = new ArrayList<>();
+            Deque<String> stack = new ArrayDeque<>();
+            stack.push(start);
+            while (!stack.isEmpty()) {
+                String node = stack.pop();
+                component.add(node);
+                for (String target : reversed.getOrDefault(node, Set.of())) {
+                    if (assigned.add(target)) stack.push(target);
+                }
+            }
+            if (component.size() > 1) {
+                cyclic.addAll(component);
+            } else if (edges.getOrDefault(start, Set.of()).contains(start)) {
+                cyclic.add(start);
+            }
+        }
+        return cyclic;
+    }
+
+    private static final class Frame {
+        private final String node;
+        private final Iterator<String> targets;
+
+        private Frame(String node, Iterator<String> targets) {
+            this.node = node;
+            this.targets = targets;
         }
     }
 

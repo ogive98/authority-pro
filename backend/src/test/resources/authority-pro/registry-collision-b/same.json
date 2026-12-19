@@ -1,0 +1,18 @@
+{
+  "catalogueVersion": "0.1.0",
+  "id": "authority.f01.platform.runtime.lifecycle-read",
+  "technicalName": "lifecycleRead",
+  "displayName": "Lifecycle read",
+  "description": "Illustrative read-only declaration of a lifecycle state query; inert example, no implementation.",
+  "publisher": "AUTHORITY Architecture",
+  "owner": "Runtime",
+  "domain": "runtime",
+  "componentType": "Capability",
+  "family": "F01",
+  "version": "0.1.0",
+  "contractVersion": "0.1.0",
+  "status": "DOCUMENTÉ",
+  "lifecycleState": "Draft",
+  "evidence": ["UNKNOWN — REQUIRES VERIFICATION"],
+  "extensions": {}
+}

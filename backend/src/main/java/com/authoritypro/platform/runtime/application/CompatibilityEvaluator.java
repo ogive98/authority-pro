@@ -3,6 +3,8 @@ package com.authoritypro.platform.runtime.application;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,10 +33,10 @@ public final class CompatibilityEvaluator {
 
     private static final int MAX_REFERENCE = 256;
     private static final int MAX_EVIDENCE = 64;
-    private static final int MAX_TUPLES = 4096;
+    static final int MAX_TUPLES = 4096;
     private static final Pattern CATALOGUE_ID = Pattern.compile(
             "^authority\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$");
-    private static final Pattern VERSION = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
+    private static final Pattern VERSION = CatalogueRecordValidator.EXACT_VERSION;
     private static final Pattern REFERENCE = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._:/@-]*$");
     private static final Pattern DATE = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
     private static final Set<String> STATES =
@@ -85,8 +87,8 @@ public final class CompatibilityEvaluator {
                 && (query.dataSchemaVersion() == null || version(query.dataSchemaVersion()));
     }
 
-    private static boolean validTuple(TupleFact tuple) {
-        if (!TUPLE_VERSION.equals(tuple.tupleVersion())) return false;
+    static boolean validTuple(TupleFact tuple) {
+        if (tuple == null || !TUPLE_VERSION.equals(tuple.tupleVersion())) return false;
         if (!catalogueId(tuple.capabilityId())) return false;
         if (!version(tuple.capabilityContractVersion())
                 || !version(tuple.platformVersion())
@@ -107,7 +109,9 @@ public final class CompatibilityEvaluator {
     }
 
     private static boolean catalogueId(String value) {
-        if (value == null || !CATALOGUE_ID.matcher(value).matches()) return false;
+        if (value == null
+                || value.length() > CatalogueRecordValidator.MAX_CATALOGUE_ID_LENGTH
+                || !CATALOGUE_ID.matcher(value).matches()) return false;
         String[] segments = value.split("\\.");
         int sum = 0;
         for (int index = 1; index < segments.length; index++) sum += segments[index].length();
@@ -153,7 +157,8 @@ public final class CompatibilityEvaluator {
             String recordedAt) {
 
         public TupleFact {
-            evidenceRefs = evidenceRefs == null ? null : List.copyOf(evidenceRefs);
+            // Null elements are kept so validation can reject them with a code instead of throwing.
+            evidenceRefs = evidenceRefs == null ? null : Collections.unmodifiableList(new ArrayList<>(evidenceRefs));
         }
 
         public TupleKey key() {

@@ -9,6 +9,7 @@ import com.authoritypro.platform.runtime.application.CompatibilityEvaluator;
 import com.authoritypro.platform.runtime.application.CompatibilityEvaluator.CompatibilityQuery;
 import com.authoritypro.platform.runtime.application.CompatibilityEvaluator.CompatibilityResult;
 import com.authoritypro.platform.runtime.application.CompatibilityEvaluator.TupleFact;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -175,5 +176,46 @@ class CompatibilityEvaluatorTest {
         assertEquals(alpha, forward.getFirst());
         assertEquals(2, forward.size());
         assertEquals(alpha.ref(), "authority.f01.platform.runtime.alpha@0.1.0/1.0.0/0.2.0/0.1.0/0.1.0/none");
+    }
+
+    @Test
+    void rejectsNullEvidenceLeadingZeroVersionsAndOversizedIdentifiers() {
+        TupleFact nullEvidence = new TupleFact(
+                "0.1.0",
+                ID,
+                "0.1.0",
+                "1.0.0",
+                "0.2.0",
+                "0.1.0",
+                "0.1.0",
+                null,
+                "compatible",
+                Arrays.asList((String) null),
+                "2026-12-18");
+        CompatibilityResult malformedTuple = EVALUATOR.evaluate(List.of(nullEvidence), query());
+        assertEquals(List.of("INVALID_RECORD"), malformedTuple.codes());
+        assertNull(malformedTuple.state());
+        assertEquals(
+                List.of("INVALID_RECORD"),
+                EVALUATOR.evaluate(Arrays.asList((TupleFact) null), query()).codes());
+
+        CompatibilityResult leadingZero = EVALUATOR.evaluate(
+                List.of(tuple("compatible")),
+                new CompatibilityQuery(ID, "01.0.0", "1.0.0", "0.2.0", "0.1.0", "0.1.0", null));
+        assertEquals(List.of("INVALID_RECORD"), leadingZero.codes());
+        assertNull(leadingZero.state());
+
+        CompatibilityResult oversizedId = EVALUATOR.evaluate(
+                List.of(tuple("compatible")),
+                new CompatibilityQuery(
+                        "authority.f01." + "a" + "-a".repeat(30000) + ".b.c",
+                        "0.1.0",
+                        "1.0.0",
+                        "0.2.0",
+                        "0.1.0",
+                        "0.1.0",
+                        null));
+        assertEquals(List.of("INVALID_RECORD"), oversizedId.codes());
+        assertNull(oversizedId.state());
     }
 }

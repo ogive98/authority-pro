@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.authoritypro.platform.runtime.application.CapabilityRegistry;
 import com.authoritypro.platform.runtime.application.CapabilityRegistryAssembler;
 import com.authoritypro.platform.runtime.application.CatalogueRecord.DependencyFacts;
+import com.authoritypro.platform.runtime.application.CatalogueRecord.DependencyRef;
 import com.authoritypro.platform.runtime.application.DependencyResolver;
 import com.authoritypro.platform.runtime.application.DependencyResolver.DependencyDiagnostic;
 import com.authoritypro.platform.runtime.application.DependencyResolver.DependencyResolution;
@@ -353,5 +354,56 @@ class DependencyResolverTest {
         assertTrue(empty.order().isEmpty());
         assertTrue(empty.diagnostics().isEmpty());
         assertTrue(empty.degradedOptional().isEmpty());
+    }
+
+    private static CapabilityRegistry handBuilt(Map<String, List<String>> required) {
+        List<CapabilityRegistry.CapabilityEntry> entries = new ArrayList<>();
+        for (Map.Entry<String, List<String>> entry : required.entrySet()) {
+            List<DependencyRef> refs = new ArrayList<>();
+            for (String target : entry.getValue()) {
+                refs.add(new DependencyRef(target, "0.1.0"));
+            }
+            DependencyFacts facts =
+                    new DependencyFacts(refs, List.of(), List.of(), List.of(), List.of(), List.of(), "exact-only");
+            entries.add(new CapabilityRegistry.CapabilityEntry(
+                    entry.getKey(),
+                    "Runtime",
+                    "0.1.0",
+                    "0.1.0",
+                    "Capability",
+                    "F01",
+                    "DOCUMENTÉ",
+                    "Draft",
+                    "sha256:" + "0".repeat(64),
+                    facts,
+                    CapabilityRegistry.RegistrationState.REGISTERED));
+        }
+        return new CapabilityRegistry(entries, List.of(), List.of(), null);
+    }
+
+    @Test
+    void reportsASelfDependencyAsACycle() {
+        DependencyResolution resolution =
+                RESOLVER.resolve(handBuilt(Map.of(ALPHA, List.of(ALPHA))), modules("runtime", "0.1.0"));
+        assertTrue(resolution.available());
+        assertEquals(List.of(new DependencyDiagnostic(ALPHA, "DEPENDENCY_CYCLE", ALPHA)), resolution.diagnostics());
+        assertTrue(resolution.order().isEmpty());
+    }
+
+    @Test
+    void resolvesADeepDependencyChainWithoutExhaustingTheStack() {
+        int length = 20000;
+        Map<String, List<String>> required = new LinkedHashMap<>();
+        for (int index = 0; index < length; index++) {
+            String id = String.format("authority.f01.platform.runtime.chain-%05d", index);
+            String next = String.format("authority.f01.platform.runtime.chain-%05d", index + 1);
+            required.put(id, index + 1 < length ? List.of(next) : List.of());
+        }
+        DependencyResolution resolution = RESOLVER.resolve(handBuilt(required), modules("runtime", "0.1.0"));
+        assertTrue(resolution.available());
+        assertTrue(resolution.diagnostics().isEmpty());
+        assertEquals(length, resolution.order().size());
+        assertEquals(
+                "authority.f01.platform.runtime.chain-19999", resolution.order().getFirst());
     }
 }

@@ -33,6 +33,7 @@ import java.security.MessageDigest;
 import java.security.Signature;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HexFormat;
@@ -847,5 +848,33 @@ class ProvenanceVerifierTest {
             assertNotEquals("executable", component.getName());
             assertNotEquals(boolean.class, component.getType());
         }
+    }
+
+    @Test
+    void refusesNullSubjectElementsAndLeadingZeroModuleVersionsWithoutThrowing() {
+        KeyPair pair = keyPair();
+        ProvenanceStatement validStatement = statement(validFacts(), pair, FIRST_PARTY, null);
+        DetachedSignature validSignature = sign(pair, validStatement);
+        TrustAnchor anchor = anchor(pair, FIRST_PARTY);
+
+        PackageFacts malformedFacts = new PackageFacts(
+                PACKAGE,
+                "0.1.0",
+                "runtime",
+                Arrays.asList((String) null),
+                List.of(ALPHA + "@0.1.0"),
+                List.of(TUPLE.ref()),
+                List.of("platform.inventory"),
+                PROVENANCE,
+                null,
+                null);
+        assertUntrusted(
+                List.of("PACKAGE_NOT_VALIDATED", "SUBJECT_DIGEST_MISMATCH"),
+                input(malformedFacts, validStatement, validSignature, List.of(anchor), List.of()));
+
+        ProvenanceStatement leadingZero = alter(validStatement, "moduleVersion", "01.0.0");
+        assertUntrusted(
+                List.of("INVALID_RECORD"),
+                input(validFacts(), leadingZero, sign(pair, leadingZero), List.of(anchor), List.of()));
     }
 }

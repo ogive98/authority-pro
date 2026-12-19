@@ -4,6 +4,7 @@ import com.authoritypro.platform.runtime.application.CapabilityRegistry.Capabili
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -158,7 +159,9 @@ public final class LifecyclePlanEvaluator {
     }
 
     private static boolean catalogueId(String value) {
-        if (!CATALOGUE_ID.matcher(value).matches()) return false;
+        if (value == null
+                || value.length() > CatalogueRecordValidator.MAX_CATALOGUE_ID_LENGTH
+                || !CATALOGUE_ID.matcher(value).matches()) return false;
         String[] segments = value.split("\\.");
         int sum = 0;
         for (int index = 1; index < segments.length; index++) sum += segments[index].length();
@@ -179,8 +182,9 @@ public final class LifecyclePlanEvaluator {
             String plannedAt) {
 
         public LifecycleTransitionRequest {
-            guardRefs = guardRefs == null ? null : List.copyOf(guardRefs);
-            evidenceRefs = evidenceRefs == null ? null : List.copyOf(evidenceRefs);
+            // Null elements are kept so validation can reject them with a code instead of throwing.
+            guardRefs = guardRefs == null ? null : Collections.unmodifiableList(new ArrayList<>(guardRefs));
+            evidenceRefs = evidenceRefs == null ? null : Collections.unmodifiableList(new ArrayList<>(evidenceRefs));
         }
     }
 

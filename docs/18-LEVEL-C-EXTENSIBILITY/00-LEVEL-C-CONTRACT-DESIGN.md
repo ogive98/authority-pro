@@ -372,7 +372,10 @@ slice 4 was executed later on 2026-12-19 under a separate explicit owner go
 naming it and its ephemeral in-memory test keys. Every slice of the sketch is
 now executed; nothing beyond the execution records below is authorized. Ten
 post-sketch design preparations (P1–P10, 2026-12-19) follow the slice 4
-records; they are not slices of this sketch and authorize nothing.
+records; they are not slices of this sketch and authorize nothing. Under the
+owner instruction of 2026-12-19 to audit everything and repair it, a minute
+audit of the executed slices 1–4 followed; its bounded repair record closes
+this section.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -1072,6 +1075,50 @@ records; they are not slices of this sketch and authorize nothing.
 - **Exit:** blueprint §23 Level C exit evidence stays unmet until a slice
   delivers it; this sketch is not exit evidence.
 
+**Slice 1–4 audit repair (owner instruction 2026-12-19, no new scope).** Under
+the owner instruction to audit everything, fix and repair it, the classes of
+the executed slices 1–4 were reviewed line by line and nine bounded defects
+were fixed inside those classes, with nine new tests (two in
+`TechnicalPackageValidatorTest`, one in `CompatibilityEvaluatorTest`, one in
+`LifecyclePlanEvaluatorTest`, one in `CatalogueRecordValidatorTest`, two in
+`DependencyResolverTest`, one in `ClasspathCapabilityRegistryLoaderTest`, one
+in `ProvenanceVerifierTest`): (1) a claimed `REJECT` code list is copied only
+for entries matching the bounded uppercase code grammar, anything else stays
+`INVALID_RECORD`; (2) catalogue-id length is bounded (128, the maximum valid
+id) and checked before any regex runs, so a long id can no longer exhaust the
+stack in the validator, compatibility evaluator, lifecycle evaluator, package
+validator or provenance verifier; (3) the classpath registry loader keys
+same-name resources by URL instead of silently overwriting one with the
+other, so two records sharing a file name both reach the assembler and are
+rejected `CAPABILITY_AMBIGUOUS`; (4) public records accept null list elements
+in their immutable copies and the validators reject them with a bounded code
+instead of throwing (`List.copyOf` threw); (5) the package validator
+validates tuple facts with the evaluator's own tuple rule, so a malformed
+tuple cannot satisfy a tuple reference; (6) a reference list longer than 256
+entries is rejected with `SIZE_LIMIT_EXCEEDED` alone and its entries are not
+iterated by the grammar checks; (7) the validator's blank check strips the
+Unicode spaces and BOM that the test-only JavaScript reference strips, so
+both agree; (8) dependency cycle detection no longer recurses (iterative
+Kosaraju over strongly connected components) and a self-dependency is
+reported as `DEPENDENCY_CYCLE`; (9) the version grammar shared by the package
+validator, compatibility evaluator and provenance verifier rejects leading
+zeros like the JavaScript reference, and the provenance subject digest
+returns `null` on a null reference element (`SUBJECT_DIGEST_MISMATCH`) instead
+of throwing. Two test-only fixture resources (`registry-collision-a/same.json`
+and `registry-collision-b/same.json` under
+`backend/src/test/resources/authority-pro/`) support the loader test. Left as
+designed: compatibility and lifecycle results echo the request identifier;
+registries may be built by hand for internal evaluation; duplicate detection
+considers only records that passed validation (slice 1); the package
+validator does not compare the package `moduleVersion` to a catalogue record
+(no slice 3 rule). Local `check:backend` then passed with 363
+unit/architecture/contract and 8 packaged tests, Spotless, JaCoCo and
+architecture tests green; validation is local only (remote CI stays
+billing-blocked on 2026-12-19). The repair adds no scope, no root, edge, named
+export, manifest field, HTTP surface, health indicator, schema file,
+migration, dependency, packaged resource, Spring bean, startup scan, wiring,
+key or anchor; the design baseline and the Level C status are unchanged.
+
 ## 13. What this document does not authorize
 
 No code, schema file, runtime validator, descriptor loader, registry writer,
@@ -1101,7 +1148,9 @@ the ephemeral in-memory test key pairs named in its go. The post-sketch design
 preparations P1–P10 of §12 (2026-12-19) are recommended directions only: they
 authorize no release gate, trust anchor file, key ceremony, signing tool,
 approval record, release ledger, contract test, tuple loader, frontend change
-or manifest content change.
+or manifest content change. The slice 1–4 audit repair of §12 (2026-12-19)
+touches only the classes, tests and test-only fixture resources of the
+executed slices and authorizes no further scope.
 
 ## Related documents
 

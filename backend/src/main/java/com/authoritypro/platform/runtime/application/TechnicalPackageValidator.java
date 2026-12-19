@@ -7,7 +7,9 @@ import com.authoritypro.platform.runtime.application.CapabilityRegistry.Registra
 import com.authoritypro.platform.runtime.application.CompatibilityEvaluator.TupleFact;
 import com.authoritypro.platform.runtime.application.DependencyResolver.DependencyDiagnostic;
 import com.authoritypro.platform.runtime.application.DependencyResolver.DependencyResolution;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -44,7 +46,7 @@ public final class TechnicalPackageValidator {
     private static final int MAX_TOTAL = 64 * 1024;
     private static final Pattern CATALOGUE_ID = Pattern.compile(
             "^authority\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$");
-    private static final Pattern VERSION = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
+    private static final Pattern VERSION = CatalogueRecordValidator.EXACT_VERSION;
     private static final Pattern REFERENCE = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._:/@-]*$");
     private static final Pattern ERROR_CODE = Pattern.compile("^[A-Z][A-Z0-9_]*$");
     private static final List<String> PROHIBITED = List.of(
@@ -80,7 +82,7 @@ public final class TechnicalPackageValidator {
             validateReferences(facts, registry, modules, tuples, codes);
         }
         validateClaimedOutcome(facts, codes);
-        return result(facts.packageId(), codes);
+        return result(catalogueId(facts.packageId()) ? facts.packageId() : null, codes);
     }
 
     private static boolean validateShape(PackageFacts facts, Set<String> codes) {
@@ -121,6 +123,7 @@ public final class TechnicalPackageValidator {
             if (refs == null) continue;
             if (refs.size() > MAX_REFS) {
                 codes.add(SIZE_LIMIT_EXCEEDED);
+                resolvable = false;
                 continue;
             }
             for (String ref : refs) {
@@ -134,28 +137,36 @@ public final class TechnicalPackageValidator {
         if (total > MAX_TOTAL) {
             codes.add(SIZE_LIMIT_EXCEEDED);
         }
-        for (String ref : facts.catalogueRecordRefs()) {
-            if (!catalogueId(ref)) {
-                codes.add(CompatibilityEvaluator.INVALID_RECORD);
-                resolvable = false;
+        if (facts.catalogueRecordRefs().size() <= MAX_REFS) {
+            for (String ref : facts.catalogueRecordRefs()) {
+                if (!catalogueId(ref)) {
+                    codes.add(CompatibilityEvaluator.INVALID_RECORD);
+                    resolvable = false;
+                }
             }
         }
-        for (String ref : facts.dependencyRefs()) {
-            if (!dependencyRef(ref)) {
-                codes.add(CompatibilityEvaluator.INVALID_RECORD);
-                resolvable = false;
+        if (facts.dependencyRefs().size() <= MAX_REFS) {
+            for (String ref : facts.dependencyRefs()) {
+                if (!dependencyRef(ref)) {
+                    codes.add(CompatibilityEvaluator.INVALID_RECORD);
+                    resolvable = false;
+                }
             }
         }
-        for (String ref : facts.compatibilityTupleRefs()) {
-            if (!reference(ref)) {
-                codes.add(CompatibilityEvaluator.INVALID_RECORD);
-                resolvable = false;
+        if (facts.compatibilityTupleRefs().size() <= MAX_REFS) {
+            for (String ref : facts.compatibilityTupleRefs()) {
+                if (!reference(ref)) {
+                    codes.add(CompatibilityEvaluator.INVALID_RECORD);
+                    resolvable = false;
+                }
             }
         }
-        for (String ref : facts.uiContributionRefs()) {
-            if (!reference(ref)) {
-                codes.add(CompatibilityEvaluator.INVALID_RECORD);
-                resolvable = false;
+        if (facts.uiContributionRefs().size() <= MAX_REFS) {
+            for (String ref : facts.uiContributionRefs()) {
+                if (!reference(ref)) {
+                    codes.add(CompatibilityEvaluator.INVALID_RECORD);
+                    resolvable = false;
+                }
             }
         }
         if (facts.manifestRef() == null || facts.manifestRef().isBlank()) {
@@ -258,8 +269,14 @@ public final class TechnicalPackageValidator {
         }
         Set<String> tupleRefs = new HashSet<>();
         if (tuples != null) {
-            for (TupleFact tuple : tuples) {
-                if (tuple != null) {
+            if (tuples.size() > CompatibilityEvaluator.MAX_TUPLES) {
+                codes.add(CompatibilityEvaluator.INVALID_RECORD);
+            } else {
+                for (TupleFact tuple : tuples) {
+                    if (!CompatibilityEvaluator.validTuple(tuple)) {
+                        codes.add(CompatibilityEvaluator.INVALID_RECORD);
+                        continue;
+                    }
                     tupleRefs.add(tuple.ref());
                 }
             }
@@ -308,9 +325,10 @@ public final class TechnicalPackageValidator {
         if (REJECT.equals(claimed)) {
             if (claimedCodes == null || claimedCodes.isEmpty()) {
                 codes.add(CODE_REQUIRED);
-            } else {
+            } else if (claimedCodes.size() <= MAX_REFS) {
                 for (String code : claimedCodes) {
-                    if (code != null) codes.add(code);
+                    // Only the bounded uppercase grammar is copied; anything else stays INVALID_RECORD.
+                    if (code != null && ERROR_CODE.matcher(code).matches()) codes.add(code);
                 }
             }
         }
@@ -322,7 +340,9 @@ public final class TechnicalPackageValidator {
     }
 
     private static boolean catalogueId(String value) {
-        if (value == null || !CATALOGUE_ID.matcher(value).matches()) return false;
+        if (value == null
+                || value.length() > CatalogueRecordValidator.MAX_CATALOGUE_ID_LENGTH
+                || !CATALOGUE_ID.matcher(value).matches()) return false;
         String[] segments = value.split("\\.");
         int sum = 0;
         for (int index = 1; index < segments.length; index++) sum += segments[index].length();
@@ -379,11 +399,16 @@ public final class TechnicalPackageValidator {
             List<String> claimedCodes) {
 
         public PackageFacts {
-            catalogueRecordRefs = catalogueRecordRefs == null ? null : List.copyOf(catalogueRecordRefs);
-            dependencyRefs = dependencyRefs == null ? null : List.copyOf(dependencyRefs);
-            compatibilityTupleRefs = compatibilityTupleRefs == null ? null : List.copyOf(compatibilityTupleRefs);
-            uiContributionRefs = uiContributionRefs == null ? null : List.copyOf(uiContributionRefs);
-            claimedCodes = claimedCodes == null ? null : List.copyOf(claimedCodes);
+            // Null elements are kept so validation can reject them with a code instead of throwing.
+            catalogueRecordRefs = immutable(catalogueRecordRefs);
+            dependencyRefs = immutable(dependencyRefs);
+            compatibilityTupleRefs = immutable(compatibilityTupleRefs);
+            uiContributionRefs = immutable(uiContributionRefs);
+            claimedCodes = immutable(claimedCodes);
+        }
+
+        private static List<String> immutable(List<String> refs) {
+            return refs == null ? null : Collections.unmodifiableList(new ArrayList<>(refs));
         }
     }
 

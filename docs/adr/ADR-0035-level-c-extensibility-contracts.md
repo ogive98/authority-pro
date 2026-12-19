@@ -342,3 +342,24 @@ here in the go that names P1. The preparations authorize no code, tool, file,
 key, secret or credential action, wiring, HTTP surface, schema file,
 dependency, packaged resource, manifest change or database action. Level C is
 not exited.
+
+Later on 2026-12-19, under the owner instruction to audit everything, repair
+and push, the executed slices 1–4 classes were audited and nine bounded
+defects were fixed inside them with nine new tests (363
+unit/architecture/contract checks and 8 packaged tests green locally,
+Spotless, JaCoCo and architecture tests), recorded in the slice 1–4 audit
+repair of the Level C contract design §12: claimed `REJECT` codes copied only
+when they match the bounded uppercase grammar; catalogue-id length bounded
+and checked before any regex; same-name classpath resources keyed by URL so
+none hides another; null-tolerant immutable record copies with null elements
+rejected by a bounded code; compatibility tuples validated by the package
+validator; oversized reference lists rejected with `SIZE_LIMIT_EXCEEDED`
+alone; Unicode-space trimming aligned with the test-only JavaScript
+reference; iterative strongly connected components plus self-dependency
+detection; strict three-part version grammar without leading zeros; null-safe
+provenance subject digest. Two test-only fixture resources were added under
+`backend/src/test/resources/authority-pro/`. This repair adds no scope, no
+new root, edge, named export, manifest field, HTTP surface, health indicator,
+schema file, migration, dependency, packaged resource, Spring bean, startup
+scan, loader, Maven plugin, CI wiring, key or anchor, and it changes neither
+the design baseline nor the Level C status.

@@ -6,6 +6,8 @@ import com.authoritypro.platform.runtime.application.CatalogueRecordValidator;
 import com.authoritypro.platform.runtime.application.ModuleCatalogue;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.springframework.core.io.Resource;
@@ -37,9 +39,22 @@ public final class ClasspathCapabilityRegistryLoader {
             Resource[] resources = new PathMatchingResourcePatternResolver(
                             ClasspathCapabilityRegistryLoader.class.getClassLoader())
                     .getResources(location);
-            Map<String, byte[]> descriptors = new TreeMap<>();
+            Map<String, List<Resource>> byName = new TreeMap<>();
             for (Resource resource : resources) {
-                descriptors.put(resource.getFilename(), readBounded(resource));
+                byName.computeIfAbsent(resource.getFilename(), ignored -> new ArrayList<>())
+                        .add(resource);
+            }
+            Map<String, byte[]> descriptors = new TreeMap<>();
+            for (Map.Entry<String, List<Resource>> named : byName.entrySet()) {
+                List<Resource> group = named.getValue();
+                if (group.size() == 1) {
+                    descriptors.put(named.getKey(), readBounded(group.getFirst()));
+                } else {
+                    // Same file name in two places: keep every resource keyed by URL so none hides another.
+                    for (Resource resource : group) {
+                        descriptors.put(resource.getURL().toString(), readBounded(resource));
+                    }
+                }
             }
             JsonMapper mapper = JsonMapper.builder()
                     .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)

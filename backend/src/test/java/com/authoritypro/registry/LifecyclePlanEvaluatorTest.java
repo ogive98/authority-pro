@@ -13,6 +13,7 @@ import com.authoritypro.platform.runtime.application.ModuleCatalogue;
 import com.authoritypro.platform.runtime.application.ModuleCatalogueAssembler;
 import com.authoritypro.platform.runtime.application.ModuleManifest;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -310,5 +311,47 @@ class LifecyclePlanEvaluatorTest {
         LifecycleEvaluation second = EVALUATOR.evaluate(registry, valid("Draft", "Validated"));
         assertEquals(first, second);
         assertEquals("Draft", registry.capabilities().getFirst().lifecycleState());
+    }
+
+    @Test
+    void toleratesNullListElementsAndBoundsOversizedIdentifiers() {
+        LifecycleEvaluation nullGuard = EVALUATOR.evaluate(
+                registry(),
+                request(
+                        ID,
+                        "Draft",
+                        "Validated",
+                        Arrays.asList((String) null),
+                        List.of("evidence:runtime/review-2026-12-18"),
+                        "owner:approval-2026-12-18",
+                        "2026-12-18"));
+        assertFalse(nullGuard.allowed());
+        assertEquals(List.of("INVALID_REFERENCE"), nullGuard.codes());
+
+        LifecycleEvaluation nullEvidence = EVALUATOR.evaluate(
+                registry(),
+                request(
+                        ID,
+                        "Draft",
+                        "Validated",
+                        List.of("guard:runtime/verify-v1"),
+                        Arrays.asList((String) null),
+                        "owner:approval-2026-12-18",
+                        "2026-12-18"));
+        assertFalse(nullEvidence.allowed());
+        assertEquals(List.of("INVALID_REFERENCE"), nullEvidence.codes());
+
+        LifecycleEvaluation oversizedId = EVALUATOR.evaluate(
+                registry(),
+                request(
+                        "authority.f01." + "a" + "-a".repeat(30000) + ".b.c",
+                        "Draft",
+                        "Validated",
+                        List.of("guard:runtime/verify-v1"),
+                        List.of("evidence:runtime/review-2026-12-18"),
+                        "owner:approval-2026-12-18",
+                        "2026-12-18"));
+        assertFalse(oversizedId.allowed());
+        assertEquals(List.of("INVALID_IDENTIFIER"), oversizedId.codes());
     }
 }

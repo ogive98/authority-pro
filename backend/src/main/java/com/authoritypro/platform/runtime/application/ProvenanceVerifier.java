@@ -72,7 +72,7 @@ public final class ProvenanceVerifier {
     private static final int MAX_FACTS = 256;
     private static final Pattern CATALOGUE_ID = Pattern.compile(
             "^authority\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$");
-    private static final Pattern VERSION = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
+    private static final Pattern VERSION = CatalogueRecordValidator.EXACT_VERSION;
     private static final Pattern REFERENCE = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._:/@-]*$");
     private static final Pattern LEVEL = Pattern.compile("^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$");
     private static final Pattern DIGEST = Pattern.compile("^sha256:[0-9a-f]{64}$");
@@ -385,6 +385,11 @@ public final class ProvenanceVerifier {
         if (lists.contains(null)) {
             return null;
         }
+        for (List<String> refs : lists) {
+            if (refs.contains(null)) {
+                return null;
+            }
+        }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         field(out, SUBJECT_DOMAIN);
         field(out, facts.packageId());
@@ -468,7 +473,8 @@ public final class ProvenanceVerifier {
     }
 
     private static boolean catalogueId(String value) {
-        if (!matches(CATALOGUE_ID, value)) return false;
+        if (!matches(CATALOGUE_ID, value) || value.length() > CatalogueRecordValidator.MAX_CATALOGUE_ID_LENGTH)
+            return false;
         String[] segments = value.split("\\.");
         int sum = 0;
         for (int index = 1; index < segments.length; index++) sum += segments[index].length();
