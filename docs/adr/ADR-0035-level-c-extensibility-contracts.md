@@ -257,3 +257,20 @@ returns `executable: true`. Backend tests add 11 tests
 packaged tests, Spotless, JaCoCo and architecture tests green; validation is
 local only (remote CI stays billing-blocked on 2026-12-19). Slice 4 remains
 not authorized.
+
+A slice 4 design preparation (design only, owner-delegated, NOT AUTHORIZED) was
+recorded on 2026-12-19 in the Level C contract design §12, under the owner's
+standing delegation of recommended design decisions. It proposes, for gate 3 of
+§6, a direction for the provenance and signature mechanism: a pure read-only
+`runtime.application.ProvenanceVerifier` over caller-supplied facts, verifying
+a detached Ed25519 signature (JDK provider, no new dependency) over a derived,
+domain-separated canonical provenance statement against caller-supplied trust
+anchors, with two closed trust levels, the outcomes `VERIFIED`/`UNTRUSTED` and a
+closed code set; no Spring bean, no startup scan, no loader, no build or CI
+wiring and no change to slices 1–3. No trust anchor is shipped and Level C
+anchors are kept separate from the ADR-0027 backup provenance keys. The
+direction is not binding until an owner go names slice 4. It authorizes no
+slice 4 code, no verification, no registration gate and no key, secret or
+credential action; trust anchor source and custody, the release signing
+procedure, artefact digest observation, the owner approval recording place and
+enforcement at registration stay undecided. Level C is not exited.
