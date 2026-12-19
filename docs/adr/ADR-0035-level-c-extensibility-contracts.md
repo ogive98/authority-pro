@@ -138,7 +138,9 @@ authorization authority; Audit remains the single critical-audit owner.
   new ADR or an explicit amendment recorded here.
 - The design open items stay tracked in the Level C contract design §11 (owner
   go, runtime validator placement, provenance/signature mechanism,
-  compatibility tuple and migration-plan record form as files or tooling).
+  compatibility tuple and migration-plan record form as files or tooling),
+  together with the post-sketch design preparations P1–P10 of its §12
+  (2026-12-19, design only, not authorized).
 
 ## 5. Alternatives considered
 
@@ -313,3 +315,30 @@ exited. Trust anchor source and custody, the release signing procedure,
 artefact digest observation, the owner approval recording place, enforcement
 at registration, rollback detection and third-party packages remain separate
 decisions.
+
+Ten post-sketch design preparations (P1–P10, design only, owner-delegated, NOT
+AUTHORIZED) were then recorded on 2026-12-19 in the Level C contract design
+§12, under the owner instruction of 2026-12-19 to take the next ten
+recommended decisions on the owner's behalf. They give a recommended
+direction for the seven subjects above and for the three gaps of the design
+§10: P1 enforcement of `VERIFIED` at a release verification gate on the built
+artefact rather than a startup self-check; P2 trust anchors as public
+material in one reviewed git-tracked platform file, private keys held offline
+by the owner and separate from the ADR-0027 and ADR-0028 material; P3 an
+owner-operated offline signing step, never in CI; P4 the artefact digest as
+the SHA-256 of the built deployable computed by the gate, with the Java
+verifier as single implementation; P5 owner approvals as static git-tracked
+release evidence, without storage, so that ADR-0006 is not engaged; P6
+rollback detection against a git-tracked release ledger at the gate, with the
+proposed code `PROVENANCE_ROLLBACK`; P7 third-party packages not admitted;
+P8 a contract test wiring package validation into the existing backend test
+phase; P9 a startup classpath tuple loader on the slice 1 precedent; P10 no UI
+loader, only a closed compiled route-key table. None is a slice of the plan
+sketch and none is binding until a separate explicit owner go names it. P1
+reads the fail-closed rule "not registered" of the design §8 as "not admitted
+into a releasable artefact": that is a deviation in the sense of §4 and is
+**not adopted** by this record — it requires an explicit amendment recorded
+here in the go that names P1. The preparations authorize no code, tool, file,
+key, secret or credential action, wiring, HTTP surface, schema file,
+dependency, packaged resource, manifest change or database action. Level C is
+not exited.

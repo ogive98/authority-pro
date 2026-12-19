@@ -36,6 +36,10 @@ loader, tuple loader, build or CI wiring, endpoint, storage, migration, schema
 file, packaged catalogue record resource or grant exists: the trust boundary
 is verification logic only and is not enforced at registration. The slice 4
 design preparation of 2026-12-19 in §12 is superseded by its execution record.
+Ten post-sketch design preparations (P1–P10, design only, owner-delegated,
+NOT AUTHORIZED) were recorded on 2026-12-19 in §12 for the subjects left open
+by slice 4 decision 12 and by §10; they authorize no code, tool, key or
+wiring.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
 2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
 §4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
@@ -318,7 +322,7 @@ checks, and what a successful validation does not mean.
 
 ## 10. Level C exit criteria mapping
 
-| Blueprint §23 Level C exit item | Contract section | Status on 2026-12-17 |
+| Blueprint §23 Level C exit item | Contract section | Status on 2026-12-19 (baseline of 2026-12-17) |
 |---|---|---|
 | Governed descriptors | §2 | SLICE 1 BOUNDED IMPLEMENTATION 2026-12-18 — runtime validator and startup scan exist; no schema file, no packaged record resource; full contract `À CONCEVOIR` |
 | Capability registration | §3 | SLICES 1–2 BOUNDED IMPLEMENTATION 2026-12-18 — single-writer registration projection (`DECLARED -> VALIDATED -> REGISTERED`) and internal read-only query port (`executable` always `false`); no endpoint, cache or grant; full read model `À CONCEVOIR` |
@@ -348,7 +352,8 @@ and the exit stays a separate owner decision.
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
 | Placement and form of the slice 3 compatibility evaluator and technical package validator | **DECIDED AND EXECUTED 2026-12-19 (slice 3)** — pure `runtime.application.CompatibilityEvaluator` and `TechnicalPackageValidator`, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
-| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED |
+| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1–P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
+| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035 |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
@@ -365,7 +370,9 @@ explicit owner go naming it. A slice 4 design preparation (design only,
 owner-delegated) was recorded on 2026-12-19 after the slice 3 execution, and
 slice 4 was executed later on 2026-12-19 under a separate explicit owner go
 naming it and its ephemeral in-memory test keys. Every slice of the sketch is
-now executed; nothing beyond the execution records below is authorized.
+now executed; nothing beyond the execution records below is authorized. Ten
+post-sketch design preparations (P1–P10, 2026-12-19) follow the slice 4
+records; they are not slices of this sketch and authorize nothing.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -919,6 +926,142 @@ now executed; nothing beyond the execution records below is authorized.
   behave exactly as after slice 1 and consult no provenance result. Every one
   of the eight contracts now has a bounded implementation and each stays
   `À CONCEVOIR` as a full contract; Level C is not exited.
+- **Post-sketch design preparations P1–P10 (design only, owner-delegated,
+  recorded 2026-12-19, NOT AUTHORIZED):** recorded under the owner
+  instruction of 2026-12-19 to take the next ten recommended decisions on the
+  owner's behalf. They cover the seven subjects of slice 4 decision 12 (P1–P7)
+  and the three gaps named in §10 (P8–P10). Each one is a recommended design
+  direction only: it is not a slice of the sketch above, it authorizes no
+  code, tool, file, key, wiring or runtime behaviour, and it becomes binding
+  only when a separate explicit owner go names it. Facts observed in the
+  repository on 2026-12-19 and used below: the backend is one Maven module
+  producing one Spring Boot artefact; the five compiled manifests under
+  `backend/src/main/resources/authority-pro/modules/` declare empty
+  `ui.contributions`; no catalogue record resource is packaged; the Angular
+  navigation is static (`frontend/src/app/features/shell/shell.html`,
+  `frontend/src/app/app.routes.ts`) and reads no `routeKey`.
+  - **P1 — enforcement of `VERIFIED` (decision 12 a).** Recommended: the
+    authoritative enforcement point is a release verification gate run on the
+    built artefact before it is recorded as releasable, not a startup
+    self-check. Reason: under ADR-0008 every module is compiled into the
+    single deployable; a statement that binds the artefact digest cannot be
+    carried inside that artefact, and a digest computed by an artefact over
+    itself proves nothing once the artefact is altered. A startup
+    registration gate is therefore not recommended now; it is revisited only
+    if separately delivered packages are ever admitted (Level H). No
+    report-only mode, switch, property or bypass is introduced. Reading the
+    §8 words "not registered" as "not admitted into a releasable artefact" is
+    an interpretation of the baseline: adopting it requires an explicit
+    amendment of §8 recorded in ADR-0035 (ADR-0035 §4) in the go that names
+    P1. Prerequisites: P2, P3, P4 and, for `approved-module-package`, P5.
+    Until then nothing is enforced anywhere.
+  - **P2 — trust anchor source and custody (decision 12 b).** Recommended:
+    anchors are public material only, kept in one platform-owned, reviewed,
+    git-tracked file read by the release verification gate, outside every
+    package and not packaged as a runtime resource while P1 keeps enforcement
+    out of startup; no configuration property, environment variable, endpoint
+    or runtime input can add an anchor. One anchor vouches for one trust
+    level; rotation adds the new anchor before the old one's `notAfter`;
+    revocation is `status: revoked` in a reviewed commit (the control named
+    by slice 4 observation 9). Private keys are generated and held offline by
+    the owner, never in the repository, CI secrets, the application host,
+    logs or evidence, on a medium and under an escrow record separate from
+    the ADR-0028 backup passphrase and from the ADR-0027 backup provenance
+    keys, which are never reused. Generating a key is a key action: a go must
+    name the key ceremony explicitly, and none is authorized.
+  - **P3 — release signing procedure (decision 12 c).** Recommended: an
+    owner-operated offline step after the build, outside CI and outside the
+    application host, using one import-free tool under `tools/` on the
+    precedent of `tools/backup-provenance.mjs`. The tool reproduces the
+    decision 4 encoding (slice 4 observation 11), reads the private key from
+    an operator-supplied path outside the repository, never prints or logs
+    key or signature material, and writes the statement and the detached
+    signature as release evidence files outside the package. Drift guard:
+    vectors holding public material and signatures only, produced with
+    discarded ephemeral keys, must verify under the Java `ProvenanceVerifier`.
+    CI never signs. No tool, key or signature exists and none is authorized.
+  - **P4 — artefact digest observation and gate wiring (decision 12 d).**
+    Recommended: the artefact digest is the SHA-256 of the built deployable
+    file, computed by the release verification gate from the file bytes after
+    packaging and never taken from the artefact, a descriptor or the
+    statement alone. Because all modules are compiled into one artefact, the
+    `artefactDigest` of every statement binds to that platform deployable;
+    per-module artefacts do not exist. Verification keeps one implementation,
+    the Java `ProvenanceVerifier`, invoked by the gate through a build-scoped
+    entry point outside the application runtime path (form fixed in the go);
+    no Maven plugin, dependency or second verifier in another language. The
+    gate is an owner-run release step, not a CI job: signing is offline (P3),
+    so CI holds no statement for the artefact it has just built, and no
+    workflow file changes.
+  - **P5 — owner approval recording place (decision 12 e).** Recommended:
+    owner approvals are static, git-tracked release evidence records in the
+    platform repository, one immutable record per approval reference, package
+    id, module version and subject digest, added by reviewed commit and
+    handed to the verifier by the gate as caller-supplied facts. No database
+    table, event, outbox, log, endpoint or runtime authoring: nothing is
+    written at runtime, so ADR-0006 stays unresolved and is not engaged, and
+    Audit ownership is unchanged. An approval is never inside the package it
+    approves (§8 no self-grant) and never grants a permission, entitlement or
+    activation. A withdrawal is a new reviewed commit before the next
+    release; history stays in git.
+  - **P6 — rollback and downgrade detection (decision 12 f).** Recommended:
+    detection at the release verification gate only, against a git-tracked
+    release ledger recording, per package id, the highest module version and
+    subject digest already released; a statement for a lower version, or for
+    the same version with another subject digest, is refused with a new
+    bounded code (proposed `PROVENANCE_ROLLBACK`). Version ordering is used
+    for this check only and never for dependency resolution, which stays
+    exact-only. The ledger is a reviewed file, not an external append-only
+    reference: whoever can rewrite the repository history can rewrite it (the
+    residual of ADR-0027 without its option C). No runtime detection and no
+    storage. The new code extends the slice 4 closed code set and must be
+    named in the go.
+  - **P7 — third-party packages (decision 12 g).** Recommended: not admitted.
+    `TRUST_LEVEL_NOT_ADMITTED` stays the only answer; no third trust level,
+    anchor class, upload, marketplace or installer is designed. The subject
+    belongs to Level H and is reopened only by a new ADR. Nothing to
+    implement.
+  - **P8 — build wiring of technical package validation (§9 "Where").**
+    Recommended: a contract test in the existing backend test phase that
+    assembles `PackageFacts` for each compiled first-party module from the
+    compiled manifests and the packaged catalogue record scan and asserts on
+    `TechnicalPackageValidator`. It runs inside the existing `check:backend`
+    and the existing `backend` CI job, with no workflow change, Maven plugin
+    or dependency, and creates no package record file or resource. Open point
+    for the go: `PASS` requires a provenance reference and none exists before
+    P3, so the expected outcome until then is `REJECT` with at least
+    `PROVENANCE_MISSING`; the exact expected code list must be established
+    and named in the go, never silently accepted.
+  - **P9 — compatibility tuple loader.** Recommended: the slice 1 loader
+    precedent — a startup scan of
+    `classpath*:authority-pro/compatibility-tuples/*.json` inside
+    `runtime.infrastructure.registry`, bounded read, per-record rejection
+    with bounded codes, immutable in-memory facts handed to
+    `CompatibilityEvaluator`, conflicting records failing closed. No tuple
+    resource is packaged, so the packaged scan stays empty and every query
+    stays `COMPATIBILITY_UNTESTED`. No schema file, HTTP surface, cache,
+    storage or grant; whether `CapabilityReadModel` gains a compatibility
+    view stays a separate decision (slice 3 left it out). The Java reading of
+    the tuple record needs a drift guard against
+    `tools/level-c-records-validator.mjs` (slice 1 observation).
+  - **P10 — UI contribution loading.** Recommended: no loader. Angular routes
+    stay statically compiled; a contribution may only name a `routeKey`
+    present in a closed, compiled key-to-route table in the frontend, and an
+    unknown key is ignored and reported, never turned into a route.
+    Registered contributions would reach the frontend through the existing
+    authenticated inventory surface of the Runtime root rather than a new
+    endpoint; adding a field to that response is an API contract change that
+    the go must name. An entry is hidden by the existing route guard when the
+    permission is absent; backend authorization is unchanged and nothing
+    loads code (ADR-0008). With five manifests declaring empty contributions
+    the navigation would be unchanged; a first real contribution needs a
+    manifest content change, which stays forbidden until an explicit
+    decision.
+  - **Recommended order (not a schedule):** P7 needs no work; P8, P9 and P10
+    are independent of the trust chain and of each other; the trust chain is
+    P2, P3, P4, P5, then P1, then P6. No preparation changes the Level C
+    status: the eight contracts stay `À CONCEVOIR` as full contracts and the
+    exit stays a separate owner decision.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -954,7 +1097,11 @@ execution record, with provenance presence only and no build/CI wiring; slice
 the existing `runtime` root described in its execution record: it ships no
 trust anchor, signing tool or signed artefact, gates no registration, is wired
 nowhere and authorizes no key, secret or credential action of any kind beyond
-the ephemeral in-memory test key pairs named in its go.
+the ephemeral in-memory test key pairs named in its go. The post-sketch design
+preparations P1–P10 of §12 (2026-12-19) are recommended directions only: they
+authorize no release gate, trust anchor file, key ceremony, signing tool,
+approval record, release ledger, contract test, tuple loader, frontend change
+or manifest content change.
 
 ## Related documents
 

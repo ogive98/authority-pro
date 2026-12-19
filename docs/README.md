@@ -178,7 +178,12 @@ validation inside the same root, presence-only provenance, no wiring) and
 slice 4 (pure read-only provenance verification inside the same root, no
 wiring, no trust anchor shipped, not enforced at registration) were executed
 on 2026-12-19; all eight stay `À CONCEVOIR` as full contracts, Level C is not
-exited and no further implementation scope is authorized.
+exited and no further implementation scope is authorized. Ten post-sketch
+design preparations (P1–P10, design only, owner-delegated, not authorized)
+were recorded on 2026-12-19 in §12 of the design for the subjects left open
+(enforcement, trust anchors, release signing, artefact digest, owner approval
+records, rollback detection, third-party packages, build wiring, tuple loader,
+UI contribution loading).
 
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 
