@@ -9,16 +9,19 @@ on 2026-12-17 (design only): compatibility tuple record format (§4.1) and
 deprecation window with migration-plan record (§4.2).  
 **Delivery status:** DESIGN DOCUMENT PLUS TEST-ONLY VALIDATOR AND BOUNDED
 RUNTIME RECORD CHECK AND READ-ONLY EVALUATION. No solver, schema, migration or
-compatibility-tuple check exists. Record-level version syntax, self-dependency
+compatibility-tuple file exists. Record-level version syntax, self-dependency
 and identifier budget are checked by the test-only validator and, since the
 Level C slice 1 execution of 2026-12-18, by the fail-closed runtime
 `CatalogueRecordValidator` inside the existing `runtime` root. Since the
 bounded slice 2 execution of 2026-12-18, `DependencyResolver` evaluates
 exact-only dependency resolution read-only over registered entries and
 `LifecyclePlanEvaluator` evaluates lifecycle plans against a closed table; no
-solver, activation, deletion or grant is involved. Compatibility tuples,
-deprecation windows and any live dependency resolution remain design-only and
-`À CONCEVOIR`.  
+solver, activation, deletion or grant is involved. Since the bounded slice 3
+execution of 2026-12-19, `CompatibilityEvaluator` evaluates recorded tuple
+facts read-only and exactly, and `TechnicalPackageValidator` checks assembled
+package facts; there is no tuple loader, no tuple file, no deprecation clock
+and no live dependency resolution. Deprecation windows and any migration-plan
+record remain design-only and `À CONCEVOIR`.  
 **Status:** `À CONCEVOIR` for every rule below.
 
 ## 1. Scope
@@ -101,6 +104,10 @@ Rules:
 **Decision (design only, owner-delegated) 2026-12-17:** a compatibility tuple
 is recorded as one immutable design record with the fields below. The format
 is a design contract only — no file, schema, validator or storage exists.
+Since Level C slice 3 (2026-12-19, separate explicit owner go), the immutable
+tuple fields are evaluated read-only and exactly by
+`runtime.application.CompatibilityEvaluator` over caller-supplied facts; no
+tuple file, loader, cache or seventh state exists.
 
 | Field | Type / rule |
 |---|---|
@@ -206,8 +213,11 @@ separately authorized.
    the test-only validator enforces the tightened pattern and budget
    (`INVALID_IDENTIFIER`), exact three-part versions (`INVALID_VERSION`),
    self-dependencies (`SELF_DEPENDENCY`) and capability dependency cycles
-   (`DEPENDENCY_CYCLE`); no runtime validator or solver exists and the graph
-   rules above stay `À CONCEVOIR` at runtime.
+   (`DEPENDENCY_CYCLE`); since Level C slice 1 (2026-12-18) the runtime
+   `CatalogueRecordValidator` enforces the record-level rules at startup and,
+   since slice 2, `DependencyResolver` evaluates registered graphs read-only.
+   No live solver or runtime migration enforcement exists, and the graph rules
+   above stay `À CONCEVOIR` beyond the bounded slice 1–3 execution.
 
 ## Related documents
 

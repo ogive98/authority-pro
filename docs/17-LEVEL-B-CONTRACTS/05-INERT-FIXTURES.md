@@ -16,7 +16,10 @@ the repository; no storage, endpoint or schema file exists. Level C slice 1
 root a fail-closed runtime catalogue-record validator and a startup registration
 projection whose packaged scan is empty; since bounded slice 2 (2026-12-18,
 separate explicit owner go) read-only dependency, lifecycle and query
-evaluation exists inside the same root without activation or grant; these inert
+evaluation exists inside the same root without activation or grant; bounded
+slice 3 (2026-12-19) adds read-only compatibility evaluation and pure package
+validation over caller-supplied facts inside the same root, still without a
+tuple loader or grant; these inert
 fixtures are never loaded,
 activated or referenced by that or any runtime path.  
 **Inertness:** these examples are never loaded, activated or referenced by any

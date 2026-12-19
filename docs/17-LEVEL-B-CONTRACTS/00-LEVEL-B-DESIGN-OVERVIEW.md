@@ -22,14 +22,16 @@ inert fixture data and conformance tests exist under `tools/` only (05 §6).
 (`tools/catalogue-record-validator.mjs`, `tools/level-c-fixtures.mjs`,
 `tools/level-c-conformance.test.mjs`). No schema file, fixture file in
 application paths, migration, endpoint, storage or runtime loading exists.
-Amendment 2026-12-18: under separate explicit owner goes, Level C slice 0
+Amendment 2026-12-18/19: under separate explicit owner goes, Level C slice 0
 (test-only tooling), slice 1 (fail-closed runtime catalogue-record validator,
 startup classpath scan and single-writer registration projection inside the
-existing `runtime` root) and slice 2 (read-only dependency resolution,
+existing `runtime` root), slice 2 (read-only dependency resolution,
 lifecycle-plan evaluation and internal read-only query port inside the same
-root) were executed; see
+root) were executed on 2026-12-18, and slice 3 (read-only compatibility
+evaluation and pure technical package validation inside the same root,
+presence-only provenance, no wiring) was executed on 2026-12-19; see
 `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12. Level C is
-not exited and slices 3–4 are not authorized. The frozen eleven-field module
+not exited and slice 4 is not authorized. The frozen eleven-field module
 manifest `0.1.0` and its schema are untouched (schema SHA-256 unchanged).  
 **Validation status:** `npm run check:docs` green and `npm test` 370/370
 passing locally on 2026-12-17, including 33 Level C tests. All eight inert
@@ -95,8 +97,11 @@ Later on 2026-12-18, under separate explicit owner goes naming slice 0 (test-onl
 tooling), slice 1 (bounded runtime catalogue-record validation and capability
 registration inside the existing `runtime` root) and slice 2 (bounded read-only
 dependency resolution, lifecycle-plan evaluation and internal read-only query
-port inside the same root), those three slices were executed; Level C is still
-not exited and slices 3–4 remain not authorized
+port inside the same root), those three slices were executed; on 2026-12-19,
+under a separate explicit owner go naming slice 3, bounded read-only
+compatibility evaluation and pure technical package validation were executed
+inside the same root. Level C is still not exited and slice 4 remains not
+authorized
 (see `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12).
 
 ## 4. Binding invariants (unchanged by this package)
@@ -133,10 +138,10 @@ exit record is in §3.
 | Assembler placement of the read model | 03 §6.4 | **DECIDED (design only) 2026-12-17**: option A — inside the existing `runtime` root, adjacent to the L06 catalogue assembler, fed by compiled provider-owned declaration resources; no new root, edge, named export or manifest field |
 | Availability composition boundary (how owner-established states reach an availability evaluation) | 03 §6.5 | **DECIDED (design only, owner-delegated) 2026-12-17**: the port returns projection facts only; `currently executable` is composed only at the enforcement point holding the caller's Access decision on the request path; missing owner input fails closed |
 | Failure code for an Access denial ("entitled but not authorized") | 03 §4 | **DECIDED (design only, owner-delegated) 2026-12-17**: twelfth code `AUTHORIZATION_DENIED`, distinct from `ENTITLEMENT_MISSING`; exercised on the test-only reference evaluator |
-| Compatibility tuple record format and evidence location | 04 §4.1 | **DECIDED (design only, owner-delegated) 2026-12-17**: immutable tuple record fields, exact versions only, conflicting records fail closed `CONTRACT_INCOMPATIBLE`, absence means untested; evidence stays in release evidence outside the record |
+| Compatibility tuple record format and evidence location | 04 §4.1 | **DECIDED (design only, owner-delegated) 2026-12-17**: immutable tuple record fields, exact versions only, conflicting records fail closed `CONTRACT_INCOMPATIBLE`, absence means untested; evidence stays in release evidence outside the record; read-only evaluation over caller-supplied tuple facts was executed in Level C slice 3 (2026-12-19), no tuple file or loader exists |
 | Deprecation window and migration-plan record format | 04 §4.2 | **DECIDED (design only, owner-delegated) 2026-12-17**: at least 180 days and at least one providing-module minor release, whichever ends later; migration-plan record format fixed; removal only at the next major with a migration plan |
 | Envelope refinement of ADR-0030 §5 (identity fields added) | 01 §3 | **Confirmed as design baseline 2026-12-17** (blueprint Identity fields added) |
-| Level B exit | §3 | **RECORDED 2026-12-17 at design level only (owner-delegated)** — no code, no runtime artifact, no Level C implementation approval; bounded Level C slices 0–1 were later executed on 2026-12-18 under separate explicit owner goes, Level C is not exited |
+| Level B exit | §3 | **RECORDED 2026-12-17 at design level only (owner-delegated)** — no code, no runtime artifact, no Level C implementation approval; bounded Level C slices 0–2 were later executed on 2026-12-18 and slice 3 on 2026-12-19 under separate explicit owner goes, Level C is not exited |
 
 Design-only preparation, measurement and decisions of 2026-12-17: the spike
 was executed once as a local read-only measurement and its result recorded in

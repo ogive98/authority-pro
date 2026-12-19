@@ -3,8 +3,8 @@
 **Decision status:** ACCEPTED (design only) 2026-12-17 — owner-delegated
 decision on 2026-12-17; acceptance authorizes no code, schema file or runtime
 artifact.  
-**Capability status:** PARTIALLY IMPLEMENTED BY BOUNDED SLICES 0, 1 AND 2
-(2026-12-18) — slice 0 is test-only tooling under `tools/`; slice 1 adds,
+**Capability status:** PARTIALLY IMPLEMENTED BY BOUNDED SLICES 0, 1, 2 AND 3
+(2026-12-18/19) — slice 0 is test-only tooling under `tools/`; slice 1 adds,
 inside the existing `runtime` root only, the fail-closed runtime validator of
 catalogue records, the startup classpath scan and the single-writer capability
 registration projection (`CatalogueRecordValidator`, `CapabilityRegistry`,
@@ -13,11 +13,15 @@ registration projection (`CatalogueRecordValidator`, `CapabilityRegistry`,
 `runtime` root only, read-only exact-only dependency evaluation
 (`DependencyResolver`), closed-table lifecycle-plan evaluation
 (`LifecyclePlanEvaluator`) and the internal read-only query port
-(`CapabilityReadModel`, bean in `CapabilityRegistryConfiguration`). No
-compatibility-tuple checker, lifecycle executor, trust verification, technical
-package validator, UI route loader, HTTP surface, cache, grant or packaged
-catalogue record resource exists; slices 3–4 stay NOT AUTHORIZED; all eight
-contracts stay `À CONCEVOIR` as full contracts and Level C is not exited.  
+(`CapabilityReadModel`, bean in `CapabilityRegistryConfiguration`); slice 3
+adds, still inside the existing `runtime` root only and with no wiring,
+read-only exact-only version compatibility evaluation over caller-supplied
+tuple facts (`CompatibilityEvaluator`) and pure technical package validation
+(`TechnicalPackageValidator`, presence-only provenance). No trust
+verification, UI route loader, lifecycle executor, HTTP surface, cache, build
+or CI wiring, grant or packaged catalogue record resource exists; slice 4 stays
+NOT AUTHORIZED; all eight contracts stay `À CONCEVOIR` as full contracts and
+Level C is not exited.  
 **Proposal date:** 2026-12-17.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; owner-delegated
@@ -118,10 +122,12 @@ authorization authority; Audit remains the single critical-audit owner.
 - Level C remains **not exited**; nothing in this ADR or in the design document
   is exit evidence in code. Bounded slices 0 (test-only tooling), 1 (runtime
   catalogue-record validator and capability registration projection inside the
-  existing `runtime` root) and 2 (read-only dependency evaluation, lifecycle
+  existing `runtime` root), 2 (read-only dependency evaluation, lifecycle
   plan evaluation and internal read-only query port inside the existing
-  `runtime` root) were executed on 2026-12-18 under separate explicit owner
-  goes; slices 3–4 remain **NOT AUTHORIZED**.
+  `runtime` root) were executed on 2026-12-18, and slice 3 (read-only
+  compatibility evaluation and pure package validation, provenance presence
+  only, no wiring) was executed on 2026-12-19, each under separate explicit
+  owner goes; slice 4 remains **NOT AUTHORIZED**.
 - Any deviation from the baseline during a future implementation requires a
   new ADR or an explicit amendment recorded here.
 - The design open items stay tracked in the Level C contract design §11 (owner
@@ -227,4 +233,27 @@ compatibility evaluation over recorded tuple facts and technical package
 validation logic returning `PASS`/`REJECT` with bounded codes inside the
 existing `runtime` root, as pure classes with caller-supplied facts, no Spring
 bean, no startup scan, no build or CI wiring and presence-only provenance. It
-authorizes no slice 3 code, no build wiring and no provenance verification.
+authorized no slice 3 code, no build wiring and no provenance verification; it
+is superseded by the slice 3 execution below.
+
+Slice 3 was then executed on 2026-12-19 under a separate explicit owner go
+confirming the prepared decisions: `runtime.application.CompatibilityEvaluator`
+(read-only exact-only lookup over caller-supplied `04` §4.1 tuple facts, the
+six closed states, `COMPATIBILITY_UNTESTED` when no tuple matches,
+`CONTRACT_INCOMPATIBLE` on conflicting outcomes, `INVALID_RECORD` on malformed
+input, no seventh state, no cache and no grant) and
+`runtime.application.TechnicalPackageValidator` (pure validation of
+already-assembled package facts returning `PASS` with an empty code list or
+`REJECT` with bounded sorted codes; reuses `CapabilityRegistry`,
+`ModuleCatalogue` and `DependencyResolver`; presence-only provenance
+`PROVENANCE_MISSING`; prohibited-content and size guards). No new root, edge,
+named export, manifest field, HTTP endpoint, health indicator, schema file,
+migration, dependency or packaged catalogue record resource; no Spring bean,
+startup scan, classpath tuple loader, Maven plugin or CI wiring; no
+`CapabilityReadModel` change and no compatibility view; evaluation never
+returns `executable: true`. Backend tests add 11 tests
+(`CompatibilityEvaluatorTest` 5, `TechnicalPackageValidatorTest` 6); local
+`check:backend` BUILD SUCCESS with 338 unit/architecture/contract checks and 8
+packaged tests, Spotless, JaCoCo and architecture tests green; validation is
+local only (remote CI stays billing-blocked on 2026-12-19). Slice 4 remains
+not authorized.

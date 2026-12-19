@@ -718,9 +718,13 @@ capability registration projection inside the existing `runtime` root; no HTTP
 surface, no packaged record resource, no grant) and slice 2 (read-only
 exact-only dependency resolution, closed-table lifecycle-plan evaluation and an
 internal read-only query port over registered entries inside the same root; no
-solver, no activation, no data deletion, no grant). Level C is not exited;
-version compatibility, trust boundary, technical package validation, UI
-contribution loading and slices 3–4 remain not started and not authorized.
+solver, no activation, no data deletion, no grant). On 2026-12-19 slice 3 was
+executed under a separate explicit owner go: read-only exact-only version
+compatibility evaluation over caller-supplied tuple facts and pure technical
+package validation with bounded codes inside the same root, with presence-only
+provenance, no tuple loader, no build or CI wiring and no grant. Level C is not
+exited; the trust boundary, UI contribution loading and slice 4 remain not
+started and not authorized.
 
 ## 24. Acceptance criteria
 
