@@ -8,8 +8,9 @@ identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (the L06 rerun
 on 2026-12-03 used its retained V1–V10 history with the V5 script pinned).
-The backend verifies 363 unit/architecture/contract tests and 8 packaged
-integration tests locally (clean verify 2026-12-19, adding nine Level C
+The backend verifies 364 unit/architecture/contract tests and 8 packaged
+integration tests locally (clean verify 2026-12-21, adding the Level C P8
+compiled-package contract test; 363 before that, adding nine Level C
 slices 1–4 audit-repair tests; 354 before that, adding sixteen Level C
 slice-4 read-only provenance-verification tests; 338 before slice 4, which
 added eleven Level C slice-3 read-only compatibility-evaluation and

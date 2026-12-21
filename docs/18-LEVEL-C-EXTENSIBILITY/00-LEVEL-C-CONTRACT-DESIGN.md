@@ -39,7 +39,11 @@ design preparation of 2026-12-19 in §12 is superseded by its execution record.
 Ten post-sketch design preparations (P1–P10, design only, owner-delegated,
 NOT AUTHORIZED) were recorded on 2026-12-19 in §12 for the subjects left open
 by slice 4 decision 12 and by §10; they authorize no code, tool, key or
-wiring.
+wiring. P8 alone was executed later on 2026-12-21 under a separate explicit
+owner go naming it: a test-only contract test in the existing backend test
+phase (`CompiledPackageContractTest`), with no production code, wiring,
+workflow change or packaged resource; P1–P7, P9 and P10 remain NOT
+AUTHORIZED.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
 2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
 §4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
@@ -318,7 +322,11 @@ checks, and what a successful validation does not mean.
   (§12): pure `TechnicalPackageValidator` over caller-supplied already-assembled
   package facts, returning `PASS`/`REJECT` with bounded codes; no build or CI
   wiring, no file or storage read, no installation, activation, entitlement or
-  grant follows from a `PASS`.
+  grant follows from a `PASS`. Later on 2026-12-21, under the P8 owner go, a test-only contract
+  test (`CompiledPackageContractTest`) in the existing backend test phase
+  runs the validator over facts assembled for the five compiled first-party
+  modules and expects `REJECT` with `PROVENANCE_MISSING` alone; no package
+  record file, packaged resource, workflow change or production code is added.
 
 ## 10. Level C exit criteria mapping
 
@@ -331,7 +339,7 @@ checks, and what a successful validation does not mean.
 | Version compatibility | §6 | SLICE 3 BOUNDED EVALUATION 2026-12-19 — read-only exact-only `CompatibilityEvaluator` over caller-supplied tuple facts; no tuple file, loader, cache or grant; full contract `À CONCEVOIR` |
 | UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; no UI loader or route opening; full contract `À CONCEVOIR` |
 | Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); no anchor shipped, no real key, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
-| Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; full contract `À CONCEVOIR` |
+| Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; P8 test-only compiled-manifest contract test executed 2026-12-21 (§12); full contract `À CONCEVOIR` |
 
 Level C is **not exited**: slice 0 (test-only tooling) and slices 1–2 (bounded
 descriptors/registration and read-only dependency/lifecycle evaluation inside
@@ -339,7 +347,8 @@ descriptors/registration and read-only dependency/lifecycle evaluation inside
 evaluation and technical package validation logic inside `runtime`) and 4
 (pure provenance verification logic inside `runtime`) exist on 2026-12-19, but
 trust enforcement at registration, a trust anchor source, a build/CI-wired
-package check, a tuple loader, UI contribution loading and the remaining
+package check beyond the test-only compiled-manifest contract test of P8
+(2026-12-21), a tuple loader, UI contribution loading and the remaining
 Level C exit evidence do not exist; Level C exit evidence in code stays unmet
 and the exit stays a separate owner decision.
 
@@ -353,7 +362,7 @@ and the exit stays a separate owner decision.
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
 | Placement and form of the slice 3 compatibility evaluator and technical package validator | **DECIDED AND EXECUTED 2026-12-19 (slice 3)** — pure `runtime.application.CompatibilityEvaluator` and `TechnicalPackageValidator`, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
 | Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1–P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
-| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035 |
+| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test under its own explicit owner go (§12), P1–P7, P9 and P10 remain NOT AUTHORIZED |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
@@ -375,7 +384,10 @@ post-sketch design preparations (P1–P10, 2026-12-19) follow the slice 4
 records; they are not slices of this sketch and authorize nothing. Under the
 owner instruction of 2026-12-19 to audit everything and repair it, a minute
 audit of the executed slices 1–4 followed; its bounded repair record closes
-this section.
+this section. Later on 2026-12-21, under a separate explicit owner go naming
+P8 only, the P8 build-wired package validation contract test was executed
+(see the P8 execution record inside the P1–P10 block); P1–P7, P9 and P10
+remain recommended directions only and not authorized.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -1024,7 +1036,7 @@ this section.
     anchor class, upload, marketplace or installer is designed. The subject
     belongs to Level H and is reopened only by a new ADR. Nothing to
     implement.
-  - **P8 — build wiring of technical package validation (§9 "Where").**
+  - **P8 — build wiring of technical package validation (§9 "Where") — EXECUTED 2026-12-21 (test-only), see the P8 execution record after this block.**
     Recommended: a contract test in the existing backend test phase that
     assembles `PackageFacts` for each compiled first-party module from the
     compiled manifests and the packaged catalogue record scan and asserts on
@@ -1065,6 +1077,37 @@ this section.
     P2, P3, P4, P5, then P1, then P6. No preparation changes the Level C
     status: the eight contracts stay `À CONCEVOIR` as full contracts and the
     exit stays a separate owner decision.
+- **P8 execution — build-wired package validation contract test (EXECUTED
+  2026-12-21, test-only, no new scope):** executed under a separate explicit
+  owner go naming P8 only. `CompiledPackageContractTest` in the existing
+  backend test phase (package `com.authoritypro.registry`) loads the compiled
+  module catalogue through `ClasspathModuleCatalogueLoader` and the packaged
+  catalogue record scan through `ClasspathCapabilityRegistryLoader`
+  (`classpath*:authority-pro/catalogue-records/*.json`; available, empty: no
+  catalogue record resource is packaged) and, for each of the five compiled
+  first-party modules (`access`, `audit`, `identity`, `runtime`, `tenancy`),
+  assembles the slice 3 `PackageFacts` from the compiled manifest and the
+  scan: `packageId` `authority.f01.platform.<module>.package`,
+  `moduleVersion` = manifest version, `manifestRef` = module id,
+  `catalogueRecordRefs` = the registered catalogue ids of the scan under the
+  module prefix (empty), `dependencyRefs` from `capabilities.requires`
+  (`id@version`, empty), `compatibilityTupleRefs` empty (no packaged tuple
+  source exists before P9), `uiContributionRefs` from `ui.contributions`
+  (empty), `provenanceRef` blank (no provenance reference exists before P3),
+  no claimed outcome or codes. The go fixes the exact expected code list:
+  every module yields `REJECT` with the code list `PROVENANCE_MISSING` alone
+  and the package id echoed (deterministic on repeat). It runs in the
+  existing `check:backend` and the existing `backend` CI job: no workflow
+  change, Maven plugin, dependency, package record file or resource,
+  production code, Spring bean, startup scan, wiring, key or anchor;
+  `TechnicalPackageValidator` is invoked directly by the test. Provenance
+  stays unverified and unenforced and nothing is installed, activated,
+  authorized, entitled or executed. Local `check:backend` passed on
+  2026-12-21 with 364 unit/architecture/contract and 8 packaged tests (363
+  before P8), Spotless, JaCoCo and architecture tests green; validation is
+  local only (remote CI billing-blocked on 2026-12-21). P1–P7, P9 and P10
+  remain recommended directions only, not authorized, and Level C is not
+  exited.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -1150,7 +1193,11 @@ authorize no release gate, trust anchor file, key ceremony, signing tool,
 approval record, release ledger, contract test, tuple loader, frontend change
 or manifest content change. The slice 1–4 audit repair of §12 (2026-12-19)
 touches only the classes, tests and test-only fixture resources of the
-executed slices and authorizes no further scope.
+executed slices and authorizes no further scope. The P8 execution record of
+§12 (2026-12-21) stays test-only: one test class in the existing backend test
+phase, with no production code, dependency, workflow change, package record
+file or resource; P1–P7, P9 and P10 remain recommended directions only and
+authorize nothing.
 
 ## Related documents
 

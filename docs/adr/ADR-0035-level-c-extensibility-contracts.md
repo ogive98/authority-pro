@@ -363,3 +363,21 @@ new root, edge, named export, manifest field, HTTP surface, health indicator,
 schema file, migration, dependency, packaged resource, Spring bean, startup
 scan, loader, Maven plugin, CI wiring, key or anchor, and it changes neither
 the design baseline nor the Level C status.
+
+Later on 2026-12-21, under a separate explicit owner go naming P8 of the
+post-sketch preparations and nothing else, the build-wired package validation
+contract test was delivered test-only: `CompiledPackageContractTest` in the
+existing backend test phase assembles `PackageFacts` for each of the five
+compiled first-party modules (`access`, `audit`, `identity`, `runtime`,
+`tenancy`) from the compiled manifests and the packaged catalogue record scan
+(available, empty), with no packaged compatibility tuple source and a blank
+provenance reference, and asserts that `TechnicalPackageValidator` returns
+`REJECT` with exactly `PROVENANCE_MISSING` alone for every module with the
+package id echoed. It runs inside the existing backend test phase and CI job
+with no workflow change, Maven plugin, dependency, package record file or
+resource, production code, startup scan or wiring; P1 (and its §8 amendment),
+P2–P7, P9 and P10 remain not adopted and not authorized; provenance stays
+unverified and unenforced; local `check:backend`
+364 unit/architecture/contract checks and 8 packaged tests green (Spotless,
+JaCoCo, architecture tests); validation is local only (remote CI
+billing-blocked on 2026-12-21); Level C is not exited.
