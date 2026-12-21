@@ -35,7 +35,7 @@ export class OverviewPage {
   });
 
   constructor() {
-    this.inventoryStore.load();
+    this.inventoryStore.ensureLoaded();
   }
 
   refreshInventory(): void {

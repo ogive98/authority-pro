@@ -218,7 +218,7 @@ paths:
       description: Requires the database-resolved platform.inventory.read permission; no tenant scope headers are used.
       responses:
         '200':
-          description: Build revision and compiled module descriptors
+          description: Build revision, compiled module descriptors and registered UI contributions
           headers:
             Cache-Control:
               schema: { type: string, const: no-store }
@@ -231,7 +231,7 @@ paths:
         '403':
           $ref: '#/components/responses/AuthorizationDenied'
         '503':
-          description: Catalogue or authorization store unavailable
+          description: Catalogue, capability registry or authorization store unavailable
           content:
             application/problem+json:
               schema:
@@ -475,13 +475,26 @@ components:
           items: { type: string }
     Inventory:
       type: object
-      required: [buildRevision, modules]
+      required: [buildRevision, modules, uiContributions]
       properties:
         buildRevision: { type: string }
         modules:
           type: array
           items:
             $ref: '#/components/schemas/ModuleView'
+        uiContributions:
+          type: array
+          items:
+            $ref: '#/components/schemas/UiContribution'
+    UiContribution:
+      type: object
+      required: [id, kind, routeKey, permission, moduleId]
+      properties:
+        id: { type: string }
+        kind: { type: string, const: navigation }
+        routeKey: { type: string }
+        permission: { type: string }
+        moduleId: { type: string }
     ModuleView:
       type: object
       required: [id, version, digest, lifecycle, availabilityReason, dependencies, capabilities, permissions, dataOwnership]

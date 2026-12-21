@@ -8,9 +8,10 @@ identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (the L06 rerun
 on 2026-12-03 used its retained V1–V10 history with the V5 script pinned).
-The backend verifies 385 unit/architecture/contract tests and 8 packaged
-integration tests locally (clean verify 2026-12-21, adding the Level C P9
-tuple loader, record validator, assembler and drift-guard tests; 364 before
+The backend verifies 387 unit/architecture/contract tests and 8 packaged
+integration tests locally (clean verify 2026-12-21, adding the Level C P10
+inventory contribution projection tests; 385 before that, adding the Level C
+P9 tuple loader, record validator, assembler and drift-guard tests; 364 before
 that, adding the Level C P8 compiled-package contract test; 363 before that,
 adding nine Level C
 slices 1–4 audit-repair tests; 354 before that, adding sixteen Level C
@@ -29,7 +30,7 @@ successful with `gh run watch` on 2026-12-04; it predates the local session-life
 correction and the H04 attempt-admission edge. Run 47509419764 at `058bedd` then
 passed all five jobs on 2026-12-05 with 257 + 8 and the reconciled documents, so it
 qualifies them and the earlier local audit-integrity and backup corrections. The Angular application
-passes 113 unit tests, also run in those checks. Authenticated browser journeys
+passes 124 unit tests, also run in those checks. Authenticated browser journeys
 remain local-only.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
@@ -87,7 +88,7 @@ by themselves approve application pins or prove backend/database/browser accepta
 The subsequent L02 approval and implementation are recorded below; the remaining G1
 decisions stay open. PostgreSQL was untouched during L01/L02; the later environment
 preparation below is separate evidence. The later L07 implementation resolved the
-frontend selection with Angular 22.3.0, initially with 100 unit tests (113 now); the
+frontend selection with Angular 22.3.0, initially with 100 unit tests (124 now); the
 earlier Angular 21 fallback remains the historical L01 finding.
 
 ## L02 backend skeleton — 2026-11-18

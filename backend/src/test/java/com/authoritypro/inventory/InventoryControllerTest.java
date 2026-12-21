@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.authoritypro.platform.runtime.application.BuildRevision;
+import com.authoritypro.platform.runtime.application.CapabilityRegistry;
+import com.authoritypro.platform.runtime.application.CapabilityRegistry.UiContributionEntry;
 import com.authoritypro.platform.runtime.application.ModuleCatalogue;
 import com.authoritypro.platform.runtime.application.ModuleManifest;
 import com.authoritypro.platform.runtime.infrastructure.http.HttpProblems;
@@ -39,9 +41,17 @@ class InventoryControllerTest {
                 new ModuleManifest.Ui(List.of()));
     }
 
+    private static CapabilityRegistry registry(UiContributionEntry... contributions) {
+        return new CapabilityRegistry(List.of(), List.of(contributions), List.of(), null);
+    }
+
     private MockMvc mvc(ModuleCatalogue catalogue) {
-        InventoryController controller =
-                new InventoryController(catalogue, new BuildRevision("20261124120000"), new HttpProblems(MAPPER));
+        return mvc(catalogue, registry());
+    }
+
+    private MockMvc mvc(ModuleCatalogue catalogue, CapabilityRegistry capabilityRegistry) {
+        InventoryController controller = new InventoryController(
+                catalogue, capabilityRegistry, new BuildRevision("20261124120000"), new HttpProblems(MAPPER));
         return MockMvcBuilders.standaloneSetup(controller)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(MAPPER))
                 .build();
@@ -65,11 +75,43 @@ class InventoryControllerTest {
         assertTrue(json.contains("\"availabilityReason\":\"COMPILED_FIRST_PARTY\""), json);
         assertTrue(json.contains("\"platform.inventory.read\""), json);
         assertTrue(json.contains("\"dataOwnership\":[{"), json);
+        assertTrue(json.contains("\"uiContributions\":[]"), json);
         assertFalse(json.contains("unavailableReason"), json);
         assertFalse(json.toLowerCase().contains("password"), json);
         assertFalse(json.contains(":\\"), json);
         assertFalse(result.getResponse().getHeaders("Cache-Control").isEmpty());
         assertEquals(MediaType.APPLICATION_JSON_VALUE, result.getResponse().getContentType());
+    }
+
+    @Test
+    void exposesRegisteredUiContributionsAsInertMetadata() throws Exception {
+        CapabilityRegistry registry = registry(new UiContributionEntry(
+                "sales.orders", "navigation", "sales.orders", "sales.order.view", "runtime", "sha256:contribdigest"));
+        MvcResult result = mvc(available(), registry)
+                .perform(get("/api/v1/platform/inventory"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String json = result.getResponse().getContentAsString();
+        assertTrue(
+                json.contains(
+                        "\"uiContributions\":[{\"id\":\"sales.orders\",\"kind\":\"navigation\","
+                                + "\"routeKey\":\"sales.orders\",\"permission\":\"sales.order.view\",\"moduleId\":\"runtime\"}]"),
+                json);
+        assertFalse(json.contains("sha256:contribdigest"), json);
+        assertFalse(json.contains("unavailableReason"), json);
+    }
+
+    @Test
+    void unavailableCapabilityRegistryFailsClosedWithAProblem() throws Exception {
+        MvcResult result = mvc(available(), CapabilityRegistry.unavailable("DESCRIPTORS_UNREADABLE"))
+                .perform(get("/api/v1/platform/inventory"))
+                .andExpect(status().isServiceUnavailable())
+                .andReturn();
+        String body = result.getResponse().getContentAsString();
+        assertTrue(result.getResponse().getContentType().startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE), body);
+        assertTrue(body.contains("\"code\":\"INVENTORY_UNAVAILABLE\""), body);
+        assertFalse(body.contains("DESCRIPTORS_UNREADABLE"), body);
+        assertFalse(body.contains("uiContributions"), body);
     }
 
     @Test

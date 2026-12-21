@@ -39,7 +39,7 @@ function module(id: string, overrides: Partial<ModuleView> = {}): ModuleView {
 }
 
 function inventory(modules: ModuleView[]): InventoryView {
-  return { buildRevision: 'rev-p4', modules };
+  return { buildRevision: 'rev-p4', modules, uiContributions: [] };
 }
 
 interface State {

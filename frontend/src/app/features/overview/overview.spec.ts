@@ -25,6 +25,7 @@ const access: ScopedAccess = {
 
 const inventory: InventoryView = {
   buildRevision: 'rev-2026-11-26',
+  uiContributions: [],
   modules: [
     {
       id: 'runtime',
@@ -62,6 +63,7 @@ interface State {
 
 function render(scope: ScopedAccess | null, state: State = {}) {
   const load = vi.fn();
+  const ensureLoaded = vi.fn();
   TestBed.configureTestingModule({
     imports: [OverviewPage],
     providers: [
@@ -84,6 +86,7 @@ function render(scope: ScopedAccess | null, state: State = {}) {
           status: signal(state.status ?? 'idle').asReadonly(),
           failure: signal(state.failure ?? null).asReadonly(),
           load,
+          ensureLoaded,
         },
       },
     ],
@@ -91,7 +94,7 @@ function render(scope: ScopedAccess | null, state: State = {}) {
   initI18nTesting();
   const fixture = TestBed.createComponent(OverviewPage);
   fixture.detectChanges();
-  return { fixture, load };
+  return { fixture, load, ensureLoaded };
 }
 
 describe('OverviewPage', () => {
@@ -108,9 +111,10 @@ describe('OverviewPage', () => {
   });
 
   it('never fetches or number-crunches inventory without the permission', () => {
-    const { fixture, load } = render(access, { status: 'denied' });
+    const { fixture, load, ensureLoaded } = render(access, { status: 'denied' });
     const text = fixture.nativeElement.textContent as string;
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(ensureLoaded).toHaveBeenCalledTimes(1);
+    expect(load).not.toHaveBeenCalled();
     expect(text).toContain(INVENTORY_PERMISSION);
     expect(text).toContain('non autorisé');
     expect(text).not.toContain('Chargement de l’inventaire');
@@ -144,7 +148,7 @@ describe('OverviewPage', () => {
     ) as HTMLButtonElement | undefined;
     expect(retry).toBeDefined();
     retry?.click();
-    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it('surfaces the trace reference on an unexpected failure', () => {

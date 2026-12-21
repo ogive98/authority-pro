@@ -46,12 +46,18 @@ change or packaged resource. P9 was executed later on 2026-12-21 under its own
 explicit owner go: the compatibility tuple loader inside the existing `runtime`
 root (record validator, assembler, immutable registry, startup classpath scan,
 bean and drift guard test), with no packaged tuple resource, schema file, HTTP
-surface, cache, storage or grant. P1–P7 and P10 remain NOT AUTHORIZED.
+surface, cache, storage or grant. P10 was executed later on 2026-12-21 under
+its own explicit owner go: the inert UI contribution projection without any
+loader (the `uiContributions` field on the existing protected inventory
+response and a closed compiled key-to-route table in the frontend), with no
+manifest content change, route opening, schema file or authorization change.
+P1–P7 remain NOT AUTHORIZED.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
 2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
 §4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
 verification, not enforced), §9 (pure package validation) and the startup
-validation of §7; nothing in this document is `EXISTANT` or
+validation and bounded inert projection of §7; nothing in this document is
+`EXISTANT` or
 `DOCUMENTÉ` beyond this design text, and Level C is not exited.
 **Authority:** ADR-0029, ADR-0030, ADR-0032, ADR-0034, blueprint §23,
 extension contract register §11.
@@ -268,7 +274,15 @@ contribution contract reuses the entry shape already frozen in manifest
   (`navigation` only, symbolic `routeKey`, permission ID format), resolved
   against declared permissions (`PERMISSION_UNDECLARED` otherwise) and
   projected into the registration projection; no UI loader, no route opening
-  and no authorization exists.
+  and no authorization exists. **P10 executed 2026-12-21** (§12): registered
+  contributions are projected as `uiContributions` (`id`, `kind`, `routeKey`,
+  `permission`, `moduleId`) on the existing protected
+  `GET /api/v1/platform/inventory` response — the API contract change named
+  by the P10 go — and the Angular shell resolves them only through a closed
+  compiled key-to-route table: an entry whose permission is absent is hidden,
+  an unknown `routeKey` is ignored and reported and never becomes a route; no
+  loader, no dynamic route and no authorization change exists; the full UI
+  contract stays `À CONCEVOIR`.
 
 ## 8. Trust boundary
 
@@ -343,7 +357,7 @@ checks, and what a successful validation does not mean.
 | Dependency resolution | §4 | SLICE 2 BOUNDED EVALUATION 2026-12-18 — read-only exact-only `DependencyResolver` over registered entries; no solver; full contract `À CONCEVOIR` |
 | Lifecycle plan | §5 | SLICE 2 BOUNDED EVALUATION 2026-12-18 — read-only `LifecyclePlanEvaluator` with closed transition table; metadata only; full contract `À CONCEVOIR` |
 | Version compatibility | §6 | SLICE 3 BOUNDED EVALUATION 2026-12-19 — read-only exact-only `CompatibilityEvaluator` over caller-supplied tuple facts; P9 startup classpath tuple loader executed 2026-12-21 (§12) with a Java record validator and drift guard, packaged scan empty; no packaged tuple resource, cache or grant; full contract `À CONCEVOIR` |
-| UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; no UI loader or route opening; full contract `À CONCEVOIR` |
+| UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; P10 INERT PROJECTION 2026-12-21 (§12) — registered contributions exposed through the existing protected inventory response field `uiContributions` and resolved only through a closed compiled key-to-route table in the frontend (entries hidden without permission, unknown keys ignored and reported); no UI loader or route opening; full contract `À CONCEVOIR` |
 | Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); no anchor shipped, no real key, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
 | Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; P8 test-only compiled-manifest contract test executed 2026-12-21 (§12); full contract `À CONCEVOIR` |
 
@@ -354,22 +368,23 @@ evaluation and technical package validation logic inside `runtime`) and 4
 (pure provenance verification logic inside `runtime`) exist on 2026-12-19, but
 trust enforcement at registration, a trust anchor source, a build/CI-wired
 package check beyond the test-only compiled-manifest contract test of P8
-(2026-12-21), a packaged tuple resource, UI contribution loading and the
-remaining Level C exit evidence do not exist; Level C exit evidence in code
-stays unmet
+(2026-12-21), a packaged tuple resource and the remaining Level C exit
+evidence do not exist (UI contributions are projected as inert metadata since
+P10 on 2026-12-21, with no loader and no route opening); Level C exit evidence
+in code stays unmet
 and the exit stays a separate owner decision.
 
 ## 11. Open items before any Level C implementation
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12)**; no further implementation scope is authorized |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader) AND P10 (inert UI contribution projection without loader, §12), each under its own explicit owner go**; no further implementation scope is authorized |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
 | Placement and form of the slice 3 compatibility evaluator and technical package validator | **DECIDED AND EXECUTED 2026-12-19 (slice 3)** — pure `runtime.application.CompatibilityEvaluator` and `TechnicalPackageValidator`, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
 | Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1–P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
-| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test and P9 executed 2026-12-21 as the bounded runtime tuple loader, each under its own explicit owner go (§12); P1–P7 and P10 remain NOT AUTHORIZED |
+| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test, P9 executed 2026-12-21 as the bounded runtime tuple loader and P10 executed 2026-12-21 as the inert UI contribution projection without loader (inventory field `uiContributions` and closed compiled key-to-route table), each under its own explicit owner go (§12); P1–P7 remain NOT AUTHORIZED |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
@@ -397,8 +412,12 @@ P8 only, the P8 build-wired package validation contract test was executed
 remained recommended directions only and not authorized at that point. Later
 still on 2026-12-21, under a separate explicit owner go naming P9 only, the P9
 compatibility tuple loader was executed inside the existing `runtime` root
-(see the P9 execution record after the P8 one); P1–P7 and P10 remain
-recommended directions only and not authorized.
+(see the P9 execution record after the P8 one); P1–P7 and P10 remained
+recommended directions only and not authorized at that point. Later still on
+2026-12-21, under a separate explicit owner go naming P10 only, the inert UI
+contribution projection was executed without any loader (see the P10 execution
+record after the P9 one); P1–P7 remain recommended directions only and not
+authorized.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -1070,7 +1089,7 @@ recommended directions only and not authorized.
     view stays a separate decision (slice 3 left it out). The Java reading of
     the tuple record needs a drift guard against
     `tools/level-c-records-validator.mjs` (slice 1 observation).
-  - **P10 — UI contribution loading.** Recommended: no loader. Angular routes
+  - **P10 — UI contribution loading — EXECUTED 2026-12-21, see the P10 execution record after the P9 record.** Recommended: no loader. Angular routes
     stay statically compiled; a contribution may only name a `routeKey`
     present in a closed, compiled key-to-route table in the frontend, and an
     unknown key is ignored and reported, never turned into a route.
@@ -1171,6 +1190,41 @@ recommended directions only and not authorized.
   validation is local only (remote CI billing-blocked on 2026-12-21). P1–P7 and
   P10 remain recommended directions only, not authorized, and Level C is not
   exited.
+- **P10 execution — inert UI contribution projection without any loader
+  (EXECUTED 2026-12-21, owner-delegated design decisions):** executed under a
+  separate explicit owner go naming P10 only. Backend: `InventoryController`
+  now also reads the startup `CapabilityRegistry` and exposes registered
+  contributions as `uiContributions` (`id`, `kind`, `routeKey`, `permission`,
+  `moduleId`; no digest, no URL) on the existing protected
+  `GET /api/v1/platform/inventory` response — the API contract change named by
+  the go; an unavailable capability registry fails closed with the existing
+  `INVENTORY_UNAVAILABLE` 503 problem, never a partial payload. Frontend:
+  Angular routes stay statically compiled; a closed compiled key-to-route table
+  (`core/ui/ui-contributions.ts`) maps the five shell route keys `overview`,
+  `inventory`, `audit`, `tenants` and `preferences` to their compiled paths; a
+  navigation contribution with a known key and a granted permission renders its
+  compiled entry, an entry whose permission is absent is hidden, any other key
+  is ignored and reported (bounded `console.warn` plus the
+  `Shell.ignoredRouteKeys` signal) and never becomes a route; nothing loads
+  code (ADR-0008); `InventoryService.ensureLoaded` loads the inventory once per
+  active scope for the shell, the overview uses it and the inventory page keeps
+  its explicit refresh. With the five manifests declaring empty contributions
+  the navigation is unchanged; no manifest content changed, no route guard or
+  backend authorization changed. Decisions taken owner-delegated on 2026-12-21:
+  field name `uiContributions` on the existing response; minimal projection
+  without digest; fail-closed 503 when the registry is unavailable; the five
+  route keys above; unknown keys reported through `console.warn` and the shell
+  signal. Tests: backend `InventoryControllerTest` 5 tests (3 existing updated,
+  2 new); frontend new `ui-contributions.spec.ts` (5 tests) plus
+  `shell.spec.ts` (8), `inventory.service.spec.ts` (9) and `overview.spec.ts`
+  (7) updated; the OpenAPI payload schema is updated. No new HTTP endpoint,
+  health indicator, schema file, migration, dependency, packaged resource,
+  manifest field, route, loader, script/DSL execution or grant; local
+  `check:backend` 387 unit/architecture/contract and 8 packaged tests green,
+  frontend 124 unit tests across 17 files with lint and format green;
+  validation is local only (remote CI billing-blocked on 2026-12-21);
+  P1–P7 remain recommended directions only, not authorized, and Level C is not
+  exited.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -1264,7 +1318,13 @@ the tuple loader inside the existing `runtime` root: record validator,
 assembler, immutable registry, startup classpath scan, bean and drift guard
 test, with no packaged tuple resource, schema file, HTTP surface, health
 indicator, cache, storage, grant or `CapabilityReadModel` compatibility view;
-P1–P7 and P10 remain recommended directions only and authorize nothing.
+P1–P7 and P10 remain recommended directions only and authorize nothing at that
+point. The P10 execution record of §12 (2026-12-21) stays bounded to the inert
+UI contribution projection: the `uiContributions` field on the existing
+protected inventory response and the closed compiled key-to-route table in the
+Angular frontend, with no loader, no dynamic route, no route opening, no
+manifest content change and no authorization change; P1–P7 remain recommended
+directions only and authorize nothing.
 
 ## Related documents
 

@@ -23,6 +23,7 @@ export class InventoryService {
   private readonly statusSignal = signal<InventoryStatus>('idle');
   private readonly failureSignal = signal<ApiFailure | null>(null);
   private readonly loads = new Subject<void>();
+  private loadedScopeKey: string | null = null;
 
   readonly inventory = this.inventorySignal.asReadonly();
   readonly status = this.statusSignal.asReadonly();
@@ -52,12 +53,30 @@ export class InventoryService {
 
   load(): void {
     const active = this.scope.scope();
+    this.loadedScopeKey = active ? scopeKey(active) : null;
     this.inventorySignal.set(null);
     this.failureSignal.set(null);
     this.statusSignal.set(
       !active ? 'idle' : active.permissions.includes(INVENTORY_PERMISSION) ? 'loading' : 'denied',
     );
     this.loads.next();
+  }
+
+  ensureLoaded(): void {
+    const active = this.scope.scope();
+    if (!active) {
+      this.loadedScopeKey = null;
+      return;
+    }
+    const key = scopeKey(active);
+    const status = this.statusSignal();
+    if (
+      this.loadedScopeKey === key &&
+      (status === 'loading' || status === 'ready' || status === 'denied')
+    ) {
+      return;
+    }
+    this.load();
   }
 
   private apply(result: Result): void {
@@ -97,4 +116,12 @@ function statusFor(failure: ApiFailure): InventoryStatus {
     default:
       return 'error';
   }
+}
+
+function scopeKey(scope: {
+  tenantId: string;
+  companyId: string | null;
+  authorizationRevision: number;
+}): string {
+  return `${scope.tenantId}:${scope.companyId ?? ''}:${scope.authorizationRevision}`;
 }

@@ -406,3 +406,26 @@ anchor; P1 (and its §8 amendment), P2–P7 and P10 remain not adopted and not
 authorized; local `check:backend` 385 unit/architecture/contract checks and 8
 packaged tests green (Spotless, JaCoCo, architecture tests); validation is local
 only (remote CI billing-blocked on 2026-12-21); Level C is not exited.
+
+Later still on 2026-12-21, under a separate explicit owner go naming P10 of the
+post-sketch preparations and nothing else, the inert UI contribution projection
+was delivered without any loader: `InventoryController` reads the startup
+`CapabilityRegistry` and exposes registered UI contributions as
+`uiContributions` (`id`, `kind`, `routeKey`, `permission`, `moduleId`; no
+digest, no URL) on the existing protected `GET /api/v1/platform/inventory`
+response — the API contract change named by the go — and fails closed with the
+existing `INVENTORY_UNAVAILABLE` 503 problem when the registry is unavailable;
+the Angular frontend keeps its statically compiled routes and resolves
+contributions only through a closed compiled key-to-route table
+(`core/ui/ui-contributions.ts`), hides an entry whose permission is absent and
+ignores and reports any other `routeKey` (`console.warn` and the
+`Shell.ignoredRouteKeys` signal) without turning it into a route; nothing loads
+code (ADR-0008). No manifest content changed, so the five manifests declare
+empty contributions and the navigation is unchanged; no route guard or backend
+authorization changed, no manifest change, new endpoint, schema file,
+migration, dependency, packaged resource, key or anchor; P1 (and its §8
+amendment) and P2–P7 remain not adopted and not authorized; local
+`check:backend` 387 unit/architecture/contract checks and 8 packaged tests
+green (Spotless, JaCoCo, architecture tests), frontend 124 unit tests across 17
+files with ESLint and Prettier green; validation is local only (remote CI
+billing-blocked on 2026-12-21); Level C is not exited.

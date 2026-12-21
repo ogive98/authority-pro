@@ -19,6 +19,7 @@ const scope: ScopedAccess = {
 
 const inventory: InventoryView = {
   buildRevision: 'rev-2026-11-26',
+  uiContributions: [],
   modules: [
     {
       id: 'runtime',
@@ -131,5 +132,57 @@ describe('InventoryService', () => {
     await tick();
     http.expectNone('/api/v1/platform/inventory');
     expect(service.status()).toBe('idle');
+  });
+
+  it('ensureLoaded loads once per scope and reloads when the scope changes', async () => {
+    service.ensureLoaded();
+    http.expectOne('/api/v1/platform/inventory').flush(inventory);
+    await tick();
+    expect(service.status()).toBe('ready');
+
+    service.ensureLoaded();
+    await tick();
+    http.expectNone('/api/v1/platform/inventory');
+
+    active.set({ ...scope, companyId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' });
+    service.ensureLoaded();
+    http.expectOne('/api/v1/platform/inventory').flush(inventory);
+    await tick();
+    expect(service.status()).toBe('ready');
+  });
+
+  it('ensureLoaded skips the API without permission and retries after a failure', async () => {
+    active.set({ ...scope, permissions: [] });
+    service.ensureLoaded();
+    await tick();
+    http.expectNone('/api/v1/platform/inventory');
+    expect(service.status()).toBe('denied');
+
+    active.set({ ...scope, authorizationRevision: 4 });
+    service.ensureLoaded();
+    http
+      .expectOne('/api/v1/platform/inventory')
+      .flush({ code: 'INVENTORY_UNAVAILABLE' }, { status: 503, statusText: 'Service Unavailable' });
+    await tick();
+    expect(service.status()).toBe('unavailable');
+
+    service.ensureLoaded();
+    http.expectOne('/api/v1/platform/inventory').flush(inventory);
+    await tick();
+    expect(service.status()).toBe('ready');
+  });
+
+  it('ensureLoaded forgets the loaded scope when the scope is cleared', async () => {
+    service.ensureLoaded();
+    http.expectOne('/api/v1/platform/inventory').flush(inventory);
+    await tick();
+
+    active.set(null);
+    service.ensureLoaded();
+    active.set(scope);
+    service.ensureLoaded();
+    http.expectOne('/api/v1/platform/inventory').flush(inventory);
+    await tick();
+    expect(service.status()).toBe('ready');
   });
 });

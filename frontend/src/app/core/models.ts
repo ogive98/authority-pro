@@ -65,9 +65,18 @@ export interface ModuleView {
   dataOwnership: OwnedResource[];
 }
 
+export interface UiContributionView {
+  id: string;
+  kind: string;
+  routeKey: string;
+  permission: string;
+  moduleId: string;
+}
+
 export interface InventoryView {
   buildRevision: string;
   modules: ModuleView[];
+  uiContributions: UiContributionView[];
 }
 
 export interface AuditRecord {
