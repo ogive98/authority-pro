@@ -43,7 +43,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 124 unit tests at this revision; two browser journeys (one anonymous, one authenticated) passed in Chromium against the disposable `authority_pro_l07_ui_test` database on 2026-12-01 and again after V8, V9 and V10 on 2026-12-03 (`L07_UI_JOURNEYS_OK journeys=2`); eleven journeys (L08 item 13) passed in Chromium on 2026-12-11 on the same disposable database (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky) | E3/E4 local | Journeys are owner-gated, local-only, run on a dedicated disposable database and never run in CI |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID, structured JSON access logs, bounded request counter; a Prometheus scrape exposed read-only and reachable only by a direct loopback GET without forwarding headers; six alert rules that may reference only families the scrape emits | Source inspection, unit coverage, `HttpBoundaryTest` scrape tests (loopback 200, other peer/method/header 403, rules consistency), [observability gate](phase-3/01-OBSERVABILITY-GATE.md) | E3 local | No Prometheus server, Alertmanager, delivery channel or representative database-backed latency baseline; pool rule verified structurally only |
-| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 383/383 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
+| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 395/395 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
 | CI | Documentation, frontend, backend, security and migrations jobs defined, and all five green remotely | `Foundation checks` run 47509419764 at `058bedd` (2026-12-05, V1–V10) | E4 remote | No required-check branch policy |
 | Backend quality gates | Compiler, ArchUnit, unit and packaged tests; JaCoCo gate at 55% line / 53% branch (measured 60.42% / 55.35% on 2026-12-05); Spotless 2.44.3 with Palantir Java Format 2.50.0 checks all 222 Java sources at `process-sources` | Clean verify | E4 local | No mutation threshold |
 | Frontend quality gates | TypeScript build, Vitest, ESLint, Prettier and coverage thresholds (87/80/88/90; measured 88.01/82.28/89.72/90.55 locally on 2026-12-04) | `ng build`, `npm run test:coverage`, `npm run lint`, `npm run format:check` in the CI frontend job | E3/E4 | No E2E or Angular template linting |
@@ -58,10 +58,10 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 
 | Suite | Result | Command |
 |---|---|---|
-| Backend unit/architecture/contract | 387 passing, 0 failures (local clean verify 2026-12-21, adding the Level C P10 inventory contribution projection tests; 385 before that, adding the Level C P9 tuple loader, record validator, assembler and drift-guard tests; 364 before that, adding the Level C P8 compiled-package contract test; 363 before that, adding nine Level C slice 1–4 audit-repair tests; 354 before that, adding sixteen Level C slice-4 read-only provenance-verification tests; 338 before slice 4, which added eleven Level C slice-3 read-only compatibility-evaluation and technical-package-validation tests; 327 before slice 3, which added twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
+| Backend unit/architecture/contract | 391 passing, 0 failures (local clean verify 2026-12-21, adding four Level C P3 release-signing drift-guard tests; 387 before that, adding the Level C P10 inventory contribution projection tests; 385 before that, adding the Level C P9 tuple loader, record validator, assembler and drift-guard tests; 364 before that, adding the Level C P8 compiled-package contract test; 363 before that, adding nine Level C slice 1–4 audit-repair tests; 354 before that, adding sixteen Level C slice-4 read-only provenance-verification tests; 338 before slice 4, which added eleven Level C slice-3 read-only compatibility-evaluation and technical-package-validation tests; 327 before slice 3, which added twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 124 passing across 17 files (local rerun 2026-12-21, adding the Level C P10 inert UI contribution projection tests: new `ui-contributions.spec.ts` and updated shell, inventory-service and overview specs; 113 passing across 16 files on 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
-| Documentation tooling | 383 passing (local 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
+| Documentation tooling | 395 passing (local 2026-12-21, adding twelve Level C P3 release-signing tool tests; 383 before that on 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
 | Documentation validation | 0 errors, 122 documents, 1621 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; re-executed on the fixed copy `authority_pro_copy_rehearsal` 2026-12-16 (G3: L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle/reset/sessions, retention and integrity anchor/verify MATCH); main database unchanged at V1 and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, copy modes, `environment:verify` |
 | Browser journeys (eleven, L08 item 13) | 11 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-11 (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky), every journey annotated by a DOM digest; re-executed on the fixed copy 2026-12-16 in G3 (`L07_UI_JOURNEYS_OK journeys=11 database=authority_pro_copy_rehearsal`); earlier two-journey runs on 2026-12-01 and 2026-12-03 remain recorded above; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
@@ -358,6 +358,57 @@ in some documents; the drift is recorded in the
   architecture tests green; frontend 124 unit tests across 17 files, ESLint and
   Prettier green; validation is local only (remote CI billing-blocked on
   2026-12-21); P1–P7 remain not authorized and Level C is not exited.
+- Level C P3 offline release signing tool with public-vector drift guard,
+  executed 2026-12-21 under a separate explicit owner go naming P3 only:
+  `tools/release-provenance-sign.mjs`, import-free (Node built-ins through
+  `process.getBuiltinModule`, no dependency), invoked offline as `node
+  tools/release-provenance-sign.mjs sign --request <abs> --private-key <abs>
+  --out-dir <abs>`, reproduces the slice 4 decision 4 derived statement
+  encoding (domains `authority-pro/level-c/provenance-statement/0.1.0` and
+  `authority-pro/level-c/package-subject/0.1.0`, length-prefixed fields,
+  sorted reference lists, `sha256:` subject digest, eleven statement fields
+  in verifier order). The request file is a closed six-field record
+  (`packageFacts` with the eight package fact fields, `trustLevel`,
+  `artefactDigest`, `releaseEvidenceRef`, optional `ownerApprovalRef` required
+  for `approved-module-package`, `issuedAt` canonical UTC seconds not in the
+  future); `statementVersion` `0.1.0`, `statementRef` = `provenanceRef`,
+  `subjectDigest` and `keyId` (SHA-256 hex of the SPKI DER public key) are
+  derived, never taken from the request. The private key is Ed25519 only,
+  read from an operator-supplied absolute path outside the repository
+  (regular file, not a symbolic link, bounded 16 KiB); the tool refuses when
+  `CI` is set (`CI_SIGNING_REFUSED`), refuses malformed, unknown, incomplete,
+  prohibited-content or oversized input with bounded codes, never prints or
+  logs key or signature material (stdout one bounded
+  `RELEASE_PROVENANCE_SIGNED packageId=... keyId=... trustLevel=...
+  statement=<path> signature=<path>` line, stderr `RELEASE_PROVENANCE_REFUSED
+  <bounded code>`, exit 2), and writes `provenance-statement.json` and
+  `provenance-signature.json` (`algorithm` `Ed25519`, base64 `value`) as
+  release evidence files outside the package into an existing absolute output
+  directory with exclusive creation and no overwrite (`OUTPUT_EXISTS`).
+  Drift guard: committed public verification vectors under
+  `backend/src/test/resources/authority-pro/release-provenance-vectors/`
+  (`platform-first-party.json`, `approved-module-package.json`), holding
+  public material, signature, package facts, anchor and approval only and
+  produced with discarded ephemeral keys generated in memory and never
+  stored, verify `VERIFIED` under the Java `ProvenanceVerifier`
+  (deterministically on repeat), a tampered statement yields `UNTRUSTED` with
+  `SIGNATURE_INVALID`, and the tool domains, version, trust levels, field
+  lists and prohibited markers are compared to the Java verifier source.
+  Decisions taken owner-delegated on 2026-12-21: CLI `sign` with three
+  absolute path flags; closed request field set with derived statement
+  identity fields; witness file names `provenance-statement.json` and
+  `provenance-signature.json`; public verification vectors shipped as backend
+  test resources only, never packaged. No real key, anchor, signature or
+  signed artefact, no key ceremony, no anchor file, no release gate, no
+  enforcement, no CI signing, no production code, endpoint, health indicator,
+  schema file, manifest change, migration, dependency, packaged resource,
+  workflow change, Maven plugin or CI wiring; `tools/release-provenance-sign.test.mjs`
+  (12 new tool tests) and `ReleaseProvenanceSigningDriftGuardTest` (4 new
+  backend tests); local tool suite 395/395 (383 before P3), local
+  `check:backend` 391 unit/architecture/contract and 8 packaged tests (387
+  before P3), Spotless, JaCoCo and architecture tests green; validation is
+  local only (remote CI billing-blocked on 2026-12-21); P1, P2 and P4–P7
+  remain not authorized and Level C is not exited.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

@@ -1,0 +1,59 @@
+{
+  "vectorVersion": "0.1.0",
+  "note": "Public verification vector for the P3 release signing tool. Produced with a discarded ephemeral Ed25519 key; the private key was never stored.",
+  "trustLevel": "approved-module-package",
+  "packageFacts": {
+    "packageId": "authority.f01.platform.runtime.package",
+    "moduleVersion": "0.1.0",
+    "manifestRef": "runtime",
+    "catalogueRecordRefs": [
+      "authority.f01.platform.runtime.beta",
+      "authority.f01.platform.runtime.alpha"
+    ],
+    "dependencyRefs": [
+      "authority.f01.platform.runtime.alpha@0.1.0"
+    ],
+    "compatibilityTupleRefs": [
+      "authority.f01.platform.runtime.alpha@0.1.0/1.0.0/0.1.0/0.1.0/0.1.0/none"
+    ],
+    "uiContributionRefs": [
+      "platform.inventory"
+    ],
+    "provenanceRef": "release:2026-12-21"
+  },
+  "ownerApproval": {
+    "approvalRef": "approval:2026-12-21/001",
+    "packageId": "authority.f01.platform.runtime.package",
+    "moduleVersion": "0.1.0",
+    "subjectDigest": "sha256:4d9985bb2004bdb98d847cdafa81b2fb887e51210d1f077d99f0d33cbecee772",
+    "approvedAt": "2026-12-21T09:00:00Z"
+  },
+  "observedArtefactDigest": "sha256:abababababababababababababababababababababababababababababababab",
+  "evaluatedAt": "2026-12-21T12:00:00Z",
+  "anchor": {
+    "keyId": "b23fa47cf16093f276bcbd04f6cc7b67cea58ec9f910ccd11b4308d74545ce83",
+    "algorithm": "Ed25519",
+    "publicKey": "MCowBQYDK2VwAyEAKdW1V59l85oJIyVTQ9CrdcFcsfiHSqdVH3o892YZErQ=",
+    "trustLevel": "approved-module-package",
+    "status": "active",
+    "notBefore": "2026-01-01T00:00:00Z",
+    "notAfter": null
+  },
+  "statement": {
+    "statementVersion": "0.1.0",
+    "statementRef": "release:2026-12-21",
+    "packageId": "authority.f01.platform.runtime.package",
+    "moduleVersion": "0.1.0",
+    "trustLevel": "approved-module-package",
+    "subjectDigest": "sha256:4d9985bb2004bdb98d847cdafa81b2fb887e51210d1f077d99f0d33cbecee772",
+    "artefactDigest": "sha256:abababababababababababababababababababababababababababababababab",
+    "releaseEvidenceRef": "evidence:release/2026-12-21",
+    "ownerApprovalRef": "approval:2026-12-21/001",
+    "keyId": "b23fa47cf16093f276bcbd04f6cc7b67cea58ec9f910ccd11b4308d74545ce83",
+    "issuedAt": "2026-12-21T08:00:00Z"
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "value": "ndhK285bs/I/iJtFmsYtGgYzleQAKVot5QMpPFasx0Nv2l60bfzzFLrCvc+A6HjEyWylo3rY1mFuSqf5LhhGCw=="
+  }
+}

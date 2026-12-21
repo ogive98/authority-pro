@@ -429,3 +429,39 @@ amendment) and P2–P7 remain not adopted and not authorized; local
 green (Spotless, JaCoCo, architecture tests), frontend 124 unit tests across 17
 files with ESLint and Prettier green; validation is local only (remote CI
 billing-blocked on 2026-12-21); Level C is not exited.
+
+Later still on 2026-12-21, under a separate explicit owner go naming P3 of the
+post-sketch preparations and nothing else, the owner-operated offline release
+signing tool was delivered under `tools/` on the `tools/backup-provenance.mjs`
+precedent: `tools/release-provenance-sign.mjs`, import-free (Node built-ins
+through `process.getBuiltinModule`) and invoked offline as `sign --request
+<abs> --private-key <abs> --out-dir <abs>`. It reproduces the slice 4 derived
+statement encoding (`authority-pro/level-c/provenance-statement/0.1.0` and
+`authority-pro/level-c/package-subject/0.1.0` domains, length-prefixed fields,
+sorted reference lists, `sha256:` subject digest, eleven statement fields in
+verifier order); `statementVersion`, `statementRef` (= `provenanceRef`),
+`subjectDigest` and `keyId` (SHA-256 hex of the SPKI DER public key) are
+derived from a closed six-field request; the private key is Ed25519 only, read
+from an operator-supplied absolute path outside the repository (regular file,
+not a symbolic link, bounded), and the tool refuses under `CI`
+(`CI_SIGNING_REFUSED`), refuses invalid input with bounded codes, never prints
+or logs key or signature material (stdout one bounded `RELEASE_PROVENANCE_SIGNED`
+line with paths, stderr `RELEASE_PROVENANCE_REFUSED <code>`, exit 2) and
+writes `provenance-statement.json` and `provenance-signature.json` as release
+evidence files outside the package with exclusive creation and no overwrite.
+Drift guard: `tools/release-provenance-sign.test.mjs` (12 tests, local tool
+suite 395/395, 383 before P3) and `ReleaseProvenanceSigningDriftGuardTest` (4
+tests): committed public verification vectors under
+`backend/src/test/resources/authority-pro/release-provenance-vectors/` produced
+with discarded ephemeral keys generated in memory and never stored verify
+`VERIFIED` under the Java `ProvenanceVerifier`, a tampered statement yields
+`UNTRUSTED` with `SIGNATURE_INVALID`, and the tool domains, version, trust
+levels, field lists and prohibited markers are compared to the Java verifier
+source. No real key, anchor, signature or signed artefact, no key ceremony, no
+anchor file, no release gate, no enforcement, no production code, endpoint,
+health indicator, schema file, manifest change, migration, dependency,
+packaged resource, workflow change, Maven plugin or CI wiring; P1 (and its §8
+amendment), P2 and P4–P7 remain not adopted and not authorized; local
+`check:backend` 391 unit/architecture/contract checks and 8 packaged tests
+green (Spotless, JaCoCo, architecture tests); validation is local only (remote
+CI billing-blocked on 2026-12-21); Level C is not exited.

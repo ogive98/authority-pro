@@ -51,7 +51,11 @@ its own explicit owner go: the inert UI contribution projection without any
 loader (the `uiContributions` field on the existing protected inventory
 response and a closed compiled key-to-route table in the frontend), with no
 manifest content change, route opening, schema file or authorization change.
-P1–P7 remain NOT AUTHORIZED.
+P3 was executed later on 2026-12-21 under its own explicit owner go: the
+offline release signing tool under `tools/` and its drift guard over public
+verification vectors produced with discarded ephemeral keys, with no real
+key, anchor, signature or signed artefact. P1, P2 and P4–P7 remain NOT
+AUTHORIZED.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
 2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
 §4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
@@ -358,7 +362,7 @@ checks, and what a successful validation does not mean.
 | Lifecycle plan | §5 | SLICE 2 BOUNDED EVALUATION 2026-12-18 — read-only `LifecyclePlanEvaluator` with closed transition table; metadata only; full contract `À CONCEVOIR` |
 | Version compatibility | §6 | SLICE 3 BOUNDED EVALUATION 2026-12-19 — read-only exact-only `CompatibilityEvaluator` over caller-supplied tuple facts; P9 startup classpath tuple loader executed 2026-12-21 (§12) with a Java record validator and drift guard, packaged scan empty; no packaged tuple resource, cache or grant; full contract `À CONCEVOIR` |
 | UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; P10 INERT PROJECTION 2026-12-21 (§12) — registered contributions exposed through the existing protected inventory response field `uiContributions` and resolved only through a closed compiled key-to-route table in the frontend (entries hidden without permission, unknown keys ignored and reported); no UI loader or route opening; full contract `À CONCEVOIR` |
-| Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); no anchor shipped, no real key, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
+| Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); P3 offline release signing tool executed 2026-12-21 (§12) with public verification vectors checked by the Java verifier; no anchor shipped, no real key, no signature, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
 | Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; P8 test-only compiled-manifest contract test executed 2026-12-21 (§12); full contract `À CONCEVOIR` |
 
 Level C is **not exited**: slice 0 (test-only tooling) and slices 1–2 (bounded
@@ -370,7 +374,9 @@ trust enforcement at registration, a trust anchor source, a build/CI-wired
 package check beyond the test-only compiled-manifest contract test of P8
 (2026-12-21), a packaged tuple resource and the remaining Level C exit
 evidence do not exist (UI contributions are projected as inert metadata since
-P10 on 2026-12-21, with no loader and no route opening); Level C exit evidence
+P10 on 2026-12-21, with no loader and no route opening; the offline release
+signing tool exists since P3 on 2026-12-21, with no real key, anchor,
+signature or signed artefact); Level C exit evidence
 in code stays unmet
 and the exit stays a separate owner decision.
 
@@ -378,13 +384,13 @@ and the exit stays a separate owner decision.
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader) AND P10 (inert UI contribution projection without loader, §12), each under its own explicit owner go**; no further implementation scope is authorized |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader), P10 (inert UI contribution projection without loader) AND P3 (offline release signing tool with public verification vectors, §12), each under its own explicit owner go**; no further implementation scope is authorized |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
 | Placement and form of the slice 3 compatibility evaluator and technical package validator | **DECIDED AND EXECUTED 2026-12-19 (slice 3)** — pure `runtime.application.CompatibilityEvaluator` and `TechnicalPackageValidator`, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
-| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1–P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
-| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test, P9 executed 2026-12-21 as the bounded runtime tuple loader and P10 executed 2026-12-21 as the inert UI contribution projection without loader (inventory field `uiContributions` and closed compiled key-to-route table), each under its own explicit owner go (§12); P1–P7 remain NOT AUTHORIZED |
+| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain open: the release signing procedure P3 was executed on 2026-12-21 as an offline tool under `tools/` with public verification vectors produced with discarded ephemeral keys and no real key, anchor, signature or signed artefact (§12); trust anchor source and custody, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1, P2, P4, P5 and P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
+| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test, P9 executed 2026-12-21 as the bounded runtime tuple loader, P10 executed 2026-12-21 as the inert UI contribution projection without loader (inventory field `uiContributions` and closed compiled key-to-route table) and P3 executed 2026-12-21 as the offline release signing tool under `tools/` with its public verification drift guard, each under its own explicit owner go (§12); P1, P2 and P4–P7 remain NOT AUTHORIZED |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
@@ -416,8 +422,13 @@ compatibility tuple loader was executed inside the existing `runtime` root
 recommended directions only and not authorized at that point. Later still on
 2026-12-21, under a separate explicit owner go naming P10 only, the inert UI
 contribution projection was executed without any loader (see the P10 execution
-record after the P9 one); P1–P7 remain recommended directions only and not
-authorized.
+record after the P9 one); P1–P7 remained recommended directions only and not
+authorized at that point. Later still on 2026-12-21, under a separate explicit
+owner go naming P3 only, the offline release signing tool was executed under
+`tools/` with its Node tests and a Java drift guard over public verification
+vectors produced with discarded ephemeral keys (see the P3 execution record
+after the P10 one); P1, P2 and P4–P7 remain recommended directions only and
+not authorized.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -1014,7 +1025,7 @@ authorized.
     the ADR-0028 backup passphrase and from the ADR-0027 backup provenance
     keys, which are never reused. Generating a key is a key action: a go must
     name the key ceremony explicitly, and none is authorized.
-  - **P3 — release signing procedure (decision 12 c).** Recommended: an
+  - **P3 — release signing procedure (decision 12 c) — EXECUTED 2026-12-21, see the P3 execution record after the P10 record.** Recommended: an
     owner-operated offline step after the build, outside CI and outside the
     application host, using one import-free tool under `tools/` on the
     precedent of `tools/backup-provenance.mjs`. The tool reproduces the
@@ -1024,7 +1035,8 @@ authorized.
     signature as release evidence files outside the package. Drift guard:
     vectors holding public material and signatures only, produced with
     discarded ephemeral keys, must verify under the Java `ProvenanceVerifier`.
-    CI never signs. No tool, key or signature exists and none is authorized.
+    CI never signs. No real key, anchor, signature or signed artefact exists
+    and none is authorized.
   - **P4 — artefact digest observation and gate wiring (decision 12 d).**
     Recommended: the artefact digest is the SHA-256 of the built deployable
     file, computed by the release verification gate from the file bytes after
@@ -1103,10 +1115,11 @@ authorized.
     manifest content change, which stays forbidden until an explicit
     decision.
   - **Recommended order (not a schedule):** P7 needs no work; P8, P9 and P10
-    are independent of the trust chain and of each other; the trust chain is
-    P2, P3, P4, P5, then P1, then P6. No preparation changes the Level C
-    status: the eight contracts stay `À CONCEVOIR` as full contracts and the
-    exit stays a separate owner decision.
+    are independent of the trust chain and of each other; with P3 executed on
+    2026-12-21, the trust chain continues with P2, P4, P5, then P1, then P6.
+    No preparation changes the Level C status: the eight contracts stay
+    `À CONCEVOIR` as full contracts and the exit stays a separate owner
+    decision.
 - **P8 execution — build-wired package validation contract test (EXECUTED
   2026-12-21, test-only, no new scope):** executed under a separate explicit
   owner go naming P8 only. `CompiledPackageContractTest` in the existing
@@ -1225,6 +1238,67 @@ authorized.
   validation is local only (remote CI billing-blocked on 2026-12-21);
   P1–P7 remain recommended directions only, not authorized, and Level C is not
   exited.
+- **P3 execution — release signing procedure (EXECUTED 2026-12-21, offline
+  tool and public-vector drift guard):** executed under a separate explicit
+  owner go naming P3 only and following the prepared P3 direction. Delivered
+  `tools/release-provenance-sign.mjs`, import-free (Node built-ins through
+  `process.getBuiltinModule`, no dependency), invoked offline as `node
+  tools/release-provenance-sign.mjs sign --request <abs> --private-key <abs>
+  --out-dir <abs>`. It reproduces the slice 4 decision 4 encoding
+  (length-prefixed fields, domain tags `authority-pro/level-c/provenance-statement/0.1.0`
+  and `authority-pro/level-c/package-subject/0.1.0`, sorted reference lists,
+  `sha256:` subject digest, statement payload of eleven fields in verifier
+  order). The request file is a closed six-field record (`packageFacts` with
+  the eight package fact fields, `trustLevel`, `artefactDigest`,
+  `releaseEvidenceRef`, optional `ownerApprovalRef` required for
+  `approved-module-package`, `issuedAt` canonical UTC seconds not in the
+  future); `statementVersion` `0.1.0`, `statementRef` = `provenanceRef`,
+  `subjectDigest` and `keyId` (SHA-256 hex of the SPKI DER public key) are
+  derived, never taken from the request. The private key is Ed25519 only,
+  read from an operator-supplied absolute path outside the repository
+  (regular file, not a symbolic link, bounded 16 KiB); any other algorithm is
+  refused `KEY_ALGORITHM`. The tool refuses when `CI` is set
+  (`CI_SIGNING_REFUSED`), refuses malformed, unknown, incomplete,
+  prohibited-content or oversized inputs with bounded codes, and never
+  prints or logs key or signature material: stdout is one bounded line
+  `RELEASE_PROVENANCE_SIGNED packageId=... keyId=... trustLevel=...
+  statement=<path> signature=<path>`, stderr only `RELEASE_PROVENANCE_REFUSED
+  <bounded code>`, exit 2 on refusal. It writes two witness files outside the
+  package, `provenance-statement.json` and `provenance-signature.json`
+  (`algorithm` `Ed25519`, base64 `value`), into an existing absolute output
+  directory with exclusive creation and no overwrite (`OUTPUT_EXISTS`),
+  removing a partial first file if the second write fails; the tool never
+  touches the package, the application host or CI. Drift guard:
+  `tools/release-provenance-sign.test.mjs` (12 tests: independent encoding
+  oracle, deterministic signing, approval rule, closed-shape and date
+  refusals, prohibited content and size ceilings, key path and type refusals,
+  exclusive witness writing, CLI and CI refusal with no key or signature
+  material printed, import-free source check, committed vectors) and
+  `ReleaseProvenanceSigningDriftGuardTest` (4 tests, package
+  `com.authoritypro.registry`). The committed vectors under
+  `backend/src/test/resources/authority-pro/release-provenance-vectors/`
+  (`platform-first-party.json`, `approved-module-package.json`, test
+  resources only, never packaged) hold public material, signature, package
+  facts, anchor and approval only and were produced with discarded ephemeral
+  keys generated in memory and never stored; they verify `VERIFIED` under the
+  Java `ProvenanceVerifier` (deterministically on repeat), a tampered
+  statement yields `UNTRUSTED` with `SIGNATURE_INVALID`, and the tool's
+  domains, version, trust levels, field lists and prohibited markers are
+  compared to the Java verifier source. Decisions taken owner-delegated on
+  2026-12-21: CLI `sign` with the three absolute path flags; closed request
+  field set with derived statement identity fields; witness file names
+  `provenance-statement.json` and `provenance-signature.json`; public
+  verification vectors shipped as backend test resources only. No real key,
+  anchor, signature or signed artefact, no key ceremony, no anchor file, no
+  release gate, no production code, endpoint, health indicator, schema file,
+  migration, dependency, packaged resource, workflow change, Maven plugin or
+  CI wiring; no key, secret or credential action. Local `npm test` passed on
+  2026-12-21 with 395/395 tool tests (383 before P3; 12 new) and local
+  `check:backend` with 391 unit/architecture/contract and 8 packaged tests
+  (387 before P3; 4 new), Spotless, JaCoCo and architecture tests green;
+  validation is local only (remote CI billing-blocked on 2026-12-21). P1, P2
+  and P4–P7 remain recommended directions only, not authorized, and Level C
+  is not exited.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -1323,8 +1397,15 @@ point. The P10 execution record of §12 (2026-12-21) stays bounded to the inert
 UI contribution projection: the `uiContributions` field on the existing
 protected inventory response and the closed compiled key-to-route table in the
 Angular frontend, with no loader, no dynamic route, no route opening, no
-manifest content change and no authorization change; P1–P7 remain recommended
-directions only and authorize nothing.
+manifest content change and no authorization change; P1–P7 remained
+recommended directions only and authorized nothing at that point. The P3
+execution record of §12 (2026-12-21) stays bounded to the offline release
+signing tool under `tools/`, its Node tests and the Java drift guard over
+public verification vectors produced with discarded ephemeral keys: no real
+key, anchor, signature or signed artefact, no release gate, no enforcement,
+no CI signing, no key ceremony, no production code, no packaged resource and
+no manifest content change; P1, P2 and P4–P7 remain recommended directions
+only and authorize nothing.
 
 ## Related documents
 

@@ -1,0 +1,53 @@
+{
+  "vectorVersion": "0.1.0",
+  "note": "Public verification vector for the P3 release signing tool. Produced with a discarded ephemeral Ed25519 key; the private key was never stored.",
+  "trustLevel": "platform-first-party",
+  "packageFacts": {
+    "packageId": "authority.f01.platform.runtime.package",
+    "moduleVersion": "0.1.0",
+    "manifestRef": "runtime",
+    "catalogueRecordRefs": [
+      "authority.f01.platform.runtime.beta",
+      "authority.f01.platform.runtime.alpha"
+    ],
+    "dependencyRefs": [
+      "authority.f01.platform.runtime.alpha@0.1.0"
+    ],
+    "compatibilityTupleRefs": [
+      "authority.f01.platform.runtime.alpha@0.1.0/1.0.0/0.1.0/0.1.0/0.1.0/none"
+    ],
+    "uiContributionRefs": [
+      "platform.inventory"
+    ],
+    "provenanceRef": "release:2026-12-21"
+  },
+  "ownerApproval": null,
+  "observedArtefactDigest": "sha256:abababababababababababababababababababababababababababababababab",
+  "evaluatedAt": "2026-12-21T12:00:00Z",
+  "anchor": {
+    "keyId": "7b79ec37c651524640126e11c5db2bc79800682744ffed17b871e265f93c7403",
+    "algorithm": "Ed25519",
+    "publicKey": "MCowBQYDK2VwAyEAjd1+719iHVl2M1KrcgYZ+8/xu2ZeRngzBl6JXA+2kI8=",
+    "trustLevel": "platform-first-party",
+    "status": "active",
+    "notBefore": "2026-01-01T00:00:00Z",
+    "notAfter": null
+  },
+  "statement": {
+    "statementVersion": "0.1.0",
+    "statementRef": "release:2026-12-21",
+    "packageId": "authority.f01.platform.runtime.package",
+    "moduleVersion": "0.1.0",
+    "trustLevel": "platform-first-party",
+    "subjectDigest": "sha256:4d9985bb2004bdb98d847cdafa81b2fb887e51210d1f077d99f0d33cbecee772",
+    "artefactDigest": "sha256:abababababababababababababababababababababababababababababababab",
+    "releaseEvidenceRef": "evidence:release/2026-12-21",
+    "ownerApprovalRef": null,
+    "keyId": "7b79ec37c651524640126e11c5db2bc79800682744ffed17b871e265f93c7403",
+    "issuedAt": "2026-12-21T08:00:00Z"
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "value": "Mo03MVgDlmudJkokY+/WCOb43OUvGyoYCambyi8Nx+LCrN+Jh3VkOYdsTO59AwaduE9Qisn6IDtvCn8KtGo4Aw=="
+  }
+}
