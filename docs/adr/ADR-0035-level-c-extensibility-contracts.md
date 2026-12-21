@@ -465,3 +465,35 @@ amendment), P2 and P4–P7 remain not adopted and not authorized; local
 `check:backend` 391 unit/architecture/contract checks and 8 packaged tests
 green (Spotless, JaCoCo, architecture tests); validation is local only (remote
 CI billing-blocked on 2026-12-21); Level C is not exited.
+
+Later still on 2026-12-21, under a separate explicit owner go naming P2 of
+the post-sketch preparations and nothing else, the trust anchor source and
+custody were delivered: one platform-owned, reviewed, git-tracked anchor file
+`release/trust-anchors.json` at the repository root, outside every package and
+not packaged as a runtime resource, committed with `trustAnchorsVersion`
+`0.1.0` and an empty `anchors` list because no key ceremony was named and no
+real anchor exists, and one import-free, read-only validator
+`tools/release-trust-anchors.mjs` (`validate [--file <abs>]`) that fails
+closed on a closed two-field document and closed seven-field `TrustAnchor`
+entries (Ed25519 only, one trust level per anchor, status `active` or
+`revoked`, keyId recomputed from the canonical base64 SPKI DER key, canonical
+UTC-second windows, unique keys, continuous per-level rotation windows, no
+configuration, environment, endpoint or runtime input adding an anchor). No
+production code, startup read, release gate or enforcement: P1 and P4 are not
+authorized. Drift guard: `tools/release-trust-anchors.test.mjs` (11 tests,
+local tool suite 406/406, 395 before P2) and `ReleaseTrustAnchorsDriftGuardTest`
+(6 tests): test-only public anchor fixtures under
+`backend/src/test/resources/authority-pro/trust-anchor-fixtures/` reusing the
+P3 public keys verify both P3 vectors `VERIFIED` under the Java
+`ProvenanceVerifier`, a revoked fixture yields `TRUST_ANCHOR_REVOKED`, a
+late-window fixture yields `TRUST_ANCHOR_OUT_OF_WINDOW`, four invalid fixtures
+yield `TRUST_ANCHOR_INVALID`, and the tool vocabulary, statuses, shared codes,
+prohibited markers and anchor fields are compared to the Java verifier source.
+No real key, anchor, signature or signed artefact, no key ceremony, no
+private key handling, no release gate, no enforcement, no production code,
+endpoint, health indicator, schema file, manifest change, migration,
+dependency, packaged resource, workflow change, Maven plugin or CI wiring; P1
+and P4–P7 remain not adopted and not authorized; local `check:backend` 397
+unit/architecture/contract checks and 8 packaged tests green (Spotless,
+JaCoCo, architecture tests); validation is local only (remote CI
+billing-blocked on 2026-12-21); Level C is not exited.

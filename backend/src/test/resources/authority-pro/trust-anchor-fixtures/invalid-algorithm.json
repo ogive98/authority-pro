@@ -1,0 +1,14 @@
+{
+  "trustAnchorsVersion": "0.1.0",
+  "anchors": [
+    {
+      "keyId": "7b79ec37c651524640126e11c5db2bc79800682744ffed17b871e265f93c7403",
+      "algorithm": "RSA",
+      "publicKey": "MCowBQYDK2VwAyEAjd1+719iHVl2M1KrcgYZ+8/xu2ZeRngzBl6JXA+2kI8=",
+      "trustLevel": "platform-first-party",
+      "status": "active",
+      "notBefore": "2026-01-01T00:00:00Z",
+      "notAfter": null
+    }
+  ]
+}

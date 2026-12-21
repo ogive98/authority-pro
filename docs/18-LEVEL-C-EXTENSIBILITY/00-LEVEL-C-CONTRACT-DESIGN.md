@@ -54,8 +54,11 @@ manifest content change, route opening, schema file or authorization change.
 P3 was executed later on 2026-12-21 under its own explicit owner go: the
 offline release signing tool under `tools/` and its drift guard over public
 verification vectors produced with discarded ephemeral keys, with no real
-key, anchor, signature or signed artefact. P1, P2 and P4–P7 remain NOT
-AUTHORIZED.
+key, anchor, signature or signed artefact. P2 was executed later on
+2026-12-21 under its own explicit owner go: one reviewed, git-tracked
+platform anchor file outside every package and the offline read-only anchor
+validator under `tools/` with its Node tests and Java drift guard, holding no
+real anchor and no key ceremony. P1 and P4–P7 remain NOT AUTHORIZED.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
 2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
 §4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
@@ -362,7 +365,7 @@ checks, and what a successful validation does not mean.
 | Lifecycle plan | §5 | SLICE 2 BOUNDED EVALUATION 2026-12-18 — read-only `LifecyclePlanEvaluator` with closed transition table; metadata only; full contract `À CONCEVOIR` |
 | Version compatibility | §6 | SLICE 3 BOUNDED EVALUATION 2026-12-19 — read-only exact-only `CompatibilityEvaluator` over caller-supplied tuple facts; P9 startup classpath tuple loader executed 2026-12-21 (§12) with a Java record validator and drift guard, packaged scan empty; no packaged tuple resource, cache or grant; full contract `À CONCEVOIR` |
 | UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; P10 INERT PROJECTION 2026-12-21 (§12) — registered contributions exposed through the existing protected inventory response field `uiContributions` and resolved only through a closed compiled key-to-route table in the frontend (entries hidden without permission, unknown keys ignored and reported); no UI loader or route opening; full contract `À CONCEVOIR` |
-| Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); P3 offline release signing tool executed 2026-12-21 (§12) with public verification vectors checked by the Java verifier; no anchor shipped, no real key, no signature, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
+| Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); P3 offline release signing tool executed 2026-12-21 (§12) with public verification vectors checked by the Java verifier; P2 platform anchor file and offline anchor validator executed 2026-12-21 (§12) with the committed anchor file empty; no real anchor, no real key, no signature, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
 | Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; P8 test-only compiled-manifest contract test executed 2026-12-21 (§12); full contract `À CONCEVOIR` |
 
 Level C is **not exited**: slice 0 (test-only tooling) and slices 1–2 (bounded
@@ -370,13 +373,15 @@ descriptors/registration and read-only dependency/lifecycle evaluation inside
 `runtime`) exist on 2026-12-18, and slices 3 (read-only compatibility
 evaluation and technical package validation logic inside `runtime`) and 4
 (pure provenance verification logic inside `runtime`) exist on 2026-12-19, but
-trust enforcement at registration, a trust anchor source, a build/CI-wired
+trust enforcement at registration, a wired trust anchor source, a build/CI-wired
 package check beyond the test-only compiled-manifest contract test of P8
 (2026-12-21), a packaged tuple resource and the remaining Level C exit
 evidence do not exist (UI contributions are projected as inert metadata since
 P10 on 2026-12-21, with no loader and no route opening; the offline release
 signing tool exists since P3 on 2026-12-21, with no real key, anchor,
-signature or signed artefact); Level C exit evidence
+signature or signed artefact; the platform anchor file and its offline
+validator exist since P2 on 2026-12-21, with the file deliberately empty and
+no key ceremony); Level C exit evidence
 in code stays unmet
 and the exit stays a separate owner decision.
 
@@ -384,13 +389,13 @@ and the exit stays a separate owner decision.
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader), P10 (inert UI contribution projection without loader) AND P3 (offline release signing tool with public verification vectors, §12), each under its own explicit owner go**; no further implementation scope is authorized |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader), P10 (inert UI contribution projection without loader), P3 (offline release signing tool with public verification vectors) AND P2 (platform trust anchor file and offline anchor validator), each under its own explicit owner go, §12**; no further implementation scope is authorized |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
 | Placement and form of the slice 3 compatibility evaluator and technical package validator | **DECIDED AND EXECUTED 2026-12-19 (slice 3)** — pure `runtime.application.CompatibilityEvaluator` and `TechnicalPackageValidator`, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
-| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain open: the release signing procedure P3 was executed on 2026-12-21 as an offline tool under `tools/` with public verification vectors produced with discarded ephemeral keys and no real key, anchor, signature or signed artefact (§12); trust anchor source and custody, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1, P2, P4, P5 and P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
-| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test, P9 executed 2026-12-21 as the bounded runtime tuple loader, P10 executed 2026-12-21 as the inert UI contribution projection without loader (inventory field `uiContributions` and closed compiled key-to-route table) and P3 executed 2026-12-21 as the offline release signing tool under `tools/` with its public verification drift guard, each under its own explicit owner go (§12); P1, P2 and P4–P7 remain NOT AUTHORIZED |
+| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain open: the release signing procedure P3 was executed on 2026-12-21 as an offline tool under `tools/` with public verification vectors produced with discarded ephemeral keys and no real key, anchor, signature or signed artefact (§12), and the trust anchor source and custody P2 was executed on 2026-12-21 as one reviewed, git-tracked platform anchor file outside every package (deliberately empty) with an offline read-only validator under `tools/` and a Java drift guard, with no real anchor and no key ceremony (§12); artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1, P4, P5 and P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
+| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test, P9 executed 2026-12-21 as the bounded runtime tuple loader, P10 executed 2026-12-21 as the inert UI contribution projection without loader (inventory field `uiContributions` and closed compiled key-to-route table), P3 executed 2026-12-21 as the offline release signing tool under `tools/` with its public verification drift guard and P2 executed 2026-12-21 as the reviewed platform trust anchor file (`release/trust-anchors.json`, deliberately empty) with its offline anchor validator and Java drift guard, each under its own explicit owner go (§12); P1 and P4–P7 remain NOT AUTHORIZED |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
@@ -427,8 +432,13 @@ authorized at that point. Later still on 2026-12-21, under a separate explicit
 owner go naming P3 only, the offline release signing tool was executed under
 `tools/` with its Node tests and a Java drift guard over public verification
 vectors produced with discarded ephemeral keys (see the P3 execution record
-after the P10 one); P1, P2 and P4–P7 remain recommended directions only and
-not authorized.
+after the P10 one); P1, P2 and P4–P7 remained recommended directions only and
+not authorized at that point. Later still on 2026-12-21, under a separate
+explicit owner go naming P2 only, the platform trust anchor file and its
+offline read-only validator were executed with their Node tests and a Java
+drift guard over public anchor fixtures, holding no real anchor and no key
+ceremony (see the P2 execution record after the P3 one); P1 and P4–P7 remain
+recommended directions only and not authorized.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -1011,7 +1021,7 @@ not authorized.
     amendment of §8 recorded in ADR-0035 (ADR-0035 §4) in the go that names
     P1. Prerequisites: P2, P3, P4 and, for `approved-module-package`, P5.
     Until then nothing is enforced anywhere.
-  - **P2 — trust anchor source and custody (decision 12 b).** Recommended:
+  - **P2 — trust anchor source and custody (decision 12 b) — EXECUTED 2026-12-21, see the P2 execution record after the P3 record.** Recommended:
     anchors are public material only, kept in one platform-owned, reviewed,
     git-tracked file read by the release verification gate, outside every
     package and not packaged as a runtime resource while P1 keeps enforcement
@@ -1024,7 +1034,8 @@ not authorized.
     logs or evidence, on a medium and under an escrow record separate from
     the ADR-0028 backup passphrase and from the ADR-0027 backup provenance
     keys, which are never reused. Generating a key is a key action: a go must
-    name the key ceremony explicitly, and none is authorized.
+    name the key ceremony explicitly, and none is authorized; the P2 go named
+    no key ceremony and the committed anchor file stays empty.
   - **P3 — release signing procedure (decision 12 c) — EXECUTED 2026-12-21, see the P3 execution record after the P10 record.** Recommended: an
     owner-operated offline step after the build, outside CI and outside the
     application host, using one import-free tool under `tools/` on the
@@ -1115,8 +1126,9 @@ not authorized.
     manifest content change, which stays forbidden until an explicit
     decision.
   - **Recommended order (not a schedule):** P7 needs no work; P8, P9 and P10
-    are independent of the trust chain and of each other; with P3 executed on
-    2026-12-21, the trust chain continues with P2, P4, P5, then P1, then P6.
+    are independent of the trust chain and of each other; with P3 and P2
+    executed on 2026-12-21, the trust chain continues with P4, P5, then P1,
+    then P6.
     No preparation changes the Level C status: the eight contracts stay
     `À CONCEVOIR` as full contracts and the exit stays a separate owner
     decision.
@@ -1299,6 +1311,74 @@ not authorized.
   validation is local only (remote CI billing-blocked on 2026-12-21). P1, P2
   and P4–P7 remain recommended directions only, not authorized, and Level C
   is not exited.
+- **P2 execution — trust anchor source and custody (EXECUTED 2026-12-21,
+  platform anchor file, offline validator and public-anchor drift guard):**
+  executed under a separate explicit owner go naming P2 only and following
+  the prepared P2 direction. Delivered one platform-owned, reviewed,
+  git-tracked anchor file `release/trust-anchors.json` at the repository
+  root, outside every package and not packaged as a runtime resource
+  (committed with `trustAnchorsVersion` `0.1.0` and an empty `anchors` list:
+  no key ceremony is authorized and no real anchor exists), and one
+  import-free, read-only validator `tools/release-trust-anchors.mjs` invoked
+  offline as `node tools/release-trust-anchors.mjs validate [--file <abs>]`
+  (default target the platform file). The document is a closed two-field
+  record (`trustAnchorsVersion`, `anchors`); each anchor is the closed
+  seven-field `TrustAnchor` fact (`keyId`, `algorithm`, `publicKey`,
+  `trustLevel`, `status`, `notBefore`, `notAfter`) in the Java record
+  component order. The validator is fail-closed with bounded codes: version
+  mismatch `ANCHORS_VERSION_UNSUPPORTED`; closed root or anchor fields
+  `UNKNOWN_FIELD` / `MISSING_FIELD` / `INVALID_RECORD`; up to 256 anchors
+  (`SIZE_LIMIT_EXCEEDED`); prohibited markers on the textual anchor fields
+  (`UNSUPPORTED_PACKAGE_CONTENT`); anchor algorithm `Ed25519` only, trust
+  level `platform-first-party` or `approved-module-package` (one anchor
+  vouches for exactly one level), status `active` or `revoked`, keyId lower
+  hex SHA-256 recomputed from the canonical base64 SubjectPublicKeyInfo DER
+  of an Ed25519 key, canonical UTC-second `notBefore`, optional `notAfter`
+  not before `notBefore` — each violation `TRUST_ANCHOR_INVALID`; each keyId
+  appears once in the file (`TRUST_ANCHOR_INVALID` on any duplicate); and
+  per trust level consecutive anchor windows must overlap or touch, so a
+  rotation adds the new anchor before the old one's `notAfter`
+  (`ROTATION_GAP`). Revocation is a reviewed commit setting `status:
+  revoked` (slice 4 observation 9); no configuration property, environment
+  variable, endpoint or runtime input adds an anchor, and the tool accepts
+  only an absolute regular file inside the repository (bounded 64 KiB). It
+  is read-only and prints one bounded line `RELEASE_TRUST_ANCHORS_VALID
+  version=... anchors=N active=A revoked=R file=<abs>`, stderr only
+  `RELEASE_TRUST_ANCHORS_REFUSED <bounded code>`, exit 2 on refusal. Nothing
+  reads the file at startup: enforcement, gate wiring and runtime loading
+  remain out of scope (P1 and P4 not authorized). Drift guard:
+  `tools/release-trust-anchors.test.mjs` (11 tests: platform file empty and
+  public-only, fixtures coherent with the P3 vectors, closed shape and
+  bounds, fail-closed anchor facts, prohibited content and size ceilings,
+  unique keys and continuous rotation windows, shared invalid fixtures, file
+  path containment, CLI read-only output and refusals, import-free and
+  read-only source check, public-only committed fixtures) and
+  `ReleaseTrustAnchorsDriftGuardTest` (6 tests, package
+  `com.authoritypro.registry`). Test-only fixture resources under
+  `backend/src/test/resources/authority-pro/trust-anchor-fixtures/` hold
+  public anchor material only, reusing the public keys of the P3 vectors:
+  `valid-two-levels.json` verifies both P3 vectors `VERIFIED` under the Java
+  `ProvenanceVerifier`, `revoked.json` yields `UNTRUSTED` with
+  `TRUST_ANCHOR_REVOKED`, `out-of-window.json` yields
+  `TRUST_ANCHOR_OUT_OF_WINDOW`, and `invalid-public-key-mismatch.json`,
+  `invalid-algorithm.json`, `invalid-base64.json` and `invalid-window.json`
+  each yield `TRUST_ANCHOR_INVALID` in Java and are refused
+  `TRUST_ANCHOR_INVALID` by the tool. Decisions taken owner-delegated on
+  2026-12-21: file path `release/trust-anchors.json` with closed fields
+  `trustAnchorsVersion` and `anchors`; anchor entry shape equal to the Java
+  `TrustAnchor` record; duplicate keyIds refused in the canonical file;
+  continuous per-level rotation windows (`ROTATION_GAP`); public anchor
+  fixtures shipped as backend test resources only. No real key, anchor,
+  signature or signed artefact, no key ceremony, no private key handling, no
+  release gate, no runtime or startup wiring, no production code, endpoint,
+  health indicator, schema file, migration, dependency, packaged resource,
+  workflow change, Maven plugin or CI wiring; no key, secret or credential
+  action. Local `npm test` passed on 2026-12-21 with 406/406 tool tests (395
+  before P2; 11 new) and local `check:backend` with 397
+  unit/architecture/contract and 8 packaged tests (391 before P2; 6 new),
+  Spotless, JaCoCo and architecture tests green; validation is local only
+  (remote CI billing-blocked on 2026-12-21). P1 and P4–P7 remain recommended
+  directions only, not authorized, and Level C is not exited.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -1404,8 +1484,16 @@ signing tool under `tools/`, its Node tests and the Java drift guard over
 public verification vectors produced with discarded ephemeral keys: no real
 key, anchor, signature or signed artefact, no release gate, no enforcement,
 no CI signing, no key ceremony, no production code, no packaged resource and
-no manifest content change; P1, P2 and P4–P7 remain recommended directions
-only and authorize nothing.
+no manifest content change; P1, P2 and P4–P7 remained recommended directions
+only and authorized nothing at that point. The P2 execution record of §12
+(2026-12-21) stays bounded to the platform trust anchor file
+`release/trust-anchors.json` (committed empty), the offline read-only anchor
+validator under `tools/`, its Node tests and the Java drift guard over
+public anchor fixtures reusing the P3 public keys: no real anchor, no key
+ceremony, no private key handling, no runtime loading, no release gate, no
+enforcement, no production code, no packaged resource and no manifest
+content change; P1 and P4–P7 remain recommended directions only and authorize
+nothing.
 
 ## Related documents
 

@@ -44,8 +44,9 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 391 unit/architecture/contract tests plus 8 packaged
-  integration tests (local clean verify 2026-12-21, adding four Level C P3
+- The backend builds and passes 397 unit/architecture/contract tests plus 8 packaged
+  integration tests (local clean verify 2026-12-21, adding six Level C P2
+  trust-anchor drift-guard tests; 391 before that, adding four Level C P3
   release-signing drift-guard tests; 387 before that, adding the Level C P10
   inventory contribution projection tests; 385 before that, adding the Level C P9
   tuple loader, record validator, assembler and drift-guard tests; 364 before that,
@@ -280,7 +281,7 @@ the same package, with its evidence link and date.
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
 - Documentation checks pass with 0 errors: 122 documents, 1621 links, 12 diagrams, plus
-  395 tool tests.
+  406 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
   by a direct loopback GET without forwarding headers; every other peer, method and

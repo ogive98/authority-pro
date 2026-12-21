@@ -1,0 +1,23 @@
+{
+  "trustAnchorsVersion": "0.1.0",
+  "anchors": [
+    {
+      "keyId": "7b79ec37c651524640126e11c5db2bc79800682744ffed17b871e265f93c7403",
+      "algorithm": "Ed25519",
+      "publicKey": "MCowBQYDK2VwAyEAjd1+719iHVl2M1KrcgYZ+8/xu2ZeRngzBl6JXA+2kI8=",
+      "trustLevel": "platform-first-party",
+      "status": "active",
+      "notBefore": "2026-01-01T00:00:00Z",
+      "notAfter": null
+    },
+    {
+      "keyId": "b23fa47cf16093f276bcbd04f6cc7b67cea58ec9f910ccd11b4308d74545ce83",
+      "algorithm": "Ed25519",
+      "publicKey": "MCowBQYDK2VwAyEAKdW1V59l85oJIyVTQ9CrdcFcsfiHSqdVH3o892YZErQ=",
+      "trustLevel": "approved-module-package",
+      "status": "active",
+      "notBefore": "2026-01-01T00:00:00Z",
+      "notAfter": null
+    }
+  ]
+}
