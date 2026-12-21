@@ -39,11 +39,14 @@ design preparation of 2026-12-19 in §12 is superseded by its execution record.
 Ten post-sketch design preparations (P1–P10, design only, owner-delegated,
 NOT AUTHORIZED) were recorded on 2026-12-19 in §12 for the subjects left open
 by slice 4 decision 12 and by §10; they authorize no code, tool, key or
-wiring. P8 alone was executed later on 2026-12-21 under a separate explicit
-owner go naming it: a test-only contract test in the existing backend test
-phase (`CompiledPackageContractTest`), with no production code, wiring,
-workflow change or packaged resource; P1–P7, P9 and P10 remain NOT
-AUTHORIZED.
+wiring. P8 was executed later on 2026-12-21 under a separate explicit owner go
+naming it: a test-only contract test in the existing backend test phase
+(`CompiledPackageContractTest`), with no production code, wiring, workflow
+change or packaged resource. P9 was executed later on 2026-12-21 under its own
+explicit owner go: the compatibility tuple loader inside the existing `runtime`
+root (record validator, assembler, immutable registry, startup classpath scan,
+bean and drift guard test), with no packaged tuple resource, schema file, HTTP
+surface, cache, storage or grant. P1–P7 and P10 remain NOT AUTHORIZED.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
 2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
 §4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
@@ -227,8 +230,11 @@ closed state set and guarded transitions that never touch data or execution.
 - **Status:** `À CONCEVOIR` as full contract; **slice 3 executed 2026-12-19**
   (§12): read-only exact-only `CompatibilityEvaluator` over caller-supplied
   tuple facts, six closed states, `COMPATIBILITY_UNTESTED` for absence and
-  `CONTRACT_INCOMPATIBLE` for conflicting outcomes; no tuple file, loader,
-  cache, storage or grant exists.
+  `CONTRACT_INCOMPATIBLE` for conflicting outcomes. Later on 2026-12-21, under
+  the P9 owner go, a startup classpath tuple loader was added inside `runtime`
+  (§12): no tuple resource is packaged, so the scan stays empty and every
+  query stays `COMPATIBILITY_UNTESTED`; no cache, storage, grant or
+  `CapabilityReadModel` compatibility view exists.
 
 ## 7. UI contribution
 
@@ -336,7 +342,7 @@ checks, and what a successful validation does not mean.
 | Capability registration | §3 | SLICES 1–2 BOUNDED IMPLEMENTATION 2026-12-18 — single-writer registration projection (`DECLARED -> VALIDATED -> REGISTERED`) and internal read-only query port (`executable` always `false`); no endpoint, cache or grant; full read model `À CONCEVOIR` |
 | Dependency resolution | §4 | SLICE 2 BOUNDED EVALUATION 2026-12-18 — read-only exact-only `DependencyResolver` over registered entries; no solver; full contract `À CONCEVOIR` |
 | Lifecycle plan | §5 | SLICE 2 BOUNDED EVALUATION 2026-12-18 — read-only `LifecyclePlanEvaluator` with closed transition table; metadata only; full contract `À CONCEVOIR` |
-| Version compatibility | §6 | SLICE 3 BOUNDED EVALUATION 2026-12-19 — read-only exact-only `CompatibilityEvaluator` over caller-supplied tuple facts; no tuple file, loader, cache or grant; full contract `À CONCEVOIR` |
+| Version compatibility | §6 | SLICE 3 BOUNDED EVALUATION 2026-12-19 — read-only exact-only `CompatibilityEvaluator` over caller-supplied tuple facts; P9 startup classpath tuple loader executed 2026-12-21 (§12) with a Java record validator and drift guard, packaged scan empty; no packaged tuple resource, cache or grant; full contract `À CONCEVOIR` |
 | UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; no UI loader or route opening; full contract `À CONCEVOIR` |
 | Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); no anchor shipped, no real key, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
 | Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; P8 test-only compiled-manifest contract test executed 2026-12-21 (§12); full contract `À CONCEVOIR` |
@@ -348,8 +354,9 @@ evaluation and technical package validation logic inside `runtime`) and 4
 (pure provenance verification logic inside `runtime`) exist on 2026-12-19, but
 trust enforcement at registration, a trust anchor source, a build/CI-wired
 package check beyond the test-only compiled-manifest contract test of P8
-(2026-12-21), a tuple loader, UI contribution loading and the remaining
-Level C exit evidence do not exist; Level C exit evidence in code stays unmet
+(2026-12-21), a packaged tuple resource, UI contribution loading and the
+remaining Level C exit evidence do not exist; Level C exit evidence in code
+stays unmet
 and the exit stays a separate owner decision.
 
 ## 11. Open items before any Level C implementation
@@ -362,7 +369,7 @@ and the exit stays a separate owner decision.
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
 | Placement and form of the slice 3 compatibility evaluator and technical package validator | **DECIDED AND EXECUTED 2026-12-19 (slice 3)** — pure `runtime.application.CompatibilityEvaluator` and `TechnicalPackageValidator`, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
 | Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1–P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
-| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test under its own explicit owner go (§12), P1–P7, P9 and P10 remain NOT AUTHORIZED |
+| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test and P9 executed 2026-12-21 as the bounded runtime tuple loader, each under its own explicit owner go (§12); P1–P7 and P10 remain NOT AUTHORIZED |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
@@ -387,7 +394,11 @@ audit of the executed slices 1–4 followed; its bounded repair record closes
 this section. Later on 2026-12-21, under a separate explicit owner go naming
 P8 only, the P8 build-wired package validation contract test was executed
 (see the P8 execution record inside the P1–P10 block); P1–P7, P9 and P10
-remain recommended directions only and not authorized.
+remained recommended directions only and not authorized at that point. Later
+still on 2026-12-21, under a separate explicit owner go naming P9 only, the P9
+compatibility tuple loader was executed inside the existing `runtime` root
+(see the P9 execution record after the P8 one); P1–P7 and P10 remain
+recommended directions only and not authorized.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -1047,7 +1058,7 @@ remain recommended directions only and not authorized.
     P3, so the expected outcome until then is `REJECT` with at least
     `PROVENANCE_MISSING`; the exact expected code list must be established
     and named in the go, never silently accepted.
-  - **P9 — compatibility tuple loader.** Recommended: the slice 1 loader
+  - **P9 — compatibility tuple loader — EXECUTED 2026-12-21, see the P9 execution record after the P8 record.** Recommended: the slice 1 loader
     precedent — a startup scan of
     `classpath*:authority-pro/compatibility-tuples/*.json` inside
     `runtime.infrastructure.registry`, bounded read, per-record rejection
@@ -1107,6 +1118,58 @@ remain recommended directions only and not authorized.
   before P8), Spotless, JaCoCo and architecture tests green; validation is
   local only (remote CI billing-blocked on 2026-12-21). P1–P7, P9 and P10
   remain recommended directions only, not authorized, and Level C is not
+  exited.
+- **P9 execution — compatibility tuple loader (EXECUTED 2026-12-21, bounded
+  runtime implementation inside the existing `runtime` root):** executed under
+  a separate explicit owner go naming P9 only and following the prepared P9
+  direction. Delivered classes: `runtime.application.CompatibilityTupleRecordValidator`
+  (pure fail-closed Java reading of the reference record dialect
+  `authority-compatibility-tuple` `0.1.0` of `tools/level-c-records-validator.mjs`;
+  collects bounded codes in reference order: `INVALID_RECORD`,
+  `RECORD_OVERSIZED`, `PROHIBITED_CONTENT`, `UNKNOWN_FIELD`, `MISSING_FIELD`,
+  `RECORD_VERSION_UNSUPPORTED`, `INVALID_VERSION`, `INVALID_IDENTIFIER`,
+  `INVALID_ENUM`, `INVALID_FIELD`, `INVALID_REFERENCE`, `EVIDENCE_REQUIRED`,
+  `INVALID_DATE`; required fields `tupleVersion`, `capabilityId`,
+  `capabilityContractVersion`, `platformVersion`, `moduleVersion`,
+  `manifestSchemaVersion`, `catalogueDialectVersion`, `outcome`, `evidenceRefs`
+  and `recordedAt`, optional `dataSchemaVersion`; the six closed outcomes;
+  evidence required for the four positive outcomes; identifier, version,
+  reference and calendar-date grammar identical to the reference);
+  `runtime.application.CompatibilityTupleAssembler` (single writer; entries
+  sorted by source; raw bytes over 64 KiB rejected `RECORD_OVERSIZED`;
+  malformed JSON, duplicate keys, trailing tokens and empty content rejected
+  `MALFORMED_JSON`; non-object roots rejected `INVALID_RECORD`; conflicting
+  outcomes for the same tuple combination reject every record of the group
+  with `CONTRACT_INCOMPATIBLE` and no winner; identical combinations with the
+  same outcome stay accepted; more than 4096 accepted tuples make the registry
+  unavailable with `TUPLE_LIMIT_EXCEEDED`); immutable
+  `runtime.application.CompatibilityTupleRegistry` (`tuples`, `results`,
+  `unavailableReason`); `runtime.infrastructure.registry.ClasspathCompatibilityTupleLoader`
+  scanning `classpath*:authority-pro/compatibility-tuples/*.json` (bounded read
+  64 KiB + 1, strict duplicate detection, fail on trailing tokens, same-name
+  resources keyed by URL so none hides another, unreadable set
+  `TUPLES_UNREADABLE`, no partial fallback), wired as `@Bean
+  compatibilityTupleRegistry` in `CapabilityRegistryConfiguration`. Facts are
+  handed to `CompatibilityEvaluator`; nothing is installed, activated,
+  authorized, entitled or executed. No tuple resource is packaged, so the
+  packaged scan is available and empty and every query stays
+  `COMPATIBILITY_UNTESTED`. Drift guard: `CompatibilityTupleDriftGuardTest`
+  reads `tools/level-c-records-validator.mjs` and fails if the tuple field
+  lists, outcome lists, format identity, size ceiling, identifier, version,
+  reference and date patterns, prohibited-content patterns or bounded codes
+  diverge from the Java reading; reference fixtures and edge cases are compared
+  to the JS outputs. Test-only fixture resources under
+  `backend/src/test/resources/authority-pro/compat-tuple-fixtures` and
+  `compat-tuple-collision-a` / `compat-tuple-collision-b`. No schema file, HTTP
+  surface, health indicator, cache, storage, grant, `CapabilityReadModel`
+  change or compatibility view, new root, edge, named export, manifest field,
+  migration, dependency, packaged resource, workflow change, Maven plugin, CI
+  wiring, key or anchor; no key, secret or credential action. Local
+  `check:backend` passed on 2026-12-21 with 385 unit/architecture/contract and
+  8 packaged tests (364 before P9; 21 new: 8 record validator, 6 assembler, 3
+  loader, 4 drift guard), Spotless, JaCoCo and architecture tests green;
+  validation is local only (remote CI billing-blocked on 2026-12-21). P1–P7 and
+  P10 remain recommended directions only, not authorized, and Level C is not
   exited.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
@@ -1196,8 +1259,12 @@ touches only the classes, tests and test-only fixture resources of the
 executed slices and authorizes no further scope. The P8 execution record of
 §12 (2026-12-21) stays test-only: one test class in the existing backend test
 phase, with no production code, dependency, workflow change, package record
-file or resource; P1–P7, P9 and P10 remain recommended directions only and
-authorize nothing.
+file or resource. The P9 execution record of §12 (2026-12-21) stays bounded to
+the tuple loader inside the existing `runtime` root: record validator,
+assembler, immutable registry, startup classpath scan, bean and drift guard
+test, with no packaged tuple resource, schema file, HTTP surface, health
+indicator, cache, storage, grant or `CapabilityReadModel` compatibility view;
+P1–P7 and P10 remain recommended directions only and authorize nothing.
 
 ## Related documents
 

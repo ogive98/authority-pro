@@ -58,7 +58,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 
 | Suite | Result | Command |
 |---|---|---|
-| Backend unit/architecture/contract | 364 passing, 0 failures (local clean verify 2026-12-21, adding the Level C P8 compiled-package contract test; 363 before that, adding nine Level C slice 1–4 audit-repair tests; 354 before that, adding sixteen Level C slice-4 read-only provenance-verification tests; 338 before slice 4, which added eleven Level C slice-3 read-only compatibility-evaluation and technical-package-validation tests; 327 before slice 3, which added twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
+| Backend unit/architecture/contract | 385 passing, 0 failures (local clean verify 2026-12-21, adding the Level C P9 tuple loader, record validator, assembler and drift-guard tests; 364 before that, adding the Level C P8 compiled-package contract test; 363 before that, adding nine Level C slice 1–4 audit-repair tests; 354 before that, adding sixteen Level C slice-4 read-only provenance-verification tests; 338 before slice 4, which added eleven Level C slice-3 read-only compatibility-evaluation and technical-package-validation tests; 327 before slice 3, which added twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 113 passing across 16 files (local rerun 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 383 passing (local 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
@@ -307,6 +307,25 @@ in some documents; the drift is recorded in the
   JaCoCo and architecture tests green; validation is local only (remote CI
   billing-blocked on 2026-12-21); P1–P7, P9 and P10 remain not authorized and
   Level C is not exited.
+- Level C P9 compatibility tuple loader, executed 2026-12-21 under a separate
+  explicit owner go naming P9 only: `CompatibilityTupleRecordValidator` (mirror
+  of the reference tuple dialect `authority-compatibility-tuple` `0.1.0`),
+  `CompatibilityTupleAssembler` (per-record bounded codes, conflicting outcomes
+  for the same combination rejected fail-closed with `CONTRACT_INCOMPATIBLE`
+  and no winner, ceiling 4096 accepted tuples with `TUPLE_LIMIT_EXCEEDED`),
+  `CompatibilityTupleRegistry`, startup scan `ClasspathCompatibilityTupleLoader`
+  of `classpath*:authority-pro/compatibility-tuples/*.json` wired as `@Bean
+  compatibilityTupleRegistry` in `CapabilityRegistryConfiguration`, and the
+  drift guard test against `tools/level-c-records-validator.mjs`. No tuple
+  resource is packaged, so the packaged scan is available and empty and every
+  query stays `COMPATIBILITY_UNTESTED`. No schema file, HTTP surface, health
+  indicator, cache, storage, grant, `CapabilityReadModel` change or
+  compatibility view, new root, edge, named export, manifest field, migration,
+  dependency, packaged resource, workflow change, Maven plugin, CI wiring, key
+  or anchor; local `check:backend` 385 unit/architecture/contract and 8
+  packaged tests (364 before P9; 21 new), Spotless, JaCoCo and architecture
+  tests green; validation is local only (remote CI billing-blocked on
+  2026-12-21); P1–P7 and P10 remain not authorized and Level C is not exited.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

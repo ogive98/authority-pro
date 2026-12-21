@@ -381,3 +381,28 @@ unverified and unenforced; local `check:backend`
 364 unit/architecture/contract checks and 8 packaged tests green (Spotless,
 JaCoCo, architecture tests); validation is local only (remote CI
 billing-blocked on 2026-12-21); Level C is not exited.
+
+Later on 2026-12-21, under a separate explicit owner go naming P9 of the
+post-sketch preparations and nothing else, the compatibility tuple loader was
+delivered inside the existing `runtime` root: `CompatibilityTupleRecordValidator`
+(Java reading of the reference tuple dialect `authority-compatibility-tuple`
+`0.1.0`, bounded codes in reference order), `CompatibilityTupleAssembler`
+(per-record rejection with bounded codes, conflicting outcomes for the same
+combination failing closed with `CONTRACT_INCOMPATIBLE` and no winner, ceiling
+4096 accepted tuples with `TUPLE_LIMIT_EXCEEDED`), immutable
+`CompatibilityTupleRegistry` and startup scan `ClasspathCompatibilityTupleLoader`
+of `classpath*:authority-pro/compatibility-tuples/*.json` wired as `@Bean
+compatibilityTupleRegistry` in `CapabilityRegistryConfiguration`; facts are
+handed to `CompatibilityEvaluator` and nothing is installed, activated, granted
+or executed. No tuple resource is packaged, so the packaged scan is available
+and empty and every query stays `COMPATIBILITY_UNTESTED`; a drift guard test
+reads `tools/level-c-records-validator.mjs` and fails on any divergence of the
+tuple field lists, outcomes, format identity, size ceiling, identifier patterns,
+prohibited-content patterns or bounded codes. No schema file, HTTP surface,
+health indicator, cache, storage, grant, `CapabilityReadModel` change or
+compatibility view, new root, edge, named export, manifest field, migration,
+dependency, packaged resource, workflow change, Maven plugin, CI wiring, key or
+anchor; P1 (and its §8 amendment), P2–P7 and P10 remain not adopted and not
+authorized; local `check:backend` 385 unit/architecture/contract checks and 8
+packaged tests green (Spotless, JaCoCo, architecture tests); validation is local
+only (remote CI billing-blocked on 2026-12-21); Level C is not exited.

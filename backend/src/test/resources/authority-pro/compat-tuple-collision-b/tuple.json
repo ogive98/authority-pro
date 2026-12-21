@@ -1,0 +1,12 @@
+{
+  "tupleVersion": "0.1.0",
+  "capabilityId": "authority.f02.sales.orders.read",
+  "capabilityContractVersion": "1.0.0",
+  "platformVersion": "1.0.0",
+  "moduleVersion": "1.0.0",
+  "manifestSchemaVersion": "0.1.0",
+  "catalogueDialectVersion": "0.1.0",
+  "outcome": "incompatible",
+  "evidenceRefs": [],
+  "recordedAt": "2026-12-18"
+}
