@@ -69,7 +69,7 @@ The project does not import legacy AUTHORITY code, assets or assumptions.
 
 ## Local documentation checks
 
-Requirements: Node.js 24 and npm. Run from this repository root:
+Requirements: Node.js 24.24 or later (24.x) and npm. Run from this repository root:
 
 ```bash
 npm ci --ignore-scripts
@@ -149,12 +149,21 @@ Do not rerun either claimed main command or delete the original or recovery jour
 
 | Item | Dedicated Authority Pro setting |
 |---|---|
-| Container / server | `authority-pro-postgres`, PostgreSQL 16.15 pinned by image digest |
+| Container / server | `authority-pro-postgres`, PostgreSQL 16.16 pinned by image digest |
 | Windows endpoint | `127.0.0.1:5434`, database `authority_pro` |
 | Runtime identity | `authority_pro_runtime`, no DDL, ownership, elevated role or maintenance database access |
 | Migration identity | `authority_pro_migrator`, explicit `SET ROLE authority_pro_owner`; never a runtime credential |
 | Storage / network | `authority-pro-pgdata`, `authority-pro-pgsecrets`, `authority-pro-network` |
 | Budgets | 256 MiB, 0.5 CPU, 20 server connections; runtime 5, migrator 2 |
+
+Security refresh 2026-12-22 (owner go to remediate the verified dependency
+advisories): the repository pins `postgres:16.16-alpine`
+(`sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93`)
+in `compose.yaml`, the CI migrations service and the environment tooling. The
+existing local `authority-pro-postgres` container still runs the previous
+16.15-alpine image until the owner authorizes pulling the new image and
+re-creating the container; until then `environment:verify` and `dev:up` report
+the changed image/manifest by design, and the main database stays untouched.
 
 From this checkout, with Windows Docker Desktop running and Node.js 24:
 

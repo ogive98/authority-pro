@@ -626,6 +626,39 @@ stays PROPOSED, no spike is authorized and Level D is not opened;
 documentation only, no test count changes and local documentation validation
 0 errors (124 documents, 1623 links, 12 diagrams).
 
+**Dependency security refresh — executed 2026-12-22 at `a0201da` (owner go to
+remediate every verified advisory):** Spring Boot parent `4.1.2 -> 4.1.4`
+(includes the 4.1.3 fixes for CVE-2026-59414, CVE-2026-59409, CVE-2026-59378
+and CVE-2026-22731 and the 4.1.4 fixes for CVE-2026-59463, CVE-2026-59464,
+CVE-2026-59465 and CVE-2026-59466; managed spring-jdbc `7.0.12`,
+spring-security `7.1.4`, spring-session `4.1.2`, postgresql `42.7.15`,
+tomcat `11.0.30`, jackson-bom `3.1.9`), Spring Modulith `2.1.2 -> 2.1.3`
+(Boot 4.1.3 alignment; `spring-modulith-api` compile, `spring-modulith-core`
+test), root `engines.node` `>=24 <25` -> `>=24.24.0 <25` (CVE-2026-143941
+fixed in Node 24.24.0; local Node stays 24.19.0 and CI uses `node-version: 24`,
+so the local toolchain still needs an owner-side Node upgrade), and
+`postgres:16.16-alpine` pinned by digest
+`sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93`
+(16.16 security release of 2026-11-12, superseding 16.15; the audit claims on
+CVE-2026-15741 and CVE-2026-6464 were verified against the PostgreSQL security
+page, where 16.15 already carried those two fixes, so 16.16 is a one-release
+step forward, not a fix for them) in `compose.yaml`, the CI `migrations`
+service and the environment tooling; `PackagedSkeletonIT` required-jar pins
+updated to the 4.1.4 versions. Angular stays 22.3.2: CVE-2026-88056 affects
+only `@angular/platform-server` (absent, no SSR). Verification at `a0201da`:
+local `check:backend` clean verify green with 405 unit/architecture/contract
+tests and 8 packaged integration tests plus Spotless, JaCoCo and architecture
+tests; root `npm test` 406/406; `npm run check:docs` 0 errors (124 documents,
+1623 links, 12 diagrams); manifest `0.1.0` schema SHA-256 unchanged
+(`58229fe2fd3699ed3dc278da55305417041494614068b4b7954522b49c56fce7`).
+Named limits: the existing local `authority-pro-postgres` container still
+runs 16.15-alpine and its environment state file is unchanged until the
+owner authorizes pulling the new image and re-creating the container, so
+`environment:verify` and `dev:up` will report the image/manifest drift until
+then; no container, database, backup or restore action occurred; remote CI
+remains billing-blocked and no remote green run is claimed; local Node is
+still 24.19.0.
+
 ### L08 activation decisions — recorded 2026-12-08
 
 Owner instruction: "enregistrer les décisions D1–D5, puis lancer L08 par un premier

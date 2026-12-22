@@ -93,6 +93,15 @@ Spring Security + Spring Session JDBC and HttpOnly cookies with CSRF protection.
 | Angular | Exact supported release to select; do not use a floating "current LTS" build baseline |
 | Node.js | 24 candidate for frontend builds only; verify against the selected Angular release |
 
+Update 2026-12-22 (owner go, revision `a0201da`): the current tree pins
+Spring Boot 4.1.4 with Spring Modulith 2.1.3, Node.js engines
+`>=24.24.0 <25` and `postgres:16.16-alpine` (digest
+`sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93`);
+the L02/L03 statements above remain the dated approval evidence, and the
+existing local environment still runs 16.15-alpine until its owner-authorized
+re-creation. Details and verification are recorded in
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md` section 5.
+
 [ADR-0010](../adr/ADR-0010-java-spring-versions.md) owns the version approval and
 compatibility matrix; the L03 authorization above bounds the local PostgreSQL pin.
 The runnable L02 build and clean verification do not prove frontend,
