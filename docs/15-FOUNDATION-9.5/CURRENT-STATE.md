@@ -281,7 +281,7 @@ the same package, with its evidence link and date.
   install were executed on 2026-12-08 after the extractor was pinned to the System32
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
-- Documentation checks pass with 0 errors: 123 documents, 1622 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 124 documents, 1623 links, 12 diagrams, plus
   406 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -614,7 +614,17 @@ Level D by itself (blueprint §23 also requires C approved and an ADR-0006
 durable mechanism selection, which is unresolved). Documentation only: no test
 count changes (405 backend unit, architecture and contract tests and 8 packaged
 tests; 406/406 root tool suite; 124 frontend tests locally) and local
-documentation validation 0 errors (123 documents, 1622 links, 12 diagrams).
+documentation validation 0 errors at that date.
+
+**ADR-0006 durable publication mechanism — decision dossier prepared
+2026-12-22 (documentation only):** `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`
+states the dated evidence (ADR-0006 PROPOSED requirements and spike gate,
+ADR-0031 approved boundary, outbox/inbox contract §2–§9, backend dependency
+and schema state), the gaps, the candidate mechanisms, the spike protocol
+outline and the options open to the owner. No mechanism is selected, ADR-0006
+stays PROPOSED, no spike is authorized and Level D is not opened;
+documentation only, no test count changes and local documentation validation
+0 errors (124 documents, 1623 links, 12 diagrams).
 
 ### L08 activation decisions — recorded 2026-12-08
 
