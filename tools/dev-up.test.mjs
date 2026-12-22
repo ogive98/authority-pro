@@ -15,7 +15,7 @@ function temporaryDirectory() {
   return { directory, dispose: () => rmSync(directory, { recursive: true, force: true }) };
 }
 
-const pinnedImage = 'postgres@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685';
+const pinnedImage = 'postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93';
 
 function stateFor(root, overrides = {}) {
   return {

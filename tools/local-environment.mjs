@@ -15,7 +15,7 @@ const statePath = join(directory, 'environment.json');
 const credentialsPath = join(directory, 'credentials.dpapi');
 const envPath = join(directory, 'compose.env');
 const label = 'com.authoritypro.environment';
-const image = 'postgres@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685';
+const image = 'postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93';
 const container = 'authority-pro-postgres';
 const volumes = ['authority-pro-pgdata', 'authority-pro-pgsecrets'];
 const network = 'authority-pro-network';
@@ -265,7 +265,7 @@ async function verify(state, protectedBefore = snapshot()) {
   const protectedAfter = snapshot();
   assert.deepEqual(protectedAfter, protectedBefore, 'Concurrent container lifecycle changes observed');
   const protectedUnchanged = true;
-  const report = { checkedAt: new Date().toISOString(), environmentId: state.id, containerId, postgres: '16.15',
+  const report = { checkedAt: new Date().toISOString(), environmentId: state.id, containerId, postgres: '16.16',
     listener: '127.0.0.1:5434', database: 'authority_pro', runtimeRole: runtime, deniedPrivilegeChecks: denied.length,
     wrongPasswordRejected: true, migrationOwnerRollback: true, publicObjects: publicBefore ? publicBefore.split(/\r?\n/).length : 0, scramOnly: true,
     publicCatalogUnchanged: true,

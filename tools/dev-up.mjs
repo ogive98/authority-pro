@@ -14,7 +14,7 @@ const backendJar = join(root, 'backend', 'target', 'authority-pro-backend-0.0.1-
 const angularCli = join(root, 'frontend', 'node_modules', '@angular', 'cli', 'bin', 'ng.js');
 const statePath = join(root, 'tmp', 'l03', 'environment.json');
 const evidenceDir = join(root, 'tmp', 'dev-up-live');
-const pinnedImage = 'postgres@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685';
+const pinnedImage = 'postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93';
 const forbiddenEnvironment = /^(SPRING_|SERVER_|MANAGEMENT_|PG|FLYWAY_|JDBC_|HIKARI_|DATABASE_|DB_|AUTHORITY_PRO_)/;
 const forbiddenOptions = ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS'];
 
