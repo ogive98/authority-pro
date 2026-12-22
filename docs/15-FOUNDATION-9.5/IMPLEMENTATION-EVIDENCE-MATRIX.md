@@ -595,7 +595,9 @@ in some documents; the drift is recorded in the
   `npm ci --ignore-scripts` + `npm test` 406/406; `npm run check:docs` 0 errors
   (125 documents, 1624 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
   lint, format:check, test:coverage (137 tests, 18 files; coverage unchanged
-  92.55/84.64/99.53/94.46) and build green. No repository file changed.
+  92.55/84.64/99.53/94.46) and build green. No repository file changed. Remote
+  verification: CI run 51061231633 at `78a9c09` passed all five jobs on
+  2026-12-22.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

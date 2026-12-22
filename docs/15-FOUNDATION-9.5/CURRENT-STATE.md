@@ -766,7 +766,9 @@ frontend `npm ci --ignore-scripts`, `npm run lint`, `npm run format:check`,
 `npm run test:coverage` (137 tests across 18 files; coverage 92.55%
 statements, 84.64% branches, 99.53% functions, 94.46% lines, thresholds
 unchanged) and `npm run build` all green. No repository file changed in this
-upgrade and the main database stays at V1.
+upgrade and the main database stays at V1. Remote verification: Foundation run
+51061231633 at `78a9c09` passed all five jobs on 2026-12-22 (confirmed with
+`gh run watch --exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 
