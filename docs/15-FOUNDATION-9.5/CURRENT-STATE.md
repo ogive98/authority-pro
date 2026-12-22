@@ -281,7 +281,7 @@ the same package, with its evidence link and date.
   install were executed on 2026-12-08 after the extractor was pinned to the System32
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
-- Documentation checks pass with 0 errors: 122 documents, 1621 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 123 documents, 1622 links, 12 diagrams, plus
   406 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -589,6 +589,13 @@ On 2026-12-16 the D4 copy-rehearsal package was prepared as a protocol only — 
 | DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered under ADR-0017: gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and empty-database V1–V10 qualification; five jobs green at the qualified snapshot `058bedd` (run 47509419764). Main stays V1 and no upgrade-from-existing-data path is proven |
 | U-04 | Audit retention activation and main scope | The 90-day policy was decided on 2026-12-02 (ADR-0018); qualified purges and orphan coverage exist. Scheduling, broader activation and main-database scope remain owner decisions |
 | BKP-01 | Backup scheduling and H02 production signing key | Decided 2026-12-07 (owner-delegated): the manual 24 h cadence stays and no scheduler is built until the host-loss drill has passed; no production signing key is generated before a real-volume archive and the same drill. Provenance stays refusal-tooling only, with the key registry empty | Automation and authenticated provenance remain unproven; no RPO/RTO or provenance acceptance follows before those milestones |
+
+A separate pending owner decision is the Level C exit evidence:
+`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md` (prepared
+2026-12-22, documentation only) states the established evidence per blueprint
+§23 exit item, the gaps and the options; no choice is recorded, Level C is not
+exited, the eight contracts stay `À CONCEVOIR` and no further implementation
+scope is authorized.
 
 ### L08 activation decisions — recorded 2026-12-08
 
