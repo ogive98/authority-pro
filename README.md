@@ -160,11 +160,13 @@ Do not rerun either claimed main command or delete the original or recovery jour
 Security refresh 2026-12-22 (owner go to remediate the verified dependency
 advisories): the repository pins `postgres:16.16-alpine`
 (`sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93`)
-in `compose.yaml`, the CI migrations service and the environment tooling. The
-existing local `authority-pro-postgres` container still runs the previous
-16.15-alpine image until the owner authorizes pulling the new image and
-re-creating the container; until then `environment:verify` and `dev:up` report
-the changed image/manifest by design, and the main database stays untouched.
+in `compose.yaml`, the CI migrations service and the environment tooling. On
+2026-12-22 the owner-authorized bounded local upgrade re-created the dedicated
+`authority-pro-postgres` container on that pinned 16.16-alpine image
+(volumes, network, DPAPI credentials and environment id preserved; state file
+updated; `environment:start`/verify green), and the main database stays
+untouched at V1. Local Node remains 24.19.0, below the pinned `engines`
+`>=24.24.0 <25`.
 
 From this checkout, with Windows Docker Desktop running and Node.js 24:
 

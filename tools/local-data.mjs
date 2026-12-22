@@ -567,7 +567,7 @@ async function guard(expectedMain) {
   const id = (await query(passwords, 'postgres', 'SELECT system_identifier::text AS id FROM pg_control_system()'))[0].id;
   assert.match(id, /^[0-9]+$/);
   assert.equal(internal(passwords, 'identity').toString('utf8').trim(), id);
-  assert.deepEqual(await query(passwords, 'postgres', 'SHOW server_version_num'), [{ server_version_num: '160015' }]);
+  assert.deepEqual(await query(passwords, 'postgres', 'SHOW server_version_num'), [{ server_version_num: '160016' }]);
   const flags = await query(passwords, 'postgres', `SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolbypassrls,rolreplication,rolinherit,rolconnlimit FROM pg_roles WHERE rolname=ANY($1::text[]) ORDER BY rolname`, [[owner, migrator, runtime]]);
   const memberships = await query(passwords, 'postgres', `SELECT parent.rolname AS parent,member.rolname AS member,m.admin_option,m.inherit_option,m.set_option FROM pg_auth_members m JOIN pg_roles parent ON parent.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE member.rolname=ANY($1::text[]) OR parent.rolname=ANY($1::text[]) ORDER BY 1,2`, [[owner, migrator, runtime]]);
   validateRolePolicy(flags, memberships);

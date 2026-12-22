@@ -222,7 +222,7 @@ async function verify(state, protectedBefore = snapshot()) {
   const admin = roles[0];
   const migrator = roles[1];
   const runtime = roles[2];
-  assert.equal(sql(passwords, admin, 'postgres', "SELECT current_setting('server_version_num');"), '160015');
+  assert.equal(sql(passwords, admin, 'postgres', "SELECT current_setting('server_version_num');"), '160016');
   const flags = sql(passwords, admin, 'postgres', "SELECT rolname || ':' || rolcanlogin || ':' || rolsuper || ':' || rolcreatedb || ':' || rolcreaterole || ':' || rolbypassrls || ':' || rolreplication || ':' || rolinherit || ':' || rolconnlimit FROM pg_roles WHERE rolname IN ('authority_pro_owner','authority_pro_migrator','authority_pro_runtime') ORDER BY rolname;");
   assert.equal(flags, 'authority_pro_migrator:true:false:false:false:false:false:false:2\nauthority_pro_owner:false:false:false:false:false:false:false:-1\nauthority_pro_runtime:true:false:false:false:false:false:false:5');
   const membership = sql(passwords, admin, 'postgres', "SELECT parent.rolname || ':' || member.rolname || ':' || m.admin_option || ':' || m.inherit_option || ':' || m.set_option FROM pg_auth_members m JOIN pg_roles parent ON parent.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE member.rolname IN ('authority_pro_runtime','authority_pro_migrator') ORDER BY member.rolname;");

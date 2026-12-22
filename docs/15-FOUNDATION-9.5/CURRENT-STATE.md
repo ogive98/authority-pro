@@ -656,7 +656,8 @@ Named limits: the existing local `authority-pro-postgres` container still
 runs 16.15-alpine and its environment state file is unchanged until the
 owner authorizes pulling the new image and re-creating the container, so
 `environment:verify` and `dev:up` will report the image/manifest drift until
-then; no container, database, backup or restore action occurred; remote CI
+then (resolved 2026-12-22 by the local environment upgrade recorded below);
+no container, database, backup or restore action occurred in that refresh; remote CI
 resumed after this refresh: runs 51010991012 at `a0201da` and 51011392904 at
 `69ae54c` report documentation, security, migrations and backend green with the
 frontend job red on the functions threshold (83.56% < 88%), so no remote
@@ -705,8 +706,38 @@ liveness/readiness and its `HttpOnly` CSRF cookie statement are factually
 corrected in the record. No code, configuration, dependency, schema, migration,
 manifest, container, database or deployment change; the main database stays at
 V1; local Node stays 24.19.0 and the PostgreSQL container upgrade remains
-pending a separate owner go; documentation validation 0 errors (125 documents,
-1624 links, 12 diagrams, 406 tool tests).
+pending a separate owner go (resolved later on 2026-12-22 by the local
+environment upgrade recorded below; Node remains 24.19.0); documentation
+validation 0 errors (125 documents, 1624 links, 12 diagrams, 406 tool tests).
+
+**Local environment upgrade — executed 2026-12-22 (owner-authorized bounded
+tranche):** the local `authority-pro-postgres` container was re-created on the
+pinned `postgres:16.16-alpine` image already present locally
+(`postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93`,
+image id `sha256:e7642ac3…`; no pull and no network access). Only the single
+dedicated container was replaced (previous id `b921d376…`, new id `b26e272d4627b83d62ccec6df2ea996bfcdadfa374921d7c86f523e0c4dc9a08`)
+through `compose.yaml` with the unchanged environment id `f7706f0d…`; volumes
+`authority-pro-pgdata` and `authority-pro-pgsecrets`, network
+`authority-pro-network`, DPAPI credential store and `compose.env` were
+preserved, no secret was displayed, and the five protected containers
+(`authority-postgres`, `authority-minio`, `authority-redis`, `cc-gate6-pg`,
+`authoritycontrolcenter-db-1`) were not touched. The environment state file
+was updated (image, image id, manifest
+`dbf17c6cdd23c958e06b70a6c7ee5bd32c8079fe9580e2da12523f717e5a51a1`, container
+id), and the version assertions in `tools/local-environment.mjs` and
+`tools/local-data.mjs` moved from `160015` to `160016`. Verification:
+`npm run environment:start` ended `ENVIRONMENT_STARTED`, report
+`tmp/l03/verification.json` checked at 2026-12-22T11:38:41.854Z with
+`postgres: 16.16`, 11 denied privilege checks, wrong password rejected,
+migration owner rollback, scram-only, `protectedContainersObserved: 5`,
+`protectedContainersUnchanged: true`, memory 256 MiB and CPU 0.5 unchanged. A
+read-only check confirmed the main database `authority_pro` still holds only
+Flyway V1 (`tenancy foundation`) and its four empty technical tables
+(`counts=0/0/0/0`); no migration ran and `migrate-main`/`recover-main` were not
+replayed. Root tool suite 406/406 green; documentation validation 0 errors
+(125 documents, 1624 links, 12 diagrams). Named limit carried: local Node
+remains 24.19.0 below the pinned `engines` `>=24.24.0 <25`, which is an
+owner-side toolchain upgrade.
 
 ### L08 activation decisions — recorded 2026-12-08
 
