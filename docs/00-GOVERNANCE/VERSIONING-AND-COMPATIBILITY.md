@@ -100,9 +100,10 @@ Spring Boot 4.1.4 with Spring Modulith 2.1.3, Node.js engines
 the L02/L03 statements above remain the dated approval evidence, and the
 existing local environment was re-created on the pinned 16.16-alpine image on
 2026-12-22 (owner-authorized bounded upgrade; `/tmp`-free state update,
-`environment:start`/verify green, main database unchanged at V1). Details and
-verification are recorded in `docs/15-FOUNDATION-9.5/CURRENT-STATE.md`
-section 5.
+`environment:start`/verify green, main database unchanged at V1); the local
+Node toolchain was upgraded to 24.24.0 (npm 11.21.3, official nodejs.org MSI)
+on 2026-12-22, meeting the pinned `>=24.24.0 <25`. Details and verification
+are recorded in `docs/15-FOUNDATION-9.5/CURRENT-STATE.md` section 5.
 
 [ADR-0010](../adr/ADR-0010-java-spring-versions.md) owns the version approval and
 compatibility matrix; the L03 authorization above bounds the local PostgreSQL pin.

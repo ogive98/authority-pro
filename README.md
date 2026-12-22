@@ -165,8 +165,9 @@ in `compose.yaml`, the CI migrations service and the environment tooling. On
 `authority-pro-postgres` container on that pinned 16.16-alpine image
 (volumes, network, DPAPI credentials and environment id preserved; state file
 updated; `environment:start`/verify green), and the main database stays
-untouched at V1. Local Node remains 24.19.0, below the pinned `engines`
-`>=24.24.0 <25`.
+untouched at V1. On 2026-12-22 the owner also upgraded the local Node
+toolchain to 24.24.0 (npm 11.21.3, official nodejs.org MSI), meeting the
+pinned `engines` `>=24.24.0 <25`.
 
 From this checkout, with Windows Docker Desktop running and Node.js 24:
 

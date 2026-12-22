@@ -637,7 +637,8 @@ tomcat `11.0.30`, jackson-bom `3.1.9`), Spring Modulith `2.1.2 -> 2.1.3`
 (Boot 4.1.3 alignment; `spring-modulith-api` compile, `spring-modulith-core`
 test), root `engines.node` `>=24 <25` -> `>=24.24.0 <25` (CVE-2026-143941
 fixed in Node 24.24.0; local Node stays 24.19.0 and CI uses `node-version: 24`,
-so the local toolchain still needs an owner-side Node upgrade), and
+so the local toolchain still needs an owner-side Node upgrade — resolved later
+on 2026-12-22 by the local Node toolchain upgrade recorded below), and
 `postgres:16.16-alpine` pinned by digest
 `sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93`
 (16.16 security release of 2026-11-12, superseding 16.15; the audit claims on
@@ -661,7 +662,8 @@ no container, database, backup or restore action occurred in that refresh; remot
 resumed after this refresh: runs 51010991012 at `a0201da` and 51011392904 at
 `69ae54c` report documentation, security, migrations and backend green with the
 frontend job red on the functions threshold (83.56% < 88%), so no remote
-all-green run is claimed for those revisions; local Node is still 24.19.0.
+all-green run is claimed for those revisions; local Node was still 24.19.0 at
+that refresh (upgraded to 24.24.0 later on 2026-12-22, see below).
 
 **Frontend coverage gate restored — executed 2026-12-22 (thresholds unchanged,
 no runtime code change):** the frontend failure observed in remote runs
@@ -706,8 +708,8 @@ liveness/readiness and its `HttpOnly` CSRF cookie statement are factually
 corrected in the record. No code, configuration, dependency, schema, migration,
 manifest, container, database or deployment change; the main database stays at
 V1; local Node stays 24.19.0 and the PostgreSQL container upgrade remains
-pending a separate owner go (resolved later on 2026-12-22 by the local
-environment upgrade recorded below; Node remains 24.19.0); documentation
+pending a separate owner go (both resolved later on 2026-12-22 by the local
+environment and Node toolchain upgrades recorded below); documentation
 validation 0 errors (125 documents, 1624 links, 12 diagrams, 406 tool tests).
 
 **Local environment upgrade — executed 2026-12-22 (owner-authorized bounded
@@ -735,13 +737,36 @@ read-only check confirmed the main database `authority_pro` still holds only
 Flyway V1 (`tenancy foundation`) and its four empty technical tables
 (`counts=0/0/0/0`); no migration ran and `migrate-main`/`recover-main` were not
 replayed. Root tool suite 406/406 green; documentation validation 0 errors
-(125 documents, 1624 links, 12 diagrams). Named limit carried: local Node
-remains 24.19.0 below the pinned `engines` `>=24.24.0 <25`, which is an
-owner-side toolchain upgrade. Remote verification: Foundation run 51052070837
+(125 documents, 1624 links, 12 diagrams). Named limit carried at that point:
+local Node remained 24.19.0 below the pinned `engines` `>=24.24.0 <25`;
+resolved the same day by the local Node toolchain upgrade recorded below.
+Remote verification: Foundation run 51052070837
 at `bf1ab1e` passed all five jobs on 2026-12-22 (confirmed with
 `gh run watch --exit-status` and `gh run view`); the first attempt failed only
 in the backend job because `wget` could not fetch the Maven 3.9.16
 distribution from repo.maven.apache.org, and rerunning the failed jobs passed.
+
+**Local Node toolchain upgrade — executed 2026-12-22 (owner-elevated MSI,
+prepared by the agent):** the official `nodejs.org` installer
+`node-v24.24.0-x64.msi` (Node v24.24.0, security release of 2026-12-07,
+bundled npm 11.21.3, SHA-256
+`50f26ad6f4edf20c2e85800d344addc9c8173b174c2920cb926d4514282622c6` matching the
+published `SHASUMS256.txt`, Authenticode `Valid`, signed by the OpenJS
+Foundation) was downloaded to `tmp/node-upgrade-20261222/` and installed by
+the owner in an elevated PowerShell window with the prepared script
+(`msiexec exit=0`, in-place MSI upgrade of the previous 24.19.0 installation;
+`install-output.txt`: `v24.24.0`, `11.21.3`). The winget
+`OpenJS.NodeJS.LTS` route was not used because its feed offers 26.15.1,
+outside the pinned `>=24.24.0 <25`, and does not list 24.24.0. Verification
+from the agent shell under Node v24.24.0 / npm 11.21.3: `C:\Program
+Files\nodejs\node.exe` reports v24.24.0 and npm 11.21.3, `engines.node`
+satisfied; root `npm ci --ignore-scripts` and `npm test` 406/406 green;
+`npm run check:docs` 0 errors (125 documents, 1624 links, 12 diagrams);
+frontend `npm ci --ignore-scripts`, `npm run lint`, `npm run format:check`,
+`npm run test:coverage` (137 tests across 18 files; coverage 92.55%
+statements, 84.64% branches, 99.53% functions, 94.46% lines, thresholds
+unchanged) and `npm run build` all green. No repository file changed in this
+upgrade and the main database stays at V1.
 
 ### L08 activation decisions — recorded 2026-12-08
 
