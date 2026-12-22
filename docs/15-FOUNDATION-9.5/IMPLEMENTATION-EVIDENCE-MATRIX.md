@@ -575,7 +575,8 @@ in some documents; the drift is recorded in the
   selected, no spike is authorized or executed, no durable schema,
   dependency, worker, scheduler, service identity or code is added; Level D is
   not opened and the main database stays at V1. Documentation only: no test
-  count changes.
+  count changes. Remote verification: CI run 51066147621 at `da96ce0` passed
+  all five jobs on 2026-12-22.
 - Local environment upgrade, executed 2026-12-22 (owner-authorized bounded
   tranche): the dedicated `authority-pro-postgres` container was re-created on
   the pinned `postgres:16.16-alpine` image already present locally (no pull),

@@ -640,7 +640,9 @@ inputs remain the reference for a later decision; re-examination is required
 before any durable publication work. Recorded in ADR-0006, the dossier §4.3,
 the decision register, the outbox contract and the evidence matrix.
 Documentation only: no test count changes; local documentation validation
-0 errors (125 documents, 1624 links, 12 diagrams).
+0 errors (125 documents, 1624 links, 12 diagrams). Remote verification:
+Foundation run 51066147621 at `da96ce0` passed all five jobs on 2026-12-22
+(confirmed with `gh run watch --exit-status`).
 
 **Dependency security refresh — executed 2026-12-22 at `a0201da` (owner go to
 remediate every verified advisory):** Spring Boot parent `4.1.2 -> 4.1.4`
