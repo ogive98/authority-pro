@@ -169,8 +169,10 @@ container or database action, dependency, Maven plugin, workflow or CI change,
 manifest `0.1.0` change, key ceremony, real key, anchor, signature, signed
 artefact, approval record or ledger entry. Manifest `0.1.0`, the five roots,
 the single `access -> audit::attempt-admission` edge, permissions, audit,
-tenancy and RLS are unchanged; the main database stays at V1; Level C is not
-exited and Level D is not opened.
+tenancy and RLS are unchanged and the main database stays at V1. The brief
+itself records no exit and opens no level; the exit is recorded only by the
+owner decision of 2026-12-22 (option A, §4), at bounded-implementation level
+with the named limits of §3, and Level D remains not opened.
 
 ## Related documents
 
