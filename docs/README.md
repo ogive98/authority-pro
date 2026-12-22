@@ -128,6 +128,7 @@ controllers and fails the backend job when a path or HTTP method differs.
 ### Phase 10 — performance baseline
 
 - [Skeleton-scope performance baseline (measured)](15-FOUNDATION-9.5/phase-10/00-PERFORMANCE-BASELINE.md)
+- [Performance guidance arbitration — decisions, rejections and deferrals (recorded 2026-12-22)](15-FOUNDATION-9.5/phase-10/01-PERFORMANCE-DECISIONS.md)
 
 ## Global platform blueprint — catalogue only
 

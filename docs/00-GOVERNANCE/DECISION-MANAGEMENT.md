@@ -645,3 +645,22 @@ activated run deleted `2/0/0` (record `6d7271de-f76c-45f5-9614-3a50419e3eb9`,
 `removedCount: 2`), the recent orphan row was preserved and repeats observed
 and deleted `0/0/0`. Activation on a main database, metadata redaction and
 tamper evidence remain open under R-008.
+
+### Performance guidance arbitration — 2026-12-22
+
+Owner instruction: "suite logique , et pour les contrediction prends la
+meilleur decision pour la performance du projet". The delegated arbitration is
+recorded in `docs/15-FOUNDATION-9.5/phase-10/01-PERFORMANCE-DECISIONS.md`
+(APPROVED, documentation only). For Authority Pro it rejects stateless JWT
+sessions, `HttpOnly` CSRF cookies, asynchronous or batched audit, audit
+partitioning now, dynamic classloaders, lazy initialization with synthetic
+warm-up calls, and PgBouncer for the current single-container topology. It
+keeps synchronous atomic audit, cookie/JDBC sessions with CSRF, the 30-minute
+idle session policy, transaction-local tenant context, existing tenant-leading
+indexes, the 2-connection runtime pool and the 5 s and 3 s SQL timeouts. It
+defers a dedicated session pool, virtual threads, Caffeine or Redis caches,
+deployment JVM, packaging and proxy tuning, and heavy-screen Angular features
+until measured under an approved load protocol. No code, configuration,
+dependency, schema, migration, manifest, container, database or deployment
+action is authorized; the Authority Control Center is a separate repository and
+out of scope.

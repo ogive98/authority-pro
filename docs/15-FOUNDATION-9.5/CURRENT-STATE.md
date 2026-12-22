@@ -282,7 +282,7 @@ the same package, with its evidence link and date.
   install were executed on 2026-12-08 after the extractor was pinned to the System32
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
-- Documentation checks pass with 0 errors: 124 documents, 1623 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 125 documents, 1624 links, 12 diagrams, plus
   406 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -625,7 +625,7 @@ and schema state), the gaps, the candidate mechanisms, the spike protocol
 outline and the options open to the owner. No mechanism is selected, ADR-0006
 stays PROPOSED, no spike is authorized and Level D is not opened;
 documentation only, no test count changes and local documentation validation
-0 errors (124 documents, 1623 links, 12 diagrams).
+0 errors (125 documents, 1624 links, 12 diagrams).
 
 **Dependency security refresh — executed 2026-12-22 at `a0201da` (owner go to
 remediate every verified advisory):** Spring Boot parent `4.1.2 -> 4.1.4`
@@ -681,10 +681,32 @@ files green with coverage 92.55% statements, 84.64% branches, 99.53% functions
 and 94.46% lines; `npm run lint`, `npm run format:check` and `npm run build`
 green. No product code, route, permission, manifest, schema, migration,
 dependency or backend count changed; documentation validation remains 0 errors
-(124 documents, 1623 links, 12 diagrams). Remote verification: Foundation run
+(125 documents, 1624 links, 12 diagrams). Remote verification: Foundation run
 51019274143 at `361271b` passed all five jobs on 2026-12-22 (confirmed with
 `gh run watch --exit-status`), including the frontend job's coverage gate and
 build.
+
+**Performance guidance arbitration — recorded 2026-12-22 (documentation only):**
+the owner delegated the decision on the contradictions of an external
+performance guide (scope `authority-pro` and `authority-control-center`); the
+bounded arbitration is recorded in
+`docs/15-FOUNDATION-9.5/phase-10/01-PERFORMANCE-DECISIONS.md` (APPROVED,
+documentation only). Rejected: stateless JWT sessions, `HttpOnly` CSRF cookie,
+asynchronous or batched audit, audit partitioning now, dynamic classloaders,
+`lazy-initialization` with synthetic warm-up calls and PgBouncer for the current
+single-container topology. Kept: synchronous atomic audit, cookie/JDBC sessions
+with CSRF, the 30-minute idle session policy, transaction-local tenant context,
+existing tenant-leading indexes, the 2-connection runtime pool and the 5 s and
+3 s SQL timeouts. Deferred until measured under an approved load protocol: a
+dedicated session pool, virtual threads, Caffeine or Redis caches, deployment
+JVM, packaging and proxy tuning, and `@defer`, virtual scroll or ETag caching
+for heavy screens. The guide's claim that `/api/v1` is limited to
+liveness/readiness and its `HttpOnly` CSRF cookie statement are factually
+corrected in the record. No code, configuration, dependency, schema, migration,
+manifest, container, database or deployment change; the main database stays at
+V1; local Node stays 24.19.0 and the PostgreSQL container upgrade remains
+pending a separate owner go; documentation validation 0 errors (125 documents,
+1624 links, 12 diagrams, 406 tool tests).
 
 ### L08 activation decisions — recorded 2026-12-08
 
