@@ -58,7 +58,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 
 | Suite | Result | Command |
 |---|---|---|
-| Backend unit/architecture/contract | 397 passing, 0 failures (local clean verify 2026-12-21, adding six Level C P2 trust-anchor drift-guard tests; 391 before that, adding four Level C P3 release-signing drift-guard tests; 387 before that, adding the Level C P10 inventory contribution projection tests; 385 before that, adding the Level C P9 tuple loader, record validator, assembler and drift-guard tests; 364 before that, adding the Level C P8 compiled-package contract test; 363 before that, adding nine Level C slice 1–4 audit-repair tests; 354 before that, adding sixteen Level C slice-4 read-only provenance-verification tests; 338 before slice 4, which added eleven Level C slice-3 read-only compatibility-evaluation and technical-package-validation tests; 327 before slice 3, which added twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
+| Backend unit/architecture/contract | 405 passing, 0 failures (local clean verify 2026-12-21, adding eight Level C P1/P4/P5/P6 release-gate tests; 397 before that, adding six Level C P2 trust-anchor drift-guard tests; 391 before that, adding four Level C P3 release-signing drift-guard tests; 387 before that, adding the Level C P10 inventory contribution projection tests; 385 before that, adding the Level C P9 tuple loader, record validator, assembler and drift-guard tests; 364 before that, adding the Level C P8 compiled-package contract test; 363 before that, adding nine Level C slice 1–4 audit-repair tests; 354 before that, adding sixteen Level C slice-4 read-only provenance-verification tests; 338 before slice 4, which added eleven Level C slice-3 read-only compatibility-evaluation and technical-package-validation tests; 327 before slice 3, which added twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 124 passing across 17 files (local rerun 2026-12-21, adding the Level C P10 inert UI contribution projection tests: new `ui-contributions.spec.ts` and updated shell, inventory-service and overview specs; 113 passing across 16 files on 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 406 passing (local 2026-12-21, adding eleven Level C P2 trust-anchor validator tests; 395 before that, adding twelve Level C P3 release-signing tool tests; 383 before that on 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
@@ -453,6 +453,90 @@ in some documents; the drift is recorded in the
   JaCoCo and architecture tests green; validation is local only (remote CI
   billing-blocked on 2026-12-21); P1 and P4–P7 remain not authorized and
   Level C is not exited.
+- Level C P4, P5, P1 and P6 owner-run release verification gate, with P7
+  reaffirmed not admitted, executed 2026-12-21 under one explicit owner go
+  chaining P1–P7 in the dependency order P4, P5, P1, P6, P7:
+  `com.authoritypro.release.ReleaseVerificationGate` in the backend main
+  sources, root-level package outside `com.authoritypro.platform`, plain
+  `main` without Spring (no bean, no startup scan, no Spring context, no
+  property, no environment variable, no bypass, no report-only mode),
+  read-only, launched with the built artefact on its classpath
+  (`java -Dloader.main=com.authoritypro.release.ReleaseVerificationGate -cp
+  <built jar> org.springframework.boot.loader.launch.PropertiesLauncher
+  --repository <abs> --request <abs>`; CLI accepts only `--repository` and
+  `--request`, exactly four arguments). The artefact digest is the SHA-256 of
+  the built artefact file bytes, streamed by the gate within a 512 MiB bound
+  and never taken from the artefact, a descriptor or the statement. One closed
+  request record (`requestVersion` `0.1.0`, the eight-field `packageFacts`,
+  absolute regular `artefactFile`, `statementFile` and `signatureFile` paths
+  read as strict JSON, canonical UTC-second `evaluatedAt`); the gate loads the
+  compiled module catalogue and available registry scan from the artefact on
+  its classpath and hands the caller-supplied facts to the single Java
+  `ProvenanceVerifier`; supporting readers `ReleaseAnchorFile` (the P2 anchor
+  rules including continuous rotation windows `ROTATION_GAP`),
+  `ReleaseApprovalRecords` (git-tracked `release/approvals/` directory
+  committed with `.gitkeep`, one immutable closed five-field JSON record per
+  `approvalRef`: `approvalRef`, `packageId`, `moduleVersion`, `subjectDigest`,
+  `approvedAt`; at most 256 records, 16 KiB per file, `APPROVAL_DUPLICATE` and
+  `APPROVAL_INVALID`; withdrawal is a reviewed commit removing the record;
+  never inside the approved package, never a grant, nothing written at
+  runtime so ADR-0006 is not engaged) and `ReleaseLedger` (git-tracked
+  `release/release-ledger.json`, closed fields `releaseLedgerVersion` `0.1.0`
+  and `entries` of `packageId`, `moduleVersion`, `subjectDigest`, at most 256
+  entries, unique package ids, committed empty, updated by a reviewed commit
+  after a release; fail-closed `LEDGER_MISSING`, `LEDGER_INVALID_JSON`,
+  `LEDGER_INVALID`, `LEDGER_VERSION_UNSUPPORTED`). Rollback detection: against
+  the ledger entry of the statement's package id, a lower module version or
+  the same version with another subject digest is refused with the new
+  bounded code `PROVENANCE_ROLLBACK`, declared on `ProvenanceVerifier` beside
+  the slice 4 closed code set; numeric version ordering is used for this check
+  only and never for dependency resolution, and the pure verifier reads no
+  ledger. Admission only when the verifier returns `VERIFIED` with no code and
+  no rollback code applies: stdout `RELEASE_ADMITTED packageId=...
+  trustLevel=... keyId=... artefactDigest=sha256:...`, exit 0; any refusal
+  prints `RELEASE_REFUSED codes=<sorted bounded codes, CSV>` on stderr, exit
+  2, and invalid arguments or unreadable or malformed request, statement,
+  signature, anchor, approval or ledger files print `RELEASE_REFUSED <bounded
+  code>` on stderr, exit 2. The §8 words "not registered" are amended for the
+  single compiled deployable to "not admitted into a releasable artefact",
+  recorded in ADR-0035 §4 under the explicit owner go of 2026-12-21 naming
+  P1: enforcement point is the owner-run release verification gate outside the
+  application runtime path; no startup registration gate exists and nothing
+  changes in the application path; revisited only if separately delivered
+  packages are ever admitted (Level H). An admission never means safe,
+  registered, installed, activated, authorized, entitled or executable. P7 is
+  reaffirmed not admitted: `TRUST_LEVEL_NOT_ADMITTED` stays the only answer, no
+  third trust level, anchor class, upload, marketplace or installer is
+  designed and nothing is implemented; the subject stays Level H and reopens
+  only by a new ADR. Tests: `ReleaseVerificationGateTest` (8 new backend
+  tests, ephemeral test key pair and temporary repository only, package
+  `com.authoritypro.registry`) covering admission with the digest observed
+  from bytes and an exact `RELEASE_ADMITTED` line, refusal
+  `ARTEFACT_DIGEST_MISMATCH` after the artefact bytes change, the
+  `approved-module-package` approval chain `OWNER_APPROVAL_MISSING` → admitted
+  → `OWNER_APPROVAL_MISMATCH` → withdrawn `OWNER_APPROVAL_MISSING`, invalid
+  anchor files `ANCHORS_VERSION_UNSUPPORTED` / `ROTATION_GAP` /
+  `UNKNOWN_FIELD`, ledger `PROVENANCE_ROLLBACK` downgrade and changed digest
+  with forward version admitted, `LEDGER_MISSING` and `LEDGER_INVALID_JSON`,
+  CLI exit codes and bounded output without public-key material, and
+  vocabulary drift against the Java verifier and
+  `tools/release-trust-anchors.mjs` with gate package outside
+  `com.authoritypro.platform` and no-bypass source checks. Decisions taken
+  owner-delegated on 2026-12-21: gate package `com.authoritypro.release`
+  outside the five roots; request record shape and bounded codes; approvals
+  directory `release/approvals/`; ledger path `release/release-ledger.json`
+  committed empty; rollback code name `PROVENANCE_ROLLBACK`; fail-closed
+  reading when the ledger file is missing or invalid. No real key, anchor,
+  signature or signed artefact, no key ceremony, no private key handling, no
+  startup registration gate, no runtime enforcement or writing, no production
+  runtime wiring, no endpoint, health indicator, schema file, manifest change,
+  migration, dependency, packaged resource, workflow change, Maven plugin or
+  CI wiring; the anchor file, the approvals directory and the ledger stay
+  outside the packaged artefact; local tool suite 406/406 unchanged, local
+  `check:backend` 405 unit/architecture/contract and 8 packaged tests (397
+  before), Spotless, JaCoCo and architecture tests green; validation is local
+  only (remote CI billing-blocked on 2026-12-21); all ten preparations P1–P10
+  are executed or reaffirmed and Level C is not exited.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

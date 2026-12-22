@@ -134,6 +134,22 @@ authorization authority; Audit remains the single critical-audit owner.
   no anchor shipped, not enforced at registration) were executed on
   2026-12-19, each under separate explicit owner goes; no further
   implementation scope is authorized.
+- **Amendment of §8 (2026-12-21, recorded in the explicit owner go of
+  2026-12-21 that names P1):** for the single compiled deployable produced
+  under ADR-0008, the §8 fail-closed words "not registered" are read as "not
+  admitted into a releasable artefact". The authoritative enforcement point is
+  the owner-run release verification gate (P4), run on the built artefact
+  before it is recorded as releasable, not a startup registration gate; a
+  startup gate is revisited only if separately delivered packages are ever
+  admitted (Level H). No report-only mode, switch, property, environment
+  variable or bypass is introduced, and a gate admission never means safe,
+  registered, installed, activated, authorized, entitled or executable.
+- Under the same explicit owner go of 2026-12-21 chaining P1–P7, the
+  post-sketch preparations P4 (artefact digest observation and gate wiring),
+  P5 (owner approval recording place), P1 (enforcement of `VERIFIED`, with the
+  §8 amendment above) and P6 (rollback and downgrade detection with bounded
+  code `PROVENANCE_ROLLBACK`) were executed in that order, and P7 (third-party
+  packages) was reaffirmed as not admitted with nothing to implement.
 - Any deviation from the baseline during a future implementation requires a
   new ADR or an explicit amendment recorded here.
 - The design open items stay tracked in the Level C contract design §11 (owner
@@ -497,3 +513,88 @@ and P4–P7 remain not adopted and not authorized; local `check:backend` 397
 unit/architecture/contract checks and 8 packaged tests green (Spotless,
 JaCoCo, architecture tests); validation is local only (remote CI
 billing-blocked on 2026-12-21); Level C is not exited.
+
+Later still on 2026-12-21, under one explicit owner go chaining P1–P7 and
+following the prepared directions of the Level C contract design §12, the
+remaining trust-chain preparations were executed in dependency order and the
+third-party preparation was reaffirmed:
+
+- **P4 — artefact digest observation and gate wiring.** The single Java
+  `ProvenanceVerifier` stays the only verification implementation and is
+  invoked by one owner-run, build-scoped release gate outside the application
+  runtime path: `com.authoritypro.release.ReleaseVerificationGate` (backend
+  module, plain `main`, no bean, no startup scan, no Spring context), launched
+  with the built artefact on its classpath
+  (`java -Dloader.main=com.authoritypro.release.ReleaseVerificationGate -cp
+  <built jar> org.springframework.boot.loader.launch.PropertiesLauncher
+  --repository <abs> --request <abs>`). The gate observes the artefact digest
+  as the SHA-256 of the built file bytes (never taken from the artefact, a
+  descriptor or the statement), reads the statement and detached signature
+  evidence files, the platform anchor file (`release/trust-anchors.json`,
+  read through `ReleaseAnchorFile` with the P2 rules including continuous
+  rotation windows), the owner approval records (`ReleaseApprovalRecords`) and
+  the release ledger (`ReleaseLedger`), loads the compiled module catalogue
+  and registry scan of the artefact on its classpath and hands the caller
+  supplied facts to `ProvenanceVerifier`. No Maven plugin, dependency, second
+  verifier, workflow change or CI job; the gate is an owner-run release step.
+- **P5 — owner approval recording place.** Owner approvals are static,
+  reviewed, git-tracked release evidence records under `release/approvals/`
+  (directory committed with `.gitkeep`), one immutable JSON record per
+  approval reference with closed fields `approvalRef`, `packageId`,
+  `moduleVersion`, `subjectDigest` and `approvedAt` (canonical UTC second,
+  not after the evaluation instant), handed to the verifier as caller-supplied
+  facts; a duplicate approval reference is refused `APPROVAL_DUPLICATE` and an
+  invalid record `APPROVAL_INVALID`. No database table, event, outbox, log,
+  endpoint or runtime authoring; a withdrawal is a new reviewed commit
+  removing the record before the next release and history stays in git; an
+  approval never grants a permission, entitlement or activation and never
+  lives inside the package it approves.
+- **P1 — enforcement of `VERIFIED` (with the §8 amendment recorded above).**
+  The release verification gate is the single enforcement point: it admits
+  the artefact (`RELEASE_ADMITTED packageId=... trustLevel=... keyId=...
+  artefactDigest=sha256:...`, exit 0) only when the verifier returns
+  `VERIFIED` with no code and no rollback code applies; any other outcome is
+  refused on stderr (`RELEASE_REFUSED codes=<sorted bounded codes>`, exit 2)
+  alongside bounded file and argument refusals. There is no report-only mode,
+  switch, property, environment variable or bypass: the gate accepts only
+  `--repository` and `--request` and reads no environment. No startup
+  registration gate; nothing changes in the application runtime path, and an
+  admission never means safe, registered, installed, activated, authorized,
+  entitled or executable.
+- **P6 — rollback and downgrade detection.** The gate reads the reviewed,
+  git-tracked release ledger `release/release-ledger.json` at the repository
+  root (closed fields `releaseLedgerVersion` `0.1.0` and `entries` of
+  `packageId`, `moduleVersion`, `subjectDigest`, at most 256 entries, unique
+  package ids, committed empty). When the ledger already records a released
+  version for the statement's package id, a lower module version or the same
+  version with another subject digest is refused with the new bounded code
+  `PROVENANCE_ROLLBACK`, declared on `ProvenanceVerifier` beside the slice 4
+  closed code set. Version ordering is used for this check only and never for
+  dependency resolution, which stays exact-only. The ledger is updated by a
+  reviewed commit after a release, not by the gate (read-only; no runtime
+  detection and no storage). No external append-only reference is claimed.
+- **P7 — third-party packages.** Reaffirmed not admitted: `TRUST_LEVEL_NOT_ADMITTED`
+  stays the only answer, no third trust level, anchor class, upload,
+  marketplace or installer is designed, and nothing is implemented; the
+  subject stays Level H and reopens only by a new ADR.
+
+Tests and local evidence: `ReleaseVerificationGateTest` (8 tests: admission of
+a verified first-party artefact with the digest observed from its bytes;
+refusal after the artefact bytes change; approved-module-package admission
+only with a matching approval record and refusal after mismatch or
+withdrawal; invalid anchor files `ANCHORS_VERSION_UNSUPPORTED`,
+`ROTATION_GAP`, `UNKNOWN_FIELD`; ledger downgrade and changed-digest
+`PROVENANCE_ROLLBACK` and forward admission; missing or invalid ledger
+`LEDGER_MISSING`, `LEDGER_INVALID_JSON`; CLI exit codes, bounded output and no
+public-key material printed; vocabulary drift against the Java verifier and
+`tools/release-trust-anchors.mjs` plus no-bypass source checks). Local
+`check:backend` 405 unit/architecture/contract checks and 8 packaged tests
+green (397 before; 8 new; Spotless, JaCoCo, architecture tests), local tool
+suite unchanged at 406/406; validation is local only (remote CI
+billing-blocked on 2026-12-21). No real key, anchor, signature or signed
+artefact, no key ceremony, no private key handling, no new dependency, HTTP
+endpoint, health indicator, schema file, manifest change, migration, packaged
+resource, workflow change, Maven plugin or CI wiring; the anchor file, the
+approvals directory and the ledger stay outside the packaged artefact and
+nothing reads them at startup; Level C is not exited and the eight contracts
+stay `À CONCEVOIR` as full contracts.

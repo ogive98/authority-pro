@@ -57,6 +57,8 @@ public final class ProvenanceVerifier {
     public static final String OWNER_APPROVAL_MISSING = "OWNER_APPROVAL_MISSING";
     public static final String OWNER_APPROVAL_MISMATCH = "OWNER_APPROVAL_MISMATCH";
     public static final String STATEMENT_DATE_FUTURE = "STATEMENT_DATE_FUTURE";
+    /** Rollback code owned by the release gate (P6); the pure verifier itself reads no ledger. */
+    public static final String PROVENANCE_ROLLBACK = "PROVENANCE_ROLLBACK";
 
     public static final String STATEMENT_VERSION = "0.1.0";
     public static final String STATEMENT_DOMAIN = "authority-pro/level-c/provenance-statement/0.1.0";

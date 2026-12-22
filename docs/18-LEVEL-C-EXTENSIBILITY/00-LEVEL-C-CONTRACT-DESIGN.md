@@ -34,7 +34,8 @@ trust anchors, outcomes `VERIFIED`/`UNTRUSTED`), with no wiring. No trust
 anchor, real key, signing tool, signed artefact, registration gate, UI route
 loader, tuple loader, build or CI wiring, endpoint, storage, migration, schema
 file, packaged catalogue record resource or grant exists: the trust boundary
-is verification logic only and is not enforced at registration. The slice 4
+is not enforced at registration and is enforced only by the owner-run release
+verification gate outside the application runtime path (P1, §12). The slice 4
 design preparation of 2026-12-19 in §12 is superseded by its execution record.
 Ten post-sketch design preparations (P1–P10, design only, owner-delegated,
 NOT AUTHORIZED) were recorded on 2026-12-19 in §12 for the subjects left open
@@ -58,11 +59,22 @@ key, anchor, signature or signed artefact. P2 was executed later on
 2026-12-21 under its own explicit owner go: one reviewed, git-tracked
 platform anchor file outside every package and the offline read-only anchor
 validator under `tools/` with its Node tests and Java drift guard, holding no
-real anchor and no key ceremony. P1 and P4–P7 remain NOT AUTHORIZED.
+real anchor and no key ceremony. Later still on 2026-12-21, under one explicit
+owner go chaining P1–P7, P4 (artefact digest observation and gate wiring), P5
+(owner approval recording place), P1 (enforcement of `VERIFIED`, with the §8
+amendment recorded in ADR-0035 §4) and P6 (rollback and downgrade detection
+with bounded code `PROVENANCE_ROLLBACK`) were executed in that order as one
+owner-run release verification gate outside the application runtime path, and
+P7 (third-party packages) was reaffirmed as not admitted with nothing to
+implement; see the P4, P5, P1, P6 and P7 execution records after the P2
+record. No further preparation remains: the ten post-sketch preparations
+P1–P10 are executed or reaffirmed, and a separate owner decision is still
+needed for Level C exit evidence.
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
 2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
 §4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
-verification, not enforced), §9 (pure package validation) and the startup
+verification, not enforced at registration and enforced only by the owner-run
+release verification gate of §12), §9 (pure package validation) and the startup
 validation and bounded inert projection of §7; nothing in this document is
 `EXISTANT` or
 `DOCUMENTÉ` beyond this design text, and Level C is not exited.
@@ -318,6 +330,15 @@ decision outside the declarations themselves.
   verifier is wired nowhere and the "not registered" rule of the fail-closed
   bullet is applied by no runtime path; `VERIFIED` never means safe,
   registered, installed, activated, authorized, entitled or executable.
+  Later on 2026-12-21 the trust chain was completed as an owner-run release
+  step: P2 anchor file (empty) and P3 offline signing tool; then P4, P5, P1
+  and P6 under the chained owner go — the §8 words "not registered" are
+  amended to "not admitted into a releasable artefact" for the single compiled
+  deployable (ADR-0035 §4) and the enforcement point is the owner-run release
+  verification gate outside the application runtime path (see §12). No startup
+  registration gate exists, the anchor file, approvals and ledger stay outside
+  the packaged artefact, and a gate admission never means safe, registered,
+  installed, activated, authorized, entitled or executable.
 
 ## 9. Technical package validation
 
@@ -365,7 +386,7 @@ checks, and what a successful validation does not mean.
 | Lifecycle plan | §5 | SLICE 2 BOUNDED EVALUATION 2026-12-18 — read-only `LifecyclePlanEvaluator` with closed transition table; metadata only; full contract `À CONCEVOIR` |
 | Version compatibility | §6 | SLICE 3 BOUNDED EVALUATION 2026-12-19 — read-only exact-only `CompatibilityEvaluator` over caller-supplied tuple facts; P9 startup classpath tuple loader executed 2026-12-21 (§12) with a Java record validator and drift guard, packaged scan empty; no packaged tuple resource, cache or grant; full contract `À CONCEVOIR` |
 | UI contribution | §7 | SLICE 1 STARTUP VALIDATION 2026-12-18 — manifest entries validated and projected at registration; P10 INERT PROJECTION 2026-12-21 (§12) — registered contributions exposed through the existing protected inventory response field `uiContributions` and resolved only through a closed compiled key-to-route table in the frontend (entries hidden without permission, unknown keys ignored and reported); no UI loader or route opening; full contract `À CONCEVOIR` |
-| Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); P3 offline release signing tool executed 2026-12-21 (§12) with public verification vectors checked by the Java verifier; P2 platform anchor file and offline anchor validator executed 2026-12-21 (§12) with the committed anchor file empty; no real anchor, no real key, no signature, no wiring, not enforced at registration; full contract `À CONCEVOIR` |
+| Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); P3 offline release signing tool executed 2026-12-21 (§12) with public verification vectors checked by the Java verifier; P2 platform anchor file and offline anchor validator executed 2026-12-21 (§12) with the committed anchor file empty; P4, P5, P1 and P6 executed 2026-12-21 (§12) as one owner-run release verification gate (`com.authoritypro.release.ReleaseVerificationGate`) outside the application runtime path that observes the artefact digest from its bytes and admits a releasable artefact only on `VERIFIED` with no `PROVENANCE_ROLLBACK`, with §8 amended in ADR-0035 §4 ("not registered" read as "not admitted into a releasable artefact"); no real anchor, no real key, no signature, no startup wiring; full contract `À CONCEVOIR` |
 | Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; P8 test-only compiled-manifest contract test executed 2026-12-21 (§12); full contract `À CONCEVOIR` |
 
 Level C is **not exited**: slice 0 (test-only tooling) and slices 1–2 (bounded
@@ -381,7 +402,12 @@ P10 on 2026-12-21, with no loader and no route opening; the offline release
 signing tool exists since P3 on 2026-12-21, with no real key, anchor,
 signature or signed artefact; the platform anchor file and its offline
 validator exist since P2 on 2026-12-21, with the file deliberately empty and
-no key ceremony); Level C exit evidence
+no key ceremony; since the chained P1–P7 go on 2026-12-21 an owner-run release
+verification gate outside the application runtime path observes the artefact
+digest and admits only a `VERIFIED` statement with no rollback against a
+ledger, with owner approval records under `release/approvals/`, while no
+startup registration gate, no real anchor, key, signature or signed artefact
+exists); Level C exit evidence
 in code stays unmet
 and the exit stays a separate owner decision.
 
@@ -389,13 +415,13 @@ and the exit stays a separate owner decision.
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader), P10 (inert UI contribution projection without loader), P3 (offline release signing tool with public verification vectors) AND P2 (platform trust anchor file and offline anchor validator), each under its own explicit owner go, §12**; no further implementation scope is authorized |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader), P10 (inert UI contribution projection without loader), P3 (offline release signing tool with public verification vectors) AND P2 (platform trust anchor file and offline anchor validator), each under its own explicit owner go, AND GIVEN 2026-12-21 IN ONE CHAINED OWNER GO FOR P4 (artefact digest observation and gate wiring), P5 (owner approval recording place), P1 (enforcement of `VERIFIED`, with the §8 amendment recorded in ADR-0035 §4), P6 (rollback and downgrade detection with bounded code `PROVENANCE_ROLLBACK`) AND P7 (third-party packages reaffirmed not admitted, nothing to implement), §12**; no further implementation scope is authorized |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
 | Placement and form of the slice 3 compatibility evaluator and technical package validator | **DECIDED AND EXECUTED 2026-12-19 (slice 3)** — pure `runtime.application.CompatibilityEvaluator` and `TechnicalPackageValidator`, caller-supplied immutable facts, no bean, no startup scan, no build/CI wiring, presence-only provenance |
-| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain open: the release signing procedure P3 was executed on 2026-12-21 as an offline tool under `tools/` with public verification vectors produced with discarded ephemeral keys and no real key, anchor, signature or signed artefact (§12), and the trust anchor source and custody P2 was executed on 2026-12-21 as one reviewed, git-tracked platform anchor file outside every package (deliberately empty) with an offline read-only validator under `tools/` and a Java drift guard, with no real anchor and no key ceremony (§12); artefact digest observation, owner approval recording place and enforcement at registration remain NOT DECIDED AS BINDING DECISIONS: recommended design directions P1, P4, P5 and P6 were recorded on 2026-12-19 (§12, design only, owner-delegated, NOT AUTHORIZED) |
-| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, NOT AUTHORIZED** — each needs its own explicit owner go naming it; P1 additionally needs an explicit amendment of §8 recorded in ADR-0035; P8 executed 2026-12-21 as a test-only contract test, P9 executed 2026-12-21 as the bounded runtime tuple loader, P10 executed 2026-12-21 as the inert UI contribution projection without loader (inventory field `uiContributions` and closed compiled key-to-route table), P3 executed 2026-12-21 as the offline release signing tool under `tools/` with its public verification drift guard and P2 executed 2026-12-21 as the reviewed platform trust anchor file (`release/trust-anchors.json`, deliberately empty) with its offline anchor validator and Java drift guard, each under its own explicit owner go (§12); P1 and P4–P7 remain NOT AUTHORIZED |
+| Provenance and signature mechanism for the trust boundary | **DECIDED AND EXECUTED 2026-12-19 (slice 4)** — pure `runtime.application.ProvenanceVerifier`: detached Ed25519 signature through the JDK over a derived, domain-separated canonical provenance statement, verified against caller-supplied trust anchors; no bean, no startup scan, no loader, no build/CI wiring, no anchor shipped and no key infrastructure action. Trust anchor source and custody, release signing procedure, artefact digest observation, owner approval recording place and enforcement at registration remain open: the release signing procedure P3 was executed on 2026-12-21 as an offline tool under `tools/` with public verification vectors produced with discarded ephemeral keys and no real key, anchor, signature or signed artefact (§12), and the trust anchor source and custody P2 was executed on 2026-12-21 as one reviewed, git-tracked platform anchor file outside every package (deliberately empty) with an offline read-only validator under `tools/` and a Java drift guard, with no real anchor and no key ceremony (§12); later still on 2026-12-21 under the chained owner go, artefact digest observation and gate wiring P4, the owner approval recording place P5, the enforcement of `VERIFIED` P1 (with the §8 amendment recorded in ADR-0035 §4) and rollback and downgrade detection P6 were executed as one owner-run release verification gate outside the application runtime path (§12), and P7 was reaffirmed as not admitted; no real anchor, key, signature or signed artefact exists |
+| Post-sketch subjects: enforcement of `VERIFIED`, trust anchors, release signing, artefact digest observation, owner approval records, rollback detection, third-party packages, build-wired package validation, tuple loader, UI contribution loading | **DESIGN DIRECTIONS PREPARED 2026-12-19 (P1–P10, §12), owner-delegated, design only, then each executed or reaffirmed on 2026-12-21 under an explicit owner go naming it (the §8 amendment for P1 recorded in ADR-0035 §4)** — P8 executed 2026-12-21 as a test-only contract test, P9 executed 2026-12-21 as the bounded runtime tuple loader, P10 executed 2026-12-21 as the inert UI contribution projection without loader (inventory field `uiContributions` and closed compiled key-to-route table), P3 executed 2026-12-21 as the offline release signing tool under `tools/` with its public verification drift guard and P2 executed 2026-12-21 as the reviewed platform trust anchor file (`release/trust-anchors.json`, deliberately empty) with its offline anchor validator and Java drift guard, each under its own explicit owner go, and P4, P5, P1 and P6 executed 2026-12-21 under one chained owner go as the owner-run release verification gate (`com.authoritypro.release`, artefact digest observed from file bytes, git-tracked approval records under `release/approvals/`, admission only on `VERIFIED`, release ledger with `PROVENANCE_ROLLBACK`), with P7 reaffirmed not admitted and nothing to implement (§12); all ten preparations P1–P10 are executed or reaffirmed |
 | UI contribution descriptor schema (closed kind enum) | **FIXED (design only) 2026-12-17** (§7): reuses the frozen manifest `ui.contributions[]` entry; kind `navigation` only; `routeKey` symbolic; `permission` declared |
 | Compatibility tuple and migration-plan records as files or tooling | Test-only validators and inert fixtures under `tools/` executed 2026-12-18 (slice 0); formats fixed in `04` §4.1–§4.2, no schema file exists |
 
@@ -437,8 +463,15 @@ not authorized at that point. Later still on 2026-12-21, under a separate
 explicit owner go naming P2 only, the platform trust anchor file and its
 offline read-only validator were executed with their Node tests and a Java
 drift guard over public anchor fixtures, holding no real anchor and no key
-ceremony (see the P2 execution record after the P3 one); P1 and P4–P7 remain
-recommended directions only and not authorized.
+ceremony (see the P2 execution record after the P3 one); P1 and P4–P7 remained
+recommended directions only and not authorized at that point. Later still on
+2026-12-21, under one explicit owner go chaining P1–P7, an owner-run release
+verification gate outside the application runtime path was executed for P4,
+P5, P1 (with its §8 amendment recorded in ADR-0035 §4) and P6 in that
+dependency order, and P7 was reaffirmed not admitted with nothing to implement
+(see the P4, P5, P1, P6 and P7 execution records after the P2 one). All ten
+preparations P1–P10 are now executed or reaffirmed; Level C is not exited and
+the eight contracts stay `À CONCEVOIR` as full contracts.
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -1006,7 +1039,7 @@ recommended directions only and not authorized.
   `ui.contributions`; no catalogue record resource is packaged; the Angular
   navigation is static (`frontend/src/app/features/shell/shell.html`,
   `frontend/src/app/app.routes.ts`) and reads no `routeKey`.
-  - **P1 — enforcement of `VERIFIED` (decision 12 a).** Recommended: the
+  - **P1 — enforcement of `VERIFIED` (decision 12 a) — EXECUTED 2026-12-21, see the P1 execution record after the P5 record.** Recommended: the
     authoritative enforcement point is a release verification gate run on the
     built artefact before it is recorded as releasable, not a startup
     self-check. Reason: under ADR-0008 every module is compiled into the
@@ -1048,7 +1081,7 @@ recommended directions only and not authorized.
     discarded ephemeral keys, must verify under the Java `ProvenanceVerifier`.
     CI never signs. No real key, anchor, signature or signed artefact exists
     and none is authorized.
-  - **P4 — artefact digest observation and gate wiring (decision 12 d).**
+  - **P4 — artefact digest observation and gate wiring (decision 12 d) — EXECUTED 2026-12-21, see the P4 execution record after the P2 record.**
     Recommended: the artefact digest is the SHA-256 of the built deployable
     file, computed by the release verification gate from the file bytes after
     packaging and never taken from the artefact, a descriptor or the
@@ -1061,7 +1094,7 @@ recommended directions only and not authorized.
     gate is an owner-run release step, not a CI job: signing is offline (P3),
     so CI holds no statement for the artefact it has just built, and no
     workflow file changes.
-  - **P5 — owner approval recording place (decision 12 e).** Recommended:
+  - **P5 — owner approval recording place (decision 12 e) — EXECUTED 2026-12-21, see the P5 execution record after the P4 record.** Recommended:
     owner approvals are static, git-tracked release evidence records in the
     platform repository, one immutable record per approval reference, package
     id, module version and subject digest, added by reviewed commit and
@@ -1072,7 +1105,7 @@ recommended directions only and not authorized.
     approves (§8 no self-grant) and never grants a permission, entitlement or
     activation. A withdrawal is a new reviewed commit before the next
     release; history stays in git.
-  - **P6 — rollback and downgrade detection (decision 12 f).** Recommended:
+  - **P6 — rollback and downgrade detection (decision 12 f) — EXECUTED 2026-12-21, see the P6 execution record after the P1 record.** Recommended:
     detection at the release verification gate only, against a git-tracked
     release ledger recording, per package id, the highest module version and
     subject digest already released; a statement for a lower version, or for
@@ -1084,7 +1117,7 @@ recommended directions only and not authorized.
     residual of ADR-0027 without its option C). No runtime detection and no
     storage. The new code extends the slice 4 closed code set and must be
     named in the go.
-  - **P7 — third-party packages (decision 12 g).** Recommended: not admitted.
+  - **P7 — third-party packages (decision 12 g) — REAFFIRMED 2026-12-21 as not admitted, nothing to implement, see the P7 record after the P6 record.** Recommended: not admitted.
     `TRUST_LEVEL_NOT_ADMITTED` stays the only answer; no third trust level,
     anchor class, upload, marketplace or installer is designed. The subject
     belongs to Level H and is reopened only by a new ADR. Nothing to
@@ -1125,10 +1158,11 @@ recommended directions only and not authorized.
     the navigation would be unchanged; a first real contribution needs a
     manifest content change, which stays forbidden until an explicit
     decision.
-  - **Recommended order (not a schedule):** P7 needs no work; P8, P9 and P10
-    are independent of the trust chain and of each other; with P3 and P2
-    executed on 2026-12-21, the trust chain continues with P4, P5, then P1,
-    then P6.
+  - **Recommended order (not a schedule):** P7 needed no work; P8, P9 and
+    P10 were independent of the trust chain and of each other and were
+    executed on 2026-12-21; with P3 and P2 executed on 2026-12-21, the trust
+    chain continued, under one chained owner go, with P4, P5, then P1, then
+    P6, all executed on 2026-12-21, and P7 reaffirmed not admitted.
     No preparation changes the Level C status: the eight contracts stay
     `À CONCEVOIR` as full contracts and the exit stays a separate owner
     decision.
@@ -1379,6 +1413,138 @@ recommended directions only and not authorized.
   Spotless, JaCoCo and architecture tests green; validation is local only
   (remote CI billing-blocked on 2026-12-21). P1 and P4–P7 remain recommended
   directions only, not authorized, and Level C is not exited.
+- **P4 execution — artefact digest observation and gate wiring (EXECUTED
+  2026-12-21, owner-run release verification gate outside the application
+  runtime path):** executed under one explicit owner go of 2026-12-21
+  chaining P1–P7, in the dependency order P4, P5, P1, P6, P7. Delivered one
+  owner-run release gate, `com.authoritypro.release.ReleaseVerificationGate`,
+  in the backend main sources under a root-level package outside
+  `com.authoritypro.platform` (so invisible to the Modulith and ArchUnit scans
+  over `com.authoritypro.platform`), a plain `main` without Spring — no bean,
+  no startup scan, no Spring context, no property, no environment variable, no
+  bypass and no report-only mode — read-only and launched with the built
+  artefact on its classpath: `java
+  -Dloader.main=com.authoritypro.release.ReleaseVerificationGate -cp <built
+  jar> org.springframework.boot.loader.launch.PropertiesLauncher --repository
+  <abs> --request <abs>` (CLI accepts only `--repository` and `--request`,
+  exactly four arguments in any order; checked from the built jar on
+  2026-12-21: `RELEASE_REFUSED ARGUMENTS_INVALID`, exit 2). The artefact digest
+  is the SHA-256 of the built artefact file bytes, streamed by the gate from
+  the file inside a 512 MiB bound, and is never taken from the artefact, a
+  descriptor or the statement. The gate reads one closed request record
+  (`requestVersion` `0.1.0`, the eight-field `packageFacts`, absolute regular
+  `artefactFile`, `statementFile` and `signatureFile` paths read strict JSON,
+  canonical UTC-second `evaluatedAt`), loads the compiled module catalogue
+  (`ClasspathModuleCatalogueLoader`) and the available registry scan
+  (`ClasspathCapabilityRegistryLoader`) from the artefact on its classpath,
+  and hands the caller-supplied facts to the single Java `ProvenanceVerifier`
+  as `VerificationInput`; no second verifier, Maven plugin, dependency,
+  workflow change or CI job. Supporting readers live beside the gate:
+  `ReleaseAnchorFile` (the P2 anchor rules, including continuous rotation
+  windows `ROTATION_GAP`), `ReleaseApprovalRecords` (P5) and `ReleaseLedger`
+  (P6); refusals carry bounded uppercase codes (`ReleaseGateException`).
+- **P5 execution — owner approval recording place (EXECUTED 2026-12-21,
+  static git-tracked evidence):** delivered the reviewed, git-tracked
+  directory `release/approvals/` at the repository root (committed with
+  `.gitkeep` only; no approval record exists). `ReleaseApprovalRecords` reads
+  its `*.json` files (`APPROVALS_DIR_NOT_A_DIRECTORY`, `APPROVALS_DIR_UNREADABLE`,
+  at most 256 records `SIZE_LIMIT_EXCEEDED`, each regular non-symlink file
+  bounded 16 KiB `APPROVAL_FILE_NOT_A_FILE` / `APPROVAL_FILE_BOUNDS` /
+  `APPROVAL_FILE_UNREADABLE`, strict JSON `APPROVAL_INVALID_JSON`, closed
+  fields `UNKNOWN_FIELD` / `MISSING_FIELD` / `INVALID_RECORD`): one immutable
+  record per `approvalRef`, `packageId` (catalogue id) `moduleVersion`
+  (three-part version) `subjectDigest` (`sha256:` plus 64 lowercase hex) and
+  `approvedAt` (canonical UTC second), each violation `APPROVAL_INVALID`, a
+  duplicate `approvalRef` `APPROVAL_DUPLICATE`. The records are handed to the
+  verifier as caller-supplied facts; an absent directory yields no approval
+  and the verifier then answers `OWNER_APPROVAL_MISSING`. Nothing is written at
+  runtime — no database table, event, outbox, log, endpoint or runtime
+  authoring — so ADR-0006 stays unresolved and is not engaged and Audit
+  ownership is unchanged. A withdrawal is a reviewed commit removing the
+  record before the next release; history stays in git. An approval never
+  lives inside the package it approves and never grants a permission,
+  entitlement or activation.
+- **P1 execution — enforcement of `VERIFIED` (EXECUTED 2026-12-21, with the
+  §8 amendment recorded in ADR-0035 §4):** the release verification gate is
+  the single enforcement point and admits only when `ProvenanceVerifier`
+  returns `VERIFIED` with no code and no rollback code applies: stdout
+  `RELEASE_ADMITTED packageId=... trustLevel=... keyId=... artefactDigest=sha256:...`
+  and exit 0; any refusal prints `RELEASE_REFUSED codes=<sorted bounded codes,
+  CSV>` on stderr and exits 2, and invalid arguments or unreadable or
+  malformed request, statement, signature, anchor, approval or ledger files
+  print `RELEASE_REFUSED <bounded code>` on stderr and exit 2 (any unexpected
+  runtime failure `INTERNAL_ERROR`). The §8 words "not registered" are amended
+  for the single compiled deployable to "not admitted into a releasable
+  artefact", recorded in ADR-0035 §4 under the explicit owner go of 2026-12-21
+  that names P1: the enforcement point is the owner-run release verification
+  gate, outside the application runtime path; no startup registration gate
+  exists and nothing changes in the application path, revisited only if
+  separately delivered packages are ever admitted (Level H); no report-only
+  mode, switch, property, environment variable or bypass. An admission never
+  means safe, registered, installed, activated, authorized, entitled or
+  executable. Code is `backend/src/main/java/com/authoritypro/release/ReleaseGateException.java`
+  and `ReleaseVerificationGate.java`.
+- **P6 execution — rollback and downgrade detection (EXECUTED 2026-12-21,
+  release ledger and bounded code `PROVENANCE_ROLLBACK`):** delivered the
+  reviewed, git-tracked release ledger `release/release-ledger.json` at the
+  repository root (committed with `releaseLedgerVersion` `0.1.0` and an empty
+  `entries` list; no package has been released). `ReleaseLedger` reads it
+  fail-closed (`LEDGER_MISSING`, `LEDGER_NOT_A_FILE`, `LEDGER_BOUNDS`,
+  `LEDGER_INVALID_JSON`, `LEDGER_INVALID`, `LEDGER_VERSION_UNSUPPORTED`,
+  closed root fields `releaseLedgerVersion` and `entries`, closed entry fields
+  `packageId`, `moduleVersion`, `subjectDigest` in the closed-field vocabulary
+  `UNKNOWN_FIELD` / `MISSING_FIELD` / `INVALID_RECORD`, at most 256 entries
+  `SIZE_LIMIT_EXCEEDED`, unique package ids). When the ledger records a
+  released version for the statement's package id, a lower module version, or
+  the same version with another subject digest, is refused
+  `PROVENANCE_ROLLBACK`: a new bounded code declared on `ProvenanceVerifier`
+  beside the slice 4 closed code set and added by the gate from
+  `ReleaseLedger.rollbackCodes`; the pure verifier reads no ledger. Version
+  ordering compares the three numeric components for this check only and is
+  never used for dependency resolution, which stays exact-only. The ledger is
+  updated by a reviewed commit after a release; the gate is read-only, and no
+  runtime detection, storage or external append-only reference is claimed.
+- **P7 record — third-party packages (REAFFIRMED NOT ADMITTED 2026-12-21,
+  nothing implemented):** reaffirmed under the same owner go; no third trust
+  level, anchor class, upload, marketplace or installer is designed or
+  implemented. `TRUST_LEVEL_NOT_ADMITTED` stays the only answer; the subject
+  belongs to Level H and reopens only by a new ADR.
+- **P4, P5, P1, P6 and P7 tests and local evidence (2026-12-21):**
+  `ReleaseVerificationGateTest` in package `com.authoritypro.registry`
+  (8 tests, ephemeral test key pair and temporary repository only): (1)
+  admission of a verified `platform-first-party` artefact with the digest
+  observed from its bytes and an exact `RELEASE_ADMITTED` line, re-run equal;
+  (2) refusal `ARTEFACT_DIGEST_MISMATCH` after the artefact bytes change after
+  signing; (3) `approved-module-package` refused `OWNER_APPROVAL_MISSING`,
+  admitted with a matching approval record, refused `OWNER_APPROVAL_MISMATCH`
+  with another subject, refused `OWNER_APPROVAL_MISSING` after withdrawal;
+  (4) invalid anchor files `ANCHORS_VERSION_UNSUPPORTED`, `ROTATION_GAP` and
+  `UNKNOWN_FIELD`; (5) ledger downgrade `PROVENANCE_ROLLBACK`, same version
+  with another digest `PROVENANCE_ROLLBACK`, higher version admitted; (6)
+  `LEDGER_MISSING` and `LEDGER_INVALID_JSON`; (7) CLI exit codes, bounded
+  stdout/stderr and no public-key material printed; (8) vocabulary drift
+  against the Java verifier and `tools/release-trust-anchors.mjs`, gate
+  package outside `com.authoritypro.platform`, and source checks for no
+  `getenv`, no `System.getProperty`, no `@Component` or `@Bean`, no `--force`
+  or `--report` option and no packaged runtime anchor resource. Decisions
+  taken owner-delegated on 2026-12-21: gate package
+  `com.authoritypro.release` outside the five roots; request record shape and
+  bounded codes; approvals directory `release/approvals/` with one closed
+  five-field record per file; ledger path `release/release-ledger.json`
+  committed empty; rollback code name `PROVENANCE_ROLLBACK`; fail-closed
+  reading when the ledger file is missing or invalid. No real key, anchor,
+  signature or signed artefact, no key ceremony, no private key handling, no
+  startup read, no production runtime wiring, no new dependency, HTTP
+  endpoint, health indicator, schema file, manifest change, migration,
+  packaged resource, workflow change, Maven plugin or CI wiring; the anchor
+  file, the approvals directory and the ledger stay outside the packaged
+  artefact. Local `check:backend` passed on 2026-12-21 with 405
+  unit/architecture/contract tests (397 before; 8 new) and 8 packaged tests,
+  Spotless, JaCoCo and architecture tests green; the local tool suite stays
+  406/406 tool tests (no `tools/` change); validation is local only (remote
+  CI billing-blocked on 2026-12-21). Level C is not exited, the eight contracts
+  stay `À CONCEVOIR` as full contracts, and the exit remains a separate owner
+  decision.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -1459,10 +1625,12 @@ the existing `runtime` root described in its execution record: it ships no
 trust anchor, signing tool or signed artefact, gates no registration, is wired
 nowhere and authorizes no key, secret or credential action of any kind beyond
 the ephemeral in-memory test key pairs named in its go. The post-sketch design
-preparations P1–P10 of §12 (2026-12-19) are recommended directions only: they
-authorize no release gate, trust anchor file, key ceremony, signing tool,
-approval record, release ledger, contract test, tuple loader, frontend change
-or manifest content change. The slice 1–4 audit repair of §12 (2026-12-19)
+preparations P1–P10 of §12 (2026-12-19) were recommended directions only: by
+themselves they authorize no release gate, trust anchor file, key ceremony,
+signing tool, approval record, release ledger, contract test, tuple loader,
+frontend change or manifest content change; each was later executed or
+reaffirmed under a separate or chained explicit owner go recorded in §12. The
+slice 1–4 audit repair of §12 (2026-12-19)
 touches only the classes, tests and test-only fixture resources of the
 executed slices and authorizes no further scope. The P8 execution record of
 §12 (2026-12-21) stays test-only: one test class in the existing backend test
@@ -1492,8 +1660,21 @@ validator under `tools/`, its Node tests and the Java drift guard over
 public anchor fixtures reusing the P3 public keys: no real anchor, no key
 ceremony, no private key handling, no runtime loading, no release gate, no
 enforcement, no production code, no packaged resource and no manifest
-content change; P1 and P4–P7 remain recommended directions only and authorize
-nothing.
+content change; P1 and P4–P7 remained recommended directions only and
+authorized nothing at that point. The P4, P5, P1, P6 and P7 execution records
+of §12 (2026-12-21) stay bounded to the owner-run release verification gate
+outside the application runtime path: `com.authoritypro.release` readers and
+gate, the §8 amendment recorded in ADR-0035 §4, the bounded
+`PROVENANCE_ROLLBACK` code added to the verifier vocabulary, the empty
+committed anchor file still read only by the gate, the empty committed
+approvals directory, the empty committed release ledger, one backend test
+class and its temporary fixtures; no real key, anchor, signature or signed
+artefact, no key ceremony, no private key handling, no startup registration
+gate, no runtime enforcement, no runtime writing, no new dependency, HTTP
+endpoint, health indicator, schema file, migration, packaged resource,
+workflow change, Maven plugin or CI wiring, and no manifest content change.
+Level C is not exited and the eight contracts stay `À CONCEVOIR` as full
+contracts; the exit stays a separate owner decision.
 
 ## Related documents
 

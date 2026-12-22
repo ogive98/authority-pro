@@ -44,8 +44,9 @@ the same package, with its evidence link and date.
 
 ## 3. What is true at this revision
 
-- The backend builds and passes 397 unit/architecture/contract tests plus 8 packaged
-  integration tests (local clean verify 2026-12-21, adding six Level C P2
+- The backend builds and passes 405 unit/architecture/contract tests plus 8 packaged
+  integration tests (local clean verify 2026-12-21, adding eight Level C
+  P1/P4/P5/P6 release-gate tests; 397 before that, adding six Level C P2
   trust-anchor drift-guard tests; 391 before that, adding four Level C P3
   release-signing drift-guard tests; 387 before that, adding the Level C P10
   inventory contribution projection tests; 385 before that, adding the Level C P9
