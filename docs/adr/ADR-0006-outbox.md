@@ -1,6 +1,6 @@
 # ADR-0006 — Durable internal event publication
 
-- **Status:** PROPOSED — durable delivery requirements and candidate mechanisms; no implementation selected or owner approval claimed.
+- **Status:** PROPOSED — durable delivery requirements and candidate mechanisms; no implementation selected or owner approval claimed. Deferred by owner decision 2026-12-22 (option C of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`): the choice remains unresolved, no spike is authorized and no durable publication mechanism is implemented; re-examination is required before any durable publication work.
 - **Decision gate:** Choose one durability mechanism after a focused spike; do not implement two parallel publication stores.
 
 - **Record reviewed:** 2026-11-17; this is not an approval date.
@@ -110,6 +110,23 @@ No publication tables exist. After selection and approval, add only the chosen
 producer persistence and needed inbox schema through ADR-0007. Changing mechanisms
 later requires draining or mapping pending publications while retaining event IDs
 and deduplication receipts; do not run both as independent publishers.
+
+## Owner decision — 2026-12-22
+
+Owner decision: option C (defer) of the prepared decision dossier
+`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md` §4.2, taken without opening Level D.
+This ADR remains PROPOSED and no mechanism is selected: neither the Spring
+Modulith registry, the explicit outbox, in-memory events nor an external broker
+is adopted. No spike is authorized or executed, no durable schema (publication,
+delivery, inbox or idempotency table), dependency, worker, scheduler, service
+identity, HTTP endpoint or business event is added, and the main database stays
+at V1. The requirements, spike gate and consequences above remain the
+references for any future selection. Re-examination is required before any
+durable publication work: the blueprint §23 Level D entry conditions ("C
+approved; ADR-0006 durable mechanism selected") and ADR-0031 §10 (Levels A–C
+approved) remain unmet, Level A is open (H09 deferred), and there is no
+asynchronous use case in the foundation today. A future option A would need a
+separate explicit owner go naming the spike tranche, its scope and its inputs.
 
 ## Related
 

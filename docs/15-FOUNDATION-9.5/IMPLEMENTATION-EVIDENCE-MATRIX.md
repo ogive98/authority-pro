@@ -569,6 +569,13 @@ in some documents; the drift is recorded in the
   the candidate mechanisms, the spike protocol outline and the owner options.
   No mechanism is selected, ADR-0006 stays PROPOSED, no spike is authorized
   and Level D is not opened. Documentation only: no test count changes.
+- ADR-0006 durable publication mechanism — owner decision 2026-12-22 (option C,
+  defer): recorded in ADR-0006, the dossier §4.3, the decision register, the
+  outbox contract and CURRENT-STATE. ADR-0006 stays PROPOSED; no mechanism is
+  selected, no spike is authorized or executed, no durable schema,
+  dependency, worker, scheduler, service identity or code is added; Level D is
+  not opened and the main database stays at V1. Documentation only: no test
+  count changes.
 - Local environment upgrade, executed 2026-12-22 (owner-authorized bounded
   tranche): the dedicated `authority-pro-postgres` container was re-created on
   the pinned `postgres:16.16-alpine` image already present locally (no pull),

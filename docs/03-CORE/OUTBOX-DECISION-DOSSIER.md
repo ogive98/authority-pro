@@ -4,6 +4,9 @@
 mechanisms, spike protocol outline and a recommendation only. No mechanism is
 selected, ADR-0006 stays PROPOSED, no spike is authorized and Level D is not
 opened.
+**Outcome:** owner decision 2026-12-22 — option C (defer) recorded in §4.3.
+ADR-0006 stays PROPOSED, no spike is authorized or executed and Level D is not
+opened.
 **Delivery status:** DOCUMENTATION ONLY. No code, dependency, schema, migration,
 worker, container, database, key or CI action was performed for this dossier.
 **Document validation status:** local documentation validation green after this
@@ -209,6 +212,19 @@ criteria and a present packaging obstacle, option 2 an unmeasured build cost.
 **Recommendation:** Option A (the bounded spike) if Level D is to be pursued;
 Option C otherwise. Nothing starts from this dossier; the spike would need its
 own explicit owner go naming the tranche, its scope and its inputs.
+
+### 4.3 Recorded outcome — owner decision 2026-12-22 (option C, defer)
+
+The owner chose option C: ADR-0006 and Level D are deferred. No mechanism is
+selected, no spike is authorized or executed, and no durable schema,
+dependency, worker, scheduler, service identity or code is added. ADR-0006
+stays PROPOSED; the main database stays at V1 and the recorded Level C exit and
+its named limits are unchanged. The evidence, gaps, candidate comparison, spike
+protocol outline and inputs above remain the reference for a later decision;
+re-examination is required before any durable publication work, when the Level
+D entry conditions (blueprint §23, ADR-0031 §10) are considered. Option A would
+then need a separate explicit owner go naming the spike tranche, its scope and
+its inputs.
 
 ## 5. Spike protocol outline (prepared only; not authorized)
 

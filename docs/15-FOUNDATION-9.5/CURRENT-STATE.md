@@ -627,6 +627,21 @@ stays PROPOSED, no spike is authorized and Level D is not opened;
 documentation only, no test count changes and local documentation validation
 0 errors (125 documents, 1624 links, 12 diagrams).
 
+**ADR-0006 durable publication mechanism — owner decision 2026-12-22 (option
+C, defer):** the owner decided option C of the dossier §4.2: ADR-0006 stays
+PROPOSED, no mechanism is selected (neither the Spring Modulith registry nor
+an explicit outbox), no spike is authorized or executed, and no durable
+schema, dependency, worker, scheduler, service identity or code is added.
+Level D is not opened (blueprint §23 also requires C approved and an ADR-0006
+selection; ADR-0031 §10 requires Levels A–C approved; Level A remains open);
+the main database stays at V1 and the recorded Level C exit and its named
+limits are unchanged. The dossier's evidence, gaps, spike protocol outline and
+inputs remain the reference for a later decision; re-examination is required
+before any durable publication work. Recorded in ADR-0006, the dossier §4.3,
+the decision register, the outbox contract and the evidence matrix.
+Documentation only: no test count changes; local documentation validation
+0 errors (125 documents, 1624 links, 12 diagrams).
+
 **Dependency security refresh — executed 2026-12-22 at `a0201da` (owner go to
 remediate every verified advisory):** Spring Boot parent `4.1.2 -> 4.1.4`
 (includes the 4.1.3 fixes for CVE-2026-59414, CVE-2026-59409, CVE-2026-59378

@@ -92,7 +92,7 @@ Those six orientations alone did not approve numeric versions, SQL/grants, ident
 | 0003 | Shared PostgreSQL, `tenant_id`, RLS | APPROVED strategy and bounded closed L03 technical integration; authenticated authorization and broader policies remain separately gated; dedicated instance, other applications untouched | Bounded local technical integration QUALIFIED: V1 applied, four empty technical tables, packaged no-op and data-local launches; user-authenticated isolation remains open |
 | 0004 | One monorepo | APPROVED organization | Existing private repository and locally qualified L02 backend |
 | 0005 | Spring Security + Spring Session JDBC; browser cookie sessions and CSRF; local operator bootstrap | APPROVED orientations; detailed policies/integration PROPOSED | L02 deny-all/CSRF boundary tested; identity/JDBC sessions/provisioning NOT IMPLEMENTED |
-| 0006 | One durable publication mechanism, selected by spike: Modulith registry or explicit outbox | PROPOSED | PLANNED / NOT IMPLEMENTED |
+| 0006 | One durable publication mechanism, selected by spike: Modulith registry or explicit outbox | PROPOSED (deferred 2026-12-22, option C) | PLANNED / NOT IMPLEMENTED |
 | 0007 | Flyway migrations | APPROVED bounded closed L03 subset under the 2026-11-19 authorization; broader upgrade/deployment workflow PROPOSED; excluded from historical L02 | Bounded local migration qualified through the [2026-11-20 recovery](../PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20); clean-machine and general upgrade workflow remain open |
 | 0008 | Plugin execution model | APPROVED compiled first-party orientation and L02 single-artifact boundary; descriptor lifecycle/distribution details remain PROPOSED; third-party execution deferred | L02 artifact boundary qualified; plugin lifecycle NOT IMPLEMENTED |
 | 0009 | Script engine language and sandbox | PROPOSED | PLANNED / NOT IMPLEMENTED |
@@ -664,3 +664,18 @@ until measured under an approved load protocol. No code, configuration,
 dependency, schema, migration, manifest, container, database or deployment
 action is authorized; the Authority Control Center is a separate repository and
 out of scope.
+
+### ADR-0006 durable publication mechanism deferred — 2026-12-22
+
+Owner decision: option C (defer) of the prepared decision dossier
+`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md` §4.2. ADR-0006 stays PROPOSED, no
+mechanism is selected (neither the Spring Modulith registry nor an explicit
+outbox), no spike is authorized or executed, and no durable schema,
+dependency, worker, scheduler, service identity or code is added. Level D is
+not opened: the blueprint §23 entry conditions ("C approved; ADR-0006 durable
+mechanism selected") and ADR-0031 §10 (Levels A–C approved) remain unmet, and
+Level A stays open. The main database stays at V1; the recorded Level C exit
+and its named limits are unchanged. Documentation only: no test count changes.
+Re-examination is required before any durable publication work; a future
+option A would need a separate explicit owner go naming the spike tranche, its
+scope and its inputs.

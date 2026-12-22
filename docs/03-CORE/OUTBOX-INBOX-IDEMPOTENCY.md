@@ -27,7 +27,7 @@ Recommendation: evaluate the Spring Modulith option first to minimize custom inf
 
 Do not run a custom outbox and Spring Modulith durable publication registry for the same event path. Double durability creates competing acknowledgements, duplicate retention and unclear recovery. A consumer inbox is compatible with either choice because it protects local effects rather than serving as a second producer publication log. A broker, if ever added, does not replace the producer's atomic write boundary.
 
-[ADR-0006](../adr/ADR-0006-outbox.md) records this unresolved choice as PROPOSED. The spike and explicit owner decision are implementation prerequisites. A decision dossier prepared 2026-12-22 (`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`) restates these requirements, the gaps and the spike protocol outline; it selects nothing and authorizes nothing.
+[ADR-0006](../adr/ADR-0006-outbox.md) records this unresolved choice as PROPOSED. The spike and explicit owner decision are implementation prerequisites. A decision dossier prepared 2026-12-22 (`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`) restates these requirements, the gaps and the spike protocol outline; it selects nothing and authorizes nothing. Owner decision 2026-12-22 (option C of that dossier, §4.3): ADR-0006 and Level D are deferred; the mechanism remains unselected, no spike is authorized and no durable storage is created.
 
 ## 3. Required spike and decision evidence
 
