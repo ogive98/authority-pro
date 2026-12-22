@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoginResult, SessionService } from '../../core/auth/session.service';
 import { initI18nTesting, provideI18nTesting } from '../../core/i18n/i18n.testing';
@@ -16,14 +16,21 @@ function sessionStub(login: (login: string, password: string) => Promise<LoginRe
   };
 }
 
-async function render(login: (login: string, password: string) => Promise<LoginResult>) {
+async function render(
+  login: (login: string, password: string) => Promise<LoginResult>,
+  options: { returnUrl?: string } = {},
+) {
   const session = sessionStub(login);
+  const queryParamMap = convertToParamMap(
+    options.returnUrl ? { returnUrl: options.returnUrl } : {},
+  );
   await TestBed.configureTestingModule({
     imports: [LoginPage],
     providers: [
       provideRouter([]),
       ...provideI18nTesting(),
       { provide: SessionService, useValue: session },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap } } },
     ],
   }).compileComponents();
   initI18nTesting();
@@ -119,13 +126,44 @@ describe('LoginPage', () => {
     await Promise.resolve();
   });
 
-  it('toggles password visibility without submitting', async () => {
-    const { fixture, component, session } = await render(async () => ({ ok: true }));
-    const input = fixture.nativeElement.querySelector('#password') as HTMLInputElement;
+  it('toggles password visibility from the button without submitting', async () => {
+    const { fixture, session } = await render(async () => ({ ok: true }));
+    const element = fixture.nativeElement as HTMLElement;
+    const input = element.querySelector('#password') as HTMLInputElement;
+    const toggle = element.querySelector('.password-row button') as HTMLButtonElement;
     expect(input.type).toBe('password');
-    component.togglePassword();
+    toggle.click();
     fixture.detectChanges();
     expect(input.type).toBe('text');
+    toggle.click();
+    fixture.detectChanges();
+    expect(input.type).toBe('password');
     expect(session.login).not.toHaveBeenCalled();
+  });
+
+  it('submits the form through the DOM and redirects to an in-app return URL', async () => {
+    const { fixture, component, session } = await render(async () => ({ ok: true }), {
+      returnUrl: '/app/inventory',
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    component.form.setValue({ login: 'operator', password: 'secret' });
+    fixture.detectChanges();
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    expect(session.login).toHaveBeenCalledWith('operator', 'secret');
+    expect(navigate).toHaveBeenCalledWith('/app/inventory');
+  });
+
+  it('falls back to the tenants screen for an external return URL', async () => {
+    const { component } = await render(async () => ({ ok: true }), {
+      returnUrl: 'https://example.invalid/app',
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    component.form.setValue({ login: 'operator', password: 'secret' });
+    component.submit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(navigate).toHaveBeenCalledWith('/app/tenants');
   });
 });

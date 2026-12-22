@@ -93,10 +93,11 @@ the same package, with its evidence link and date.
   published `21.0.13+9.0.LTS`); this does not describe every earlier run.
   Run 47289429609 at `7e93b02` was confirmed on 2026-12-04 before the H01/H03–H07
   corrections; run 47509419764 at `058bedd` covers them.
-- The frontend builds and passes 124 unit tests across 17 files, with FR/EN/IT/AR and
+- The frontend builds and passes 137 unit tests across 18 files, with FR/EN/IT/AR and
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
-  88.01% / 82.28% / 89.72% / 90.55% in the local rerun on 2026-12-04).
+  92.55% / 84.64% / 99.53% / 94.46% in the local rerun on 2026-12-22;
+  88.01% / 82.28% / 89.72% / 90.55% on 2026-12-04).
 - Two browser journeys (one anonymous, one authenticated) passed locally on 2026-12-01 (tranche T4) and
   again on 2026-12-03 after V8 (including with a credential rewritten by the guarded reset): the guarded `tools/l07-ui.mjs run` executes two
   Playwright 1.65.1 Chromium journeys against the disposable
@@ -656,8 +657,31 @@ runs 16.15-alpine and its environment state file is unchanged until the
 owner authorizes pulling the new image and re-creating the container, so
 `environment:verify` and `dev:up` will report the image/manifest drift until
 then; no container, database, backup or restore action occurred; remote CI
-remains billing-blocked and no remote green run is claimed; local Node is
-still 24.19.0.
+resumed after this refresh: runs 51010991012 at `a0201da` and 51011392904 at
+`69ae54c` report documentation, security, migrations and backend green with the
+frontend job red on the functions threshold (83.56% < 88%), so no remote
+all-green run is claimed for those revisions; local Node is still 24.19.0.
+
+**Frontend coverage gate restored — executed 2026-12-22 (thresholds unchanged,
+no runtime code change):** the frontend failure observed in remote runs
+51010991012/51011392904 was reproduced locally (17 files, 124 tests passing;
+coverage 87.5% statements, 82.77% branches, 83.56% functions, 90.28% lines;
+functions below the 88% threshold). The repair keeps the thresholds
+(87/80/88/90) and adds tests only: the new `frontend/src/app/app.routes.spec.ts`
+exercises the route table, guards, lazy component loaders and title-key
+presence in all four catalogues (covering the 16 previously untested loader
+functions); DOM-level tests now exercise template event listeners and retry
+paths in login (form submit through the DOM, in-app and external return URL
+fallback, password toggle), overview (header refresh, error retry), inventory
+(refresh, error retry, reset filters, previous page, identifier and lifecycle
+column sorting), audit (header refresh, error retry, absent target) and
+preferences (dark/comfortable switch-back, session-list failure and retry).
+Local verification on 2026-12-22: `npm run test:coverage` 137 tests across 18
+files green with coverage 92.55% statements, 84.64% branches, 99.53% functions
+and 94.46% lines; `npm run lint`, `npm run format:check` and `npm run build`
+green. No product code, route, permission, manifest, schema, migration,
+dependency or backend count changed; documentation validation remains 0 errors
+(124 documents, 1623 links, 12 diagrams).
 
 ### L08 activation decisions — recorded 2026-12-08
 

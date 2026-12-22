@@ -92,6 +92,65 @@ describe('PreferencesPage', () => {
     expect(element.textContent).toContain('densité compacte');
   });
 
+  it('switches back to the dark theme and comfortable density from the DOM', () => {
+    const fixture = render();
+    const element = fixture.nativeElement as HTMLElement;
+    const light = radio(element, 'theme', 'light');
+    light.checked = true;
+    light.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const dark = radio(element, 'theme', 'dark');
+    dark.checked = true;
+    dark.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const compact = radio(element, 'density', 'compact');
+    compact.checked = true;
+    compact.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const comfortable = radio(element, 'density', 'comfortable');
+    comfortable.checked = true;
+    comfortable.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(document.documentElement.dataset['density']).toBe('comfortable');
+    expect(TestBed.inject(PreferencesService).theme()).toBe('dark');
+    expect(TestBed.inject(PreferencesService).density()).toBe('comfortable');
+    expect(element.textContent).toContain('Thème sombre, densité confortable');
+  });
+
+  it('reports an unavailable session list and reloads it with the retry button', async () => {
+    TestBed.configureTestingModule({
+      imports: [PreferencesPage],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideI18nTesting(),
+      ],
+    });
+    initI18nTesting();
+    const fixture = TestBed.createComponent(PreferencesPage);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http
+      .expectOne('/api/v1/auth/sessions')
+      .flush({ code: 'SESSION_STORE_UNAVAILABLE' }, { status: 503, statusText: 'Unavailable' });
+    await tick();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('La liste des sessions est indisponible.');
+    const retry = Array.from(element.querySelectorAll('button')).find(
+      (button) => (button as HTMLElement).textContent?.trim() === 'Réessayer',
+    ) as HTMLButtonElement | undefined;
+    expect(retry).toBeDefined();
+    retry?.click();
+    http.expectOne('/api/v1/auth/sessions').flush({ sessions: [currentSession] });
+    await tick();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Session courante');
+    expect(element.textContent).not.toContain('La liste des sessions est indisponible.');
+  });
+
   it('switches the language, direction and copy immediately', () => {
     const fixture = render();
     const element = fixture.nativeElement as HTMLElement;

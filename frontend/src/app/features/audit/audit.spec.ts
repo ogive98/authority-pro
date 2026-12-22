@@ -174,6 +174,35 @@ describe('AuditPage', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('refreshes from the header and retries after a load error', () => {
+    const { fixture, element, load } = render({
+      status: 'error',
+      failure: {
+        kind: 'unknown',
+        status: 500,
+        code: 'INTERNAL_ERROR',
+        traceId: 'trace-audit-2',
+        message: 'Une erreur inattendue est survenue.',
+      },
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(element.textContent).toContain('Le journal n’a pas pu être chargé.');
+    expect(element.textContent).toContain('trace-audit-2');
+    buttonByText(element, 'Rafraîchir').click();
+    fixture.detectChanges();
+    expect(load).toHaveBeenCalledTimes(2);
+    buttonByText(element, 'Réessayer').click();
+    fixture.detectChanges();
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('renders a dash when a record has no target', () => {
+    const { element } = render({
+      records: [{ ...record('r9', 'identity.session.revoked'), targetType: null, targetId: null }],
+    });
+    expect(element.querySelector('tbody td .muted')?.textContent?.trim()).toBe('—');
+  });
+
   it('loads the next page by cursor and reports the end of the journal', () => {
     const first = render({
       records: [record('r1', 'access.membership.created')],

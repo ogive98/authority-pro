@@ -33,7 +33,8 @@ successful with `gh run watch` on 2026-12-04; it predates the local session-life
 correction and the H04 attempt-admission edge. Run 47509419764 at `058bedd` then
 passed all five jobs on 2026-12-05 with 257 + 8 and the reconciled documents, so it
 qualifies them and the earlier local audit-integrity and backup corrections. The Angular application
-passes 124 unit tests, also run in those checks. Authenticated browser journeys
+passes 137 unit tests across 18 files, also run in those checks, with the coverage
+gate enforced locally and in CI. Authenticated browser journeys
 remain local-only. Level C is recorded as exited at bounded-implementation
 level with the named limits of `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`
 §3 (owner decision 2026-12-22, option A); the eight contracts stay
@@ -95,7 +96,7 @@ by themselves approve application pins or prove backend/database/browser accepta
 The subsequent L02 approval and implementation are recorded below; the remaining G1
 decisions stay open. PostgreSQL was untouched during L01/L02; the later environment
 preparation below is separate evidence. The later L07 implementation resolved the
-frontend selection with Angular 22.3.0, initially with 100 unit tests (124 now); the
+frontend selection with Angular 22.3.0, initially with 100 unit tests (137 now); the
 earlier Angular 21 fallback remains the historical L01 finding.
 
 ## L02 backend skeleton — 2026-11-18

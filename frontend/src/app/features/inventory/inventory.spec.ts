@@ -111,14 +111,34 @@ describe('InventoryPage', () => {
   });
 
   it('sorts by identifier ascending by default and keeps ties stable', () => {
-    const { element } = render({
+    const { fixture, element } = render({
       modules: [module('zeta', { version: '1.0.0' }), module('alpha', { version: '1.0.0' })],
     });
     expect(rowIds(element)).toEqual(['alpha', 'zeta']);
     const idHeader = Array.from(element.querySelectorAll('th')).find((th) =>
       (th.textContent ?? '').includes('Module'),
-    );
-    expect(idHeader?.getAttribute('aria-sort')).toBe('ascending');
+    ) as HTMLElement;
+    expect(idHeader.getAttribute('aria-sort')).toBe('ascending');
+    buttonByText(idHeader, 'Module').click();
+    fixture.detectChanges();
+    expect(rowIds(element)).toEqual(['zeta', 'alpha']);
+    expect(idHeader.getAttribute('aria-sort')).toBe('descending');
+  });
+
+  it('sorts by lifecycle from the column header', () => {
+    const { fixture, element } = render({
+      modules: [
+        module('alpha', { lifecycle: 'REGISTERED' }),
+        module('beta', { lifecycle: 'DEPRECATED' }),
+      ],
+    });
+    const header = Array.from(element.querySelectorAll('th')).find((th) =>
+      (th.textContent ?? '').includes('Cycle de vie'),
+    ) as HTMLElement;
+    buttonByText(header, 'Cycle de vie').click();
+    fixture.detectChanges();
+    expect(rowIds(element)).toEqual(['beta', 'alpha']);
+    expect(header.getAttribute('aria-sort')).toBe('ascending');
   });
 
   it('toggles a version sort while preserving the original order of equal versions', () => {
@@ -176,10 +196,53 @@ describe('InventoryPage', () => {
     const { fixture, element } = render({ modules });
     expect(rowIds(element)).toHaveLength(10);
     expect(element.textContent).toContain('Page 1 sur 2');
+    expect(buttonByText(element, 'Précédent').disabled).toBe(true);
     buttonByText(element, 'Suivant').click();
     fixture.detectChanges();
     expect(rowIds(element)).toEqual(['m10', 'm11']);
     expect(buttonByText(element, 'Suivant').disabled).toBe(true);
+    buttonByText(element, 'Précédent').click();
+    fixture.detectChanges();
+    expect(rowIds(element)).toHaveLength(10);
+    expect(rowIds(element)[0]).toBe('m00');
+    expect(element.textContent).toContain('Page 1 sur 2');
+    expect(buttonByText(element, 'Précédent').disabled).toBe(true);
+  });
+
+  it('resets the filters from the empty match state', () => {
+    const { fixture, element } = render({ modules: [module('runtime')] });
+    const filter = element.querySelector('#inventory-filter') as HTMLInputElement;
+    filter.value = 'introuvable';
+    filter.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Aucun module ne correspond au filtre.');
+    buttonByText(element, 'Réinitialiser').click();
+    fixture.detectChanges();
+    expect(rowIds(element)).toEqual(['runtime']);
+    expect((element.querySelector('#inventory-filter') as HTMLInputElement).value).toBe('');
+    expect(element.textContent).toContain('Modules affichés : 1 — page 1 sur 1');
+  });
+
+  it('refreshes from the header and retries after a load error', () => {
+    const { fixture, element, load } = render({
+      status: 'error',
+      failure: {
+        kind: 'unknown',
+        status: 500,
+        code: 'INTERNAL_ERROR',
+        traceId: 'trace-inventory-1',
+        message: 'Une erreur inattendue est survenue.',
+      },
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(element.textContent).toContain('L’inventaire n’a pas pu être chargé.');
+    expect(element.textContent).toContain('trace-inventory-1');
+    buttonByText(element, 'Rafraîchir').click();
+    fixture.detectChanges();
+    expect(load).toHaveBeenCalledTimes(2);
+    buttonByText(element, 'Réessayer').click();
+    fixture.detectChanges();
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
   it('opens a detail panel from the keyboard and closes it with Escape', () => {

@@ -143,16 +143,20 @@ describe('OverviewPage', () => {
       { status: 'unavailable' },
     );
     expect(fixture.nativeElement.textContent).toContain('Inventaire indisponible');
-    const retry = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
-      (button) => (button as HTMLElement).textContent?.trim() === 'Réessayer',
-    ) as HTMLButtonElement | undefined;
+    const buttons = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const refresh = buttons().find((button) => button.textContent?.trim() === 'Rafraîchir');
+    expect(refresh).toBeDefined();
+    refresh?.click();
+    expect(load).toHaveBeenCalledTimes(1);
+    const retry = buttons().find((button) => button.textContent?.trim() === 'Réessayer');
     expect(retry).toBeDefined();
     retry?.click();
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it('surfaces the trace reference on an unexpected failure', () => {
-    const { fixture } = render(
+  it('surfaces the trace reference on an unexpected failure and retries', () => {
+    const { fixture, load } = render(
       { ...access, permissions: [...access.permissions, INVENTORY_PERMISSION] },
       {
         status: 'error',
@@ -168,6 +172,12 @@ describe('OverviewPage', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('n’a pas pu être chargé');
     expect(text).toContain('trace-42');
+    const retry = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (button) => (button as HTMLElement).textContent?.trim() === 'Réessayer',
+    ) as HTMLButtonElement | undefined;
+    expect(retry).toBeDefined();
+    retry?.click();
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it('links to the audit screen from the overview', () => {
