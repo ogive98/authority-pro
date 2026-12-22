@@ -681,7 +681,10 @@ files green with coverage 92.55% statements, 84.64% branches, 99.53% functions
 and 94.46% lines; `npm run lint`, `npm run format:check` and `npm run build`
 green. No product code, route, permission, manifest, schema, migration,
 dependency or backend count changed; documentation validation remains 0 errors
-(124 documents, 1623 links, 12 diagrams).
+(124 documents, 1623 links, 12 diagrams). Remote verification: Foundation run
+51019274143 at `361271b` passed all five jobs on 2026-12-22 (confirmed with
+`gh run watch --exit-status`), including the frontend job's coverage gate and
+build.
 
 ### L08 activation decisions — recorded 2026-12-08
 
