@@ -590,12 +590,31 @@ On 2026-12-16 the D4 copy-rehearsal package was prepared as a protocol only — 
 | U-04 | Audit retention activation and main scope | The 90-day policy was decided on 2026-12-02 (ADR-0018); qualified purges and orphan coverage exist. Scheduling, broader activation and main-database scope remain owner decisions |
 | BKP-01 | Backup scheduling and H02 production signing key | Decided 2026-12-07 (owner-delegated): the manual 24 h cadence stays and no scheduler is built until the host-loss drill has passed; no production signing key is generated before a real-volume archive and the same drill. Provenance stays refusal-tooling only, with the key registry empty | Automation and authenticated provenance remain unproven; no RPO/RTO or provenance acceptance follows before those milestones |
 
-A separate pending owner decision is the Level C exit evidence:
-`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md` (prepared
-2026-12-22, documentation only) states the established evidence per blueprint
-§23 exit item, the gaps and the options; no choice is recorded, Level C is not
-exited, the eight contracts stay `À CONCEVOIR` and no further implementation
-scope is authorized.
+**Level C exit decision — recorded 2026-12-22 (owner decision, option A of the
+prepared brief `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`):**
+Level C is recorded as exited at bounded-implementation level with the named
+limits of the brief §3 (the eight blueprint §23 exit items met as dated bounded
+implementations, offline tools and test-only validation; every slice 0–4, the
+slice 1–4 audit repair and the ten post-sketch preparations P1–P10 executed or
+reaffirmed). Named limits carried unchanged: the eight contracts stay
+`À CONCEVOIR` as full contracts; no real key, anchor, signature or signed
+artefact exists (anchor file `release/trust-anchors.json`, approvals directory
+`release/approvals/` and ledger `release/release-ledger.json` committed empty;
+no key ceremony; key custody stays open); no packaged catalogue record or
+compatibility tuple resource exists; the five frozen manifests carry empty
+`ui.contributions`; no build or CI wiring of package validation exists beyond
+the test-only P8 contract test; no startup registration gate exists;
+third-party packages are not admitted; nothing returns `executable: true` and
+an admission never means safe, registered, installed, activated, authorized,
+entitled or executable; validation is local only (remote CI billing-blocked,
+run `50984626379`); the gate has never admitted a real built artefact with real
+trust material. The exit authorizes no code, key, secret, ceremony, deployment,
+migration, manifest change, dependency, workflow or CI change and does not open
+Level D by itself (blueprint §23 also requires C approved and an ADR-0006
+durable mechanism selection, which is unresolved). Documentation only: no test
+count changes (405 backend unit, architecture and contract tests and 8 packaged
+tests; 406/406 root tool suite; 124 frontend tests locally) and local
+documentation validation 0 errors (123 documents, 1622 links, 12 diagrams).
 
 ### L08 activation decisions — recorded 2026-12-08
 

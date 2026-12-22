@@ -7,6 +7,11 @@ The owner-delegated instruction of 2026-12-17 asked for the next batch of
 recommended design steps to be decided without blocking; it authorizes no
 code and no execution, and the Level C implementation entry remains a separate
 owner decision.
+**Level C exit:** OWNER DECISION RECORDED 2026-12-22 — option A of
+`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`: Level C is
+recorded as exited at bounded-implementation level with the named limits of
+that brief §3 (§10); no code, key, secret, ceremony, deployment, migration,
+manifest change or CI change is authorized and Level D is not opened.
 **Delivery status:** DESIGN DOCUMENT WITH EVERY SLICE OF THE §12 SKETCH
 EXECUTED (0–4). Slice 0 of
 §12 was executed on 2026-12-18 as test-only tooling under `tools/` (validators
@@ -68,8 +73,10 @@ owner-run release verification gate outside the application runtime path, and
 P7 (third-party packages) was reaffirmed as not admitted with nothing to
 implement; see the P4, P5, P1, P6 and P7 execution records after the P2
 record. No further preparation remains: the ten post-sketch preparations
-P1–P10 are executed or reaffirmed, and a separate owner decision is still
-needed for Level C exit evidence.
+P1–P10 are executed or reaffirmed; the exit decision brief of 2026-12-22
+(`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`) records
+the owner decision of the same day (option A: bounded-implementation exit with
+the named limits of that brief §3).
 **Status:** `À CONCEVOIR` for every contract below except the bounded slices 1,
 2, 3 and 4 implementation of §2, §3 (registration and read-only query port),
 §4, §5, §6 (read-only compatibility evaluation), §8 (pure provenance
@@ -77,7 +84,10 @@ verification, not enforced at registration and enforced only by the owner-run
 release verification gate of §12), §9 (pure package validation) and the startup
 validation and bounded inert projection of §7; nothing in this document is
 `EXISTANT` or
-`DOCUMENTÉ` beyond this design text, and Level C is not exited.
+`DOCUMENTÉ` beyond this design text. Level C exit is recorded on 2026-12-22 at
+bounded-implementation level with the named limits of the exit decision brief
+§3 (owner decision, option A; §10), and the eight contracts stay `À CONCEVOIR`
+as full contracts.
 **Authority:** ADR-0029, ADR-0030, ADR-0032, ADR-0034, blueprint §23,
 extension contract register §11.
 
@@ -389,33 +399,47 @@ checks, and what a successful validation does not mean.
 | Trust boundary | §8 | SLICE 4 BOUNDED VERIFICATION 2026-12-19 — pure read-only `ProvenanceVerifier` over caller-supplied facts (detached Ed25519 through the JDK, derived domain-separated statement, caller-supplied anchors); P3 offline release signing tool executed 2026-12-21 (§12) with public verification vectors checked by the Java verifier; P2 platform anchor file and offline anchor validator executed 2026-12-21 (§12) with the committed anchor file empty; P4, P5, P1 and P6 executed 2026-12-21 (§12) as one owner-run release verification gate (`com.authoritypro.release.ReleaseVerificationGate`) outside the application runtime path that observes the artefact digest from its bytes and admits a releasable artefact only on `VERIFIED` with no `PROVENANCE_ROLLBACK`, with §8 amended in ADR-0035 §4 ("not registered" read as "not admitted into a releasable artefact"); no real anchor, no real key, no signature, no startup wiring; full contract `À CONCEVOIR` |
 | Technical package validation | §9 | SLICE 3 BOUNDED VALIDATOR 2026-12-19 — pure `TechnicalPackageValidator` returning `PASS`/`REJECT` with bounded codes; no build/CI wiring, no installation, activation or grant; P8 test-only compiled-manifest contract test executed 2026-12-21 (§12); full contract `À CONCEVOIR` |
 
-Level C is **not exited**: slice 0 (test-only tooling) and slices 1–2 (bounded
-descriptors/registration and read-only dependency/lifecycle evaluation inside
-`runtime`) exist on 2026-12-18, and slices 3 (read-only compatibility
-evaluation and technical package validation logic inside `runtime`) and 4
-(pure provenance verification logic inside `runtime`) exist on 2026-12-19, but
-trust enforcement at registration, a wired trust anchor source, a build/CI-wired
-package check beyond the test-only compiled-manifest contract test of P8
-(2026-12-21), a packaged tuple resource and the remaining Level C exit
-evidence do not exist (UI contributions are projected as inert metadata since
-P10 on 2026-12-21, with no loader and no route opening; the offline release
-signing tool exists since P3 on 2026-12-21, with no real key, anchor,
-signature or signed artefact; the platform anchor file and its offline
-validator exist since P2 on 2026-12-21, with the file deliberately empty and
-no key ceremony; since the chained P1–P7 go on 2026-12-21 an owner-run release
-verification gate outside the application runtime path observes the artefact
-digest and admits only a `VERIFIED` statement with no rollback against a
-ledger, with owner approval records under `release/approvals/`, while no
-startup registration gate, no real anchor, key, signature or signed artefact
-exists); Level C exit evidence
-in code stays unmet
-and the exit stays a separate owner decision.
+**Level C exit record (owner decision 2026-12-22, option A of
+`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`): Level C is
+recorded as exited at bounded-implementation level with the named limits of the
+exit decision brief §3.** The eight blueprint §23 exit items are met as dated
+bounded implementations, offline tools and test-only validation: slice 0
+(test-only tooling) and slices 1–2 (bounded descriptors/registration and
+read-only dependency/lifecycle evaluation inside `runtime`) exist since
+2026-12-18; slices 3 (read-only compatibility evaluation and technical package
+validation logic inside `runtime`) and 4 (pure provenance verification logic
+inside `runtime`) exist since 2026-12-19; the slice 1–4 audit repair was
+executed on 2026-12-19; and the ten post-sketch preparations P1–P10 were
+executed or reaffirmed on 2026-12-21 (P8 test-only compiled-manifest contract
+test; P9 startup compatibility tuple loader with no packaged tuple resource;
+P10 inert UI contribution projection with no loader and no route opening; P3
+offline release signing tool with no real key, anchor, signature or signed
+artefact; P2 platform anchor file deliberately empty with its offline validator
+and no key ceremony; P4, P5, P1 and P6 owner-run release verification gate
+`com.authoritypro.release.ReleaseVerificationGate` outside the application
+runtime path, observing the artefact digest and admitting only a `VERIFIED`
+statement with no rollback against the ledger, with owner approval records
+under `release/approvals/`, and no startup registration gate; P7 third-party
+packages reaffirmed not admitted). The named limits carried by the exit are
+unchanged from the exit decision brief §3: trust enforcement at registration, a
+wired trust anchor source with real material, a build/CI-wired package check
+beyond the test-only P8 contract test, a packaged tuple or record resource, and
+real keys, anchors, signatures and signed artefacts do not exist; the anchor
+file, the approvals directory and the ledger are committed empty; the five
+frozen manifests carry empty `ui.contributions`; validation is local only
+(remote CI billing-blocked, run `50984626379`); nothing returns
+`executable: true`; an admission never means safe, registered, installed,
+activated, authorized, entitled or executable; the exit authorizes no code,
+key, secret, ceremony, deployment, migration, manifest change, dependency,
+workflow or CI change and does not open Level D by itself (blueprint §23 also
+requires C approved and an ADR-0006 durable mechanism selection, which is
+unresolved). The eight contracts stay `À CONCEVOIR` as full contracts.
 
 ## 11. Open items before any Level C implementation
 
 | Item | Status / owner action needed |
 |---|---|
-| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader), P10 (inert UI contribution projection without loader), P3 (offline release signing tool with public verification vectors) AND P2 (platform trust anchor file and offline anchor validator), each under its own explicit owner go, AND GIVEN 2026-12-21 IN ONE CHAINED OWNER GO FOR P4 (artefact digest observation and gate wiring), P5 (owner approval recording place), P1 (enforcement of `VERIFIED`, with the §8 amendment recorded in ADR-0035 §4), P6 (rollback and downgrade detection with bounded code `PROVENANCE_ROLLBACK`) AND P7 (third-party packages reaffirmed not admitted, nothing to implement), §12**; no further implementation scope is authorized |
+| Explicit owner go naming the Level C implementation scope (which contract first) | **GIVEN 2026-12-18 FOR SLICES 0 (test-only tooling), 1 (bounded runtime descriptors and registration) AND 2 (bounded read-only dependency and lifecycle evaluation, §12); GIVEN 2026-12-19 FOR SLICE 3 (bounded read-only compatibility evaluation and pure package validation, §12) AND FOR SLICE 4 (bounded pure provenance verification with ephemeral in-memory test keys only, §12); GIVEN 2026-12-21 FOR P8 (test-only contract test), P9 (bounded runtime tuple loader), P10 (inert UI contribution projection without loader), P3 (offline release signing tool with public verification vectors) AND P2 (platform trust anchor file and offline anchor validator), each under its own explicit owner go, AND GIVEN 2026-12-21 IN ONE CHAINED OWNER GO FOR P4 (artefact digest observation and gate wiring), P5 (owner approval recording place), P1 (enforcement of `VERIFIED`, with the §8 amendment recorded in ADR-0035 §4), P6 (rollback and downgrade detection with bounded code `PROVENANCE_ROLLBACK`) AND P7 (third-party packages reaffirmed not admitted, nothing to implement), §12**; no further implementation scope is authorized. The Level C exit decision was recorded on 2026-12-22 (exit decision brief, option A: bounded-implementation exit with the named limits of that brief §3); it authorizes no code, key or ceremony and no further implementation scope |
 | ADR for the Level C contracts before any implementation | **WRITTEN AND ACCEPTED (design only) 2026-12-17** — `docs/adr/ADR-0035-level-c-extensibility-contracts.md` |
 | Placement and form of a runtime validator for catalogue records (03 §6.4 startup-scan pattern is the precedent) | **DECIDED AND EXECUTED 2026-12-18 (slice 1)** — `runtime.application.CatalogueRecordValidator` (fail-closed port of the reference rules), fed by `runtime.infrastructure.registry.ClasspathCapabilityRegistryLoader` scanning `classpath*:authority-pro/catalogue-records/*.json` and wired by `CapabilityRegistryConfiguration`; no schema file, no packaged record resource |
 | Placement and form of the read-only availability query port (03 §6.2) | **DECIDED AND EXECUTED 2026-12-18 (slice 2)** — internal Java-level port `runtime.application.CapabilityReadModel` (resolve, explain, list views) wired as `@Bean capabilityReadModel` in `CapabilityRegistryConfiguration`; no HTTP endpoint, no cache, no grant |
@@ -470,8 +494,11 @@ verification gate outside the application runtime path was executed for P4,
 P5, P1 (with its §8 amendment recorded in ADR-0035 §4) and P6 in that
 dependency order, and P7 was reaffirmed not admitted with nothing to implement
 (see the P4, P5, P1, P6 and P7 execution records after the P2 one). All ten
-preparations P1–P10 are now executed or reaffirmed; Level C is not exited and
-the eight contracts stay `À CONCEVOIR` as full contracts.
+preparations P1–P10 are now executed or reaffirmed; Level C was still not
+exited at that point and the eight contracts stay `À CONCEVOIR` as full
+contracts. The owner decision of 2026-12-22 (option A of the exit decision
+brief) then recorded Level C as exited at bounded-implementation level with
+the named limits of the brief §3 (see the exit record in §10).
 
 | Slice | Scope | Notes |
 |---|---|---|
@@ -1542,9 +1569,10 @@ the eight contracts stay `À CONCEVOIR` as full contracts.
   unit/architecture/contract tests (397 before; 8 new) and 8 packaged tests,
   Spotless, JaCoCo and architecture tests green; the local tool suite stays
   406/406 tool tests (no `tools/` change); validation is local only (remote
-  CI billing-blocked on 2026-12-21). Level C is not exited, the eight contracts
-  stay `À CONCEVOIR` as full contracts, and the exit remains a separate owner
-  decision.
+  CI billing-blocked on 2026-12-21). Level C exit was recorded on 2026-12-22
+  (owner decision, option A of the exit decision brief: bounded-implementation
+  level with the named limits of that brief §3), and the eight contracts stay
+  `À CONCEVOIR` as full contracts.
 - **Forbidden in every slice:** hot-loaded code (ADR-0008), script or DSL
   execution (ADR-0009), a second durable mechanism while ADR-0006 is
   unresolved, any change to manifest `0.1.0`, the five roots, the single edge,
@@ -1552,8 +1580,10 @@ the eight contracts stay `À CONCEVOIR` as full contracts.
   at V1), and any grant from a record, registry entry or package.
 - **Gate per slice:** separate explicit owner go naming the slice; local
   evidence recorded before the next slice is proposed.
-- **Exit:** blueprint §23 Level C exit evidence stays unmet until a slice
-  delivers it; this sketch is not exit evidence.
+- **Exit:** blueprint §23 Level C exit evidence stayed unmet until the owner
+  decision of 2026-12-22 recorded the exit at bounded-implementation level with
+  the named limits of the exit decision brief §3 (§10); this sketch is not
+  exit evidence.
 
 **Slice 1–4 audit repair (owner instruction 2026-12-19, no new scope).** Under
 the owner instruction to audit everything, fix and repair it, the classes of
@@ -1673,8 +1703,12 @@ artefact, no key ceremony, no private key handling, no startup registration
 gate, no runtime enforcement, no runtime writing, no new dependency, HTTP
 endpoint, health indicator, schema file, migration, packaged resource,
 workflow change, Maven plugin or CI wiring, and no manifest content change.
-Level C is not exited and the eight contracts stay `À CONCEVOIR` as full
-contracts; the exit stays a separate owner decision.
+The Level C exit (owner decision 2026-12-22, option A of
+`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`) is recorded
+at bounded-implementation level with the named limits of that brief §3; it
+authorizes no code, key, secret, ceremony, deployment, migration, manifest
+change or CI change and does not open Level D by itself. The eight contracts
+stay `À CONCEVOIR` as full contracts.
 
 ## Related documents
 

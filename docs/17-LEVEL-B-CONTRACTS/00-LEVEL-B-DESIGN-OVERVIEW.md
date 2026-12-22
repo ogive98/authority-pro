@@ -32,8 +32,12 @@ evaluation and pure technical package validation inside the same root,
 presence-only provenance, no wiring) and slice 4 (pure read-only provenance
 verification inside the same root, no wiring, no trust anchor shipped) were
 executed on 2026-12-19; see
-`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12. Level C is
-not exited and no further implementation scope is authorized. The frozen eleven-field module
+`docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12. Level C was
+still not exited at that point and no further implementation scope is
+authorized; the owner decision of 2026-12-22 (option A of the exit decision
+brief `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`) later
+recorded Level C as exited at bounded-implementation level with the named
+limits of the brief §3 and authorizes nothing further. The frozen eleven-field module
 manifest `0.1.0` and its schema are untouched (schema SHA-256 unchanged).  
 **Validation status:** `npm run check:docs` green and `npm test` 370/370
 passing locally on 2026-12-17, including 33 Level C tests. All eight inert
@@ -104,8 +108,10 @@ under a separate explicit owner go naming slice 3, bounded read-only
 compatibility evaluation and pure technical package validation were executed
 inside the same root, followed on the same day, under a separate explicit
 owner go naming slice 4, by bounded pure provenance verification inside the
-same root. Level C is still not exited and no further implementation scope is
-authorized
+same root. Level C was still not exited at that point (the owner decision of
+2026-12-22, option A of the exit decision brief, later recorded it as exited at
+bounded-implementation level with the named limits of the brief §3) and no
+further implementation scope is authorized
 (see `docs/18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md` §12).
 
 ## 4. Binding invariants (unchanged by this package)
@@ -145,7 +151,7 @@ exit record is in §3.
 | Compatibility tuple record format and evidence location | 04 §4.1 | **DECIDED (design only, owner-delegated) 2026-12-17**: immutable tuple record fields, exact versions only, conflicting records fail closed `CONTRACT_INCOMPATIBLE`, absence means untested; evidence stays in release evidence outside the record; read-only evaluation over caller-supplied tuple facts was executed in Level C slice 3 (2026-12-19), no tuple file or loader exists |
 | Deprecation window and migration-plan record format | 04 §4.2 | **DECIDED (design only, owner-delegated) 2026-12-17**: at least 180 days and at least one providing-module minor release, whichever ends later; migration-plan record format fixed; removal only at the next major with a migration plan |
 | Envelope refinement of ADR-0030 §5 (identity fields added) | 01 §3 | **Confirmed as design baseline 2026-12-17** (blueprint Identity fields added) |
-| Level B exit | §3 | **RECORDED 2026-12-17 at design level only (owner-delegated)** — no code, no runtime artifact, no Level C implementation approval; bounded Level C slices 0–2 were later executed on 2026-12-18 and slices 3–4 on 2026-12-19 under separate explicit owner goes, Level C is not exited |
+| Level B exit | §3 | **RECORDED 2026-12-17 at design level only (owner-delegated)** — no code, no runtime artifact, no Level C implementation approval; bounded Level C slices 0–2 were later executed on 2026-12-18 and slices 3–4 on 2026-12-19 under separate explicit owner goes, Level C was still not exited at that date; the Level C exit was recorded 2026-12-22 at bounded-implementation level (owner decision, option A of the exit decision brief, named limits §3) |
 
 Design-only preparation, measurement and decisions of 2026-12-17: the spike
 was executed once as a local read-only measurement and its result recorded in

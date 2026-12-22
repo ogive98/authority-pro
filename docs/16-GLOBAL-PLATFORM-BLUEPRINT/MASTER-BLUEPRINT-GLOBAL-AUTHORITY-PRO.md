@@ -693,7 +693,7 @@ the owner declares Level A closed.
 |---|---|---|---|---|
 | A | Protect and qualify the Foundation | Existing approvals | Foundation closure: H09 decision executed or formally re-scoped, real-volume acceptance, Standard/PITR position, X-01 resolution | OPEN; H09 deferred |
 | B | Universal contracts and metadata | A closed or owner-authorized contract-only work | Approved catalogue schema, UCC, registry ownership, dependency and compatibility rules; inert technical fixtures validated | EXIT RECORDED AT DESIGN LEVEL ONLY (2026-12-17, owner-delegated); no code authorized |
-| C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | NOT STARTED IN CODE; contract design prepared design-only (2026-12-17) |
+| C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | BOUNDED SLICES 0–4 AND P1–P10 EXECUTED (2026-12-18/21); EXIT RECORDED 2026-12-22 AT BOUNDED-IMPLEMENTATION LEVEL (owner decision, option A of the exit decision brief); the eight contracts stay full-contract to be designed, no real trust material, not opened for D |
 | D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | NOT STARTED |
 | E | Authority Studio and builders | D approved | Valid artifact generation, validation, preview/simulation, publication approval, traceability | NOT STARTED |
 | F | AI and agents | E approved; AI Gateway and tool authorization contracts | Provider abstraction, tool discovery, configurator, agent builder/runtime, governance and metering | NOT STARTED |
@@ -727,9 +727,16 @@ provenance, no tuple loader, no build or CI wiring and no grant. Also on
 read-only provenance verification over caller-supplied facts inside the same
 root (detached Ed25519 signature through the JDK, caller-supplied trust
 anchors, none shipped), with no wiring, no real key, no signing tool and no
-grant. Level C is not exited; trust enforcement at registration, the trust
-anchor source, UI contribution loading, the tuple loader and build or CI
-wiring remain not started and not authorized.
+grant. Level C was still not exited at that point; trust enforcement at
+registration, the trust anchor source, UI contribution loading, the tuple
+loader and build or CI wiring remained not started and not authorized. The
+owner decision of 2026-12-22 (option A of
+`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`) later
+recorded Level C as exited at bounded-implementation level with the named
+limits of the brief §3: the eight contracts stay `À CONCEVOIR` as full
+contracts, no real key, anchor, signature or signed artefact exists, the exit
+authorizes no code, key, ceremony, deployment, migration, manifest change or
+CI change, and Level D is not opened by it.
 
 ## 24. Acceptance criteria
 

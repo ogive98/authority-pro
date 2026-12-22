@@ -1,10 +1,12 @@
 # Level C exit — owner decision brief
 
-**Decision status:** PREPARED 2026-12-22 for a separate owner decision — no option
-is chosen here, no owner choice is recorded and every option of §4 stays open.
+**Decision status:** OWNER DECISION RECORDED 2026-12-22 — option A: Level C is
+recorded as exited at bounded-implementation level with the named limits of §3
+(see the owner decision at the end of §4); options B and C stay unselected.
 **Delivery status:** PREPARED from dated evidence only. No code, key ceremony,
 real key, anchor, signature, signed artefact, approval record, ledger entry,
-database, container, migration or CI action was performed for this brief.
+database, container, migration or CI action was performed for this brief or for
+the decision.
 **Document validation status:** local documentation validation green after this
 brief was added (0 errors); validation is local only, the remote CI stays
 billing-blocked (see §2).
@@ -25,7 +27,8 @@ further implementation scope is authorized (§11), that its plan sketch is not
 exit evidence (§12, "Exit") and that Level C is not exited with the eight
 contracts staying `À CONCEVOIR` as full contracts (§10, §13; ADR-0035 §4, §7).
 This brief states what is established, what is missing, the options and a
-recommendation. It takes no decision and authorizes nothing.
+recommendation. This brief takes no decision by itself and authorizes nothing;
+the owner decision recorded 2026-12-22 adopts its option A (§4).
 
 ## 2. What is established per blueprint exit item
 
@@ -126,17 +129,38 @@ trust material or full contract texts as exit evidence, in which case the owner
 names the exact tranche (the gate end-to-end run of (a) is the most direct
 missing evidence). Option C is not supportable today.
 
-## 5. What the exit record would need to state
+**Owner decision (2026-12-22): Option A — Level C is recorded as exited at
+bounded-implementation level with the named limits of §3.** The decision
+follows this brief, cites the dated evidence of §2 and carries the ten named
+limits of §3 unchanged: the eight contracts stay `À CONCEVOIR` as full
+contracts; no real key, anchor, signature or signed artefact exists (the anchor
+file, the approvals directory and the ledger are committed empty; no key
+ceremony occurred; key custody stays open); no packaged catalogue record or
+compatibility tuple resource exists; the five frozen manifests carry empty
+`ui.contributions`; no build or CI wiring of package validation exists beyond
+the test-only P8 contract test; no startup registration gate exists;
+third-party packages are not admitted; nothing returns `executable: true` and
+an admission never means safe, registered, installed, activated, authorized,
+entitled or executable; validation is local only (remote CI billing-blocked,
+run `50984626379`); and the gate has never admitted a real built artefact with
+real trust material. The exit authorizes no code, key, secret, ceremony,
+deployment, migration, manifest change, dependency, workflow or CI change and
+does not open Level D by itself (blueprint §23 also requires C approved and an
+ADR-0006 durable mechanism selection, which is unresolved).
 
-If the owner chooses an option, the record should give the chosen option and
-date, cite the dated evidence and the named limits of §3, restate that no code,
+## 5. Where the exit record is written
+
+The owner decision of 2026-12-22 (option A, §4) is recorded with its date, the
+dated evidence of §2, the named limits of §3 and the statement that no code,
 key, secret, deployment, migration, manifest change or CI change is authorized
-by the exit itself, and be written in the Level C contract design (header and
-§10), ADR-0035 §4/§7, the closure decision brief, `README.md`,
-`docs/15-FOUNDATION-9.5/CURRENT-STATE.md`, the implementation evidence matrix
-and `docs/README.md`. Until the owner records a choice, this brief changes no
-status: Level C stays not exited, the eight contracts stay `À CONCEVOIR` and
-no further implementation scope is authorized.
+by the exit itself, in the Level C contract design (header, §10, §11, §12 and
+§13), ADR-0035 (header, §4 and §7), the closure decision brief (item 29),
+`README.md`, `docs/15-FOUNDATION-9.5/CURRENT-STATE.md`, the implementation
+evidence matrix and `docs/README.md`. The exit does not open Level D by itself
+(blueprint §23 also requires an ADR-0006 durable mechanism selection, which is
+unresolved). Before this decision, this brief changed no status: Level C stayed
+not exited, the eight contracts stayed `À CONCEVOIR` and no further
+implementation scope was authorized.
 
 ## 6. What this brief does not authorize
 

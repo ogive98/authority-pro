@@ -185,12 +185,13 @@ were recorded on 2026-12-19 in §12 of the design for the subjects left open
 records, rollback detection, third-party packages, build wiring, tuple loader,
 UI contribution loading). All ten preparations P1–P10 are executed or
 reaffirmed since 2026-12-21 and no further implementation scope is authorized;
-the Level C exit decision brief prepared 2026-12-22 states the established
-evidence, the gaps and the owner options — no choice is recorded and Level C
-is not exited.
+the owner decision of 2026-12-22 (option A of the Level C exit decision brief)
+records Level C as exited at bounded-implementation level with the named limits
+of the brief §3 — the eight contracts stay `À CONCEVOIR` as full contracts, no
+real trust material exists and Level D is not opened.
 
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
-- [Level C exit decision brief — prepared 2026-12-22, owner choice pending](18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md)
+- [Level C exit decision brief — owner decision recorded 2026-12-22](18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md)
 
 ## Templates and fixtures
 

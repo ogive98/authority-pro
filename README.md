@@ -34,7 +34,11 @@ correction and the H04 attempt-admission edge. Run 47509419764 at `058bedd` then
 passed all five jobs on 2026-12-05 with 257 + 8 and the reconciled documents, so it
 qualifies them and the earlier local audit-integrity and backup corrections. The Angular application
 passes 124 unit tests, also run in those checks. Authenticated browser journeys
-remain local-only.
+remain local-only. Level C is recorded as exited at bounded-implementation
+level with the named limits of `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`
+§3 (owner decision 2026-12-22, option A); the eight contracts stay
+`À CONCEVOIR` as full contracts, no real key, anchor, signature or signed
+artefact exists and Level D is not opened.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),

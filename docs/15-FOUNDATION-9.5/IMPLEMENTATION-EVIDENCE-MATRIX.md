@@ -537,6 +537,28 @@ in some documents; the drift is recorded in the
   before), Spotless, JaCoCo and architecture tests green; validation is local
   only (remote CI billing-blocked on 2026-12-21); all ten preparations P1–P10
   are executed or reaffirmed and Level C is not exited.
+- Level C exit decision, recorded 2026-12-22 (documentation only, no new scope):
+  option A of the prepared brief
+  `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md` — Level C
+  is recorded as exited at bounded-implementation level with the named limits
+  of the brief §3 (the eight blueprint §23 exit items met as dated bounded
+  implementations, offline tools and test-only validation; every slice 0–4,
+  the slice 1–4 audit repair and the ten post-sketch preparations P1–P10
+  executed or reaffirmed). Named limits carried unchanged: the eight contracts
+  stay `À CONCEVOIR` as full contracts; no real key, anchor, signature or
+  signed artefact exists (anchor file `release/trust-anchors.json`, approvals
+  directory `release/approvals/` and ledger `release/release-ledger.json`
+  committed empty; no key ceremony; key custody stays open); no packaged
+  catalogue record or compatibility tuple resource exists; the five frozen
+  manifests carry empty `ui.contributions`; no build or CI wiring of package
+  validation exists beyond the test-only P8 contract test; no startup
+  registration gate exists; third-party packages are not admitted; nothing
+  returns `executable: true`; validation is local only (remote CI
+  billing-blocked, run `50984626379`); the gate has never admitted a real built
+  artefact with real trust material. The exit authorizes no code, key, secret,
+  ceremony, deployment, migration, manifest change or CI change and does not
+  open Level D by itself. Documentation only: no test count changes; local
+  documentation validation 0 errors.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

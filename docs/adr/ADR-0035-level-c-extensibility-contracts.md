@@ -21,11 +21,24 @@ tuple facts (`CompatibilityEvaluator`) and pure technical package validation
 adds, still inside the existing `runtime` root only and with no wiring, pure
 read-only provenance verification over caller-supplied facts
 (`ProvenanceVerifier`: detached Ed25519 signature through the JDK,
-caller-supplied trust anchors, none shipped). No trust enforcement at
-registration, trust anchor, real key, signing tool, UI route loader, lifecycle
-executor, HTTP surface, cache, build or CI wiring, grant or packaged catalogue
-record resource exists; every slice of the plan sketch is executed; all eight
-contracts stay `À CONCEVOIR` as full contracts and Level C is not exited.  
+caller-supplied trust anchors, none shipped). Post-sketch preparations P1–P10
+were then executed or reaffirmed on 2026-12-21: offline release signing tool
+and public verification vectors (P3), empty platform trust anchor file and
+read-only anchor validator (P2), owner-run release verification gate outside
+the application runtime path with owner approval records and release ledger
+and bounded code `PROVENANCE_ROLLBACK` (P4, P5, P1, P6), third-party packages
+reaffirmed not admitted (P7), test-only compiled-package contract test (P8),
+startup compatibility tuple loader with no packaged tuple resource (P9) and
+inert UI contribution projection with no loader (P10). No trust enforcement at
+registration, real key, anchor, signature or signed artefact, UI route loader,
+lifecycle executor, cache, grant or packaged catalogue record or compatibility
+tuple resource exists; the anchor file, the approvals directory and the ledger
+are committed empty; every slice of the plan sketch and every preparation
+P1–P10 are executed or reaffirmed; all eight contracts stay `À CONCEVOIR` as
+full contracts. Level C exit is recorded at bounded-implementation level on
+2026-12-22 (owner decision, option A of
+`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`) with the
+named limits of that brief §3.  
 **Proposal date:** 2026-12-17.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; owner-delegated
@@ -123,8 +136,8 @@ authorization authority; Audit remains the single critical-audit owner.
 
 - Level C has an accepted design baseline to implement from when the owner
   gives a separate explicit go naming the Level C implementation scope.
-- Level C remains **not exited**; nothing in this ADR or in the design document
-  is exit evidence in code. Bounded slices 0 (test-only tooling), 1 (runtime
+- Until the owner decision of 2026-12-22 below, Level C remained **not exited**;
+  nothing in this ADR or in the design document is exit evidence in code. Bounded slices 0 (test-only tooling), 1 (runtime
   catalogue-record validator and capability registration projection inside the
   existing `runtime` root), 2 (read-only dependency evaluation, lifecycle
   plan evaluation and internal read-only query port inside the existing
@@ -150,6 +163,22 @@ authorization authority; Audit remains the single critical-audit owner.
   §8 amendment above) and P6 (rollback and downgrade detection with bounded
   code `PROVENANCE_ROLLBACK`) were executed in that order, and P7 (third-party
   packages) was reaffirmed as not admitted with nothing to implement.
+- **Level C exit (owner decision 2026-12-22, option A of
+  `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`):** Level C
+  is recorded as exited at bounded-implementation level with the named limits of
+  the brief §3: the eight blueprint §23 exit items are met as dated bounded
+  implementations, offline tools and test-only validation; the eight contracts
+  stay `À CONCEVOIR` as full contracts; no real key, anchor, signature or signed
+  artefact exists (anchor file, approvals directory and ledger committed empty;
+  no key ceremony; key custody open); no packaged catalogue record or
+  compatibility tuple resource exists; the five frozen manifests carry empty
+  `ui.contributions`; no build or CI wiring beyond the test-only P8 contract
+  test; no startup registration gate; third-party packages not admitted (P7);
+  nothing returns `executable: true`; validation is local only (remote CI
+  billing-blocked, run `50984626379`). The exit authorizes no code, key, secret,
+  ceremony, deployment, migration, manifest change, dependency, workflow or CI
+  change and does not open Level D by itself (ADR-0006 durable mechanism
+  unresolved).
 - Any deviation from the baseline during a future implementation requires a
   new ADR or an explicit amendment recorded here.
 - The design open items stay tracked in the Level C contract design §11 (owner
@@ -598,3 +627,29 @@ resource, workflow change, Maven plugin or CI wiring; the anchor file, the
 approvals directory and the ledger stay outside the packaged artefact and
 nothing reads them at startup; Level C is not exited and the eight contracts
 stay `À CONCEVOIR` as full contracts.
+
+**Level C exit decision (owner decision 2026-12-22, option A).** After the
+Level C exit decision brief was prepared on 2026-12-22
+(`docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`), the owner
+adopted its recommended option A: Level C is recorded as exited at
+bounded-implementation level with the named limits of the brief §3 — the eight
+blueprint §23 exit items are met as dated bounded implementations, offline
+tools and test-only validation; every slice 0–4, the slice 1–4 audit repair and
+the ten post-sketch preparations P1–P10 are executed or reaffirmed. Named
+limits carried unchanged: the eight contracts stay `À CONCEVOIR` as full
+contracts; no real key, anchor, signature or signed artefact exists (anchor
+file `release/trust-anchors.json`, approvals directory `release/approvals/` and
+ledger `release/release-ledger.json` committed empty; no key ceremony; key
+custody stays open); no packaged catalogue record or compatibility tuple
+resource exists; the five frozen manifests carry empty `ui.contributions`; no
+build or CI wiring of package validation exists beyond the test-only P8
+contract test; no startup registration gate exists; third-party packages are
+not admitted (P7, Level H); nothing returns `executable: true` and an admission
+never means safe, registered, installed, activated, authorized, entitled or
+executable; validation is local only (remote CI billing-blocked, run
+`50984626379`); and the gate has never admitted a real built artefact with real
+trust material. The exit authorizes no code, key, secret, ceremony, deployment,
+migration, manifest change, dependency, workflow or CI change and does not open
+Level D by itself (blueprint §23 also requires C approved and an ADR-0006
+durable mechanism selection, which is unresolved). Documentation only: no test
+count changes; local documentation validation is green.
