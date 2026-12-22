@@ -32,7 +32,7 @@ contract-type capability fixture and ten control-plane audit contract tests;
 successful with `gh run watch` on 2026-12-04; it predates the local session-lifetime
 correction and the H04 attempt-admission edge. Run 47509419764 at `058bedd` then
 passed all five jobs on 2026-12-05 with 257 + 8 and the reconciled documents, so it
-qualifies them and the earlier local audit-integrity and backup corrections. Foundation run 51019274143 at `361271b` passed all five jobs on 2026-12-22, confirmed with `gh run watch --exit-status`, including the restored frontend coverage gate. The Angular application
+qualifies them and the earlier local audit-integrity and backup corrections. Foundation run 51019274143 at `361271b` passed all five jobs on 2026-12-22, confirmed with `gh run watch --exit-status`, including the restored frontend coverage gate; run 51052070837 at `bf1ab1e` then passed all five jobs on 2026-12-22 (attempt 2 after a transient Maven download failure in the backend job), qualifying the pinned PostgreSQL 16.16 local re-creation record. The Angular application
 passes 137 unit tests across 18 files, also run in those checks, with the coverage
 gate enforced locally and in CI. Authenticated browser journeys
 remain local-only. Level C is recorded as exited at bounded-implementation

@@ -580,7 +580,9 @@ in some documents; the drift is recorded in the
   unchanged (report `tmp/l03/verification.json`, 2026-12-22T11:38:41.854Z); the
   main database remains on Flyway V1 with its four empty technical tables
   (read-only counts 0/0/0/0) and no main migration was run; root tool suite
-  406/406. Named limit: local Node remains 24.19.0.
+  406/406. Named limit: local Node remains 24.19.0. Remote verification: CI
+  run 51052070837 at `bf1ab1e` passed all five jobs on 2026-12-22 (attempt 2,
+  after a transient Maven download failure in the backend job).
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

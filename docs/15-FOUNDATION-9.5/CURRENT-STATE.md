@@ -737,7 +737,11 @@ Flyway V1 (`tenancy foundation`) and its four empty technical tables
 replayed. Root tool suite 406/406 green; documentation validation 0 errors
 (125 documents, 1624 links, 12 diagrams). Named limit carried: local Node
 remains 24.19.0 below the pinned `engines` `>=24.24.0 <25`, which is an
-owner-side toolchain upgrade.
+owner-side toolchain upgrade. Remote verification: Foundation run 51052070837
+at `bf1ab1e` passed all five jobs on 2026-12-22 (confirmed with
+`gh run watch --exit-status` and `gh run view`); the first attempt failed only
+in the backend job because `wget` could not fetch the Maven 3.9.16
+distribution from repo.maven.apache.org, and rerunning the failed jobs passed.
 
 ### L08 activation decisions — recorded 2026-12-08
 
