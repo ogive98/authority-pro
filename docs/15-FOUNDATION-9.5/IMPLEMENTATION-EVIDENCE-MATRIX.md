@@ -695,7 +695,8 @@ in some documents; the drift is recorded in the
   browser-untested and the Button, Input, Table, Tenant selector, Navigation,
   Dialog and Status contracts remain unimplemented. No backend, dependency,
   schema, migration, container or database change; the main database stays at
-  V1; `frontend/package-lock.json` unchanged.
+  V1; `frontend/package-lock.json` unchanged. Remote verification: CI run
+  51290743032 at `cf60bea` passed all five jobs on 2026-12-23.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

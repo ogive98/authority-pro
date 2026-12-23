@@ -69,6 +69,8 @@ proposal where they differ from the tokens already in service):
   `app/ui/charts`; overall 93.08% statements, 85.15% branches, 99.56% functions,
   94.84% lines) and `npm run build` green. No backend, schema, migration,
   dependency, container or database change; the main database stays at V1.
+  Remote verification: CI run 51290743032 at `cf60bea` passed all five jobs on
+  2026-12-23.
 - Not demonstrated: rendered screenshots in light, dark and Arabic RTL, contrast
   measurements, zoom and target-size checks. The screenshot rule above therefore
   stays open, and the UI constitution still cannot be marked browser-tested.
