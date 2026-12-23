@@ -967,7 +967,9 @@ unimplemented and the legacy glass blur recipes are not ported (no floating
 surface consumes them yet). No backend, dependency, schema, migration,
 container or database change; the main database stays at V1;
 `frontend/package-lock.json` unchanged. Design-system and UI-constitution
-statuses updated in `docs/05-UI-PLATFORM/`; evidence matrix updated.
+statuses updated in `docs/05-UI-PLATFORM/`; evidence matrix updated. Remote
+verification: Foundation run 51301925940 at `8b4afb6` passed all five jobs on
+2026-12-23 (confirmed with `gh run watch --exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 

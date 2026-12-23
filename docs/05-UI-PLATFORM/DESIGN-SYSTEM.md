@@ -139,7 +139,8 @@ AUTHORITY project, owner instruction):
   emits `dist/frontend/browser/fonts/` with both WOFF2 files and `NOTICE.txt`.
 - Not demonstrated: no browser render of the copied fonts, palette or radii in
   light, dark and Arabic RTL, no screenshot, contrast measurement, zoom or
-  target-size check. Visual acceptance stays open.
+  target-size check. Visual acceptance stays open. Remote verification: CI run
+  51301925940 at `8b4afb6` passed all five jobs on 2026-12-23.
 
 ## Ownership, versioning and tests
 

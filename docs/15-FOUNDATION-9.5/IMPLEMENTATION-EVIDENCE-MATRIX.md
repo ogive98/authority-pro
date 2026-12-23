@@ -723,7 +723,8 @@ in some documents; the drift is recorded in the
   contracts remain unimplemented and the legacy glass blur recipes are not
   ported yet. No backend, dependency, schema, migration, container or database
   change; the main database stays at V1; `frontend/package-lock.json`
-  unchanged.
+  unchanged. Remote verification: CI run 51301925940 at `8b4afb6` passed all
+  five jobs on 2026-12-23.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like
