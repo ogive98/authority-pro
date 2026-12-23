@@ -86,7 +86,7 @@ and deployment gates remain open.
 - [Open risks and unknowns](15-FOUNDATION-9.5/OPEN-RISKS-AND-UNKNOWNs.md)
 - [Adapted Foundation 9.5 plan](15-FOUNDATION-9.5/FOUNDATION-9.5-ADAPTED-PLAN.md)
 - [Master directive Phase 0 audit and roadmap](15-FOUNDATION-9.5/MASTER-DIRECTIVE-PHASE-0-AUDIT.md)
-- [X-01 revisit brief — main database level](15-FOUNDATION-9.5/X-01-REVISIT-BRIEF.md)
+- [X-01 revisit brief — main database level (revisit update 2026-12-23, no reopening requested)](15-FOUNDATION-9.5/X-01-REVISIT-BRIEF.md)
 
 These documents record the read-only Phase 0 audit at revision `27e9b14`. The drift
 report is preserved as written; Phase 1 corrections were applied additively with

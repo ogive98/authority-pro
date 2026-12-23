@@ -282,7 +282,7 @@ the same package, with its evidence link and date.
   install were executed on 2026-12-08 after the extractor was pinned to the System32
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
-- Documentation checks pass with 0 errors: 126 documents, 1643 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 126 documents, 1645 links, 12 diagrams, plus
   406 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -384,7 +384,10 @@ the same package, with its evidence link and date.
   real-volume data. Manual backups retain the newest 30 archives per series, but
   no scheduler or timed off-host drill exists and no target is verified. The X-01
   revisit trigger is met; reopening the migration
-  decision remains an owner choice.
+  decision remains an owner choice (dated revisit update 2026-12-23: no
+  reopening is requested; option B stays in force and the main database stays
+  at V1 — the five ADR-0015 preconditions are restated with their dated state
+  in the revisit brief §7).
 - A guarded manual backup tool exists (`tools/backup-run.mjs`, npm scripts
   `backup:run`, `backup:demo` and `backup:verify`, twenty-two backup tests): `create` accepts only an
   absolute destination outside the repository, dumps `authority_pro` read-only,
@@ -584,12 +587,34 @@ On 2026-12-16 the D4 copy-rehearsal package was prepared as a protocol only — 
 
 | Decision | Question | Impact if unresolved |
 |---|---|---|
-| X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`. The P4 trigger is met; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the five preconditions and options, and option B remains in force |
+| X-01 | Migrate the main database to V5, or keep strict disposable-database operation? | Decided 2026-11-30 (ADR-0015): option B — main stays at V1, database modes refuse the main database with `MAIN_DATABASE_NOT_QUALIFIED`. The P4 trigger is met; the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) maps the five preconditions and options, and option B remains in force. Dated revisit 2026-12-23 (documentation only, no reopening requested): the five ADR-0015 preconditions are restated with their dated state in the revisit brief §7; no reopening is requested and the main database stays at V1 |
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
 | DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered under ADR-0017: gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and empty-database V1–V10 qualification; five jobs green at the qualified snapshot `058bedd` (run 47509419764). Main stays V1 and no upgrade-from-existing-data path is proven |
 | U-04 | Audit retention activation and main scope | Decided 2026-12-02 (ADR-0018): 90-day policy; qualified purges and orphan coverage exist. Owner-delegated decision 2026-12-23 (option A of the dossier prepared 2026-12-23): keep the bounded state — guarded one-shot tool on the four qualification databases and the marked copy only, main refused, no scheduler; scheduling, broader activation and main scope stay deferred until the X-01 reopening or a deployment decision; any activation remains a separate explicit owner go |
 | BKP-01 | Backup scheduling and H02 production signing key | Decided 2026-12-07 (owner-delegated): the manual 24 h cadence stays and no scheduler is built until the host-loss drill has passed; no production signing key is generated before a real-volume archive and the same drill. Provenance stays refusal-tooling only, with the key registry empty | Automation and authenticated provenance remain unproven; no RPO/RTO or provenance acceptance follows before those milestones |
+
+**X-01 revisit update — 2026-12-23 (documentation only, no reopening
+requested):** the [X-01 revisit brief](X-01-REVISIT-BRIEF.md) §7 restates the
+five ADR-0015 preconditions — restore drill of the current database into an
+isolated instance; Flyway `validate` plus a checksum audit of the migration
+chain (V1–V5 at the ADR's date, V1–V10 today); migration on a copy followed by
+the full security suite; rollback plan reviewed and timed; owner-signed
+approval referencing the Phase 2 database map — with their dated state: (1)
+same-cluster/same-host restore evidence (drill 2026-11-30, sealed main V1
+archive and off-site copy restores 2026-12-07) and the host-loss machine-B
+drill deferred under D1 option B; (2) disposable-database evidence only, never
+run against the main database; (3) local evidence on the empty V1-skeleton
+copy only (G1–G3, 2026-12-16); (4) unmet, documentation plan version 1 only
+(G4, 2026-12-16); (5) absent for any main migration. No reopening is requested
+or implied: ADR-0015 option B stays in force, the main database stays at V1,
+the `MAIN_DATABASE_NOT_QUALIFIED` guard stays, and only a separate explicit
+owner decision satisfying the five preconditions (including the signed
+approval) could change the main database level. Recorded in the revisit brief
+§7, the X-01 table row above, the open-risks register, the decision register
+and the evidence matrix. Documentation only: no code, schema, migration,
+container, database, backup, restore or drop action; no test count changes;
+documentation validation 0 errors (126 documents, 1645 links, 12 diagrams).
 
 **Level C exit decision — recorded 2026-12-22 (owner decision, option A of the
 prepared brief `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`):**
@@ -625,7 +650,7 @@ and schema state), the gaps, the candidate mechanisms, the spike protocol
 outline and the options open to the owner. No mechanism is selected, ADR-0006
 stays PROPOSED, no spike is authorized and Level D is not opened;
 documentation only, no test count changes and local documentation validation
-0 errors (126 documents, 1643 links, 12 diagrams).
+0 errors (126 documents, 1645 links, 12 diagrams).
 
 **ADR-0006 durable publication mechanism — owner decision 2026-12-22 (option
 C, defer):** the owner decided option C of the dossier §4.2: ADR-0006 stays
@@ -640,7 +665,7 @@ inputs remain the reference for a later decision; re-examination is required
 before any durable publication work. Recorded in ADR-0006, the dossier §4.3,
 the decision register, the outbox contract and the evidence matrix.
 Documentation only: no test count changes; local documentation validation
-0 errors (126 documents, 1643 links, 12 diagrams). Remote verification:
+0 errors (126 documents, 1645 links, 12 diagrams). Remote verification:
 Foundation run 51066147621 at `da96ce0` passed all five jobs on 2026-12-22
 (confirmed with `gh run watch --exit-status`).
 
@@ -701,7 +726,7 @@ files green with coverage 92.55% statements, 84.64% branches, 99.53% functions
 and 94.46% lines; `npm run lint`, `npm run format:check` and `npm run build`
 green. No product code, route, permission, manifest, schema, migration,
 dependency or backend count changed; documentation validation remains 0 errors
-(126 documents, 1643 links, 12 diagrams). Remote verification: Foundation run
+(126 documents, 1645 links, 12 diagrams). Remote verification: Foundation run
 51019274143 at `361271b` passed all five jobs on 2026-12-22 (confirmed with
 `gh run watch --exit-status`), including the frontend job's coverage gate and
 build.
@@ -727,7 +752,7 @@ manifest, container, database or deployment change; the main database stays at
 V1; local Node stays 24.19.0 and the PostgreSQL container upgrade remains
 pending a separate owner go (both resolved later on 2026-12-22 by the local
 environment and Node toolchain upgrades recorded below); documentation
-validation 0 errors (126 documents, 1643 links, 12 diagrams, 406 tool tests).
+validation 0 errors (126 documents, 1645 links, 12 diagrams, 406 tool tests).
 
 **Local environment upgrade — executed 2026-12-22 (owner-authorized bounded
 tranche):** the local `authority-pro-postgres` container was re-created on the
@@ -754,7 +779,7 @@ read-only check confirmed the main database `authority_pro` still holds only
 Flyway V1 (`tenancy foundation`) and its four empty technical tables
 (`counts=0/0/0/0`); no migration ran and `migrate-main`/`recover-main` were not
 replayed. Root tool suite 406/406 green; documentation validation 0 errors
-(126 documents, 1643 links, 12 diagrams). Named limit carried at that point:
+(126 documents, 1645 links, 12 diagrams). Named limit carried at that point:
 local Node remained 24.19.0 below the pinned `engines` `>=24.24.0 <25`;
 resolved the same day by the local Node toolchain upgrade recorded below.
 Remote verification: Foundation run 51052070837
@@ -778,7 +803,7 @@ outside the pinned `>=24.24.0 <25`, and does not list 24.24.0. Verification
 from the agent shell under Node v24.24.0 / npm 11.21.3: `C:\Program
 Files\nodejs\node.exe` reports v24.24.0 and npm 11.21.3, `engines.node`
 satisfied; root `npm ci --ignore-scripts` and `npm test` 406/406 green;
-`npm run check:docs` 0 errors (126 documents, 1643 links, 12 diagrams);
+`npm run check:docs` 0 errors (126 documents, 1645 links, 12 diagrams);
 frontend `npm ci --ignore-scripts`, `npm run lint`, `npm run format:check`,
 `npm run test:coverage` (137 tests across 18 files; coverage 92.55%
 statements, 84.64% branches, 99.53% functions, 94.46% lines, thresholds
@@ -799,7 +824,7 @@ row 14 of `MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO` and §13 of
 of ADR-0006 (option C, no mechanism selected, no spike authorized, Level D not
 opened). No code, dependency, schema, migration, manifest, container, database
 or deployment change; no test count changes; the main database stays at V1;
-documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
+documentation validation 0 errors (126 documents, 1645 links, 12 diagrams).
 Remote verification: Foundation run 51262629279 at `06eb46d` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
@@ -819,7 +844,7 @@ main database stays at V1 (no audit schema applied) and option C conflicts
 with the current no-worker/no-scheduler deferrals. No code, dependency,
 schema, migration, scheduler, service identity, container, database, backup or
 retention action; ADR-0018/0015/0022/0023/0024 unchanged; no test count
-changes; documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
+changes; documentation validation 0 errors (126 documents, 1645 links, 12 diagrams).
 Remote verification: Foundation run 51268277669 at `1c85d36` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
@@ -841,7 +866,7 @@ Recorded in the dossier section 4.1, the ADR-0018 addendum, the decision
 register, the open-risks register and the evidence matrix. Documentation
 only: no code, schema, migration, scheduler, container, database, backup or
 retention action; no test count changes; the main database stays at V1;
-documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
+documentation validation 0 errors (126 documents, 1645 links, 12 diagrams).
 Remote verification: Foundation run 51271244227 at `28e3b53` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
@@ -855,7 +880,7 @@ retention hook of the Phase 2 database ownership map (marked as the
 decided/decisions rows of the decision register. Dated baselines and
 historical observations are annotated, not rewritten. No code, schema,
 migration, container, database or retention action; no test count changes;
-documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
+documentation validation 0 errors (126 documents, 1645 links, 12 diagrams).
 Remote verification: Foundation run 51274729957 at `9be30e8` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 

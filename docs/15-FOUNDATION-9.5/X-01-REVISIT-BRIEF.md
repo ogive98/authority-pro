@@ -3,7 +3,9 @@
 **Status:** DECISION SUPPORT ONLY — 2026-11-30. No decision is taken or implied;
 [ADR-0015](../adr/ADR-0015-main-database-level.md) option B stays in force until
 the owner explicitly reopens it. This document records what changed since the ADR
-and what each option would require.
+and what each option would require. **Dated revisit update — 2026-12-23:**
+section 7 restates the five ADR-0015 preconditions and their dated state; no
+reopening is requested and option B stays in force.
 
 ## 1. Why the decision is due for review
 
@@ -86,6 +88,52 @@ does not substitute for this step and does not close
 - This brief takes no decision; only an owner decision recorded in
   [ADR-0015](../adr/ADR-0015-main-database-level.md) or a successor ADR can
   change the main database level.
+
+## 7. Dated revisit update — 2026-12-23 (documentation only, no reopening requested)
+
+This is a read-only status restatement prepared on 2026-12-23 from dated
+evidence already in the repository. **No reopening of X-01 is requested or
+implied:** [ADR-0015](../adr/ADR-0015-main-database-level.md) option B stays in
+force, the main database stays at V1, and `data-local`, `migrate-local` and
+`provision-local` keep refusing it with `MAIN_DATABASE_NOT_QUALIFIED` unless
+the disposable database is selected. Nothing here is a signed approval, a
+migration, a backup, a restore, a drop or a container/database action, and no
+main-database contact was made for it.
+
+### 7.1 The five ADR-0015 preconditions, cited
+
+ADR-0015, § "Decision (accepted 2026-11-30)", states: "Any future migration of
+the main database requires a new explicit owner decision that satisfies the
+five preconditions of the map (§7): restore drill, Flyway `validate` and
+checksum audit, migration on a copy followed by the full security suite, a
+timed rollback plan, and a signed approval." The Phase 2 database map §7 lists
+them as:
+
+1. Restore drill of the current database into an isolated instance.
+2. Flyway `validate` plus a checksum audit of V1–V5.
+3. Migration on a copy, followed by the full security suite.
+4. Rollback plan reviewed and timed.
+5. Owner-signed approval referencing this map.
+
+The migration chain has since grown from V1–V5 to V1–V10; the precondition
+keeps its meaning as a validation and checksum audit of the chain before any
+main migration.
+
+### 7.2 State of each precondition on 2026-12-23
+
+| Precondition | Dated state on 2026-12-23 |
+|---|---|
+| 1. Restore drill | Same-cluster V1 restore drill passed 2026-11-30 (dump 282 ms, restore 199 ms, catalog and Flyway equal, target dropped). The first sealed archive of the main V1 database was created and verified 2026-12-07 (16,273 bytes, local restore 232 ms), and the external-drive copy was restored four times from the same host and container (312, 223, 252, 333 ms). The host-loss machine-B drill stays deferred under D1 option B (2026-12-16); no real-volume timing and no host-loss rehearsal exists, and the ADR-0016 acceptance condition is not met |
+| 2. Flyway `validate` plus checksum audit | Green on disposable databases in CI (V1–V10 apply, checksum validation, no-op rerun); never run against the main database. On the fixed copy the V2–V10 migrate committed with ten Flyway rows confirmed read-only; a repeat count 0 and a separate `validate` were not run |
+| 3. Migration on a copy, full security suite | G1 restore, G2 migrate to V2–V10 and G3 bounded suite were executed 2026-12-16 on the marked copy `authority_pro_copy_rehearsal`; the copy is the empty V1 skeleton only — not the main database, not real volume — and is retained at V10 without a drop |
+| 4. Timed rollback plan | G4 plan version 1 was prepared 2026-12-16 as documentation only; no rollback was executed, no timed rollback record exists and there is no real-volume timing. Unmet |
+| 5. Owner-signed approval | Absent for any main migration. D4 option A (2026-12-16) keeps option B, and the 2026-12-17 bounded-closure approval covers bounded closure only, never a main-database migration |
+
+The 2026-11-30 tables in §2 above are dated evidence and are not rewritten;
+this section is the current restatement. No reopening is requested: the guard
+and the refusal rules stay, and only a separate explicit owner decision that
+satisfies the five preconditions (including the signed approval) could change
+the main database level.
 
 ## Related
 

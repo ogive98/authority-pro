@@ -714,3 +714,22 @@ demonstrations and, for option D, the ADR-0015 revisit and its five
 preconditions. Documentation only: no code, schema, migration, scheduler,
 container, database, backup or retention action; ADR-0018, ADR-0022,
 ADR-0023, ADR-0024 and ADR-0015 are unchanged.
+
+### X-01 revisit update — 2026-12-23 (documentation only, no reopening requested)
+
+Dated restatement following ADR-0015 and its revisit brief §7: the five
+preconditions remain restore drill of the current database into an isolated
+instance; Flyway `validate` plus a checksum audit of the migration chain;
+migration on a copy followed by the full security suite; rollback plan
+reviewed and timed; owner-signed approval referencing the Phase 2 database
+map. Their dated state on 2026-12-23: precondition 1 has same-cluster and
+same-host restore evidence (2026-11-30 drill, 2026-12-07 sealed main V1 archive
+and off-site copy restores) with the host-loss machine-B drill deferred under
+D1 option B; precondition 2 has disposable-database evidence only and was
+never run against the main database; precondition 3 has local evidence on the
+empty V1-skeleton copy only (G1–G3, 2026-12-16); precondition 4 is unmet
+(documentation plan version 1 only); precondition 5 is absent for any main
+migration. No reopening is requested or implied: ADR-0015 option B stays in
+force, the main database stays at V1 and the `MAIN_DATABASE_NOT_QUALIFIED`
+guard stays. Documentation only: no code, schema, migration, container,
+database, backup, restore or drop action; ADR-0015 is unchanged.
