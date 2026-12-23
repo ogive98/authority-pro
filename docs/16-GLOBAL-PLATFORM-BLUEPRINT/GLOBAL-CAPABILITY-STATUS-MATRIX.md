@@ -10,6 +10,12 @@ deferred, and the main database is at V1. No business module, builder,
 COMMANDER runtime, AI service, marketplace or universal capability registry is
 implemented.
 
+**Dated update — 2026-12-22:** the baseline remains the repository observed at
+`49d7973` on 2026-12-12. On 2026-12-22 the owner deferred durable publication
+(option C of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`): ADR-0006 stays
+PROPOSED, no mechanism is selected, no spike is authorized and Level D is not
+opened (see the FND-15 note).
+
 **Status vocabulary:** exactly one of `EXISTANT`, `DOCUMENTÉ`, `À CONCEVOIR` or
 `FUTUR`. A qualifier such as "bounded", "isolated" or "not implemented" belongs
 in Notes and never replaces the principal status.
@@ -52,7 +58,7 @@ today. A `FUTUR` module does not become authorized because it appears here.
 | FND-12 | Contract catalogue and test OpenAPI | F01 | Documentation | Runtime / contract owners | DOCUMENTÉ | [Contract catalogue](../15-FOUNDATION-9.5/phase-2/02-CONTRACT-CATALOGUE.md) | FND-02 | 13 contract minimums | Permission and audit fields required | B | Observed endpoint table predates later slices; verify before reuse |
 | FND-13 | Capability registry availability projection | F01 | Engine | Runtime + providers | À CONCEVOIR | [Module Runtime](../03-CORE/MODULE-RUNTIME.md) §12 | FND-08, FND-12 | Availability query | Discovery is not authorization | B | No live state, freshness or health implementation |
 | FND-14 | Command, query and event engine | F01 | Engine | Runtime / providers | DOCUMENTÉ | [Command/query/event contract](../03-CORE/COMMAND-QUERY-EVENT-ENGINE.md) | FND-12 | Typed envelopes | Permission and tenant context | C | NOT IMPLEMENTED |
-| FND-15 | Outbox, inbox and idempotency | F01 | Engine | Runtime | DOCUMENTÉ | [Outbox contract](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md); [ADR-0006](../adr/ADR-0006-outbox.md) | FND-14 | One durable mechanism | Tenant-scoped; no platform bypass | C | NOT IMPLEMENTED; mechanism unselected |
+| FND-15 | Outbox, inbox and idempotency | F01 | Engine | Runtime | DOCUMENTÉ | [Outbox contract](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md); [ADR-0006](../adr/ADR-0006-outbox.md) | FND-14 | One durable mechanism | Tenant-scoped; no platform bypass | C | NOT IMPLEMENTED; mechanism unselected; deferred 2026-12-22 (option C, ADR-0006 stays PROPOSED) |
 | FND-16 | Durable workflow runtime | F03 | Engine | Runtime / future COMMANDER | DOCUMENTÉ | Outbox and module-runtime contracts | FND-15 | Workflow state contract | Tenant isolation; audit correlation | D | NOT IMPLEMENTED |
 | FND-17 | Universal Application Model and visual composition | F01 | Model | Runtime / UI | DOCUMENTÉ | Module Runtime §10; UAM proposals | FND-12 | UAM dialect | Single authority per fact | B | NOT IMPLEMENTED |
 | FND-18 | Configuration engine | F01 | Engine | Runtime / tenancy owner | DOCUMENTÉ | Configuration Engine document | FND-03 | Typed scoped configuration | No secrets in metadata | B | Environment-level only |

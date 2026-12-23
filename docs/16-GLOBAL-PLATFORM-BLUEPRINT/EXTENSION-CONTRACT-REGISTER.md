@@ -405,7 +405,8 @@ requires an ADR.
    `access -> audit::attempt-admission`.
 3. The permission, tenancy, audit, session and RLS rules.
 4. The one durable mechanism rule
-   ([ADR-0006](../adr/ADR-0006-outbox.md) remains unresolved; no second log).
+   ([ADR-0006](../adr/ADR-0006-outbox.md) remains unresolved; no second log;
+   deferred 2026-12-22, option C, no mechanism selected).
 5. No arbitrary hot-loaded code
    ([ADR-0008](../adr/ADR-0008-plugin-runtime.md)).
 6. No script or DSL execution

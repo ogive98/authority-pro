@@ -6,6 +6,14 @@
 **Factual alignment:** 2026-12-05; observed boundaries and delivery following the
 approved ADR-0025 edge only.
 
+**Dated update — 2026-12-22:** the observations below are the dated 2026-12-05
+baseline and are not rewritten. Pins and delivery since then: Spring Boot 4.1.4,
+Spring Modulith 2.1.3, Angular 22.3.2, Node.js engines `>=24.24.0 <25` with local
+Node 24.24.0 / npm 11.21.3, and the dedicated `authority-pro-postgres` container
+re-created on `postgres:16.16-alpine` pinned by digest (server version `160016`);
+the main database stays at V1. Details are recorded in
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md` section 5.
+
 ## 1. Runtime topology (observed)
 
 ```mermaid

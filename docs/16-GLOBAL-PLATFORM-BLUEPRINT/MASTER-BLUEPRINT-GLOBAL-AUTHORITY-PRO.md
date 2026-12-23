@@ -290,7 +290,7 @@ accountable owner each.
 | 11 | Lifecycle Manager | Core/governance | Runtime | `DOCUMENTÉ`; no lifecycle transitions |
 | 12 | COMMANDER | Execution/automation | Future COMMANDER owner | `DOCUMENTÉ` |
 | 13 | Durable Workflow Runtime | Execution/automation | Runtime execution | `DOCUMENTÉ` |
-| 14 | Event Publication Infrastructure | Execution/automation | Runtime | `DOCUMENTÉ`; ADR-0006 unresolved |
+| 14 | Event Publication Infrastructure | Execution/automation | Runtime | `DOCUMENTÉ`; ADR-0006 unresolved (deferred 2026-12-22, option C) |
 | 15 | Worker Infrastructure | Execution/automation | Runtime | `À CONCEVOIR` |
 | 16 | Scheduler | Execution/automation | Runtime | `À CONCEVOIR` |
 | 17 | Rules Engine | Execution/automation | Future business/rule owners | `FUTUR` |

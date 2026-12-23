@@ -787,6 +787,20 @@ upgrade and the main database stays at V1. Remote verification: Foundation run
 51061231633 at `78a9c09` passed all five jobs on 2026-12-22 (confirmed with
 `gh run watch --exit-status`).
 
+**Dated status coherence annotations — 2026-12-22 (documentation only):** the
+live deployment architecture and the Foundation 9.5 dependency map now carry
+dated notes for the executed 2026-12-22 changes (pinned
+`postgres:16.16-alpine` image, server version `160016`, Node.js 24.24.0 /
+npm 11.21.3, `engines` `>=24.24.0 <25`) without rewriting their dated
+2026-11/12 baselines, and the global blueprint status documents (FND-15 of
+`GLOBAL-CAPABILITY-STATUS-MATRIX`, `PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX`,
+row 14 of `MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO` and §13 of
+`EXTENSION-CONTRACT-REGISTER`) now carry the dated 2026-12-22 owner deferral
+of ADR-0006 (option C, no mechanism selected, no spike authorized, Level D not
+opened). No code, dependency, schema, migration, manifest, container, database
+or deployment change; no test count changes; the main database stays at V1;
+documentation validation 0 errors (125 documents, 1624 links, 12 diagrams).
+
 ### L08 activation decisions — recorded 2026-12-08
 
 Owner instruction: "enregistrer les décisions D1–D5, puis lancer L08 par un premier

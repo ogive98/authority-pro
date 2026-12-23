@@ -21,6 +21,8 @@ Future Angular development on loopback will proxy API requests to Spring Boot on
 
 The separate approved local server is `authority-pro-postgres`, PostgreSQL 16.15 pinned by image digest, with `authority_pro` on `127.0.0.1:5434`. It owns its data/secrets volumes and bridge network, with 256 MiB memory, no additional container swap, 0.5 CPU and 20 database connections maximum. Runtime and migrator roles have limits of five and two connections respectively. This bounds the new workload but does not prove host-wide performance isolation.
 
+Update 2026-12-22: the owner-authorized bounded local upgrade re-created the dedicated `authority-pro-postgres` container on the pinned `postgres:16.16-alpine` image (digest `sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93`); 16.15 above is the dated initial provisioning baseline. The volumes, network, credentials and resource limits are unchanged, `environment:verify` asserts server version `160016`, and the main database stays at V1. Details are recorded in `docs/15-FOUNDATION-9.5/CURRENT-STATE.md` section 5.
+
 The old `authority-postgres` server on host port 5433 was inspected only through authorized system metadata; PUBLIC CONNECT/TEMPORARY on its database led to the explicit separate-instance choice. Its ACLs, configuration, data, volumes and lifecycle are unchanged. pgAdmin settings and all concurrent projects remain untouched. Use the guarded [environment commands](../../README.md#dedicated-local-postgresql-environment), not an unreviewed Compose invocation.
 
 ## Safe provisioning boundary

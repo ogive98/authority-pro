@@ -606,6 +606,14 @@ in some documents; the drift is recorded in the
   92.55/84.64/99.53/94.46) and build green. No repository file changed. Remote
   verification: CI run 51061231633 at `78a9c09` passed all five jobs on
   2026-12-22.
+- Dated status coherence annotations, 2026-12-22 (documentation only): dated
+  notes on the deployment architecture, the Foundation 9.5 dependency map and
+  the global blueprint status documents reflecting the executed 2026-12-22
+  changes (pinned `postgres:16.16-alpine` image, server version `160016`,
+  Node.js 24.24.0 / npm 11.21.3) and the ADR-0006 owner deferral (option C, no
+  mechanism selected, no spike authorized, Level D not opened); the dated
+  historical baselines are preserved. No test count changes; documentation
+  validation 0 errors (125 documents, 1624 links, 12 diagrams).
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

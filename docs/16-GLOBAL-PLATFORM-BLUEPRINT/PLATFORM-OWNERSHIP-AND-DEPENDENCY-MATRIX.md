@@ -8,6 +8,10 @@ and owner approval. This document resolves nothing by code.
 engine, dependency or schema is changed. The observed baseline is `main` /
 `49d7973` (2026-12-12).
 
+**Dated update — 2026-12-22:** the owner deferred durable publication (option C
+of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`); ADR-0006 stays PROPOSED, no
+mechanism is selected, no spike is authorized and Level D is not opened.
+
 **Scope:** Duplicate registries, metadata ownership, execution engines, workflow
 and scheduling responsibilities, event infrastructure, authorization
 mechanisms, AI model access, connector management, data ownership, lifecycle
@@ -39,7 +43,7 @@ Gateway, Integration and the UI platform.
 | Audit | Critical audit records, attempts, integrity, retention | Business payloads | `audit` root; V2/V9/V10; H08 |
 | Runtime | Compiled descriptors, technical inventory, validation, readiness; proposed dispatch/context | Business rules, installation | `runtime` root; L02/L06 |
 | Contracts | Versioned schemas, error model, envelopes | Storage | Manifest `0.1.0`; test OpenAPI; contract catalogue |
-| Durable work | Outbox, inbox, jobs, retries | Business effects | DEFERRED; ADR-0006 unresolved |
+| Durable work | Outbox, inbox, jobs, retries | Business effects | DEFERRED; ADR-0006 unresolved (owner deferral 2026-12-22, option C; no mechanism selected) |
 | Configuration | Typed scoped configuration and entitlements | Secret storage | PARTIAL: environment only |
 | Operations | Health, logs, metrics, diagnostics, recovery | Application data | PARTIAL: local tooling, health, backup demo |
 | Frontend | Session state, scope, inventory/audit read models, route composition | Permissions or business rules | Angular `core/*`, `features/*` |
@@ -69,7 +73,7 @@ consumer cannot independently implement the same responsibility.
 | Contract schema and compatibility | Contract owners; Runtime indexes | All consumers | Manifest `0.1.0`; contract catalogue | High: UCC could become a second contract engine |
 | Configuration and feature state | Runtime / tenancy owner for values; Access for authorization | UI, modules | Environment-level only | High: feature flag could be treated as permission |
 | Entitlement and license | Future Licensing | Runtime, marketplace, UI | Target only | High: entitlement could bypass Access |
-| Durable event publication | Runtime, one selected mechanism | COMMANDER, consumers, Integration | ADR-0006 unresolved | High: COMMANDER, outbox and event bridge could each publish |
+| Durable event publication | Runtime, one selected mechanism | COMMANDER, consumers, Integration | ADR-0006 unresolved; deferred 2026-12-22 (option C) | High: COMMANDER, outbox and event bridge could each publish |
 | Workflow definitions and orchestration | COMMANDER (future) | UI, agents, marketplace | Target only | High: Workflow Runtime/Scheduler could become a second COMMANDER |
 | Generic worker and scheduler primitives | Runtime (future) | COMMANDER, jobs | Target only | High: duplicate scheduling stores |
 | Business rules | Owning business module (future) | COMMANDER, AI, UI | No business module | High: a generic Rules Engine could absorb domain rules |
