@@ -1,0 +1,116 @@
+.chart {
+  margin: 0;
+}
+
+.chart-title {
+  margin: 0 0 var(--primitive-space-3);
+  font-size: var(--primitive-font-size-label);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.donut-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--primitive-space-4);
+}
+
+.donut {
+  flex: none;
+  inline-size: 132px;
+  block-size: 132px;
+}
+
+.donut-track {
+  stroke: var(--chart-track);
+}
+
+.donut-segment {
+  transition: stroke-dasharray var(--duration-fast) var(--ease-standard);
+}
+
+.donut-total {
+  fill: var(--text-primary);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.donut-caption {
+  fill: var(--text-tertiary);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.legend {
+  display: grid;
+  flex: 1 1 160px;
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend-item {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--primitive-space-2);
+  font-size: var(--primitive-font-size-label);
+}
+
+.swatch {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 3px;
+}
+
+.legend-label {
+  overflow: hidden;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-value {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-empty {
+  margin: 0;
+  font-size: var(--primitive-font-size-label);
+  color: var(--text-tertiary);
+}
+
+.series-1 {
+  background: var(--chart-series-1);
+  stroke: var(--chart-series-1);
+}
+
+.series-2 {
+  background: var(--chart-series-2);
+  stroke: var(--chart-series-2);
+}
+
+.series-3 {
+  background: var(--chart-series-3);
+  stroke: var(--chart-series-3);
+}
+
+.series-4 {
+  background: var(--chart-series-4);
+  stroke: var(--chart-series-4);
+}
+
+.series-5 {
+  background: var(--chart-series-5);
+  stroke: var(--chart-series-5);
+}
+
+.series-6 {
+  background: var(--chart-series-6);
+  stroke: var(--chart-series-6);
+}

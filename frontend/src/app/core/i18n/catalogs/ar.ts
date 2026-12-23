@@ -98,6 +98,12 @@ export const ar = {
     auditLink: 'عرض سجلات النطاق',
     noScope: 'لا نطاق نشط.',
     chooseScope: 'اختر نطاقًا',
+    chartResourcesTitle: 'الموارد المعلنة لكل وحدة',
+    chartResourcesAria: 'الموارد المملوكة التي تعلنها كل وحدة في الجرد المحمّل',
+    chartPermissionsTitle: 'الأذونات المعلنة لكل وحدة',
+    chartPermissionsAria: 'الأذونات التي تعلنها كل وحدة في الجرد المحمّل',
+    chartTotal: 'المجموع',
+    chartEmpty: 'لا توجد بيانات للعرض.',
   },
   inventory: {
     title: 'الجرد',

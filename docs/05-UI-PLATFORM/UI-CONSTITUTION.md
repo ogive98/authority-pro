@@ -1,7 +1,7 @@
 # UI Constitution
 
 **Decision status:** PROPOSED detailed rules; premium restrained Soft Glass D161 direction and four languages are blueprint requirements.
-**Implementation status:** NOT IMPLEMENTED; no screens have been browser-tested.
+**Implementation status:** NOT IMPLEMENTED; no screens have been browser-tested. Dated update 2026-12-23: the three-layer tokens and two SVG chart primitives are implemented and unit-tested locally (see the design system update); the browser acceptance listed below is still entirely absent, so this constitution is not marked implemented or tested.
 
 ## Purpose, scope and ownership
 

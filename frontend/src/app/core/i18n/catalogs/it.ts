@@ -99,6 +99,12 @@ export const it = {
     auditLink: 'consulta i record dell’ambito',
     noScope: 'Nessun ambito attivo.',
     chooseScope: 'Scegli un ambito',
+    chartResourcesTitle: 'Risorse dichiarate per modulo',
+    chartResourcesAria: 'Risorse detenute dichiarate da ciascun modulo dell’inventario caricato',
+    chartPermissionsTitle: 'Permessi dichiarati per modulo',
+    chartPermissionsAria: 'Permessi dichiarati da ciascun modulo dell’inventario caricato',
+    chartTotal: 'Totale',
+    chartEmpty: 'Nessun dato da rappresentare.',
   },
   inventory: {
     title: 'Inventario',

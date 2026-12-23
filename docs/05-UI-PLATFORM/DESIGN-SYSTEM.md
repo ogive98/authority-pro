@@ -1,7 +1,7 @@
 # Design System
 
 **Decision status:** PROPOSED token and component specification.
-**Implementation status:** NOT IMPLEMENTED; contrast, rendering and interaction targets unverified.
+**Implementation status:** IMPLEMENTED IN PART (2026-12-23): the three token layers and two SVG chart primitives exist in code and pass the local frontend checks; no browser review, screenshot or contrast measurement has been produced and the Button, Input, Table, Tenant selector, Navigation, Dialog and Status contracts remain unimplemented.
 
 ## Token ownership
 
@@ -41,6 +41,37 @@ Aliases must form an acyclic graph and resolve in both themes. Add tokens only w
 | Status | Text and icon, not color alone; unavailable is not healthy |
 
 Density is semantic: propose 36px compact table rows and 44px comfortable controls, subject to target size and zoom checks. Responsive behavior may scroll tables but must not hide permission/error actions or trap keyboard users.
+
+Dated update — 2026-12-23 (code implemented; the figures above remain the
+proposal where they differ from the tokens already in service):
+
+- Three layers live in `frontend/src/styles.css`: primitives (`--primitive-*`
+  palette, space, radius, font sizes, duration, easing), semantic aliases
+  (`--surface-*`, `--border-*`, `--text-*`, `--action-focus`, `--state-active`,
+  `--data-primary`, `--status-*`, `--chart-track`, `--chart-series-1..6`,
+  `--duration-fast`, `--ease-standard`)
+  and component tokens (`--panel-*`, `--control-*`, `--chip-radius`,
+  `--table-row-*`). The light theme overrides semantic aliases only; the compact
+  density overrides table row tokens only; `prefers-reduced-motion: reduce` sets
+  `--duration-fast: 0ms`. The overview page consumes the panel and control
+  tokens instead of literal values.
+- Shared UI primitives live under `frontend/src/app/ui/`. The first lot delivers
+  the chart engine: `chart-model.ts` (pure bar and donut layout, locale number
+  and share formatting) and the standalone components `app-bar-chart` and
+  `app-donut-chart` (SVG, no external dependency, visible text values plus
+  accessible labels, series palette in both themes, RTL-safe logical layout,
+  empty state when no value is positive). The overview charts only the loaded
+  inventory: owned resources and declared permissions per module; no invented
+  number is displayed and the charts are absent when the inventory is denied or
+  unavailable.
+- Local verification on 2026-12-23: frontend `npm run lint`, `npm run
+  format:check`, `npm run test:coverage` (150 tests across 21 files; 100% on
+  `app/ui/charts`; overall 93.08% statements, 85.15% branches, 99.56% functions,
+  94.84% lines) and `npm run build` green. No backend, schema, migration,
+  dependency, container or database change; the main database stays at V1.
+- Not demonstrated: rendered screenshots in light, dark and Arabic RTL, contrast
+  measurements, zoom and target-size checks. The screenshot rule above therefore
+  stays open, and the UI constitution still cannot be marked browser-tested.
 
 ## Ownership, versioning and tests
 

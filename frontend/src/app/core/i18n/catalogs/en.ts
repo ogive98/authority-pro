@@ -98,6 +98,12 @@ export const en = {
     auditLink: 'view the scope records',
     noScope: 'No active scope.',
     chooseScope: 'Choose a scope',
+    chartResourcesTitle: 'Declared resources per module',
+    chartResourcesAria: 'Owned resources declared by each module of the loaded inventory',
+    chartPermissionsTitle: 'Declared permissions per module',
+    chartPermissionsAria: 'Permissions declared by each module of the loaded inventory',
+    chartTotal: 'Total',
+    chartEmpty: 'No data to display.',
   },
   inventory: {
     title: 'Inventory',

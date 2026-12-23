@@ -98,6 +98,12 @@ export const fr = {
     auditLink: 'consulter les enregistrements de la portée',
     noScope: 'Aucune portée active.',
     chooseScope: 'Choisir une portée',
+    chartResourcesTitle: 'Ressources déclarées par module',
+    chartResourcesAria: 'Ressources détenues déclarées par chaque module de l’inventaire chargé',
+    chartPermissionsTitle: 'Permissions déclarées par module',
+    chartPermissionsAria: 'Permissions déclarées par chaque module de l’inventaire chargé',
+    chartTotal: 'Total',
+    chartEmpty: 'Aucune donnée à représenter.',
   },
   inventory: {
     title: 'Inventaire',

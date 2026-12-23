@@ -119,6 +119,7 @@ describe('OverviewPage', () => {
     expect(text).toContain('non autorisé');
     expect(text).not.toContain('Chargement de l’inventaire');
     expect(text).not.toContain('Modules compilés');
+    expect(fixture.nativeElement.querySelector('.charts')).toBeNull();
   });
 
   it('renders the real inventory once the permission is granted', () => {
@@ -135,6 +136,29 @@ describe('OverviewPage', () => {
     expect(text).toContain('runtime');
     expect(text).toContain('identity');
     expect(text).toContain('REGISTERED');
+  });
+
+  it('charts only the inventory numbers that were actually loaded', () => {
+    const { fixture } = render(
+      { ...access, permissions: [...access.permissions, INVENTORY_PERMISSION] },
+      { status: 'ready', inventory },
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    const text = element.textContent as string;
+    expect(text).toContain('Ressources déclarées par module');
+    expect(text).toContain('Permissions déclarées par module');
+    const fills = Array.from(element.querySelectorAll('app-bar-chart .bar-fill')).map(
+      (fill) => (fill as HTMLElement).style.width,
+    );
+    expect(fills).toEqual(['100%', '100%']);
+    const segments = Array.from(element.querySelectorAll('app-donut-chart .donut-segment'));
+    expect(segments).toHaveLength(2);
+    expect(element.querySelector('app-donut-chart .donut-total')?.textContent?.trim()).toBe('3');
+    const legend = Array.from(element.querySelectorAll('app-donut-chart .legend-item')).map(
+      (item) => (item.textContent ?? '').trim(),
+    );
+    expect(legend[0]).toContain('runtime');
+    expect(legend[1]).toContain('identity');
   });
 
   it('keeps an unavailable inventory honest and offers a retry', () => {

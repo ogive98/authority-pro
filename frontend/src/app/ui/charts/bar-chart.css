@@ -1,0 +1,62 @@
+.chart {
+  margin: 0;
+}
+
+.chart-title {
+  margin: 0 0 var(--primitive-space-3);
+  font-size: var(--primitive-font-size-label);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.bars {
+  display: grid;
+  gap: var(--primitive-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(72px, 30%) 1fr auto;
+  align-items: center;
+  gap: var(--primitive-space-2);
+  font-size: var(--primitive-font-size-label);
+}
+
+.bar-label {
+  overflow: hidden;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-track {
+  display: block;
+  block-size: 8px;
+  overflow: hidden;
+  background: var(--chart-track);
+  border-radius: var(--primitive-radius-pill);
+}
+
+.bar-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--data-primary);
+  border-radius: var(--primitive-radius-pill);
+  transition: width var(--duration-fast) var(--ease-standard);
+}
+
+.bar-value {
+  min-inline-size: 2ch;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.chart-empty {
+  margin: 0;
+  font-size: var(--primitive-font-size-label);
+  color: var(--text-tertiary);
+}

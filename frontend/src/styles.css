@@ -16,6 +16,18 @@
   --primitive-teal-400: #69dcc4;
   --primitive-red-400: #f0596a;
   --primitive-amber-400: #e7b35a;
+  --primitive-blue-400: #7fb2ff;
+  --primitive-violet-400: #b49cf5;
+
+  --primitive-space-2: 8px;
+  --primitive-space-3: 12px;
+  --primitive-space-4: 16px;
+  --primitive-radius-control: 8px;
+  --primitive-radius-panel: 10px;
+  --primitive-radius-pill: 999px;
+  --primitive-font-size-label: 13px;
+  --primitive-duration-fast: 120ms;
+  --primitive-ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   --surface-app: var(--primitive-ink-950);
   --surface-canvas: var(--primitive-ink-900);
@@ -33,7 +45,27 @@
   --status-info: var(--primitive-teal-400);
   --status-error: var(--primitive-red-400);
   --status-warning: var(--primitive-amber-400);
+  --chart-track: var(--primitive-ink-750);
+  --chart-series-1: var(--primitive-lime-500);
+  --chart-series-2: var(--primitive-teal-400);
+  --chart-series-3: var(--primitive-amber-400);
+  --chart-series-4: var(--primitive-red-400);
+  --chart-series-5: var(--primitive-blue-400);
+  --chart-series-6: var(--primitive-violet-400);
+  --duration-fast: var(--primitive-duration-fast);
+  --ease-standard: var(--primitive-ease-standard);
 
+  --panel-background: var(--surface-panel);
+  --panel-raised-background: var(--surface-panel-raised);
+  --panel-border: 1px solid var(--border-subtle);
+  --panel-radius: var(--primitive-radius-panel);
+  --panel-padding: var(--primitive-space-4);
+  --control-background: transparent;
+  --control-border: 1px solid var(--border-control);
+  --control-radius: var(--primitive-radius-control);
+  --control-padding-block: 6px;
+  --control-padding-inline: var(--primitive-space-3);
+  --chip-radius: var(--primitive-radius-pill);
   --table-row-block: 10px;
   --table-row-inline: 14px;
 }
@@ -62,6 +94,19 @@
   --status-info: #0f6e5c;
   --status-error: #b42318;
   --status-warning: #8a5a00;
+  --chart-track: #e6eaf2;
+  --chart-series-1: #4f7a00;
+  --chart-series-2: #0f6e5c;
+  --chart-series-3: #8a5a00;
+  --chart-series-4: #b42318;
+  --chart-series-5: #1d4ed8;
+  --chart-series-6: #5b3fb0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+  }
 }
 
 *,

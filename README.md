@@ -33,9 +33,13 @@ successful with `gh run watch` on 2026-12-04; it predates the local session-life
 correction and the H04 attempt-admission edge. Run 47509419764 at `058bedd` then
 passed all five jobs on 2026-12-05 with 257 + 8 and the reconciled documents, so it
 qualifies them and the earlier local audit-integrity and backup corrections. Foundation run 51019274143 at `361271b` passed all five jobs on 2026-12-22, confirmed with `gh run watch --exit-status`, including the restored frontend coverage gate; run 51052070837 at `bf1ab1e` then passed all five jobs on 2026-12-22 (attempt 2 after a transient Maven download failure in the backend job), qualifying the pinned PostgreSQL 16.16 local re-creation record; run 51061231633 at `78a9c09` passed all five jobs on 2026-12-22, qualifying the local Node 24.24.0 toolchain upgrade record; run 51066147621 at `da96ce0` passed all five jobs on 2026-12-22, qualifying the ADR-0006 deferral record (option C); run 51262629279 at `06eb46d` passed all five jobs on 2026-12-23, qualifying the dated status coherence annotations; run 51268277669 at `1c85d36` passed all five jobs on 2026-12-23, qualifying the U-04 audit retention decision dossier; run 51271244227 at `28e3b53` passed all five jobs on 2026-12-23, qualifying the U-04 option A decision record; run 51274729957 at `9be30e8` passed all five jobs on 2026-12-23, qualifying the U-04 decision propagation annotations; run 51278347406 at `9d8e0a5` passed all five jobs on 2026-12-23, qualifying the X-01 revisit update (five ADR-0015 preconditions restated, no reopening requested); run 51281517551 at `a7fcad1` passed all five jobs on 2026-12-23, qualifying the closing dated coherence notes (Phase 2 threat model, Phase 0 audit items 1 and 3, O10, ADR-0022). The Angular application
-passes 137 unit tests across 18 files, also run in those checks, with the coverage
+passes 150 unit tests across 21 files, also run in those checks, with the coverage
 gate enforced locally and in CI. Authenticated browser journeys
-remain local-only. Level C is recorded as exited at bounded-implementation
+remain local-only. The UI foundation lot executed on 2026-12-23 adds the
+three-layer tokens in `frontend/src/styles.css` and the shared SVG chart
+primitives (`app-bar-chart`, `app-donut-chart`) under `frontend/src/app/ui/charts/`,
+wired to the real inventory numbers on the overview; rendered light/dark/Arabic
+screenshots, contrast measurement and browser acceptance remain open. Level C is recorded as exited at bounded-implementation
 level with the named limits of `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`
 §3 (owner decision 2026-12-22, option A); the eight contracts stay
 `À CONCEVOIR` as full contracts, no real key, anchor, signature or signed
@@ -96,7 +100,7 @@ by themselves approve application pins or prove backend/database/browser accepta
 The subsequent L02 approval and implementation are recorded below; the remaining G1
 decisions stay open. PostgreSQL was untouched during L01/L02; the later environment
 preparation below is separate evidence. The later L07 implementation resolved the
-frontend selection with Angular 22.3.0, initially with 100 unit tests (137 now); the
+frontend selection with Angular 22.3.0, initially with 100 unit tests (150 now); the
 earlier Angular 21 fallback remains the historical L01 finding.
 
 ## L02 backend skeleton — 2026-11-18

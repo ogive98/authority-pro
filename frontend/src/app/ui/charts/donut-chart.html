@@ -1,0 +1,47 @@
+<figure class="chart">
+  <figcaption class="chart-title">{{ heading() }}</figcaption>
+  @if (layout().segments.length > 0) {
+    <div class="donut-body">
+      <svg class="donut" viewBox="0 0 120 120" role="img" [attr.aria-label]="ariaLabel()">
+        <title>{{ ariaLabel() }}</title>
+        <circle
+          class="donut-track"
+          cx="60"
+          cy="60"
+          [attr.r]="radius"
+          fill="none"
+          [attr.stroke-width]="stroke"
+        />
+        <g transform="rotate(-90 60 60)">
+          @for (segment of layout().segments; track segment.id) {
+            <circle
+              [class]="'donut-segment series-' + segment.series"
+              cx="60"
+              cy="60"
+              [attr.r]="radius"
+              fill="none"
+              [attr.stroke-width]="stroke"
+              [attr.stroke-dasharray]="segment.dashArray"
+              [attr.stroke-dashoffset]="segment.dashOffset"
+            />
+          }
+        </g>
+        <text class="donut-total" x="60" y="58" text-anchor="middle">{{ layout().total }}</text>
+        <text class="donut-caption" x="60" y="74" text-anchor="middle">{{ totalLabel() }}</text>
+      </svg>
+      <ul class="legend" role="list">
+        @for (segment of layout().segments; track segment.id) {
+          <li class="legend-item">
+            <span [class]="'swatch series-' + segment.series" aria-hidden="true"></span>
+            <span class="legend-label" dir="ltr">{{ segment.label }}</span>
+            <span class="legend-value" dir="ltr"
+              >{{ segment.displayValue }} · {{ segment.displayShare }}</span
+            >
+          </li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <p class="chart-empty">{{ emptyLabel() }}</p>
+  }
+</figure>

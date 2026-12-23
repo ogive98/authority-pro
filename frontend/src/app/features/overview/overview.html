@@ -116,6 +116,26 @@
                 </article>
               </div>
 
+              <div class="charts">
+                <article class="chart-panel">
+                  <app-bar-chart
+                    [heading]="'overview.chartResourcesTitle' | translate"
+                    [ariaLabel]="'overview.chartResourcesAria' | translate"
+                    [emptyLabel]="'overview.chartEmpty' | translate"
+                    [data]="resourceSeries()"
+                  />
+                </article>
+                <article class="chart-panel">
+                  <app-donut-chart
+                    [heading]="'overview.chartPermissionsTitle' | translate"
+                    [ariaLabel]="'overview.chartPermissionsAria' | translate"
+                    [emptyLabel]="'overview.chartEmpty' | translate"
+                    [totalLabel]="'overview.chartTotal' | translate"
+                    [data]="permissionSeries()"
+                  />
+                </article>
+              </div>
+
               <h3 class="list-title">{{ 'overview.compiledModules' | translate }}</h3>
               <ul class="modules">
                 @for (module of inventory()?.modules ?? []; track module.id) {

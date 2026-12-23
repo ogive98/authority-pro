@@ -93,10 +93,11 @@ the same package, with its evidence link and date.
   published `21.0.13+9.0.LTS`); this does not describe every earlier run.
   Run 47289429609 at `7e93b02` was confirmed on 2026-12-04 before the H01/H03–H07
   corrections; run 47509419764 at `058bedd` covers them.
-- The frontend builds and passes 137 unit tests across 18 files, with FR/EN/IT/AR and
+- The frontend builds and passes 150 unit tests across 21 files, with FR/EN/IT/AR and
   RTL support. ESLint and Prettier pass, and the test run enforces coverage thresholds
   of 87% statements, 80% branches, 88% functions and 90% lines (measured
-  92.55% / 84.64% / 99.53% / 94.46% in the local rerun on 2026-12-22;
+  93.08% / 85.15% / 99.56% / 94.84% in the local run on 2026-12-23;
+  92.55% / 84.64% / 99.53% / 94.46% on 2026-12-22;
   88.01% / 82.28% / 89.72% / 90.55% on 2026-12-04).
 - Two browser journeys (one anonymous, one authenticated) passed locally on 2026-12-01 (tranche T4) and
   again on 2026-12-03 after V8 (including with a credential rewritten by the guarded reset): the guarded `tools/l07-ui.mjs run` executes two
@@ -903,6 +904,33 @@ migration, container, database or retention action; no test count changes;
 documentation validation 0 errors (126 documents, 1645 links, 12 diagrams).
 Remote verification: Foundation run 51274729957 at `9be30e8` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
+
+**UI foundation lot — graphical constitution, chart primitives and UI toolkit
+root — executed 2026-12-23 (frontend only, first real-code lot):** the owner
+steered the first post-documentation code work to the graphical constitution,
+charts and UI/DX engine. Delivered: the three token layers in
+`frontend/src/styles.css` (primitives, semantic aliases with light-theme
+overrides only, component tokens with compact density and reduced-motion
+duration); the shared primitives root `frontend/src/app/ui/` with the chart
+engine `chart-model.ts` and the standalone SVG components `app-bar-chart` and
+`app-donut-chart` (no external dependency, visible text values, accessible
+labels, locale-formatted numbers, both themes, RTL-safe layout, empty state);
+the overview page now charts only the loaded inventory (owned resources and
+declared permissions per module) inside panels consuming the component tokens;
+FR/EN/IT/AR catalogue keys added (Arabic still draft, pending native review).
+Local verification: `npm run lint`, `npm run format:check`,
+`npm run test:coverage` (150 tests across 21 files; 100% statements, branches,
+functions and lines on `app/ui/charts`; overall 93.08% / 85.15% / 99.56% /
+94.84%, thresholds unchanged) and `npm run build` green; root `npm test`
+406/406 and `npm run check:docs` 0 errors (126 documents, 1645 links,
+12 diagrams). Named limits: no rendered screenshot in light, dark or Arabic
+RTL, no contrast measurement, no zoom or target-size check, no browser
+journey; the UI constitution remains browser-untested and the design-system
+Button, Input, Table, Tenant selector, Navigation, Dialog and Status contracts
+remain unimplemented. No backend, dependency, schema, migration, container or
+database change; the main database stays at V1; `frontend/package-lock.json`
+unchanged. Design-system and UI-constitution statuses updated in
+`docs/05-UI-PLATFORM/`.
 
 ### L08 activation decisions — recorded 2026-12-08
 

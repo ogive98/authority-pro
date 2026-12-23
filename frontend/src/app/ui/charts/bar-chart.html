@@ -1,0 +1,18 @@
+<figure class="chart">
+  <figcaption class="chart-title">{{ heading() }}</figcaption>
+  @if (bars().length > 0) {
+    <ul class="bars" role="list" [attr.aria-label]="ariaLabel()">
+      @for (bar of bars(); track bar.id) {
+        <li class="bar">
+          <span class="bar-label" dir="ltr">{{ bar.label }}</span>
+          <span class="bar-track" aria-hidden="true">
+            <span class="bar-fill" [style.width.%]="bar.percent"></span>
+          </span>
+          <span class="bar-value" dir="ltr">{{ bar.displayValue }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="chart-empty">{{ emptyLabel() }}</p>
+  }
+</figure>
