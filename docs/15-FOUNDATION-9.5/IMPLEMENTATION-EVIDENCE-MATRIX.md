@@ -673,8 +673,9 @@ in some documents; the drift is recorded in the
   ADR-0015 preconditions restated, no reopening requested), the decision
   register's O10 row and the ADR-0022 closing bullet. No code, schema,
   migration, container, database, backup, restore or drop action; no test count
-  changes. Remote verification: CI run 51278868271 at `46be721` passed all
-  five jobs on 2026-12-23 (record of CI run 51278347406).
+  changes. Remote verification: CI run 51281517551 at `a7fcad1` passed all
+  five jobs on 2026-12-23 (including the record of CI run 51278868271 at
+  `46be721`).
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

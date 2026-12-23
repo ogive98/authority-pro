@@ -631,8 +631,10 @@ preconditions, no reopening requested, option B stays in force, main stays at
 V1), the decision register's O10 row and the ADR-0022 closing bullet. No code,
 schema, migration, container, database, backup, restore or drop action; no
 test count changes; documentation validation 0 errors (126 documents, 1645
-links, 12 diagrams). Remote verification: Foundation run 51278868271 at
-`46be721` passed all five jobs on 2026-12-23 (record of CI run 51278347406).
+links, 12 diagrams). Remote verification: Foundation run 51281517551 at
+`a7fcad1` passed all five jobs on 2026-12-23 (confirmed with
+`gh run watch --exit-status`, including the record of CI run 51278868271 at
+`46be721`).
 
 **Level C exit decision — recorded 2026-12-22 (owner decision, option A of the
 prepared brief `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`):**
