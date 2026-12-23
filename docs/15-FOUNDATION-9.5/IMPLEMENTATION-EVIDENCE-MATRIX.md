@@ -613,7 +613,9 @@ in some documents; the drift is recorded in the
   Node.js 24.24.0 / npm 11.21.3) and the ADR-0006 owner deferral (option C, no
   mechanism selected, no spike authorized, Level D not opened); the dated
   historical baselines are preserved. No test count changes; documentation
-  validation 0 errors (125 documents, 1624 links, 12 diagrams).
+  validation 0 errors (125 documents, 1624 links, 12 diagrams). Remote
+  verification: CI run 51262629279 at `06eb46d` passed all five jobs on
+  2026-12-23.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

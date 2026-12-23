@@ -800,6 +800,8 @@ of ADR-0006 (option C, no mechanism selected, no spike authorized, Level D not
 opened). No code, dependency, schema, migration, manifest, container, database
 or deployment change; no test count changes; the main database stays at V1;
 documentation validation 0 errors (125 documents, 1624 links, 12 diagrams).
+Remote verification: Foundation run 51262629279 at `06eb46d` passed all five
+jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 
