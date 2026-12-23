@@ -639,7 +639,8 @@ in some documents; the drift is recorded in the
   scope stay deferred until the X-01 reopening or a deployment decision; any
   future option B, C or D requires a separate explicit owner go. Documentation
   only: no code, schema, migration, container, database, backup or retention
-  action; no test count changes.
+  action; no test count changes. Remote verification: CI run 51271244227 at
+  `28e3b53` passed all five jobs on 2026-12-23.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

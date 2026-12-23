@@ -842,6 +842,8 @@ register, the open-risks register and the evidence matrix. Documentation
 only: no code, schema, migration, scheduler, container, database, backup or
 retention action; no test count changes; the main database stays at V1;
 documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
+Remote verification: Foundation run 51271244227 at `28e3b53` passed all five
+jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 
