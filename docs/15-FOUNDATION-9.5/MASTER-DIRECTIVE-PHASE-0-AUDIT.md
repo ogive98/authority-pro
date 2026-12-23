@@ -148,6 +148,13 @@ therefore correctly absent, not missing.
 8. Studio execution sandbox and third-party extension trust model.
 9. Cloud hosting provider and capacity targets.
 
+Dated update — 2026-12-23 (documentation only): item 3 is bounded by the
+90-day policy of ADR-0018 and the guarded tool delivered disabled; the
+owner-delegated U-04 decision of 2026-12-23 (option A) keeps that bounded
+state. Scheduling, broader activation and main-database scope stay deferred
+until the X-01 reopening or a deployment decision; any activation requires a
+separate explicit owner go, and the other items above are unchanged.
+
 ## 5. Progressive roadmap
 
 Each increment is reversible, uses disposable databases, adds negative tests

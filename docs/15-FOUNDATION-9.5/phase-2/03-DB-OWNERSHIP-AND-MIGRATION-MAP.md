@@ -65,7 +65,11 @@ No option is executed by this blueprint.
 
 ## 6. Data retention and backup hooks
 
-- Audit retention is undecided (U-04); no purge job exists.
+- Audit retention is undecided (U-04); no purge job exists. (Dated update
+  2026-12-23: this is the observation at `27e9b14`; since then ADR-0018 and
+  the guarded disabled one-shot tool exist, and U-04 option A — keep the
+  bounded state — is recorded, with scheduling, broader activation and main
+  scope deferred; see `docs/15-FOUNDATION-9.5/CURRENT-STATE.md` §5.)
 - Backup/restore is undocumented in execution terms; Phase 8a will drill it on a
   disposable database before any production claim.
 - Session rows expire by idle/absolute policy; cleanup is handled by the session store.
