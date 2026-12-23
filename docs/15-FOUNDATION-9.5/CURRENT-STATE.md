@@ -934,6 +934,41 @@ unchanged. Design-system and UI-constitution statuses updated in
 `cf60bea` passed all five jobs on 2026-12-23 (confirmed with
 `gh run watch --exit-status`).
 
+**Graphic constitution copied from legacy AUTHORITY — executed 2026-12-23
+(frontend only):** the owner kept Authority Pro's constitution documents in
+place and instructed to copy the same graphic constitution from the legacy
+AUTHORITY project (not from Authority Pro's own prototype). Sources read for
+the copy: legacy `docs/design/referentiel/VISUAL-CONSTITUTION.md`
+("Constitution graphique AUTHORITY", owner-validated 2026-12-21),
+`docs/design/referentiel/DESIGN-TOKENS.md`, `apps/web/src/app/globals.css`,
+`apps/web/src/app/fonts/` and `apps/web/src/components/analytics/charts.tsx`;
+nothing else is imported. Delivered: `frontend/src/styles.css` rewritten to the
+Premium Glass Graphite constitution with the three layers kept (Graphite
+primitives, lime functional accent with light lime-600 / dark lime-400, cyan
+secondary, dark default in `:root`, light overrides in `:root[data-theme='light']`
+only, radii 12/16/22/36 px, type scale 11–26 px, motion 140/200/240 ms,
+compact/spacious table density, opaque glass defaults); Geist and Geist Mono
+variable WOFF2 copied unmodified to `frontend/public/fonts/` with their
+`NOTICE.txt`; chart series palette switched to the legacy five-role order
+(`SERIES_COUNT = 5`, `series-1..5`, model spec and donut CSS updated); login
+primary action on the lime accent pair, login panel/control radii on tokens,
+overview links on the accent, trace fonts on `--font-mono`, `index.html`
+theme-color `#0B0B0D`. The measured `--border-control` values are kept as a
+documented Authority Pro addition (AA non-text contrast). Local verification:
+`npm run lint`, `npm run format:check`, `npm run test:coverage` (150 tests
+across 21 files; 100% on `app/ui/charts`; overall 93.08% / 85.15% / 99.56% /
+94.84%, thresholds unchanged) and `npm run build` green, with both WOFF2 files
+and `NOTICE.txt` emitted under `dist/frontend/browser/fonts/`; root `npm test`
+406/406 and `npm run check:docs` 0 errors. Named limits: no rendered
+screenshot or browser review of the copied fonts, palette or radii in light,
+dark or Arabic RTL, no contrast measurement; the design-system Button, Input,
+Table, Tenant selector, Navigation, Dialog and Status contracts remain
+unimplemented and the legacy glass blur recipes are not ported (no floating
+surface consumes them yet). No backend, dependency, schema, migration,
+container or database change; the main database stays at V1;
+`frontend/package-lock.json` unchanged. Design-system and UI-constitution
+statuses updated in `docs/05-UI-PLATFORM/`; evidence matrix updated.
+
 ### L08 activation decisions — recorded 2026-12-08
 
 Owner instruction: "enregistrer les décisions D1–D5, puis lancer L08 par un premier

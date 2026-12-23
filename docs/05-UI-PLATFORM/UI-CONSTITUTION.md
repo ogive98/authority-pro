@@ -1,11 +1,13 @@
 # UI Constitution
 
 **Decision status:** PROPOSED detailed rules; premium restrained Soft Glass D161 direction and four languages are blueprint requirements.
-**Implementation status:** NOT IMPLEMENTED; no screens have been browser-tested. Dated update 2026-12-23: the three-layer tokens and two SVG chart primitives are implemented and unit-tested locally (see the design system update); the browser acceptance listed below is still entirely absent, so this constitution is not marked implemented or tested.
+**Implementation status:** NOT IMPLEMENTED; no screens have been browser-tested. Dated update 2026-12-23: the three-layer tokens and two SVG chart primitives are implemented and unit-tested locally (see the design system update); the browser acceptance listed below is still entirely absent, so this constitution is not marked implemented or tested. Dated update 2026-12-23 (constitution copy): the token values and the self-hosted Geist/Geist Mono fonts now come from the legacy AUTHORITY Premium Glass Graphite constitution copied on owner instruction (see the design system update); browser acceptance remains entirely absent.
 
 ## Purpose, scope and ownership
 
 A coherent Angular platform shell, reusable controls and registered contributions. The UI owner maintains tokens, navigation contracts and accessibility behavior. Feature owners compose these controls without changing global navigation or shared styling privately. No legacy assets or unrelated conversation preferences are imported.
+
+Dated note 2026-12-23: on explicit owner instruction, the graphic constitution (token values, direction and the Geist/Geist Mono fonts with their notice) is copied from the legacy AUTHORITY project; no other legacy code, assets or assumptions are imported.
 
 ## Visual rules
 
@@ -30,6 +32,8 @@ No raw HTML injection from manifests, translations or server messages. Render es
 ## Acceptance
 
 Browser evidence must cover login, logout, scope switching, unauthorized audit reads, error/empty states, all locales/RTL, both themes, keyboard/dialog focus, zoom and narrow viewports. A build and unit tests alone cannot mark the UI tested. Token values and spacing remain proposals until reviewed visually.
+
+Dated note 2026-12-23: token values now come from the owner-validated legacy constitution (2026-12-21) copied on owner instruction; the rendered review in light, dark and Arabic RTL is still required before this constitution can be marked browser-tested.
 
 ## Related
 

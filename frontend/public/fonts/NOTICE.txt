@@ -1,0 +1,12 @@
+Bundled UI fonts (copied from the legacy AUTHORITY project, 2026-12-23)
+=======================================================================
+- Geist (SIL Open Font License 1.1)
+- Geist Mono (SIL Open Font License 1.1)
+
+Source: https://github.com/vercel/geist-font — variable WOFF2
+(Geist-Variable.woff2, GeistMono-Variable.woff2) extracted from npm package
+"geist" 1.10.0 and redistributed unmodified, as in the legacy AUTHORITY
+repository (apps/web/src/app/fonts/, docs/design/referentiel/VISUAL-CONSTITUTION.md).
+
+Self-hosted for the AUTHORITY interface to avoid any network dependency on
+font CDNs.

@@ -109,8 +109,3 @@
   background: var(--chart-series-5);
   stroke: var(--chart-series-5);
 }
-
-.series-6 {
-  background: var(--chart-series-6);
-  stroke: var(--chart-series-6);
-}

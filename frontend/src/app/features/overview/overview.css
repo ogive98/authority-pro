@@ -50,7 +50,7 @@ dd {
 }
 
 a {
-  color: var(--text-primary);
+  color: var(--accent);
   font-size: 14px;
 }
 

@@ -45,7 +45,7 @@ h1 {
 
 .trace {
   margin: 0 0 12px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-tertiary);
   word-break: break-all;

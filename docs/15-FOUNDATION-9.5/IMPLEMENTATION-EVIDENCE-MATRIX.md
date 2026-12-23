@@ -697,6 +697,33 @@ in some documents; the drift is recorded in the
   schema, migration, container or database change; the main database stays at
   V1; `frontend/package-lock.json` unchanged. Remote verification: CI run
   51290743032 at `cf60bea` passed all five jobs on 2026-12-23.
+- Graphic constitution copied from legacy AUTHORITY, executed 2026-12-23
+  (frontend only, owner instruction): the three token layers in
+  `frontend/src/styles.css` now carry the legacy Premium Glass Graphite
+  constitution (Graphite primitives, lime functional accent, cyan secondary,
+  dark default in `:root`, light overrides in `:root[data-theme='light']` only,
+  radii 12/16/22/36 px, type scale 11–26 px, motion 140/200/240 ms,
+  compact/spacious table density, opaque glass defaults); Geist and Geist Mono
+  variable WOFF2 copied unmodified to `frontend/public/fonts/` with their
+  `NOTICE.txt`; chart series palette switched to the legacy five-role order
+  (`SERIES_COUNT = 5`, `series-1..5`, model spec and donut CSS updated); login
+  primary action on the lime accent pair, login radii on tokens, overview links
+  on the accent, trace fonts on `--font-mono`, `index.html` theme-color
+  `#0B0B0D`. The measured `--border-control` values are kept as a documented
+  Authority Pro addition (AA non-text contrast). Sources read from the legacy
+  AUTHORITY project only (`VISUAL-CONSTITUTION.md` 2026-12-21, `DESIGN-TOKENS.md`,
+  `globals.css`, `fonts/`, `charts.tsx`). Local verification: `npm run lint`,
+  `npm run format:check`, `npm run test:coverage` (150 tests across 21 files;
+  100% on `app/ui/charts`; overall 93.08% / 85.15% / 99.56% / 94.84%) and
+  `npm run build` green, both WOFF2 files and `NOTICE.txt` emitted under
+  `dist/frontend/browser/fonts/`; root `npm test` 406/406 and
+  `npm run check:docs` 0 errors. Named limits: no rendered screenshot or
+  browser review in light, dark or Arabic RTL, no contrast measurement; the
+  Button, Input, Table, Tenant selector, Navigation, Dialog and Status
+  contracts remain unimplemented and the legacy glass blur recipes are not
+  ported yet. No backend, dependency, schema, migration, container or database
+  change; the main database stays at V1; `frontend/package-lock.json`
+  unchanged.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

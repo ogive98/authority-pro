@@ -39,7 +39,13 @@ remain local-only. The UI foundation lot executed on 2026-12-23 adds the
 three-layer tokens in `frontend/src/styles.css` and the shared SVG chart
 primitives (`app-bar-chart`, `app-donut-chart`) under `frontend/src/app/ui/charts/`,
 wired to the real inventory numbers on the overview; rendered light/dark/Arabic
-screenshots, contrast measurement and browser acceptance remain open. Level C is recorded as exited at bounded-implementation
+screenshots, contrast measurement and browser acceptance remain open. On owner
+instruction, the graphic constitution was then copied from the legacy AUTHORITY
+project on 2026-12-23: `frontend/src/styles.css` carries the Premium Glass
+Graphite token layers (Graphite palette, lime functional accent, cyan
+secondary, dark default and light overrides), Geist and Geist Mono are
+self-hosted under `frontend/public/fonts/`, and the chart series use the legacy
+five-role palette; browser acceptance stays open. Level C is recorded as exited at bounded-implementation
 level with the named limits of `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`
 §3 (owner decision 2026-12-22, option A); the eight contracts stay
 `À CONCEVOIR` as full contracts, no real key, anchor, signature or signed
@@ -71,6 +77,10 @@ containers, databases, credentials, pgAdmin registrations and settings remain un
 The shared-tenancy design still applies within Authority Pro's own database.
 
 The project does not import legacy AUTHORITY code, assets or assumptions.
+
+Dated exception 2026-12-23: on explicit owner instruction, the graphic
+constitution tokens and the Geist/Geist Mono fonts (with their notice) were
+copied from the legacy AUTHORITY project; nothing else is imported.
 
 ## Local documentation checks
 

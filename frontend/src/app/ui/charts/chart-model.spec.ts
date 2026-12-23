@@ -62,8 +62,8 @@ describe('chart model', () => {
     expect(layout.total).toBe(10);
     expect(layout.segments[0].value).toBe(0);
     expect(layout.segments[0].share).toBe(0);
-    expect(layout.segments[6].series).toBe(1);
-    expect(layout.segments.map((segment) => segment.series)).toEqual([1, 2, 3, 4, 5, 6, 1, 2]);
+    expect(layout.segments[5].series).toBe(1);
+    expect(layout.segments.map((segment) => segment.series)).toEqual([1, 2, 3, 4, 5, 1, 2, 3]);
   });
 
   it('formats counts and shares for the active locale', () => {

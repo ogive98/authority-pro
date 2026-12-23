@@ -1,4 +1,4 @@
-export const SERIES_COUNT = 6;
+export const SERIES_COUNT = 5;
 export const DONUT_RADIUS = 42;
 export const DONUT_STROKE = 14;
 export const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;

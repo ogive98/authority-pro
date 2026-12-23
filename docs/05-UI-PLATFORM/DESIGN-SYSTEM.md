@@ -1,7 +1,7 @@
 # Design System
 
 **Decision status:** PROPOSED token and component specification.
-**Implementation status:** IMPLEMENTED IN PART (2026-12-23): the three token layers and two SVG chart primitives exist in code and pass the local frontend checks; no browser review, screenshot or contrast measurement has been produced and the Button, Input, Table, Tenant selector, Navigation, Dialog and Status contracts remain unimplemented.
+**Implementation status:** IMPLEMENTED IN PART (2026-12-23): the three token layers and two SVG chart primitives exist in code and pass the local frontend checks; no browser review, screenshot or contrast measurement has been produced and the Button, Input, Table, Tenant selector, Navigation, Dialog and Status contracts remain unimplemented. Dated update 2026-12-23 (constitution copy): the three token layers now carry the legacy AUTHORITY Premium Glass Graphite constitution copied on owner instruction (Graphite palette, lime functional accent, cyan secondary, self-hosted Geist + Geist Mono, radii 12/16/22/36 px, motion 140/200/240 ms); the candidate table below stays as the original proposal and is superseded by the dated update block; browser review, screenshots, contrast measurement and the seven shared contracts remain open.
 
 ## Token ownership
 
@@ -75,9 +75,77 @@ proposal where they differ from the tokens already in service):
   measurements, zoom and target-size checks. The screenshot rule above therefore
   stays open, and the UI constitution still cannot be marked browser-tested.
 
+Dated update — 2026-12-23 (graphic constitution copied from the legacy
+AUTHORITY project, owner instruction):
+
+- Owner instruction: keep Authority Pro's constitution documents in place and
+  copy the same graphic constitution from the legacy AUTHORITY project (not
+  from Authority Pro's own prototype). Reference only, nothing else imported:
+  `docs/design/referentiel/VISUAL-CONSTITUTION.md` ("Constitution graphique
+  AUTHORITY", owner-validated 2026-12-21), `docs/design/referentiel/DESIGN-TOKENS.md`,
+  `apps/web/src/app/globals.css` (values), `apps/web/src/app/fonts/` (Geist and
+  Geist Mono variable WOFF2, npm `geist` 1.10.0, SIL OFL 1.1) and
+  `apps/web/src/components/analytics/charts.tsx` (`SERIES_COLORS`).
+- Direction "Premium Glass Graphite": graphite surfaces dominant; lime is the
+  single functional accent (action, active state, data marker; light theme uses
+  lime-600 `#4d7c0f` for AA, dark uses lime-400 `#c7f33c`); cyan is the
+  secondary accent (information, link, charts); Geist for text and Geist Mono
+  for technical and data text; short motion ≤250 ms (140/200/240 ms,
+  `cubic-bezier(0.22, 1, 0.36, 1)`); no emoji, no color outside tokens, no
+  decorative color on running text.
+- Tokens now in `frontend/src/styles.css`, three layers kept: primitives
+  `--primitive-graphite-0..950`, `--primitive-ink*`, `--primitive-lime-*`,
+  `--primitive-cyan-*`, `--primitive-success/warning/danger-*`, space
+  4/8/12/16/20/24/32/40 px, radii 12/16/22/36 px + pill, type scale
+  11/13/14/16/20/24/26 px, leading 1.15/1.45, tracking title/nav; semantic
+  aliases with dark as the default in `:root` (page graphite-950, shell 900,
+  cards 850, raised 800) and a `:root[data-theme='light']` override only (page
+  graphite-200, shell 100, cards white, raised graphite-50); `--accent`,
+  `--accent-hover`, `--accent-fg`, `--accent-muted`, `--chart-sky*`,
+  `--info/success/warning/danger` with `-fg` and `-soft` variants,
+  `--focus-ring`, `--shadow-card`, `--shadow-panel`, and opaque `--glass-*`
+  defaults (the legacy `[data-surface="glass"]` blur recipes are not ported yet:
+  no floating surface consumes them before the Dialog contract exists).
+  Density `compact` (0.4rem/0.75rem) and `spacious` (0.85rem/1.25rem) override
+  the table cell tokens; reduced motion zeroes all three durations.
+- Mapping to the token names components already consume: `--surface-app` and
+  `--surface-canvas` = page, `--surface-navigation`/`--surface-shell` = shell,
+  `--surface-panel`/`--surface-panel-raised` = surface-2/surface-3,
+  `--text-primary/secondary/tertiary` = fg/fg-muted/fg-subtle,
+  `--border-subtle`/`--border-strong` = legacy alpha borders, `--state-active`
+  and `--data-primary` = accent, `--status-info/error/warning` = info /
+  danger-fg / warning-fg in both themes. The candidate table above
+  (`neutral-*`, `blue-*`, 6/10 px radii, 120 ms, 22 px title, system fonts) is
+  superseded by this copy and stays as the original proposal.
+- Authority Pro addition, documented rather than silently copied: the legacy
+  border alphas stay below 3:1 non-text contrast, so the measured
+  `--border-control` (`#606c7d` dark, `#7d8b9e` light) is kept for control
+  boundaries to preserve WCAG 2.2 AA non-text contrast.
+- Charts: the series palette follows the legacy role order — accent, chart-sky
+  (cyan), fg-muted, fg-subtle, fg — five roles cycling (`SERIES_COUNT = 5`,
+  `series-1..5`), the chart model spec and donut CSS updated accordingly.
+- Fonts: `frontend/public/fonts/geist-latin-var.woff2`,
+  `geist-mono-latin-var.woff2` and `NOTICE.txt` copied unmodified; `@font-face`
+  weight 100 900, `font-display: swap`; `--font-sans` = Geist, "Segoe UI",
+  "Noto Sans Arabic", Tahoma, system-ui; `--font-mono` = Geist Mono; code and
+  the login, audit and tenants trace identifiers use `--font-mono`.
+- Adopted by existing screens without redesign: login primary action uses the
+  lime accent pair (`--action-primary-background/-hover/-foreground`), login
+  panel and control radii use the tokens (16 px / 12 px), overview links use
+  the accent, `index.html` theme-color `#0B0B0D`, body 14 px / 1.45 Geist.
+- Local verification on 2026-12-23: `npm run lint`, `npm run format:check`,
+  `npm run test:coverage` (150 tests across 21 files; overall 93.08% / 85.15%
+  / 99.56% / 94.84%, thresholds unchanged) and `npm run build` green; the build
+  emits `dist/frontend/browser/fonts/` with both WOFF2 files and `NOTICE.txt`.
+- Not demonstrated: no browser render of the copied fonts, palette or radii in
+  light, dark and Arabic RTL, no screenshot, contrast measurement, zoom or
+  target-size check. Visual acceptance stays open.
+
 ## Ownership, versioning and tests
 
 UI contributions register known route/component keys and declared permissions, not executable strings. A breaking shared component contract needs N1 review. Token changes require before/after screenshots in light/dark and Arabic RTL plus contrast and focus checks. No screenshot or component implementation exists yet.
+
+Dated note 2026-12-23: the three token layers, the chart primitives and the copied constitution now exist in code; before/after screenshots and the Button, Input, Table, Tenant selector, Navigation, Dialog and Status contracts still do not.
 
 ## Related
 

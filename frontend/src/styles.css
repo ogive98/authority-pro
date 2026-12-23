@@ -1,60 +1,189 @@
+/*
+  AUTHORITY Pro — constitution graphique « Premium Glass Graphite ».
+  Tokens copiés depuis le projet Authority (apps/web/src/app/globals.css et
+  docs/design/referentiel/DESIGN-TOKENS.md, constitution graphique du
+  2026-12-21) sur décision propriétaire du 2026-12-23. Trois couches :
+  primitives -> sémantiques -> composants ; les composants ne consomment que
+  les couches 2 et 3.
+*/
+
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/geist-latin-var.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/geist-mono-latin-var.woff2') format('woff2');
+}
+
 :root {
   color-scheme: dark;
 
-  --primitive-ink-950: #07080a;
-  --primitive-ink-900: #0a0c0f;
-  --primitive-ink-850: #0c0f13;
-  --primitive-ink-800: #101419;
-  --primitive-ink-750: #151a21;
-  --primitive-line-700: #1f252d;
-  --primitive-line-600: #2c343f;
-  --primitive-line-500: #606c7d;
-  --primitive-text-100: #eaedf2;
-  --primitive-text-300: #a6afbc;
-  --primitive-text-500: #7d8795;
-  --primitive-lime-500: #c6f24e;
-  --primitive-teal-400: #69dcc4;
-  --primitive-red-400: #f0596a;
-  --primitive-amber-400: #e7b35a;
-  --primitive-blue-400: #7fb2ff;
-  --primitive-violet-400: #b49cf5;
+  /* Couche 1 — primitives Graphite */
+  --primitive-graphite-0: #ffffff;
+  --primitive-graphite-50: #f7f7f8;
+  --primitive-graphite-100: #f4f4f5;
+  --primitive-graphite-150: #efeff1;
+  --primitive-graphite-200: #e9e9eb;
+  --primitive-graphite-300: #e6e6e9;
+  --primitive-graphite-700: #303036;
+  --primitive-graphite-750: #27272c;
+  --primitive-graphite-800: #202024;
+  --primitive-graphite-850: #18181b;
+  --primitive-graphite-900: #131316;
+  --primitive-graphite-950: #0b0b0d;
+  --primitive-ink: #141416;
+  --primitive-ink-muted: #55555c;
+  --primitive-ink-subtle: #64646c;
+  --primitive-ink-invert: #f2f2f4;
+  --primitive-ink-invert-muted: #a8a8b0;
+  --primitive-ink-invert-subtle: #94949d;
+  --primitive-lime-300: #d6f86a;
+  --primitive-lime-400: #c7f33c;
+  --primitive-lime-600: #4d7c0f;
+  --primitive-lime-700: #3b6009;
+  --primitive-cyan-300: #67e8f9;
+  --primitive-cyan-400: #22d3ee;
+  --primitive-cyan-700: #0e7490;
+  --primitive-cyan-800: #155e75;
+  --primitive-cyan-950: #083344;
+  --primitive-success-300: #5fd694;
+  --primitive-success-400: #3fbf78;
+  --primitive-success-500: #23a15b;
+  --primitive-success-600: #177a43;
+  --primitive-warning-300: #f5c84a;
+  --primitive-warning-500: #f0b400;
+  --primitive-warning-700: #8a5200;
+  --primitive-danger-300: #ff7b7f;
+  --primitive-danger-400: #f2555a;
+  --primitive-danger-500: #e5484d;
+  --primitive-danger-600: #c12b30;
 
-  --primitive-space-2: 8px;
-  --primitive-space-3: 12px;
-  --primitive-space-4: 16px;
-  --primitive-radius-control: 8px;
-  --primitive-radius-panel: 10px;
+  /* Espacements 4/8/12/16/20/24/32/40 px */
+  --primitive-space-1: 0.25rem;
+  --primitive-space-2: 0.5rem;
+  --primitive-space-3: 0.75rem;
+  --primitive-space-4: 1rem;
+  --primitive-space-5: 1.25rem;
+  --primitive-space-6: 1.5rem;
+  --primitive-space-7: 2rem;
+  --primitive-space-8: 2.5rem;
+
+  /* Rayons 12 / 16 / 22 / 36 / pilule */
+  --primitive-radius-control: 0.75rem;
+  --primitive-radius-panel: 1rem;
+  --primitive-radius-overlay: 1.375rem;
+  --primitive-radius-app: 2.25rem;
   --primitive-radius-pill: 999px;
-  --primitive-font-size-label: 13px;
-  --primitive-duration-fast: 120ms;
-  --primitive-ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
-  --surface-app: var(--primitive-ink-950);
-  --surface-canvas: var(--primitive-ink-900);
-  --surface-navigation: var(--primitive-ink-850);
-  --surface-panel: var(--primitive-ink-800);
-  --surface-panel-raised: var(--primitive-ink-750);
-  --border-subtle: var(--primitive-line-700);
-  --border-control: var(--primitive-line-500);
-  --text-primary: var(--primitive-text-100);
-  --text-secondary: var(--primitive-text-300);
-  --text-tertiary: var(--primitive-text-500);
-  --action-focus: var(--primitive-lime-500);
-  --state-active: var(--primitive-lime-500);
-  --data-primary: var(--primitive-lime-500);
-  --status-info: var(--primitive-teal-400);
-  --status-error: var(--primitive-red-400);
-  --status-warning: var(--primitive-amber-400);
-  --chart-track: var(--primitive-ink-750);
-  --chart-series-1: var(--primitive-lime-500);
-  --chart-series-2: var(--primitive-teal-400);
-  --chart-series-3: var(--primitive-amber-400);
-  --chart-series-4: var(--primitive-red-400);
-  --chart-series-5: var(--primitive-blue-400);
-  --chart-series-6: var(--primitive-violet-400);
+  /* Échelle typographique 11 / 13 / 14 / 16 / 20 / 24 / 26 px */
+  --primitive-font-size-micro: 0.6875rem;
+  --primitive-font-size-label: 0.8125rem;
+  --primitive-font-size-body: 0.875rem;
+  --primitive-font-size-section: 1rem;
+  --primitive-font-size-xl: 1.25rem;
+  --primitive-font-size-2xl: 1.5rem;
+  --primitive-font-size-title: 1.625rem;
+  --primitive-leading-tight: 1.15;
+  --primitive-leading-normal: 1.45;
+  --primitive-tracking-title: -0.03em;
+  --primitive-tracking-nav: -0.02em;
+
+  /* Mouvement — ≤ 250 ms */
+  --primitive-duration-fast: 140ms;
+  --primitive-duration-base: 200ms;
+  --primitive-duration-slow: 240ms;
+  --primitive-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Geist + Geist Mono auto-hébergées ; repli système, arabe compris */
+  --font-sans: 'Geist', 'Segoe UI', 'Noto Sans Arabic', Tahoma, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  /* Couche 2 — sémantiques Graphite sombre (thème par défaut) :
+     page 950, coque 900, cartes 850 */
+  --surface-app: var(--primitive-graphite-950);
+  --surface-canvas: var(--primitive-graphite-950);
+  --surface-navigation: var(--primitive-graphite-900);
+  --surface-shell: var(--primitive-graphite-900);
+  --surface-panel: var(--primitive-graphite-850);
+  --surface-panel-raised: var(--primitive-graphite-800);
+  --surface-4: var(--primitive-graphite-750);
+  --surface-5: var(--primitive-graphite-700);
+  --border-subtle: rgb(255 255 255 / 0.07);
+  --border-strong: rgb(255 255 255 / 0.14);
+  /* Authority Pro addition: legacy alpha borders stay below 3:1 non-text
+     contrast; measured control border keeps AA non-text contrast in both themes. */
+  --border-control: #606c7d;
+  --text-primary: var(--primitive-ink-invert);
+  --text-secondary: var(--primitive-ink-invert-muted);
+  --text-tertiary: var(--primitive-ink-invert-subtle);
+
+  /* Accent — lime fonctionnel plein ; cyan secondaire (information, viz) */
+  --accent: var(--primitive-lime-400);
+  --accent-hover: var(--primitive-lime-300);
+  --accent-fg: #111113;
+  --accent-muted: rgb(199 243 60 / 0.14);
+  --chart-sky: var(--primitive-cyan-400);
+  --chart-sky-deep: var(--primitive-cyan-300);
+  --chart-sky-soft: rgb(34 211 238 / 0.18);
+  --info: var(--primitive-cyan-400);
+  --info-fg: var(--primitive-cyan-950);
+  --info-soft: rgb(34 211 238 / 0.14);
+  --success: var(--primitive-success-400);
+  --success-fg: var(--primitive-success-300);
+  --success-soft: rgb(35 161 91 / 0.18);
+  --warning: var(--primitive-warning-500);
+  --warning-fg: var(--primitive-warning-300);
+  --warning-soft: rgb(240 180 0 / 0.16);
+  --danger: var(--primitive-danger-400);
+  --danger-fg: var(--primitive-danger-300);
+  --danger-soft: rgb(229 72 77 / 0.2);
+
+  --table-head-background: #1d1d21;
+  --table-head-border: rgb(255 255 255 / 0.08);
+  --focus-ring: var(--primitive-lime-400);
+  --focus-ring-offset: var(--surface-shell);
+  --action-focus: var(--focus-ring);
+  --state-active: var(--accent);
+  --data-primary: var(--accent);
+  --status-info: var(--info);
+  --status-success: var(--success-fg);
+  --status-error: var(--danger-fg);
+  --status-warning: var(--warning-fg);
+
+  /* Palette de séries par rôle : accent -> cyan -> texte secondaire -> tertiaire -> principal */
+  --chart-track: var(--primitive-graphite-800);
+  --chart-series-1: var(--accent);
+  --chart-series-2: var(--chart-sky);
+  --chart-series-3: var(--text-secondary);
+  --chart-series-4: var(--text-tertiary);
+  --chart-series-5: var(--text-primary);
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03);
+  --shadow-panel: 0 24px 60px -18px rgb(0 0 0 / 0.6), 0 4px 14px -6px rgb(0 0 0 / 0.35);
+
+  /* Premium Glass — défauts opaques ; recette verre réservée aux surfaces flottantes */
+  --glass-background: var(--surface-panel);
+  --glass-border: var(--border-subtle);
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+  --glass-highlight: transparent;
+  --glass-veil: rgb(4 4 6 / 0.56);
+  --glass-veil-solid: rgb(4 4 6 / 0.68);
+
   --duration-fast: var(--primitive-duration-fast);
+  --duration-base: var(--primitive-duration-base);
+  --duration-slow: var(--primitive-duration-slow);
   --ease-standard: var(--primitive-ease-standard);
 
+  /* Couche 3 — composants */
   --panel-background: var(--surface-panel);
   --panel-raised-background: var(--surface-panel-raised);
   --panel-border: 1px solid var(--border-subtle);
@@ -63,49 +192,90 @@
   --control-background: transparent;
   --control-border: 1px solid var(--border-control);
   --control-radius: var(--primitive-radius-control);
-  --control-padding-block: 6px;
+  --control-padding-block: 0.375rem;
   --control-padding-inline: var(--primitive-space-3);
+  --action-primary-background: var(--accent);
+  --action-primary-background-hover: var(--accent-hover);
+  --action-primary-foreground: var(--accent-fg);
   --chip-radius: var(--primitive-radius-pill);
-  --table-row-block: 10px;
-  --table-row-inline: 14px;
+  --table-row-block: 0.625rem;
+  --table-row-inline: 1rem;
 }
 
 :root[data-density='compact'] {
-  --table-row-block: 6px;
-  --table-row-inline: 10px;
+  --table-row-block: 0.4rem;
+  --table-row-inline: 0.75rem;
 }
 
+:root[data-density='spacious'] {
+  --table-row-block: 0.85rem;
+  --table-row-inline: 1.25rem;
+}
+
+/* Graphite clair : page graphite 200, coque 100, cartes blanches */
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --surface-app: #f6f7f9;
-  --surface-canvas: #f6f7f9;
-  --surface-navigation: #ffffff;
-  --surface-panel: #ffffff;
-  --surface-panel-raised: #eef1f6;
-  --border-subtle: #d8dee8;
+  --surface-app: var(--primitive-graphite-200);
+  --surface-canvas: var(--primitive-graphite-200);
+  --surface-navigation: var(--primitive-graphite-100);
+  --surface-shell: var(--primitive-graphite-100);
+  --surface-panel: var(--primitive-graphite-0);
+  --surface-panel-raised: var(--primitive-graphite-50);
+  --surface-4: var(--primitive-graphite-150);
+  --surface-5: var(--primitive-graphite-300);
+  --border-subtle: rgb(20 20 22 / 0.07);
+  --border-strong: rgb(20 20 22 / 0.14);
   --border-control: #7d8b9e;
-  --text-primary: #191e26;
-  --text-secondary: #384252;
-  --text-tertiary: #5a6678;
-  --action-focus: #1d4ed8;
-  --state-active: #4f7a00;
-  --data-primary: #4f7a00;
-  --status-info: #0f6e5c;
-  --status-error: #b42318;
-  --status-warning: #8a5a00;
-  --chart-track: #e6eaf2;
-  --chart-series-1: #4f7a00;
-  --chart-series-2: #0f6e5c;
-  --chart-series-3: #8a5a00;
-  --chart-series-4: #b42318;
-  --chart-series-5: #1d4ed8;
-  --chart-series-6: #5b3fb0;
+  --text-primary: var(--primitive-ink);
+  --text-secondary: var(--primitive-ink-muted);
+  --text-tertiary: var(--primitive-ink-subtle);
+
+  /* Accent lime assombri pour texte et AA sur clair */
+  --accent: var(--primitive-lime-600);
+  --accent-hover: var(--primitive-lime-700);
+  --accent-fg: #ffffff;
+  --accent-muted: rgb(199 243 60 / 0.22);
+  --chart-sky: var(--primitive-cyan-700);
+  --chart-sky-deep: var(--primitive-cyan-800);
+  --chart-sky-soft: rgb(14 116 144 / 0.14);
+  --info: var(--primitive-cyan-700);
+  --info-fg: #ffffff;
+  --info-soft: rgb(14 116 144 / 0.1);
+  --success: var(--primitive-success-500);
+  --success-fg: var(--primitive-success-600);
+  --success-soft: #e5f6eb;
+  --warning: var(--primitive-warning-500);
+  --warning-fg: var(--primitive-warning-700);
+  --warning-soft: #fdf4d6;
+  --danger: var(--primitive-danger-500);
+  --danger-fg: var(--primitive-danger-600);
+  --danger-soft: #fde9e9;
+
+  --table-head-background: var(--primitive-graphite-50);
+  --table-head-border: rgb(20 20 22 / 0.08);
+  --focus-ring: var(--primitive-ink);
+  --focus-ring-offset: var(--surface-shell);
+
+  --chart-track: var(--primitive-graphite-300);
+
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.015);
+  --shadow-panel: 0 24px 60px -18px rgb(20 20 20 / 0.22), 0 4px 14px -6px rgb(20 20 20 / 0.08);
+
+  --glass-background: var(--surface-panel);
+  --glass-border: var(--border-subtle);
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+  --glass-highlight: transparent;
+  --glass-veil: rgb(14 14 16 / 0.42);
+  --glass-veil-solid: rgb(14 14 16 / 0.56);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
   }
 }
 
@@ -124,13 +294,20 @@ body {
   margin: 0;
   background: var(--surface-canvas);
   color: var(--text-primary);
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: var(--primitive-leading-normal);
   -webkit-font-smoothing: antialiased;
 }
 
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-mono);
+}
+
 :focus-visible {
-  outline: 2px solid var(--action-focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
