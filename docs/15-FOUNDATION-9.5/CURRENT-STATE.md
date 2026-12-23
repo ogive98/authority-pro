@@ -615,6 +615,8 @@ approval) could change the main database level. Recorded in the revisit brief
 and the evidence matrix. Documentation only: no code, schema, migration,
 container, database, backup, restore or drop action; no test count changes;
 documentation validation 0 errors (126 documents, 1645 links, 12 diagrams).
+Remote verification: Foundation run 51278347406 at `9d8e0a5` passed all five
+jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
 **Level C exit decision — recorded 2026-12-22 (owner decision, option A of the
 prepared brief `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`):**

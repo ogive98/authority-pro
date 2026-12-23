@@ -663,7 +663,8 @@ in some documents; the drift is recorded in the
   documentation only); precondition 5 absent for a main migration. No reopening
   is requested: ADR-0015 option B stays in force, the main database stays at
   V1. No code, schema, migration, container, database, backup, restore or drop
-  action; no test count changes.
+  action; no test count changes. Remote verification: CI run 51278347406 at
+  `9d8e0a5` passed all five jobs on 2026-12-23.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like
