@@ -750,7 +750,10 @@ in some documents; the drift is recorded in the
   pass. No backend, dependency, lockfile, schema, migration, container or
   database change; the main database stays at V1. Named limits unchanged:
   browser journeys local-only, rendered visual acceptance and the seven
-  proposed design-system contracts open.
+  proposed design-system contracts open. Remote verification: CI run
+  51357653288 at `ec6cc79` passed all five jobs on 2026-12-23 (remote
+  frontend log: 152 tests passed, overall 93.09% / 85.26% / 99.57% /
+  94.85%).
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

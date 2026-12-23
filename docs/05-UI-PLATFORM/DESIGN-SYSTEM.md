@@ -154,6 +154,8 @@ in frontend CSS (`--state-danger` in `preferences.css`) was replaced by
 reports 147 defined tokens and 0 undefined references. The seven shared
 contracts remain a PROPOSED specification and are not implemented; browser
 review, screenshots, contrast measurement and target-size checks stay open.
+Remote verification: CI run 51357653288 at `ec6cc79` passed all five jobs on
+2026-12-23.
 
 ## Related
 

@@ -1021,7 +1021,10 @@ backend qualification for this pass. Named limits
 unchanged: browser journeys remain local-only, rendered visual acceptance
 and the seven design-system component contracts stay open (the contracts
 are a PROPOSED specification, not approved scope), Level D is not opened,
-and no release or deployment exists.
+and no release or deployment exists. Remote verification: Foundation run
+51357653288 at `ec6cc79` passed all five jobs on 2026-12-23 (confirmed with
+`gh run watch --exit-status`; the remote frontend log reports 152 tests
+passed).
 
 ### L08 activation decisions — recorded 2026-12-08
 
