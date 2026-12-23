@@ -62,7 +62,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 137 passing across 18 files (rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`, coverage unchanged; local rerun 2026-12-22, restoring the coverage gate without lowering thresholds: new `app.routes.spec.ts` route, guard, lazy-loader and title-key coverage plus DOM interaction and retry tests; CI run 51019274143 at `361271b` passed all five jobs on 2026-12-22; 124 passing across 17 files on 2026-12-21, adding the Level C P10 inert UI contribution projection tests: new `ui-contributions.spec.ts` and updated shell, inventory-service and overview specs; 113 passing across 16 files on 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 406 passing (rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`; local 2026-12-21, adding eleven Level C P2 trust-anchor validator tests; 395 before that, adding twelve Level C P3 release-signing tool tests; 383 before that on 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
-| Documentation validation | 0 errors, 125 documents, 1624 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 126 documents, 1643 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; re-executed on the fixed copy `authority_pro_copy_rehearsal` 2026-12-16 (G3: L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle/reset/sessions, retention and integrity anchor/verify MATCH); main database unchanged at V1 and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, copy modes, `environment:verify` |
 | Browser journeys (eleven, L08 item 13) | 11 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-11 (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky), every journey annotated by a DOM digest; re-executed on the fixed copy 2026-12-16 in G3 (`L07_UI_JOURNEYS_OK journeys=11 database=authority_pro_copy_rehearsal`); earlier two-journey runs on 2026-12-01 and 2026-12-03 remain recorded above; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
 
@@ -601,7 +601,7 @@ in some documents; the drift is recorded in the
   (`msiexec exit=0`); `node -v` v24.24.0 and `npm -v` 11.21.3 satisfy
   `engines.node >=24.24.0 <25`. Rerun under the new toolchain: root
   `npm ci --ignore-scripts` + `npm test` 406/406; `npm run check:docs` 0 errors
-  (125 documents, 1624 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
+  (126 documents, 1643 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
   lint, format:check, test:coverage (137 tests, 18 files; coverage unchanged
   92.55/84.64/99.53/94.46) and build green. No repository file changed. Remote
   verification: CI run 51061231633 at `78a9c09` passed all five jobs on
@@ -613,9 +613,18 @@ in some documents; the drift is recorded in the
   Node.js 24.24.0 / npm 11.21.3) and the ADR-0006 owner deferral (option C, no
   mechanism selected, no spike authorized, Level D not opened); the dated
   historical baselines are preserved. No test count changes; documentation
-  validation 0 errors (125 documents, 1624 links, 12 diagrams). Remote
+  validation 0 errors (126 documents, 1643 links, 12 diagrams). Remote
   verification: CI run 51262629279 at `06eb46d` passed all five jobs on
   2026-12-23.
+- U-04 audit retention activation dossier, prepared 2026-12-23 (documentation
+  only, no selection): `docs/15-FOUNDATION-9.5/phase-3/05-U04-AUDIT-RETENTION-ACTIVATION-DOSSIER.md`
+  restates the dated retention evidence and the three open points
+  (scheduling, broader activation, evidence retention) with four options and a
+  proposed recommendation only (option A keep the bounded state now; option B
+  manual cadence as the smallest documentation-only step; option C scheduled
+  automation; option D main-database scope blocked upstream by ADR-0015 while
+  main stays at V1). ADR-0018/0015/0022/0023/0024 unchanged; no code, schema,
+  migration, scheduler, container, database or retention action.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

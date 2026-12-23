@@ -117,6 +117,7 @@ controllers and fails the backend job when a path or HTTP method differs.
 - [L08 activation protocol (prepared only, not run)](15-FOUNDATION-9.5/phase-3/02-L08-ACTIVATION-PROTOCOL.md)
 - [L08 decision dossier — bounded acceptance and named limits (option A recorded 2026-12-11)](15-FOUNDATION-9.5/phase-3/03-L08-DECISION-DOSSIER.md)
 - [H08 audit snapshot and dump verification protocol (prepared, not executed)](15-FOUNDATION-9.5/phase-3/04-H08-AUDIT-SNAPSHOT-PROTOCOL.md)
+- [U-04 audit retention activation dossier — prepared 2026-12-23, no selection](15-FOUNDATION-9.5/phase-3/05-U04-AUDIT-RETENTION-ACTIVATION-DOSSIER.md)
 
 ### Phase 8 — recovery preparation
 

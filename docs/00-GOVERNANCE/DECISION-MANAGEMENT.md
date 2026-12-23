@@ -679,3 +679,17 @@ and its named limits are unchanged. Documentation only: no test count changes.
 Re-examination is required before any durable publication work; a future
 option A would need a separate explicit owner go naming the spike tranche, its
 scope and its inputs.
+
+### U-04 audit retention activation dossier prepared — 2026-12-23
+
+Documentation only, no decision: `docs/15-FOUNDATION-9.5/phase-3/05-U04-AUDIT-RETENTION-ACTIVATION-DOSSIER.md`
+restates the dated retention evidence and the three open points (scheduling,
+broader activation, evidence retention) and records four options with a
+proposed recommendation only (option A keep the bounded state now; option B
+record a manual cadence as the smallest documentation-only step; option C
+scheduled automation would need its own ADR, service identity and worker and
+conflicts with the current no-scheduler deferrals; option D main-database scope
+is blocked upstream by ADR-0015 while the main database stays at V1). The
+90-day window (ADR-0018), the guarded disabled tool, the refusal rules and the
+main-database level are unchanged; no code, schema, migration, scheduler,
+container, database or retention action occurred.
