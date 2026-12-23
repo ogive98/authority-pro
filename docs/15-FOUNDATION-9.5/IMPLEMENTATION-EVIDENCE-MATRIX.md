@@ -624,7 +624,9 @@ in some documents; the drift is recorded in the
   manual cadence as the smallest documentation-only step; option C scheduled
   automation; option D main-database scope blocked upstream by ADR-0015 while
   main stays at V1). ADR-0018/0015/0022/0023/0024 unchanged; no code, schema,
-  migration, scheduler, container, database or retention action.
+  migration, scheduler, container, database or retention action. Remote
+  verification: CI run 51268277669 at `1c85d36` passed all five jobs on
+  2026-12-23.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

@@ -820,6 +820,8 @@ with the current no-worker/no-scheduler deferrals. No code, dependency,
 schema, migration, scheduler, service identity, container, database, backup or
 retention action; ADR-0018/0015/0022/0023/0024 unchanged; no test count
 changes; documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
+Remote verification: Foundation run 51268277669 at `1c85d36` passed all five
+jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 
