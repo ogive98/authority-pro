@@ -693,3 +693,23 @@ is blocked upstream by ADR-0015 while the main database stays at V1). The
 90-day window (ADR-0018), the guarded disabled tool, the refusal rules and the
 main-database level are unchanged; no code, schema, migration, scheduler,
 container, database or retention action occurred.
+
+### U-04 audit retention — option A recorded (keep the bounded state) — 2026-12-23
+
+Owner-delegated decision following the dossier prepared the same day: option
+A (keep the bounded state) is recorded. The 90-day window of ADR-0018, the
+guarded one-shot tool delivered disabled, the activation variable, the target
+allowlist (the four disposable qualification databases and the marked
+copy-rehearsal database only) and the refusal of the main database stay
+unchanged. No scheduler, worker, service identity or new automatic execution
+is built; no target is added; the evidence destination stays the in-database
+`audit.retention.executed` record plus the local gitignored file until a
+real-volume or off-host posture is decided. Scheduling, broader activation
+and main-database scope stay deferred and are revisited at the X-01 reopening
+or at the first deployment decision; any future option B, C or D — including
+any activation on a non-disposable target — requires a separate explicit owner
+go naming the option, its scope and its inputs, with the dossier section 5
+demonstrations and, for option D, the ADR-0015 revisit and its five
+preconditions. Documentation only: no code, schema, migration, scheduler,
+container, database, backup or retention action; ADR-0018, ADR-0022,
+ADR-0023, ADR-0024 and ADR-0015 are unchanged.

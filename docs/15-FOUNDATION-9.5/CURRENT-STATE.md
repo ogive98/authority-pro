@@ -588,7 +588,7 @@ On 2026-12-16 the D4 copy-rehearsal package was prepared as a protocol only — 
 | X-02 | Production topology: TLS termination, cookie domain and secure profile | Decided 2026-11-30 (ADR-0013): proxy serves Angular, `__Host-` Secure cookie, HSTS six months, strict script CSP with inline styles. The application profile is delivered and tested at slice level; launcher activation and deployment remain blocked by X-01 |
 | DEC-006 | RPO/RTO targets | Decided 2026-11-30 (ADR-0016): Lite 24 h / 4 h; Standard 15 min / 1 h conditional on WAL/PITR and hosting; acceptance after a timed off-host drill on real-volume data | Restore design can cite targets; no target is proven |
 | DEC-007 | CI hardening (frontend, security, SBOM, migrations) | Decided and delivered under ADR-0017: gitleaks, Trivy (blocking fixable HIGH/CRITICAL), license report, CycloneDX SBOM and empty-database V1–V10 qualification; five jobs green at the qualified snapshot `058bedd` (run 47509419764). Main stays V1 and no upgrade-from-existing-data path is proven |
-| U-04 | Audit retention activation and main scope | The 90-day policy was decided on 2026-12-02 (ADR-0018); qualified purges and orphan coverage exist. Scheduling, broader activation and main-database scope remain owner decisions; the decision dossier was prepared 2026-12-23 (`docs/15-FOUNDATION-9.5/phase-3/05-U04-AUDIT-RETENTION-ACTIVATION-DOSSIER.md`), no selection |
+| U-04 | Audit retention activation and main scope | Decided 2026-12-02 (ADR-0018): 90-day policy; qualified purges and orphan coverage exist. Owner-delegated decision 2026-12-23 (option A of the dossier prepared 2026-12-23): keep the bounded state — guarded one-shot tool on the four qualification databases and the marked copy only, main refused, no scheduler; scheduling, broader activation and main scope stay deferred until the X-01 reopening or a deployment decision; any activation remains a separate explicit owner go |
 | BKP-01 | Backup scheduling and H02 production signing key | Decided 2026-12-07 (owner-delegated): the manual 24 h cadence stays and no scheduler is built until the host-loss drill has passed; no production signing key is generated before a real-volume archive and the same drill. Provenance stays refusal-tooling only, with the key registry empty | Automation and authenticated provenance remain unproven; no RPO/RTO or provenance acceptance follows before those milestones |
 
 **Level C exit decision — recorded 2026-12-22 (owner decision, option A of the
@@ -822,6 +822,26 @@ retention action; ADR-0018/0015/0022/0023/0024 unchanged; no test count
 changes; documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
 Remote verification: Foundation run 51268277669 at `1c85d36` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
+
+**U-04 audit retention — owner-delegated decision 2026-12-23 (option A, keep
+the bounded state):** the owner-delegated decision following the dossier is
+option A: the 90-day window (ADR-0018), the guarded one-shot tool delivered
+disabled, the activation variable, the target allowlist (the four disposable
+qualification databases and the marked copy-rehearsal database only) and the
+refusal of the main database stay unchanged. No scheduler, worker, service
+identity or new automatic execution is built; no target is added; the evidence
+destination stays the in-database `audit.retention.executed` record plus the
+local gitignored file until a real-volume or off-host posture is decided.
+Scheduling, broader activation and main-database scope stay deferred and are
+revisited at the X-01 reopening or at the first deployment decision; any
+future option B, C or D — including any activation on a non-disposable target
+— requires a separate explicit owner go, with the section 5 demonstrations
+and, for option D, the ADR-0015 revisit with its five preconditions.
+Recorded in the dossier section 4.1, the ADR-0018 addendum, the decision
+register, the open-risks register and the evidence matrix. Documentation
+only: no code, schema, migration, scheduler, container, database, backup or
+retention action; no test count changes; the main database stays at V1;
+documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
 
 ### L08 activation decisions — recorded 2026-12-08
 

@@ -8,6 +8,10 @@ the guarded one-shot tool, the refusal rules and the main-database level of
 [ADR-0015](../../adr/ADR-0015-main-database-level.md) are unchanged. The
 owner's 90-day policy decision of 2026-12-02 is not reopened here.
 
+**Outcome:** owner-delegated decision 2026-12-23 — option A (keep the bounded
+state), recorded in section 4.1. No scheduler, no scope widening and no
+main-database scope; nothing was executed.
+
 ## 1. What the owner is asked to decide
 
 Three independent questions remain open under U-04 (see
@@ -107,6 +111,27 @@ signing key exists (BKP-01) and the external manifest is unauthenticated
 Independently of the option, the owner may state whether the evidence
 destination must change before any non-disposable activation; nothing in the
 current evidence forces a change for the disposable targets.
+
+### 4.1 Recorded outcome — 2026-12-23 (option A, keep the bounded state)
+
+Owner-delegated decision following this dossier: option A is recorded. The
+90-day window (ADR-0018), the guarded one-shot tool delivered disabled, the
+activation variable, the target allowlist (the four disposable qualification
+databases and the marked copy-rehearsal database only) and the refusal of the
+main database stay unchanged. No scheduler, worker, service identity or new
+automatic execution is built; no target is added; the evidence destination
+stays the in-database `audit.retention.executed` record plus the local
+gitignored file until a real-volume or off-host posture is decided.
+
+Scheduling, broader activation and main-database scope stay deferred and are
+revisited at the X-01 reopening or at the first deployment decision. Any
+future option B, C or D — including any activation on a non-disposable target
+— requires a separate explicit owner go naming the option, its scope and its
+inputs; option C or D additionally requires the demonstrations of section 5,
+and option D also requires the ADR-0015 revisit with its five preconditions.
+No code, schema, migration, scheduler, container, database, backup or
+retention action occurred, and ADR-0018, ADR-0022, ADR-0023, ADR-0024 and
+ADR-0015 are unchanged.
 
 ## 5. What any future option C or D would need to demonstrate
 

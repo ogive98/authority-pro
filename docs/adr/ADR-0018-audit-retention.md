@@ -59,3 +59,21 @@ The tool:
   remains.
 - Redaction of sensitive metadata and tamper evidence are separate R-008 items
   and are not solved by this ADR.
+
+## Addendum — 2026-12-23 (owner-delegated): U-04 option A
+
+Option A (keep the bounded state) of the prepared U-04 dossier
+`docs/15-FOUNDATION-9.5/phase-3/05-U04-AUDIT-RETENTION-ACTIVATION-DOSSIER.md`
+is recorded. This decision changes nothing in this ADR: the 90-day window, the
+guarded one-shot tool delivered disabled, the activation requirement, the
+target allowlist (the four disposable qualification databases and the marked
+copy-rehearsal database only) and the refusal of the main database stay
+unchanged. No scheduler, worker, service identity or new automatic execution
+is built; no target is added; the evidence destination stays the in-database
+`audit.retention.executed` record plus the local gitignored file until a
+real-volume or off-host posture is decided. Scheduling, broader activation
+and main-database scope stay deferred and are revisited at the X-01 reopening
+or at the first deployment decision; any future option B, C or D requires a
+separate explicit owner go (option D also requires the ADR-0015 revisit and
+its five preconditions). No code, schema, migration, container, database or
+retention action occurred.

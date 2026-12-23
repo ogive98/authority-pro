@@ -627,6 +627,19 @@ in some documents; the drift is recorded in the
   migration, scheduler, container, database or retention action. Remote
   verification: CI run 51268277669 at `1c85d36` passed all five jobs on
   2026-12-23.
+- U-04 audit retention — owner-delegated decision 2026-12-23 (option A, keep
+  the bounded state): recorded in the dossier section 4.1, the ADR-0018
+  addendum, the decision register, the open-risks register and CURRENT-STATE.
+  The 90-day window, the guarded one-shot tool delivered disabled, the target
+  allowlist (four qualification databases and the marked copy only) and the
+  main-database refusal stay unchanged; no scheduler, worker, service identity
+  or new automatic execution is built, no target is added, and the evidence
+  destination stays the in-database `audit.retention.executed` record plus the
+  local gitignored file. Scheduling, broader activation and main-database
+  scope stay deferred until the X-01 reopening or a deployment decision; any
+  future option B, C or D requires a separate explicit owner go. Documentation
+  only: no code, schema, migration, container, database, backup or retention
+  action; no test count changes.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like
