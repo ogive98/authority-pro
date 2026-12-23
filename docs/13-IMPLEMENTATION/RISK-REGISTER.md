@@ -77,6 +77,17 @@ The table above states required mitigations, not their current delivery state. A
 
 No entry above is closed by this note. See the [open risks register](../15-FOUNDATION-9.5/OPEN-RISKS-AND-UNKNOWNs.md) for labels and unknowns.
 
+## Dated note — 2026-12-23
+
+The 2026-11-28 delta above is kept as history. Since then L04 to L07 were
+implemented and qualified in isolation, L08 recorded its bounded acceptance
+(2026-12-11), ADR-0006 durable publication was deferred (option C,
+2026-12-22) and H09 was formally re-scoped as deferred (2026-12-16). The
+header status line of this register is a Phase 0 baseline; the authoritative
+per-risk dispositions live in the open risks register and the current status
+index `docs/15-FOUNDATION-9.5/CURRENT-STATE.md`. No risk is closed by this
+note.
+
 ## Related
 
 - [Validation gates](VALIDATION-GATES.md)

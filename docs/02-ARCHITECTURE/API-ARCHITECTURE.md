@@ -3,6 +3,23 @@
 **Decision status:** `/api/v1`, controlled tenant selection and standardized errors are [owner-approved orientations](../00-GOVERNANCE/DECISION-MANAGEMENT.md#owner-confirmation-of-foundation-orientations). Bounded L02 HTTP/error and test/build-only OpenAPI design is [APPROVED on 2026-11-18](../00-GOVERNANCE/DECISION-MANAGEMENT.md#l02-skeleton-decisions--2026-11-18); tenant/session route details remain PROPOSED. Versioned REST/OpenAPI remain blueprint requirements.
 **Implementation status:** NOT IMPLEMENTED. Approval is design only; no route is available or tested.
 
+Dated note — 2026-12-23 (socle audit pass; the L02 design text and planned
+routes below stay as the original proposal): the implemented contract is
+`docs/15-FOUNDATION-9.5/phase-2/openapi/authority-pro-v1.yaml`, enforced by
+`OpenApiContractDriftTest`. Ten routes exist and are tested in isolation:
+`GET /api/v1/auth/csrf`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`,
+`GET /api/v1/auth/me`, `GET /api/v1/auth/sessions`, `POST
+/api/v1/auth/sessions/revoke`, `POST /api/v1/auth/sessions/revoke-others`,
+`GET /api/v1/access/bootstrap` (post-authentication bootstrap for one
+selected scope only), `GET /api/v1/platform/inventory` and `GET
+/api/v1/audit/tenant-records` (cursor-paged, newest first). Scope selection
+uses the `X-Authority-Tenant` and `X-Authority-Company` headers, not the
+planned `X-Tenant-Id`; the planned `/api/v1/platform/info` and
+`/api/v1/audit-events` routes were not implemented under those names. Errors
+are sanitized `application/problem+json` bodies with a server-generated
+correlation id. L08 recorded 252 HTTP subchecks with `acceptance=false`; the
+main database stays at V1.
+
 ## Conventions
 
 Approved integrated orientations: `/api/v1` APIs and Spring Security/JDBC-backed browser cookie sessions with CSRF protection; credentials never enter JavaScript storage. These are not L02 session or tenant capabilities. Tenant selection must be independently authorized by the backend. JSON, UUID identifiers, ISO-8601 UTC timestamps and `X-Tenant-Id` as the selector remain PROPOSED tenant/session contract details, as do exact session/CSRF integration and configuration (ADR-0005). L02 uses sanitized errors with server-generated trace identifiers; broader request-correlation transport remains proposed.

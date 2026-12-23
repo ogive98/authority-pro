@@ -3,6 +3,20 @@
 **Decision status:** Angular APPROVED; structure and libraries PROPOSED.
 **Implementation status:** NOT IMPLEMENTED. No browser verification has occurred.
 
+Dated note — 2026-12-23 (socle audit pass; the header and structure below
+stay as the original proposal): the Angular 22.3 application is implemented
+and tested in isolation (L07): login, tenant selection, shell navigation,
+overview, inventory, audit, preferences and not-found routes; session and
+scope guards; FR/EN/IT/AR catalogs with RTL (Arabic draft); the three token
+layers in `frontend/src/styles.css` and the SVG chart primitives under
+`frontend/src/app/ui/charts/`. 152 frontend unit tests pass locally with
+lint, Prettier, the coverage gate and the production build. Eleven
+authenticated browser journeys passed locally against the disposable
+`authority_pro_l07_ui_test` database and remain local-only; rendered visual
+acceptance (light, dark and Arabic screenshots, contrast, zoom) and the
+seven design-system component contracts remain open. See
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md`.
+
 ## Purpose and boundaries
 
 A platform shell for identity, tenant selection, diagnostics and authorized audit access. No business modules, fake operational metrics or pretend module installation screens. Permission-based hiding improves usability but never replaces backend authorization.

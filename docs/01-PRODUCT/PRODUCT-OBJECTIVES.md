@@ -5,6 +5,19 @@ normative documentation plus a runnable, business-neutral foundation.
 **Delivery status:** PLANNED / NOT IMPLEMENTED. Phase 0 is in progress; no
 backend/frontend implementation or passing acceptance evidence exists.
 
+Dated note — 2026-12-23 (socle audit pass; the header above and the text below
+stay as the 2026-11 baseline, which is superseded by the current status index
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md`): the foundation socle objectives
+O-S1 to O-S8 are delivered in bounded, isolated scope as of L07 (Angular
+application, 152 frontend unit tests, backend 405 unit/architecture/contract
+tests plus 8 packaged integration tests in clean verify): local startup
+(`npm run dev:up`), operator CLI provisioning with cookie sessions and CSRF,
+RLS with a restricted runtime role and transaction-local context, scoped
+authorization, atomic audit, Modulith/ArchUnit checks in CI, the Angular UI
+shell with FR/EN/IT/AR and RTL (Arabic catalog draft), and the status index.
+No release, deployment or business module exists; the platform objectives
+O-P1 to O-P7 remain not authorized and not implemented.
+
 ## 1. Socle objectives (planned Phase 1; none implemented)
 
 All measures below are future acceptance checks, not reported results.

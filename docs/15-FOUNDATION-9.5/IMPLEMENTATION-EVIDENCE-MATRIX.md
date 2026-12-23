@@ -60,7 +60,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 |---|---|---|
 | Backend unit/architecture/contract | 405 passing, 0 failures (local clean verify 2026-12-21, adding eight Level C P1/P4/P5/P6 release-gate tests; 397 before that, adding six Level C P2 trust-anchor drift-guard tests; 391 before that, adding four Level C P3 release-signing drift-guard tests; 387 before that, adding the Level C P10 inventory contribution projection tests; 385 before that, adding the Level C P9 tuple loader, record validator, assembler and drift-guard tests; 364 before that, adding the Level C P8 compiled-package contract test; 363 before that, adding nine Level C slice 1–4 audit-repair tests; 354 before that, adding sixteen Level C slice-4 read-only provenance-verification tests; 338 before slice 4, which added eleven Level C slice-3 read-only compatibility-evaluation and technical-package-validation tests; 327 before slice 3, which added twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
-| Frontend unit | 150 passing across 21 files (local 2026-12-23, UI foundation lot: three-layer tokens, `app/ui/charts` chart model and `app-bar-chart` / `app-donut-chart` specs at 100%, overview chart assertions; 137 passing across 18 files, rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`, coverage unchanged; local rerun 2026-12-22, restoring the coverage gate without lowering thresholds: new `app.routes.spec.ts` route, guard, lazy-loader and title-key coverage plus DOM interaction and retry tests; CI run 51019274143 at `361271b` passed all five jobs on 2026-12-22; 124 passing across 17 files on 2026-12-21, adding the Level C P10 inert UI contribution projection tests: new `ui-contributions.spec.ts` and updated shell, inventory-service and overview specs; 113 passing across 16 files on 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
+| Frontend unit | 152 passing across 21 files (local 2026-12-23, socle audit pass: two new tests, `chart-model` non-finite values and `login` lookalike return-URL prefix; 150 before that the same day, UI foundation lot: three-layer tokens, `app/ui/charts` chart model and `app-bar-chart` / `app-donut-chart` specs at 100%, overview chart assertions; 137 passing across 18 files, rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`, coverage unchanged; local rerun 2026-12-22, restoring the coverage gate without lowering thresholds: new `app.routes.spec.ts` route, guard, lazy-loader and title-key coverage plus DOM interaction and retry tests; CI run 51019274143 at `361271b` passed all five jobs on 2026-12-22; 124 passing across 17 files on 2026-12-21, adding the Level C P10 inert UI contribution projection tests: new `ui-contributions.spec.ts` and updated shell, inventory-service and overview specs; 113 passing across 16 files on 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 406 passing (rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`; local 2026-12-21, adding eleven Level C P2 trust-anchor validator tests; 395 before that, adding twelve Level C P3 release-signing tool tests; 383 before that on 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
 | Documentation validation | 0 errors, 126 documents, 1645 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; re-executed on the fixed copy `authority_pro_copy_rehearsal` 2026-12-16 (G3: L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle/reset/sessions, retention and integrity anchor/verify MATCH); main database unchanged at V1 and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, copy modes, `environment:verify` |
@@ -725,6 +725,32 @@ in some documents; the drift is recorded in the
   change; the main database stays at V1; `frontend/package-lock.json`
   unchanged. Remote verification: CI run 51301925940 at `8b4afb6` passed all
   five jobs on 2026-12-23.
+- Socle audit pass, executed 2026-12-23 (frontend code and documentation
+  only): `chart-model.ts` treats non-finite values as zero in `barLayout` and
+  `donutLayout` (two spec cases added); `login.ts` `returnUrl()` accepts only
+  `/app` or `/app/...` (one spec case added); `preferences.css` `.state-error`
+  uses `--status-error` instead of the undefined `--state-danger` (token
+  scan: 147 defined, 0 undefined references); `preferences.service.ts` reads
+  storage through the injected document view like its persist path;
+  `frontend/package.json` `packageManager` npm 11.21.3 and `engines.node`
+  `>=24.24.0 <25`; dated status notes added to the MVP requirements, API
+  architecture and frontend architecture documents, and the H09 machine-B
+  runner kit is committed unexecuted (H09 stays deferred under D1 option B).
+  Local verification: frontend `npm run lint`, `npm run format:check`,
+  `npm run test:coverage` (152 tests across 21 files; 100% on
+  `app/ui/charts`; overall 93.09% / 85.26% / 99.57% / 94.85%) and `npm run
+  build` green; root `npm test` 406/406 and `npm run check:docs` 0 errors
+  (126 documents, 1645 links, 12 diagrams). Backend sources are unchanged; a
+  local `npm run check:backend` rerun attempt the same day hit two 5-second
+  HTTP client timeouts in `HttpBoundaryTest` while the workstation was
+  saturated by another project's build processes (about 70 MB free of 8 GB,
+  CPU at 100 %), so local backend evidence stays the 2026-12-21 clean verify
+  (405 unit/architecture/contract tests and 8 packaged integration tests) and
+  the remote CI run of this commit is the backend qualification for this
+  pass. No backend, dependency, lockfile, schema, migration, container or
+  database change; the main database stays at V1. Named limits unchanged:
+  browser journeys local-only, rendered visual acceptance and the seven
+  proposed design-system contracts open.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

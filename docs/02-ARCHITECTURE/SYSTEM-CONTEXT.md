@@ -3,6 +3,13 @@
 **Decision status:** PROPOSED decomposition of the approved blueprint.
 **Implementation status:** NOT IMPLEMENTED.
 
+Dated note — 2026-12-23 (socle audit pass; the original status line and
+decomposition below are kept): the bounded foundation of L02 to L07 is
+implemented and tested in isolation — Angular 22.3 browser shell, Spring Boot
+4.1 backend, dedicated local PostgreSQL 16.16 container — and no external
+connection, hosted deployment or business module exists. The main database
+stays at V1. See `docs/15-FOUNDATION-9.5/CURRENT-STATE.md`.
+
 ## Actors and authority
 
 The platform owner operates technical/commercial services but has no implicit customer-data access. Organization administrators govern their tenants and company/site grants. Users act only within assigned scopes. Support operators require future explicit customer-approved grants; that feature is absent now. External publishers, providers and device agents belong to later work, not the current socle.

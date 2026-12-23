@@ -7,6 +7,58 @@ backend/frontend code, executed acceptance tests or release exists.
 **Scope:** Normative documentation plus a runnable, business-neutral foundation.
 No business module is authorized. Phase labels do not approve technical proposals.
 
+Dated status update — 2026-12-23 (socle audit pass; the header and table
+statuses above and below remain the original 2026-11 baseline and are not
+rewritten):
+
+- FR-01: delivered by L05 operator provisioning (`OperatorProvisioning`,
+  `LocalOperatorProvisioner`, migration V4): explicitly enabled local
+  operator mode, single-creation guard, atomic durable audit; no public setup
+  route and no browser setup form exists.
+- FR-02–FR-05: delivered by L05 (`GET /api/v1/auth/csrf`, `POST
+  /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`,
+  `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke`, `POST
+  /api/v1/auth/sessions/revoke-others`): Spring Security + Spring Session
+  JDBC, same-origin HttpOnly session cookie (`Secure` and `__Host-` name in
+  the production profile), CSRF protection, server-side revocation, 30-minute
+  idle timeout, 8-hour absolute lifetime, at most three concurrent sessions
+  per user, session id rotation on login and absolute-lifetime rejection.
+- FR-06–FR-09: delivered by L03/L05 (migrations V1–V4, V7): scope headers
+  `X-Authority-Tenant` and `X-Authority-Company` (not the candidate
+  `X-Tenant-Id`), transaction-local verified context, restricted runtime role
+  with RLS, explicit permission evaluation; the schema carries tenants,
+  companies and sites. Authorization is verified through
+  `GET /api/v1/access/bootstrap` for one selected scope only.
+- FR-10–FR-11: delivered by L04/L05/L07 (`GET /api/v1/audit/tenant-records`,
+  cursor paging, newest first, permission-filtered): critical-change atomic
+  audit and bounded separate anonymous-failure transactions; retention and
+  integrity tooling exist as bounded local tools. Durable external
+  publication stays deferred (ADR-0006, option C, 2026-12-22).
+- FR-12: delivered by L06/L07 as `GET /api/v1/platform/inventory` (not the
+  candidate `/api/v1/platform/info`): protected compiled-component inventory
+  with modules, versions, lifecycle, dependencies, permissions and owned
+  resources; the overview and inventory screens render only this response.
+- FR-13: delivered by the L02 runtime: exact `GET
+  /actuator/health/liveness` and `GET /actuator/health/readiness` groups only;
+  readiness stays `503 OUT_OF_SERVICE` in skeleton-local mode and is accepted
+  only as that declared state in integrated runs (liveness is the launch
+  gate).
+- FR-14: partial by design: the OpenAPI 3 contract is committed at
+  `docs/15-FOUNDATION-9.5/phase-2/openapi/authority-pro-v1.yaml` and enforced
+  by `OpenApiContractDriftTest`; springdoc is test/build only and no
+  Swagger UI or api-docs route is served at runtime.
+- FR-15–FR-17: delivered by L07 (Angular 22.3): login, tenant selection,
+  shell navigation, overview, inventory, audit and preferences screens;
+  FR/EN/IT/AR with RTL (Arabic catalog still draft, pending native review);
+  preferences persisted in local storage without any session credential;
+  authenticated state is restored through `/api/v1/auth/me`. Eleven browser
+  journeys passed locally against the disposable `authority_pro_l07_ui_test`
+  database; browser journeys remain local-only and rendered visual acceptance
+  (screenshots, contrast, zoom) is open.
+
+The acceptance criteria of section 3 are proposed and not claimed as a whole;
+the authoritative status index remains `docs/15-FOUNDATION-9.5/CURRENT-STATE.md`.
+
 ## 1. Functional requirements
 
 ### Identity and sessions

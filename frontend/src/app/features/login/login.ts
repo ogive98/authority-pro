@@ -64,6 +64,6 @@ export class LoginPage {
 
   private returnUrl(): string {
     const requested = this.route.snapshot.queryParamMap.get('returnUrl');
-    return requested?.startsWith('/app') ? requested : '/app/tenants';
+    return requested && /^\/app(\/|$)/.test(requested) ? requested : '/app/tenants';
   }
 }

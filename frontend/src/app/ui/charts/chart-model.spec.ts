@@ -66,6 +66,27 @@ describe('chart model', () => {
     expect(layout.segments.map((segment) => segment.series)).toEqual([1, 2, 3, 4, 5, 1, 2, 3]);
   });
 
+  it('treats non-finite values as zero', () => {
+    const metrics = [
+      { id: 'nan', label: 'nan', value: Number.NaN },
+      { id: 'a', label: 'a', value: 4 },
+      { id: 'inf', label: 'inf', value: Number.POSITIVE_INFINITY },
+    ];
+    const bars = barLayout(metrics);
+    expect(bars.map((bar) => bar.value)).toEqual([0, 4, 0]);
+    expect(bars.map((bar) => bar.percent)).toEqual([0, 100, 0]);
+    expect(barLayout([{ id: 'nan', label: 'nan', value: Number.NaN }])[0].percent).toBe(0);
+
+    const layout = donutLayout(metrics);
+    expect(layout.total).toBe(4);
+    expect(layout.segments.map((segment) => segment.value)).toEqual([0, 4, 0]);
+    expect(layout.segments.every((segment) => !segment.dashArray.includes('NaN'))).toBe(true);
+    expect(donutLayout([{ id: 'nan', label: 'nan', value: Number.NaN }])).toEqual({
+      total: 0,
+      segments: [],
+    });
+  });
+
   it('formats counts and shares for the active locale', () => {
     expect(formatCount(1234, 'en-GB')).toBe('1,234');
     expect(formatCount(0, 'fr-FR')).toBe('0');

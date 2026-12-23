@@ -33,7 +33,7 @@ successful with `gh run watch` on 2026-12-04; it predates the local session-life
 correction and the H04 attempt-admission edge. Run 47509419764 at `058bedd` then
 passed all five jobs on 2026-12-05 with 257 + 8 and the reconciled documents, so it
 qualifies them and the earlier local audit-integrity and backup corrections. Foundation run 51019274143 at `361271b` passed all five jobs on 2026-12-22, confirmed with `gh run watch --exit-status`, including the restored frontend coverage gate; run 51052070837 at `bf1ab1e` then passed all five jobs on 2026-12-22 (attempt 2 after a transient Maven download failure in the backend job), qualifying the pinned PostgreSQL 16.16 local re-creation record; run 51061231633 at `78a9c09` passed all five jobs on 2026-12-22, qualifying the local Node 24.24.0 toolchain upgrade record; run 51066147621 at `da96ce0` passed all five jobs on 2026-12-22, qualifying the ADR-0006 deferral record (option C); run 51262629279 at `06eb46d` passed all five jobs on 2026-12-23, qualifying the dated status coherence annotations; run 51268277669 at `1c85d36` passed all five jobs on 2026-12-23, qualifying the U-04 audit retention decision dossier; run 51271244227 at `28e3b53` passed all five jobs on 2026-12-23, qualifying the U-04 option A decision record; run 51274729957 at `9be30e8` passed all five jobs on 2026-12-23, qualifying the U-04 decision propagation annotations; run 51278347406 at `9d8e0a5` passed all five jobs on 2026-12-23, qualifying the X-01 revisit update (five ADR-0015 preconditions restated, no reopening requested); run 51281517551 at `a7fcad1` passed all five jobs on 2026-12-23, qualifying the closing dated coherence notes (Phase 2 threat model, Phase 0 audit items 1 and 3, O10, ADR-0022); run 51290743032 at `cf60bea` passed all five jobs on 2026-12-23, qualifying the UI foundation lot (three-layer tokens, SVG chart primitives, overview charts); run 51301925940 at `8b4afb6` passed all five jobs on 2026-12-23, qualifying the constitution copy from legacy AUTHORITY (Graphite tokens, Geist fonts, five-role chart palette). The Angular application
-passes 150 unit tests across 21 files, also run in those checks, with the coverage
+passes 152 unit tests across 21 files, also run in those checks, with the coverage
 gate enforced locally and in CI. Authenticated browser journeys
 remain local-only. The UI foundation lot executed on 2026-12-23 adds the
 three-layer tokens in `frontend/src/styles.css` and the shared SVG chart
@@ -45,7 +45,12 @@ project on 2026-12-23: `frontend/src/styles.css` carries the Premium Glass
 Graphite token layers (Graphite palette, lime functional accent, cyan
 secondary, dark default and light overrides), Geist and Geist Mono are
 self-hosted under `frontend/public/fonts/`, and the chart series use the legacy
-five-role palette; browser acceptance stays open. Level C is recorded as exited at bounded-implementation
+five-role palette; browser acceptance stays open. A socle audit pass on
+2026-12-23 fixed four small frontend defects (non-finite chart values, a
+lookalike return-URL prefix, an undefined CSS token and inconsistent storage
+access), aligned the frontend npm/Node metadata with the installed toolchain,
+and added dated delivery notes to the MVP requirements, API and frontend
+architecture documents; backend counts are unchanged. Level C is recorded as exited at bounded-implementation
 level with the named limits of `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`
 §3 (owner decision 2026-12-22, option A); the eight contracts stay
 `À CONCEVOIR` as full contracts, no real key, anchor, signature or signed

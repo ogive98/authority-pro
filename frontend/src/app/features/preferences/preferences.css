@@ -147,7 +147,7 @@ legend {
 }
 
 .state-error {
-  color: var(--state-danger, var(--text-secondary));
+  color: var(--status-error);
 }
 
 .state {

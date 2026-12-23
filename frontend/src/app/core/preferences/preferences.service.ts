@@ -27,11 +27,26 @@ export class PreferencesService {
   readonly language = this.i18n.language;
 
   constructor() {
-    const stored = read();
+    const stored = this.read();
     this.themeSignal.set(stored.theme);
     this.densitySignal.set(stored.density);
     this.applyTheme();
     this.i18n.use(stored.language);
+  }
+
+  private read(): StoredPreferences {
+    try {
+      const raw = this.document.defaultView?.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return DEFAULTS;
+      const parsed = JSON.parse(raw) as Partial<StoredPreferences>;
+      return {
+        theme: parsed.theme === 'light' ? 'light' : 'dark',
+        density: parsed.density === 'compact' ? 'compact' : 'comfortable',
+        language: isLanguage(parsed.language) ? parsed.language : DEFAULTS.language,
+      };
+    } catch {
+      return DEFAULTS;
+    }
   }
 
   setTheme(theme: ThemePreference): void {
@@ -68,20 +83,5 @@ export class PreferencesService {
     } catch {
       // Storage can be unavailable; the session keeps the applied values.
     }
-  }
-}
-
-function read(): StoredPreferences {
-  try {
-    const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULTS;
-    const parsed = JSON.parse(raw) as Partial<StoredPreferences>;
-    return {
-      theme: parsed.theme === 'light' ? 'light' : 'dark',
-      density: parsed.density === 'compact' ? 'compact' : 'comfortable',
-      language: isLanguage(parsed.language) ? parsed.language : DEFAULTS.language,
-    };
-  } catch {
-    return DEFAULTS;
   }
 }

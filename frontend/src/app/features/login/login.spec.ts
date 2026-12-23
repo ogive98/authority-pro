@@ -166,4 +166,15 @@ describe('LoginPage', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(navigate).toHaveBeenCalledWith('/app/tenants');
   });
+
+  it('falls back to the tenants screen for a lookalike return URL prefix', async () => {
+    const { component } = await render(async () => ({ ok: true }), {
+      returnUrl: '/apple',
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    component.form.setValue({ login: 'operator', password: 'secret' });
+    component.submit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(navigate).toHaveBeenCalledWith('/app/tenants');
+  });
 });

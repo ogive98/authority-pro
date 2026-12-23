@@ -148,6 +148,13 @@ UI contributions register known route/component keys and declared permissions, n
 
 Dated note 2026-12-23: the three token layers, the chart primitives and the copied constitution now exist in code; before/after screenshots and the Button, Input, Table, Tenant selector, Navigation, Dialog and Status contracts still do not.
 
+Dated note 2026-12-23 (socle audit pass): the only undefined token reference
+in frontend CSS (`--state-danger` in `preferences.css`) was replaced by
+`--status-error`; a scan of every `var(--...)` use against the definitions
+reports 147 defined tokens and 0 undefined references. The seven shared
+contracts remain a PROPOSED specification and are not implemented; browser
+review, screenshots, contrast measurement and target-size checks stay open.
+
 ## Related
 
 - [UI constitution](UI-CONSTITUTION.md)

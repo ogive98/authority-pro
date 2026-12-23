@@ -318,6 +318,19 @@ backup automation; off-host or host-loss execution; acceptance of ADR-0016
 condition 3 without the owner's D1 decision; any claim that the external
 manifest is authenticated outside the pinned-key scope.
 
+## Dated note — 2026-12-23
+
+The owner-gated machine-B runner kit is committed: `tools/h09-machine-b.ps1`
+and `tools/h09-machine-b.cmd` (double-click wrapper). The script guards on a
+typed `MACHINE-B` confirmation, refuses piped stdin and non-local Docker
+daemons, clones the repository at the drill commit into a separate work
+directory, runs `environment:prepare`/`verify`, verifies manifest provenance
+and archive verification through the existing npm tools, and offers the
+copy-only negative cases. It never creates, reads, stores or prints a
+passphrase or private key. It has never been executed: the H09 drill stays
+deferred under D1 option B (2026-12-16), no host-loss or machine-B evidence
+exists and ADR-0016 condition 3 remains unmet.
+
 ## Related
 
 - [Backup and restore runbook](00-BACKUP-RESTORE-RUNBOOK.md)

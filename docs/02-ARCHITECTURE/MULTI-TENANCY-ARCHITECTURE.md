@@ -3,6 +3,17 @@
 **Decision status:** Shared PostgreSQL, tenant_id and RLS APPROVED; detailed policies PROPOSED.
 **Implementation status:** NOT IMPLEMENTED.
 
+Dated note — 2026-12-23 (socle audit pass; the original status line and model
+below are kept): the tenancy schema (tenants, companies, sites, memberships)
+with `tenant_id` and RLS is implemented in migration V1 and exercised in
+isolation by L03 and L05, together with the restricted runtime role
+(`authority_pro_runtime`, no DDL, not owner, NOBYPASSRLS), verified
+transaction-local context and explicit permission evaluation over
+organization/company scope (`/api/v1/access/bootstrap` with
+`X-Authority-Tenant` / `X-Authority-Company`). The main database stays at V1
+with empty technical tables; no deployment exists. See
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md`.
+
 ## Purpose and hierarchy
 
 Protect organizations from one another while supporting different company/site access within an organization.
