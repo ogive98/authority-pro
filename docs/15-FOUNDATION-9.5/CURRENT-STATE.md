@@ -856,6 +856,8 @@ decided/decisions rows of the decision register. Dated baselines and
 historical observations are annotated, not rewritten. No code, schema,
 migration, container, database or retention action; no test count changes;
 documentation validation 0 errors (126 documents, 1643 links, 12 diagrams).
+Remote verification: Foundation run 51274729957 at `9be30e8` passed all five
+jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 

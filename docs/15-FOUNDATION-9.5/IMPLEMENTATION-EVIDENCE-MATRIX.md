@@ -648,7 +648,9 @@ in some documents; the drift is recorded in the
   Phase 0 audit owner-decisions list, the Phase 2 database ownership map's
   `27e9b14` observation, the R-019 row of the open-risks register and the
   decision register's decided/decisions rows). No code, schema, migration,
-  container, database or retention action; no test count changes.
+  container, database or retention action; no test count changes. Remote
+  verification: CI run 51274729957 at `9be30e8` passed all five jobs on
+  2026-12-23.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like
