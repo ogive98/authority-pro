@@ -71,3 +71,11 @@ and the policy alongside the existing V1–V8 checks.
   set proved the state reachable and the purge effective.
 - Activation, main-database scope, metadata redaction and tamper evidence remain
   open under R-008.
+- Dated note — 2026-12-23 (documentation only, no decision changed here):
+  activation and main-database scope are governed by the owner-delegated U-04
+  decision of 2026-12-23 (option A, keep the bounded state: the guarded
+  one-shot tool stays delivered disabled, scheduling and broader activation are
+  deferred, the main database is refused) and the ADR-0018 addendum of the same
+  date; ADR-0024 slice B (anchored audit tamper evidence) was executed
+  2026-12-12 on a disposable database while slices C, A and D stay deferred;
+  metadata redaction and the remaining R-008 items remain open.

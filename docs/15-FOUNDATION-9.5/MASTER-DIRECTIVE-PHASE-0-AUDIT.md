@@ -79,7 +79,7 @@ absent. No historical score or test count substitutes for current evidence.
 | Capability | Classification | Gap |
 |---|---|---|
 | Migration governance and qualification | IMPLEMENTED (disposable) | V1–V6, CI job, refusal of main |
-| Retention | PARTIAL | Audit only; the guarded tool now enumerates tenants and audit tenant identifiers through V10, executes on disposable databases including orphan-tenant rows and records `audit.retention.executed`; activation and main-database scope remain open |
+| Retention | PARTIAL | Audit only; the guarded tool now enumerates tenants and audit tenant identifiers through V10, executes on disposable databases including orphan-tenant rows and records `audit.retention.executed`; activation and main-database scope remain open (dated update 2026-12-23: the owner-delegated U-04 decision, option A, keeps the bounded state — no scheduler, no broader activation, main scope deferred until an X-01 reopening or a deployment decision; see `docs/15-FOUNDATION-9.5/CURRENT-STATE.md` section 5) |
 | Metadata engine, data contracts, sync journals, change cursors, conflict policies, export/import | ABSENT | — |
 
 ### N4 — Integration platform
@@ -153,7 +153,14 @@ Dated update — 2026-12-23 (documentation only): item 3 is bounded by the
 owner-delegated U-04 decision of 2026-12-23 (option A) keeps that bounded
 state. Scheduling, broader activation and main-database scope stay deferred
 until the X-01 reopening or a deployment decision; any activation requires a
-separate explicit owner go, and the other items above are unchanged.
+separate explicit owner go, and the other items above are unchanged. Item 1 is
+likewise unchanged in substance: the X-01 revisit update of 2026-12-23 restates
+the five ADR-0015 preconditions with their dated state (same-cluster/same-host
+restore evidence only, host-loss drill deferred; Flyway `validate` evidence on
+disposable databases only; migration on an empty V1-skeleton copy only;
+rollback plan documented but untimed; no owner-signed approval for a main
+migration) and explicitly requests no reopening — ADR-0015 option B stays in
+force and the main database stays at V1.
 
 ## 5. Progressive roadmap
 

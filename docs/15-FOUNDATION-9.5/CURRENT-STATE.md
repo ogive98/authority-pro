@@ -618,6 +618,22 @@ documentation validation 0 errors (126 documents, 1645 links, 12 diagrams).
 Remote verification: Foundation run 51278347406 at `9d8e0a5` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
+**Dated coherence notes closing the U-04 and X-01 revisit lots — 2026-12-23
+(documentation only):** the last dated baselines that still described the
+audit retention and main-database scope as undecided or open carry now a dated
+additive note, with no rewrite of the original text: the Phase 2 security
+threat model header and audit tampering/deletion row (now bounded afterwards by
+ADR-0018, the disabled guarded tool, U-04 option A and ADR-0024 slice B, with
+redaction and remaining R-008 items open), the Phase 0 audit retention row and
+its owner-decisions update (item 3 bounded by U-04 option A; item 1 unchanged
+in substance — X-01 revisit update of 2026-12-23 restates the five ADR-0015
+preconditions, no reopening requested, option B stays in force, main stays at
+V1), the decision register's O10 row and the ADR-0022 closing bullet. No code,
+schema, migration, container, database, backup, restore or drop action; no
+test count changes; documentation validation 0 errors (126 documents, 1645
+links, 12 diagrams). Remote verification: Foundation run 51278868271 at
+`46be721` passed all five jobs on 2026-12-23 (record of CI run 51278347406).
+
 **Level C exit decision — recorded 2026-12-22 (owner decision, option A of the
 prepared brief `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`):**
 Level C is recorded as exited at bounded-implementation level with the named

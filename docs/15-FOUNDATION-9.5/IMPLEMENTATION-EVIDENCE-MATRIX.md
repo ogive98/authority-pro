@@ -665,6 +665,16 @@ in some documents; the drift is recorded in the
   V1. No code, schema, migration, container, database, backup, restore or drop
   action; no test count changes. Remote verification: CI run 51278347406 at
   `9d8e0a5` passed all five jobs on 2026-12-23.
+- Dated coherence notes closing the U-04 and X-01 revisit lots, 2026-12-23
+  (documentation only): dated additive notes, no rewrite of the original text,
+  on the Phase 2 security threat model header and audit tampering/deletion row,
+  the Phase 0 audit retention row and owner-decisions update (item 3 bounded by
+  U-04 option A; item 1 unchanged in substance — X-01 revisit update, five
+  ADR-0015 preconditions restated, no reopening requested), the decision
+  register's O10 row and the ADR-0022 closing bullet. No code, schema,
+  migration, container, database, backup, restore or drop action; no test count
+  changes. Remote verification: CI run 51278868271 at `46be721` passed all
+  five jobs on 2026-12-23 (record of CI run 51278347406).
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like
