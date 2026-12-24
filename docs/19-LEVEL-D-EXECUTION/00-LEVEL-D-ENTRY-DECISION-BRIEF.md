@@ -8,16 +8,23 @@ named in §4 and the Level A closure is recorded the same day
 (`docs/15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md` §6.1 item 30). Level D is
 OPEN at entry gate only ("OPEN — ADR-0006 spike authorized"); ADR-0006 stays
 PROPOSED, no mechanism is selected, the spike is authorized and NOT executed,
-and the exit evidence stays NOT MET.
+and the exit evidence stays NOT MET. **Dated update — 2026-12-24 (spike
+executed, no mechanism selected):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET.
 **Delivery status:** DOCUMENTATION ONLY. No code, dependency, pom change,
 schema file, migration, worker, scheduler, service identity, container,
 database, key, CI change or spike execution was performed for this brief or
-for its decision record.
+for its decision record. **Dated update — 2026-12-24 (spike executed):** the
+authorized spike was then executed the same day as one separate isolated lot
+under the frame of §4; the execution and its retained test-only evidence are
+recorded in `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`.
 **Document validation status:** local documentation validation green after this
 brief was added (0 errors); the preparation commit `93212c2` was verified by
 Foundation run 51519534664 (all five jobs, 2026-12-24); the decision-record
 commit `2d0db4c` was verified by Foundation run 51526062946 (all five jobs,
-2026-12-24).
+2026-12-24). Local documentation validation after the spike evidence record
+was added reports 0 errors (128 documents, 1656 links, 12 diagrams, 413 tool
+tests); remote verification of the evidence-record commit is recorded in the
+status documents after its run.
 
 ## 1. Purpose
 
@@ -395,6 +402,10 @@ entry gate only, the bounded ADR-0006 spike is authorized and not executed,
 and the 2026-12-22 option C record is superseded by this decision only; its
 named limits stay in force.
 
+**Dated note — 2026-12-24 (spike executed, no mechanism selected):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET.
+This brief's decision record is unchanged and the spike adds no authorization
+beyond the lot of §4.
+
 ## Related documents
 
 - `docs/16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md` (§23)
@@ -407,3 +418,4 @@ named limits stay in force.
 - `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md` (§3)
 - `docs/00-GOVERNANCE/DECISION-MANAGEMENT.md`
 - `docs/15-FOUNDATION-9.5/CURRENT-STATE.md`, `docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md`
+- `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`

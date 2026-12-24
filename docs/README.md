@@ -198,7 +198,7 @@ decision brief), its ten named limits unchanged.
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 - [Level C exit decision brief — owner decision recorded 2026-12-22](18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md)
 
-## Level D — execution and COMMANDER (open at entry gate; ADR-0006 spike authorized, not executed)
+## Level D — execution and COMMANDER (open at entry gate; ADR-0006 spike executed, no mechanism selected)
 
 Prepared 2026-12-24 (documentation only, no code): a Level D entry decision
 brief restates the blueprint §23 entry conditions ("C approved; ADR-0006
@@ -209,12 +209,19 @@ the bounded Level C exit is accepted as "C approved" with its ten named limits
 unchanged, Level A is closed the same day at bounded-closure level with its
 named limits unchanged, and the bounded ADR-0006 spike tranche is authorized
 as one isolated execution lot on disposable database `authority_pro_ld_spike`
-(test-scoped code only; inputs named in the brief §4) and not executed.
+(test-scoped code only; inputs named in the brief §4). The bounded ADR-0006
+spike was then executed on 2026-12-24 as one isolated run (run
+`f89ac7af-7edf-4f48-892b-7214af01c209`): option 1 (Spring Modulith 2.1.3 JDBC
+event publication) passed rows 1–5, 11 and 12 and failed rows 6–10; option 2
+(spike-owned explicit outbox) passed all 12 rows; the disposable database was
+created and dropped by the guarded tool, the main database was never opened
+and stayed at V1, and the retained test-only evidence is listed in the record.
 ADR-0006 stays PROPOSED, no mechanism is selected, Level D is open at entry
 gate only ("OPEN — ADR-0006 spike authorized"), the exit evidence is not met,
 and every later Level D increment requires its own explicit owner go.
 
 - [Level D entry decision brief — owner decision recorded 2026-12-24 (option A)](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
+- [ADR-0006 spike evidence record — executed 2026-12-24, no mechanism selected](19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
 
 ## Templates and fixtures
 

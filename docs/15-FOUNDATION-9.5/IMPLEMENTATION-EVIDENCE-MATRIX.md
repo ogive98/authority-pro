@@ -43,7 +43,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 124 unit tests at this revision; two browser journeys (one anonymous, one authenticated) passed in Chromium against the disposable `authority_pro_l07_ui_test` database on 2026-12-01 and again after V8, V9 and V10 on 2026-12-03 (`L07_UI_JOURNEYS_OK journeys=2`); eleven journeys (L08 item 13) passed in Chromium on 2026-12-11 on the same disposable database (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky) | E3/E4 local | Journeys are owner-gated, local-only, run on a dedicated disposable database and never run in CI |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID, structured JSON access logs, bounded request counter; a Prometheus scrape exposed read-only and reachable only by a direct loopback GET without forwarding headers; six alert rules that may reference only families the scrape emits | Source inspection, unit coverage, `HttpBoundaryTest` scrape tests (loopback 200, other peer/method/header 403, rules consistency), [observability gate](phase-3/01-OBSERVABILITY-GATE.md) | E3 local | No Prometheus server, Alertmanager, delivery channel or representative database-backed latency baseline; pool rule verified structurally only |
-| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 406/406 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
+| Documentation tooling | Links, index, Mermaid, manifest fixtures, counters, backend and tooling test-count agreement and CI anchor agreement validated | `validate-docs`, 413/413 tool tests, 0 errors | E4 local | Checks count and CI-anchor consistency against the qualified snapshot, not remote greenness |
 | CI | Documentation, frontend, backend, security and migrations jobs defined, and all five green remotely | `Foundation checks` run 47509419764 at `058bedd` (2026-12-05, V1–V10) | E4 remote | No required-check branch policy |
 | Backend quality gates | Compiler, ArchUnit, unit and packaged tests; JaCoCo gate at 55% line / 53% branch (measured 60.42% / 55.35% on 2026-12-05); Spotless 2.44.3 with Palantir Java Format 2.50.0 checks all 222 Java sources at `process-sources` | Clean verify | E4 local | No mutation threshold |
 | Frontend quality gates | TypeScript build, Vitest, ESLint, Prettier and coverage thresholds (87/80/88/90; measured 93.08/85.15/99.56/94.84 locally on 2026-12-23, 88.01/82.28/89.72/90.55 on 2026-12-04; `app/ui/charts` at 100% on 2026-12-23) | `ng build`, `npm run test:coverage`, `npm run lint`, `npm run format:check` in the CI frontend job | E3/E4 | No E2E, no Angular template linting and no rendered screenshot, contrast or zoom check for the UI tokens and charts |
@@ -61,9 +61,10 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Backend unit/architecture/contract | 405 passing, 0 failures (local clean verify 2026-12-21, adding eight Level C P1/P4/P5/P6 release-gate tests; 397 before that, adding six Level C P2 trust-anchor drift-guard tests; 391 before that, adding four Level C P3 release-signing drift-guard tests; 387 before that, adding the Level C P10 inventory contribution projection tests; 385 before that, adding the Level C P9 tuple loader, record validator, assembler and drift-guard tests; 364 before that, adding the Level C P8 compiled-package contract test; 363 before that, adding nine Level C slice 1–4 audit-repair tests; 354 before that, adding sixteen Level C slice-4 read-only provenance-verification tests; 338 before slice 4, which added eleven Level C slice-3 read-only compatibility-evaluation and technical-package-validation tests; 327 before slice 3, which added twenty-four Level C slice-1 catalogue-record validator, capability-registry and classpath-loader tests and twenty slice-2 read-only dependency-resolution, lifecycle-plan and read-model tests; 307 before slice 2; 283 passing on 2026-12-16, adding the copy-rehearsal database selection guard tests; 281 passing on 2026-12-05, including ten control-plane audit contract/schema/writer tests, attempt-admission facade/limiter tests, five session-lifetime tests, five session-store failure filter tests, nine audit-store contract tests and the capability contract-type fixture; 257 earlier on 2026-12-05, 251 before that, 245 on 2026-12-04 with metadata redaction and global session revocation; 237 with the operator password reset, 226 with the administrative lifecycle, 218 with session inventory, 208 with G2a, 204 on 2026-12-01) | `mvnw test` |
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 152 passing across 21 files (local 2026-12-23, socle audit pass: two new tests, `chart-model` non-finite values and `login` lookalike return-URL prefix; 150 before that the same day, UI foundation lot: three-layer tokens, `app/ui/charts` chart model and `app-bar-chart` / `app-donut-chart` specs at 100%, overview chart assertions; 137 passing across 18 files, rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`, coverage unchanged; local rerun 2026-12-22, restoring the coverage gate without lowering thresholds: new `app.routes.spec.ts` route, guard, lazy-loader and title-key coverage plus DOM interaction and retry tests; CI run 51019274143 at `361271b` passed all five jobs on 2026-12-22; 124 passing across 17 files on 2026-12-21, adding the Level C P10 inert UI contribution projection tests: new `ui-contributions.spec.ts` and updated shell, inventory-service and overview specs; 113 passing across 16 files on 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
-| Documentation tooling | 406 passing (rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`; local 2026-12-21, adding eleven Level C P2 trust-anchor validator tests; 395 before that, adding twelve Level C P3 release-signing tool tests; 383 before that on 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
-| Documentation validation | 0 errors, 127 documents, 1646 links, 12 diagrams | `npm run check:docs` |
+| Documentation tooling | 413 passing (local 2026-12-24, adding seven ADR-0006 spike tool tests: database selection, target classification, memory guard, output parsing, evidence validation accept/refuse and secret redaction; rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`; local 2026-12-21, adding eleven Level C P2 trust-anchor validator tests; 395 before that, adding twelve Level C P3 release-signing tool tests; 383 before that on 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
+| Documentation validation | 0 errors, 128 documents, 1656 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; re-executed on the fixed copy `authority_pro_copy_rehearsal` 2026-12-16 (G3: L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle/reset/sessions, retention and integrity anchor/verify MATCH); main database unchanged at V1 and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, copy modes, `environment:verify` |
+| ADR-0006 spike (test-scoped, owner-gated, local only) | Option 1 (Spring Modulith 2.1.3 JDBC registry with spike-only `tenant_id`/RLS adapter): PASS rows 1–5, 11, 12; FAIL rows 6–10; option 2 (spike-owned explicit outbox): PASS all 12 rows (run `f89ac7af-7edf-4f48-892b-7214af01c209`, 2026-12-24); disposable `authority_pro_ld_spike` created and dropped by the guarded tool, main database unchanged at V1, other databases and protected containers unchanged | `npm run spike:adr0006` (test-scoped evidence only; not acceptance) |
 | Browser journeys (eleven, L08 item 13) | 11 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-11 (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky), every journey annotated by a DOM digest; re-executed on the fixed copy 2026-12-16 in G3 (`L07_UI_JOURNEYS_OK journeys=11 database=authority_pro_copy_rehearsal`); earlier two-journey runs on 2026-12-01 and 2026-12-03 remain recorded above; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
 
 The backend numbers replace earlier counts of 65/4 (L02) and 151/7 (L06) still present
@@ -601,7 +602,7 @@ in some documents; the drift is recorded in the
   (`msiexec exit=0`); `node -v` v24.24.0 and `npm -v` 11.21.3 satisfy
   `engines.node >=24.24.0 <25`. Rerun under the new toolchain: root
   `npm ci --ignore-scripts` + `npm test` 406/406; `npm run check:docs` 0 errors
-  (127 documents, 1646 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
+  (128 documents, 1656 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
   lint, format:check, test:coverage (137 tests, 18 files; coverage unchanged
   92.55/84.64/99.53/94.46) and build green. No repository file changed. Remote
   verification: CI run 51061231633 at `78a9c09` passed all five jobs on
@@ -613,7 +614,7 @@ in some documents; the drift is recorded in the
   Node.js 24.24.0 / npm 11.21.3) and the ADR-0006 owner deferral (option C, no
   mechanism selected, no spike authorized, Level D not opened); the dated
   historical baselines are preserved. No test count changes; documentation
-  validation 0 errors (127 documents, 1646 links, 12 diagrams). Remote
+  validation 0 errors (128 documents, 1656 links, 12 diagrams). Remote
   verification: CI run 51262629279 at `06eb46d` passed all five jobs on
   2026-12-23.
 - U-04 audit retention activation dossier, prepared 2026-12-23 (documentation
@@ -689,7 +690,7 @@ in some documents; the drift is recorded in the
   verification: `npm run lint`, `npm run format:check`, `npm run test:coverage`
   (150 tests across 21 files; 100% on `app/ui/charts`; overall 93.08% / 85.15%
   / 99.56% / 94.84%) and `npm run build` green; root `npm test` 406/406 and
-  `npm run check:docs` 0 errors (127 documents, 1646 links, 12 diagrams).
+  `npm run check:docs` 0 errors (128 documents, 1656 links, 12 diagrams).
   Named limits: no rendered screenshot in light, dark or Arabic RTL, no
   contrast or zoom measurement, no browser journey; UI constitution remains
   browser-untested and the Button, Input, Table, Tenant selector, Navigation,
@@ -740,7 +741,7 @@ in some documents; the drift is recorded in the
   `npm run test:coverage` (152 tests across 21 files; 100% on
   `app/ui/charts`; overall 93.09% / 85.26% / 99.57% / 94.85%) and `npm run
   build` green; root `npm test` 406/406 and `npm run check:docs` 0 errors
-  (127 documents, 1646 links, 12 diagrams). Backend sources are unchanged; a
+  (128 documents, 1656 links, 12 diagrams). Backend sources are unchanged; a
   local `npm run check:backend` rerun attempt the same day hit two 5-second
   HTTP client timeouts in `HttpBoundaryTest` while the workstation was
   saturated by another project's build processes (about 70 MB free of 8 GB,
@@ -794,9 +795,30 @@ in some documents; the drift is recorded in the
   database, key, secret, ceremony, manifest, workflow or CI change beyond
   documentation; main database at V1; five roots, single edge and manifest
   `0.1.0` unchanged. Documentation only: no test count changes; local
-  documentation validation 0 errors (127 documents, 1646 links, 12 diagrams).
+  documentation validation 0 errors (128 documents, 1656 links, 12 diagrams).
   Remote verification: CI run 51526062946 at `2d0db4c` passed all five jobs on
   2026-12-24.
+- ADR-0006 spike executed, 2026-12-24 (test-scoped evidence only, no mechanism
+  selected): on the owner instruction "go pour le spike ADR-0006 dans le cadre
+  fixé : base jetable authority_pro_ld_spike, code test-scope uniquement, puis
+  record de preuve daté", the bounded ADR-0006 spike tranche authorized the
+  same day was executed as one isolated run
+  (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database
+  `authority_pro_ld_spike`, created and dropped by the guarded tool
+  `npm run spike:adr0006`; main database never opened and verified unchanged
+  at V1, other database identities and protected containers unchanged.
+  Versions: PostgreSQL 16.16, Spring Boot 4.1.4, Spring Modulith 2.1.3, Spring
+  JDBC 7.0.12, Flyway 12.4.0, Java 21.0.13+9-LTS. Option 1 (Spring Modulith
+  2.1.3 JDBC event registry with a spike-only `tenant_id`/RLS adapter): PASS
+  rows 1–5, 11, 12; FAIL rows 6–10. Option 2 (spike-owned explicit outbox):
+  PASS all 12 rows. Evidence record:
+  `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md` lists the
+  retained test-only evidence. ADR-0006 stays PROPOSED, no mechanism is
+  selected, Level D stays OPEN at entry gate only with exit evidence NOT MET;
+  nothing is kept in production paths; backend counts unchanged (405
+  unit/architecture/contract and 8 packaged), root tool suite 413/413 (7 new
+  spike tool tests), local documentation validation 0 errors (128 documents,
+  1656 links, 12 diagrams).
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

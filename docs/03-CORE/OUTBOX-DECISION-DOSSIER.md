@@ -9,13 +9,18 @@ spike tranche outlined in §5 is authorized as one isolated execution lot with
 its inputs named in that brief §4 (test-scoped code only, disposable database
 `authority_pro_ld_spike`, option 1 adapter test scope only, spike-only
 parameters); the spike is authorized and NOT executed; no mechanism is
-selected; Level D is OPEN at entry gate only.
+selected; Level D is OPEN at entry gate only. **Dated update 2026-12-24 (spike
+executed):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET.
 **Outcome:** owner decision 2026-12-22 — option C (defer) was recorded in
 §4.3; it is superseded in part on 2026-12-24 by the option A decision above
-(bounded spike authorized, not executed). ADR-0006 stays PROPOSED and no
-mechanism is selected.
+(bounded spike authorized) and by the spike execution of 2026-12-24 recorded
+in §4.3 and in `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`.
+ADR-0006 stays PROPOSED and no mechanism is selected.
 **Delivery status:** DOCUMENTATION ONLY. No code, dependency, schema, migration,
 worker, container, database, key or CI action was performed for this dossier.
+**Dated update 2026-12-24 (spike executed):** the authorized spike was executed
+as one separate test-scoped isolated lot, recorded in
+`docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`.
 **Document validation status:** local documentation validation green after this
 dossier was added (0 errors); validation is local only and the remote CI stays
 billing-blocked (run `50984626379`, recorded in the Level C exit decision
@@ -265,6 +270,11 @@ approved by the owner. Level D is OPEN at entry gate only ("OPEN — ADR-0006
 spike authorized"); the spike is authorized and not executed; the main database
 stays at V1; the named limits of §6 and of the entry brief §5 carry unchanged.
 
+**Dated outcome — 2026-12-24 (spike executed, no mechanism selected):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET.
+The twelve evidence rows of §5 are answered for both options in the evidence
+record; the protocol outline, the named limits of §6 and the owner gates of
+the outbox contract §9 are unchanged.
+
 **Dated note — 2026-12-24 (after the option A decision):** the §5 heading
 "(prepared only; not authorized)" and the version references inside §5
 (Spring Boot 4.1.2, Spring Modulith 2.1.2, PostgreSQL 16.15) are historical
@@ -272,6 +282,18 @@ stays at V1; the named limits of §6 and of the entry brief §5 carry unchanged.
 above, and the exact versions recorded at execution are the repository pins of
 that date (Spring Boot 4.1.4, Spring Modulith 2.1.3, PostgreSQL 16.16). No
 spike was executed on 2026-12-24.
+
+**Dated note — 2026-12-24 (corrigendum after execution):** the last sentence
+above ("No spike was executed on 2026-12-24.") recorded the state after the
+option A decision record only. The authorized spike was then executed the same
+day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the
+disposable database `authority_pro_ld_spike`, created and dropped by the
+guarded tool, the main database never opened and unchanged at V1; option 1
+(Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter)
+PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit
+outbox) PASS all 12 rows. Evidence record:
+`docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`. ADR-0006
+stays PROPOSED and no mechanism is selected.
 
 ## 5. Spike protocol outline (prepared only; not authorized)
 
@@ -387,6 +409,7 @@ limits are unchanged and Level D is not opened.
 - `docs/15-FOUNDATION-9.5/CURRENT-STATE.md`
 - `docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md`
 - `docs/15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md`
+- `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`
 - `docs/16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md` §23
 - `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`
 - `backend/pom.xml`

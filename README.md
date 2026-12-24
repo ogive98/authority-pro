@@ -62,10 +62,17 @@ Standard/PITR conditional, main database at V1) and recorded option A of the
 Level D entry decision brief: the bounded Level C exit counts as "C approved",
 the bounded ADR-0006 spike tranche is authorized as one isolated execution lot
 on disposable database `authority_pro_ld_spike` (test-scoped code only; inputs
-named in `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4)
-and not executed, ADR-0006 stays PROPOSED, no mechanism is selected, and Level
-D is open at entry gate only ("OPEN — ADR-0006 spike authorized"; exit
-evidence not met).
+named in `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4).
+The bounded ADR-0006 spike was then executed on 2026-12-24 as one isolated
+test-scoped run on the disposable database `authority_pro_ld_spike` (created
+and dropped by the guarded tool `npm run spike:adr0006`; main database never
+opened and unchanged at V1): option 1 (Spring Modulith 2.1.3 JDBC event
+registry with a spike-only tenant_id/RLS adapter) passed rows 1–5, 11 and 12
+and failed rows 6–10, option 2 (spike-owned explicit outbox) passed all 12
+rows; evidence record
+`docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`. ADR-0006
+stays PROPOSED, no mechanism is selected, and Level D is open at entry gate
+only ("OPEN — ADR-0006 spike authorized"; exit evidence not met).
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),

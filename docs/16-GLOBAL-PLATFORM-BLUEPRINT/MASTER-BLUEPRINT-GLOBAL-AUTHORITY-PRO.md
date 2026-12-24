@@ -290,7 +290,7 @@ accountable owner each.
 | 11 | Lifecycle Manager | Core/governance | Runtime | `DOCUMENTÉ`; no lifecycle transitions |
 | 12 | COMMANDER | Execution/automation | Future COMMANDER owner | `DOCUMENTÉ` |
 | 13 | Durable Workflow Runtime | Execution/automation | Runtime execution | `DOCUMENTÉ` |
-| 14 | Event Publication Infrastructure | Execution/automation | Runtime | `DOCUMENTÉ`; ADR-0006 unresolved (deferred 2026-12-22, option C) |
+| 14 | Event Publication Infrastructure | Execution/automation | Runtime | `DOCUMENTÉ`; ADR-0006 unresolved (deferred 2026-12-22, option C; spike executed 2026-12-24, no mechanism selected) |
 | 15 | Worker Infrastructure | Execution/automation | Runtime | `À CONCEVOIR` |
 | 16 | Scheduler | Execution/automation | Runtime | `À CONCEVOIR` |
 | 17 | Rules Engine | Execution/automation | Future business/rule owners | `FUTUR` |
@@ -694,7 +694,7 @@ the owner declares Level A closed.
 | A | Protect and qualify the Foundation | Existing approvals | Foundation closure: H09 decision executed or formally re-scoped, real-volume acceptance, Standard/PITR position, X-01 resolution | CLOSED AT BOUNDED-CLOSURE LEVEL 2026-12-24 (owner declaration; D1–D5 of 2026-12-16/17 and §6 named limits unchanged); H09 deferred, real-volume acceptance and Standard/PITR position open as named limits |
 | B | Universal contracts and metadata | A closed or owner-authorized contract-only work | Approved catalogue schema, UCC, registry ownership, dependency and compatibility rules; inert technical fixtures validated | EXIT RECORDED AT DESIGN LEVEL ONLY (2026-12-17, owner-delegated); no code authorized |
 | C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | BOUNDED SLICES 0–4 AND P1–P10 EXECUTED (2026-12-18/21); EXIT RECORDED 2026-12-22 AT BOUNDED-IMPLEMENTATION LEVEL (owner decision, option A of the exit decision brief); the eight contracts stay full-contract to be designed, no real trust material; accepted as "C approved" for the Level D entry 2026-12-24 with its ten named limits unchanged |
-| D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | OPEN AT ENTRY GATE 2026-12-24 (owner option A of the Level D entry decision brief): bounded ADR-0006 spike authorized, not executed; mechanism unselected; exit evidence NOT MET |
+| D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | OPEN AT ENTRY GATE 2026-12-24 (owner option A of the Level D entry decision brief): bounded ADR-0006 spike authorized and executed 2026-12-24 (test-scoped evidence only; option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10, option 2 PASS all 12 rows; record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`); mechanism unselected (ADR-0006 stays PROPOSED); exit evidence NOT MET |
 | E | Authority Studio and builders | D approved | Valid artifact generation, validation, preview/simulation, publication approval, traceability | NOT STARTED |
 | F | AI and agents | E approved; AI Gateway and tool authorization contracts | Provider abstraction, tool discovery, configurator, agent builder/runtime, governance and metering | NOT STARTED |
 | G | Business ecosystem | F approved; business scope explicitly authorized | First approved modules with contracts, data ownership, tests and acceptance | NOT STARTED |
@@ -769,6 +769,10 @@ orchestration, simulation, monitoring, recovery, idempotency) requires its own
 explicit owner go. Levels A–C are approved or closed at their recorded
 bounded/design levels only (ADR-0031 §10), the main database stays at V1, and
 nothing beyond the authorized spike lot is opened by this record.
+
+**Dated update — 2026-12-24 (spike executed, no mechanism selected):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET.
+The Level D row above stays OPEN at entry gate only, ADR-0006 stays PROPOSED
+and every later Level D increment requires its own explicit owner go.
 
 ## 24. Acceptance criteria
 

@@ -157,6 +157,12 @@ and approved by the owner. The requirements and selection gate above stay
 unchanged; the main database stays at V1; Level D is OPEN at entry gate only,
 and the spike is authorized and not executed.
 
+**Dated note — 2026-12-24 (spike executed, no mechanism selected).** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET.
+This ADR remains PROPOSED: no mechanism is selected by the spike or by this
+note, the requirements and selection gate above stay unchanged, the main
+database stays at V1, and any selection requires a separate dated ADR-0006
+decision record approved by the owner.
+
 ## Related
 
 - [ADR-0002 — Component contracts](ADR-0002-modular-monolith.md)

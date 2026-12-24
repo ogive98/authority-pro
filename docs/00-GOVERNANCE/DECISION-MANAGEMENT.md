@@ -92,7 +92,7 @@ Those six orientations alone did not approve numeric versions, SQL/grants, ident
 | 0003 | Shared PostgreSQL, `tenant_id`, RLS | APPROVED strategy and bounded closed L03 technical integration; authenticated authorization and broader policies remain separately gated; dedicated instance, other applications untouched | Bounded local technical integration QUALIFIED: V1 applied, four empty technical tables, packaged no-op and data-local launches; user-authenticated isolation remains open |
 | 0004 | One monorepo | APPROVED organization | Existing private repository and locally qualified L02 backend |
 | 0005 | Spring Security + Spring Session JDBC; browser cookie sessions and CSRF; local operator bootstrap | APPROVED orientations; detailed policies/integration PROPOSED | L02 deny-all/CSRF boundary tested; identity/JDBC sessions/provisioning NOT IMPLEMENTED |
-| 0006 | One durable publication mechanism, selected by spike: Modulith registry or explicit outbox | PROPOSED (deferred 2026-12-22, option C) | PLANNED / NOT IMPLEMENTED |
+| 0006 | One durable publication mechanism, selected by spike: Modulith registry or explicit outbox | PROPOSED (deferred 2026-12-22, option C; bounded spike authorized and executed 2026-12-24 — no mechanism selected) | PLANNED / NOT IMPLEMENTED; test-scoped spike evidence recorded 2026-12-24 |
 | 0007 | Flyway migrations | APPROVED bounded closed L03 subset under the 2026-11-19 authorization; broader upgrade/deployment workflow PROPOSED; excluded from historical L02 | Bounded local migration qualified through the [2026-11-20 recovery](../PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20); clean-machine and general upgrade workflow remain open |
 | 0008 | Plugin execution model | APPROVED compiled first-party orientation and L02 single-artifact boundary; descriptor lifecycle/distribution details remain PROPOSED; third-party execution deferred | L02 artifact boundary qualified; plugin lifecycle NOT IMPLEMENTED |
 | 0009 | Script engine language and sandbox | PROPOSED | PLANNED / NOT IMPLEMENTED |
@@ -820,3 +820,40 @@ the capability and ownership matrices, `README.md`, `docs/README.md`,
 `docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md`; no code,
 dependency, schema, migration, container, database, key, secret, ceremony or
 CI change; no spike execution in this record.
+
+### ADR-0006 spike executed (test-scoped evidence only, no mechanism selected) — 2026-12-24
+
+Owner instruction: "go pour le spike ADR-0006 dans le cadre fixé : base jetable
+authority_pro_ld_spike, code test-scope uniquement, puis record de preuve
+daté". The bounded ADR-0006 spike tranche authorized on 2026-12-24 was
+executed as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`, marker
+`ld-spike-f89ac7af-7edf-4f48-892b-7214af01c209`, 2026-12-24T09:14:37.588Z) on
+the disposable database `authority_pro_ld_spike`, created and dropped by the
+guarded tool `npm run spike:adr0006`; the main database was never opened and
+its fingerprint was verified unchanged at V1, other database identities and
+the protected containers were verified unchanged. Recorded versions:
+PostgreSQL 16.16, Spring Boot 4.1.4, Spring Modulith 2.1.3, Spring JDBC
+7.0.12, Flyway 12.4.0, Java 21.0.13+9-LTS; spike-only parameters: 8 attempts,
+1-second initial delay, 5-minute delay cap, 30-second lease, publication
+retention 1 h, inbox retention 24 h, replay window 1 h, replay budget
+`MAX_ATTEMPTS × (replay_count + 1)`. Results against the twelve evidence rows
+of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md` §5: option 1 (Spring Modulith
+2.1.3 JDBC event registry with a spike-only `tenant_id`/RLS adapter) PASS rows
+1–5, 11, 12 and FAIL rows 6–10 (stock `event_publication` has no `tenant_id`,
+RLS or scheduler metadata; no claim, lease, token or fencing; no backoff,
+attempt cap, parked state or audited replay; no aggregate identity or
+sequence; no `PARKED` state, inbox-retention guard or replay audit); option 2
+(spike-owned explicit outbox) PASS all 12 rows. Evidence record:
+`docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists
+the retained test-only evidence (`com.authoritypro.spike` test classes,
+spike-only migrations V11–V12 under `backend/src/test/resources/db/spike/`,
+`tools/adr0006-spike.mjs` and its seven tool tests, one test-scope dependency
+`spring-modulith-events-jdbc` 2.1.3, one script and tool-test entry in
+`package.json`). ADR-0006 stays PROPOSED and no mechanism is selected; the
+spike is evidence only and is not acceptance; Level D stays OPEN at entry gate
+only ("OPEN — ADR-0006 spike authorized") with exit evidence NOT MET; every
+later Level D increment requires its own explicit owner go. Backend counts
+unchanged (405 unit/architecture/contract tests and 8 packaged integration
+tests); local tool suite 413/413; local documentation validation 0 errors
+(128 documents, 1656 links, 12 diagrams). No production code, migration,
+manifest, container, secret or CI workflow change.
