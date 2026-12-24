@@ -795,6 +795,8 @@ in some documents; the drift is recorded in the
   documentation; main database at V1; five roots, single edge and manifest
   `0.1.0` unchanged. Documentation only: no test count changes; local
   documentation validation 0 errors (127 documents, 1646 links, 12 diagrams).
+  Remote verification: CI run 51526062946 at `2d0db4c` passed all five jobs on
+  2026-12-24.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

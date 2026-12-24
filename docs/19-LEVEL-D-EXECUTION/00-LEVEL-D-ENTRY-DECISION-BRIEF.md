@@ -15,8 +15,9 @@ database, key, CI change or spike execution was performed for this brief or
 for its decision record.
 **Document validation status:** local documentation validation green after this
 brief was added (0 errors); the preparation commit `93212c2` was verified by
-Foundation run 51519534664 (all five jobs, 2026-12-24); remote verification of
-the decision-record commit is recorded in the status documents after that run.
+Foundation run 51519534664 (all five jobs, 2026-12-24); the decision-record
+commit `2d0db4c` was verified by Foundation run 51526062946 (all five jobs,
+2026-12-24).
 
 ## 1. Purpose
 

@@ -1076,7 +1076,9 @@ dependency, schema, migration, container, database, key, secret, ceremony,
 manifest, workflow or CI change beyond documentation; main database at V1;
 five roots, single edge and manifest `0.1.0` unchanged. Documentation only:
 no test count changes; local documentation validation 0 errors (127 documents,
-1646 links, 12 diagrams).
+1646 links, 12 diagrams). Remote verification: Foundation run 51526062946 at
+`2d0db4c` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
+--exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 
