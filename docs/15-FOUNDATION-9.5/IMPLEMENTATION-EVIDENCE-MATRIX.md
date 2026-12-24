@@ -871,7 +871,11 @@ in some documents; the drift is recorded in the
   never opened, no shared or project container was touched, H09 stays excluded
   and deferred, real-volume acceptance stays withheld, P5 is not started and
   Level D exit evidence stays NOT MET. Local documentation validation 0 errors
-  (130 documents, 1724 links, 12 diagrams).
+  (130 documents, 1724 links, 12 diagrams). Remote CI on P4 commit `1022647`
+  (run `51655289385`): documentation, frontend and security jobs passed;
+  backend and migrations failed at Java setup on external Adoptium API HTTP
+  403 (temporarily offline during a security incident) before backend or PITR
+  steps ran; P4 remote qualification is pending a rerun.
 - Durable workflow runtime P3 implemented locally and remotely qualified on
   disposable databases (CI run `51643442784` at `c934dfc`, all five jobs passed),
   2026-12-24: `V13__runtime_workflow_runtime.sql` adds six owner-owned

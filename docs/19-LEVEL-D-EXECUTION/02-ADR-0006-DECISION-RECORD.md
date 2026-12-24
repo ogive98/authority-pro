@@ -452,9 +452,14 @@ as files, tests and documentation only:
   are withheld; Level D exit evidence remains NOT MET and P5 has not started.
 
 Local verification: root `npm test` 428/428; local documentation validation
-0 errors (counts recorded in the header after the final update); PITR
-validation as above. Remote CI qualification is recorded after the P4 commit
-is pushed; at this point no remote P4 run has been executed.
+0 errors (130 documents, 1724 links, 12 diagrams); PITR validation as above.
+Remote qualification on the P4 commit `1022647` (Foundation run `51655289385`,
+2026-12-24) is NOT yet achieved: the documentation, frontend and security jobs
+passed, but the backend and migrations jobs failed at Java setup with external
+Adoptium API HTTP 403 ("Adoptium API temporarily offline ... security
+incident") before any backend or PITR step ran. No P4 code failure is observed;
+P4/PITR remote CI qualification stays pending a rerun when the external service
+is available.
 
 ## Related documents
 
