@@ -19,8 +19,9 @@ production-readiness programme is authorized to proceed in bounded increments
 is authorized or performed by this record.
 **Document validation status:** local documentation validation reported 0
 errors after this record was added (129 documents, 1691 links, 12
-diagrams, 413 tool tests); local validation only at the time of writing. The
-verification commit of this record records the confirmed remote run.
+diagrams, 413 tool tests). Remote verification: Foundation run 51581151348 at
+`4befe6a` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
+--exit-status`).
 
 ## 1. Owner instruction and recorded answers
 

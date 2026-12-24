@@ -922,4 +922,6 @@ only: no code, dependency, schema, migration, container, database, key,
 secret, deployment or CI workflow change; backend counts unchanged (405
 unit/architecture/contract tests and 8 packaged integration tests); local
 tool suite 413/413; local documentation validation 0 errors (129 documents,
-1691 links, 12 diagrams).
+1691 links, 12 diagrams). Remote verification: Foundation run 51581151348 at
+`4befe6a` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
+--exit-status`).

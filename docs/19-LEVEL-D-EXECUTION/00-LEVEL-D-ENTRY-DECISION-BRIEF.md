@@ -30,7 +30,9 @@ was added reports 0 errors (129 documents, 1691 links, 12 diagrams, 413 tool
 tests); the spike evidence-record commit `6a958de` was verified by Foundation
 run 51569324070 (all five jobs, 2026-12-24). Local documentation validation
 after the ADR-0006 decision record was added reports 0 errors (129 documents,
-1691 links, 12 diagrams, 413 tool tests).
+1691 links, 12 diagrams, 413 tool tests); the ADR-0006 decision-record commit
+`4befe6a` was verified by Foundation run 51581151348 (all five jobs,
+2026-12-24).
 
 ## 1. Purpose
 
