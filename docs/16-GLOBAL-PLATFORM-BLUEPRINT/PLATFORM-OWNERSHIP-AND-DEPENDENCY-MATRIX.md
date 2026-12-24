@@ -70,7 +70,7 @@ Gateway, Integration and the UI platform.
 | Audit | Critical audit records, attempts, integrity, retention | Business payloads | `audit` root; V2/V9/V10; H08 |
 | Runtime | Compiled descriptors, technical inventory, validation, readiness; proposed dispatch/context | Business rules, installation | `runtime` root; L02/L06 |
 | Contracts | Versioned schemas, error model, envelopes | Storage | Manifest `0.1.0`; test OpenAPI; contract catalogue |
-| Durable work | Outbox, inbox, jobs, retries | Business effects | Runtime owns the selected explicit outbox/inbox; consumers own inbox effects | SELECTED 2026-12-24: ADR-0006 ACCEPTED option 2 explicit transactional outbox (decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`); implementation NOT IMPLEMENTED (increment P1 authorized) |
+| Durable work | Outbox, inbox, jobs, retries | Business effects | Runtime owns the selected explicit outbox/inbox; consumers own inbox effects | P1 IMPLEMENTED locally 2026-12-24: V11 forced-RLS `runtime` schema, allowlisted transactional publisher, transactional consumer inbox and token-fenced dispatcher; disposable qualification pending remote CI; P2 worker identity/scheduler jobs/retries remain open |
 | Configuration | Typed scoped configuration and entitlements | Secret storage | PARTIAL: environment only |
 | Operations | Health, logs, metrics, diagnostics, recovery | Application data | PARTIAL: local tooling, health, backup demo |
 | Frontend | Session state, scope, inventory/audit read models, route composition | Permissions or business rules | Angular `core/*`, `features/*` |
@@ -100,7 +100,7 @@ consumer cannot independently implement the same responsibility.
 | Contract schema and compatibility | Contract owners; Runtime indexes | All consumers | Manifest `0.1.0`; contract catalogue | High: UCC could become a second contract engine |
 | Configuration and feature state | Runtime / tenancy owner for values; Access for authorization | UI, modules | Environment-level only | High: feature flag could be treated as permission |
 | Entitlement and license | Future Licensing | Runtime, marketplace, UI | Target only | High: entitlement could bypass Access |
-| Durable event publication | Runtime, one selected mechanism | COMMANDER, consumers, Integration | ADR-0006 ACCEPTED 2026-12-24 — option 2 explicit transactional outbox owned by Runtime (decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`); implementation NOT IMPLEMENTED (increment P1 authorized) | High: COMMANDER, outbox and event bridge could each publish |
+| Durable event publication | Runtime, one selected mechanism | COMMANDER, consumers, Integration | ADR-0006 ACCEPTED 2026-12-24 — option 2 explicit transactional outbox owned by Runtime; P1 implemented locally 2026-12-24 (V11 `runtime` schema, allowlisted publisher, inbox, dispatcher, replay, retention) with disposable qualification pending remote CI; P2–P5 not started | High: COMMANDER, outbox and event bridge could each publish |
 | Workflow definitions and orchestration | COMMANDER (future) | UI, agents, marketplace | Target only | High: Workflow Runtime/Scheduler could become a second COMMANDER |
 | Generic worker and scheduler primitives | Runtime (future) | COMMANDER, jobs | Target only | High: duplicate scheduling stores |
 | Business rules | Owning business module (future) | COMMANDER, AI, UI | No business module | High: a generic Rules Engine could absorb domain rules |
@@ -300,7 +300,7 @@ ownership or measured performance. The default remains one modular monolith.
 
 The existing
 [database and migration map](../15-FOUNDATION-9.5/phase-2/03-DB-OWNERSHIP-AND-MIGRATION-MAP.md)
-owns the detailed V1–V10 map. Summary:
+owns the detailed V1–V11 map. Summary:
 
 | Migration | Owner | Content | Main database |
 |---|---|---|---|
@@ -314,6 +314,7 @@ owns the detailed V1–V10 map. Summary:
 | V8 | Identity | Password reset grants | Isolated/disposable only |
 | V9 | Audit | Retention tenant enumeration | Isolated/disposable only |
 | V10 | Audit | Orphan-tenant enumeration | Isolated/disposable only |
+| V11 | Runtime | Durable publication outbox/inbox, replay audit and work schedule | Isolated/disposable only (P1; remote qualification pending) |
 
 The main database remains at V1 under ADR-0015 option B. Future business schemas
 are owned by their module; no cross-owner join, shared table or second writable

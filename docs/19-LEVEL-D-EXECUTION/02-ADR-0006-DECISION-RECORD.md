@@ -210,6 +210,40 @@ evidence record, `README.md`, `docs/README.md`,
 `docs/15-FOUNDATION-9.5/CURRENT-STATE.md` and
 `docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md` carry dated updates.
 
+## 8. P1 implementation record — 2026-12-24 (local evidence; remote qualification pending)
+
+Increment P1 is implemented in the repository on disposable-database scope. The
+production migration `V11__runtime_durable_publication.sql` creates the
+owner-owned `runtime` schema with five forced-RLS tables (`outbox_event`,
+`outbox_delivery`, `inbox`, `replay_audit`, `work_schedule`), tenant policies, one
+`scheduler_metadata_read` policy on `work_schedule` only, and least-privilege
+grants for the non-owner `authority_pro_runtime` role. Production code under
+`com.authoritypro.platform.runtime` implements the framework-free outbox domain
+contract, explicit allowlisted consumer registry, transactional publisher,
+transactional consumer inbox and token-fenced JDBC dispatcher with head-of-stream
+ordering, bounded jittered backoff, deterministic and exhausted-lease parking,
+active-membership audited replay, and strict-cutoff retention sweep. No framework
+registry runs on a production event path; the five Modulith roots, the single
+`access -> audit::attempt-admission` edge, permission catalogue, audit guarantees,
+tenant isolation, manifest `0.1.0` and the packaged forbidden-library guard are
+unchanged.
+
+Local verification on 2026-12-24 with sanitized environment: `npm run
+check:backend` clean verify BUILD SUCCESS with 420 unit/architecture/contract tests
+(15 new: `OutboxArchitectureTest` 2, `OutboxDomainTest` 5,
+`OutboxJdbcContractTest` 8) and 8 packaged integration tests, Spotless clean and
+JaCoCo thresholds met. Guarded `OutboxQualification` (12 tests) and the updated
+`CiMigrationQualification` (V1–V11) run in the CI migrations job against a
+disposable database with generated least-privilege logins. Local qualification was
+not executed against the shared workstation cluster to avoid touching shared roles
+or the main database, so the disposable qualification is pending this commit's
+remote CI run. `LocalDatabase` recognizes V11 and verifies the runtime schema on
+the L06/L07/copy profiles; main `authority_pro` stays at V1 and was never opened.
+H09 stays excluded and deferred; P2–P5 are not started; no deployment or
+installation occurs; real-volume acceptance stays withheld; Level D exit evidence
+stays NOT MET. No new document; local documentation validation 0 errors
+(129 documents, 1691 links, 12 diagrams); tool suite 413/413.
+
 ## Related documents
 
 - [Architecture Decision Record 0006 — Durable internal event publication](../adr/ADR-0006-outbox.md)

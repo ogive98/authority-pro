@@ -34,7 +34,7 @@ proposed future boundary, not the observed implementation.
 | Technical inventory (Runtime capability) | compiled descriptor catalogue and protected read | stock/business inventory, executable installation | inside `runtime`; neither a separate nor a sixth root |
 | Contracts | versioned schemas, error model, envelopes | storage | documents + test OpenAPI |
 | Runtime | compiled descriptors, technical inventory and runtime validation; future dispatch/context contracts | business rules | `runtime` root |
-| Durable work | outbox, inbox, jobs, retries | business effects | DEFERRED |
+| Durable work | outbox, inbox, jobs, retries | business effects | P1 IMPLEMENTED locally 2026-12-24: explicit outbox/inbox schema V11, publisher, consumer inbox and dispatcher; disposable qualification pending remote CI; worker identity, scheduler primitive and retries remain P2 |
 | Configuration | typed scoped configuration and entitlements | secrets storage | PARTIAL (environment only) |
 | Operations | health, logs, metrics, diagnostics, recovery | application data | PARTIAL (health, logs) |
 

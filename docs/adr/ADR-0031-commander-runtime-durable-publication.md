@@ -190,6 +190,15 @@ increment needs its own explicit owner go.
   technology, state store schema and misfire policy — stay open and are
   decided in increments P1/P2; implementation is NOT IMPLEMENTED, the main
   database stays at V1 and no migration is applied to it.
+- **Dated note — 2026-12-24 (P1 implemented locally):** the state store schema
+  open item is now implemented for the selected explicit outbox (V11 `runtime`
+  schema with forced RLS and least-privilege runtime grants, plus the transactional
+  publisher, consumer inbox and token-fenced dispatcher); worker technology,
+  concrete worker identity and misfire policy remain open for P2. Local
+  `check:backend` is green with 420 unit/architecture/contract and 8 packaged
+  tests; the guarded 12-test disposable qualification is wired in the CI
+  migrations job and pending remote CI. Main database stays at V1; H09 excluded;
+  P2–P5 not started; Level D exit evidence stays NOT MET.
 - **Not authorized by this record:** any implementation, schema, migration,
   deployment or second producer log.
 

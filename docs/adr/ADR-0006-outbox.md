@@ -185,6 +185,23 @@ stays at V1; the spike test-scoped evidence stays test-only; H09 stays
 excluded and deferred; real-volume acceptance stays withheld until a real
 archive exists.
 
+## Dated note — 2026-12-24 (P1 production runtime implemented locally; disposable qualification pending remote CI)
+
+Increment P1 lands the selected option 2 in production code and schema scope:
+`V11__runtime_durable_publication.sql` adds the forced-RLS `runtime` schema and
+least-privilege `authority_pro_runtime` grants; `com.authoritypro.platform.runtime`
+adds the domain contract, allowlisted registry, transactional publisher,
+transactional consumer inbox and token-fenced JDBC dispatcher with audited replay
+and retention sweep. Local `check:backend` clean verify is green with 420
+unit/architecture/contract and 8 packaged tests, Spotless clean and JaCoCo met.
+The guarded 12-test `OutboxQualification` and V1–V11 `CiMigrationQualification`
+are wired in the CI migrations job against a disposable database; local
+qualification was not executed against the shared cluster and remains pending the
+remote CI run. Five roots, the single edge, permissions, audit, tenancy, manifest
+`0.1.0` and packaged forbidden-library guard are unchanged; main `authority_pro`
+stays at V1; H09 remains excluded; P2–P5 are not started; Level D exit evidence
+stays NOT MET.
+
 ## Related
 
 - [ADR-0006 decision record 2026-12-24](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)

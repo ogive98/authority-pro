@@ -90,15 +90,19 @@ jobs:
           PGPASSWORD: ci-disposable
         run: |
           owner_password="$(openssl rand -hex 24)"
+          runtime_password="$(openssl rand -hex 24)"
           echo "CI_MIGRATION_PASSWORD=${owner_password}" >> "$GITHUB_ENV"
-          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -v owner_password="$owner_password" <<'SQL'
+          echo "CI_OUTBOX_RUNTIME_PASSWORD=${runtime_password}" >> "$GITHUB_ENV"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
+            -v owner_password="$owner_password" \
+            -v runtime_password="$runtime_password" <<'SQL'
           CREATE ROLE authority_pro_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD :'owner_password';
-          CREATE ROLE authority_pro_runtime NOLOGIN;
+          CREATE ROLE authority_pro_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 5 PASSWORD :'runtime_password';
           CREATE ROLE authority_pro_provisioner NOLOGIN;
           CREATE ROLE authority_pro_migrator NOLOGIN;
           CREATE DATABASE authority_pro_ci OWNER authority_pro_owner;
           SQL
-      - name: Apply and validate V1-V10 on the disposable database
+      - name: Apply and validate V1-V11 on the disposable database
         working-directory: backend
         env:
           CI_MIGRATION_URL: jdbc:postgresql://127.0.0.1:5432/authority_pro_ci
@@ -106,6 +110,14 @@ jobs:
         run: |
           ./mvnw --batch-mode --no-transfer-progress --settings .mvn/settings.xml \
             -Dtest=CiMigrationQualification test
+      - name: Qualify durable publication on the disposable database
+        working-directory: backend
+        env:
+          CI_MIGRATION_URL: jdbc:postgresql://127.0.0.1:5432/authority_pro_ci
+          CI_MIGRATION_USER: authority_pro_owner
+        run: |
+          ./mvnw --batch-mode --no-transfer-progress --settings .mvn/settings.xml \
+            -Dtest=OutboxQualification test
 
   security:
     runs-on: ubuntu-latest

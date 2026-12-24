@@ -453,6 +453,10 @@ public final class LocalDatabase {
                 && exists(
                         connection,
                         "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success)");
+        boolean runtimePublication = identity
+                && exists(
+                        connection,
+                        "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '11' AND success)");
         require(
                 connection,
                 switch (profile) {
@@ -467,10 +471,11 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
                 """;
                     case IDENTITY -> """
-                SELECT count(*) = 5 AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner')
-                    AND bool_and(nspname IN ('public', 'tenancy', 'audit', 'identity', 'access'))
+                SELECT count(*) = %d AND bool_and(pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner')
+                    AND bool_and(nspname IN ('public', 'tenancy', 'audit', 'identity', 'access'%s))
                 FROM pg_catalog.pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
-                """;
+                """
+                            .formatted(runtimePublication ? 6 : 5, runtimePublication ? ", 'runtime'" : "");
                 });
         require(
                 connection,
@@ -509,11 +514,17 @@ public final class LocalDatabase {
                             'spring_session','spring_session_attributes','login_throttle')
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity) OR
                         (n.nspname = 'access' AND c.relname IN ('roles','role_permissions','membership_roles')
-                            AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity)))
+                            AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity) OR
+                        (n.nspname = 'runtime' AND c.relname IN ('outbox_event','outbox_delivery','inbox',
+                            'replay_audit','work_schedule')
+                            AND c.relrowsecurity AND c.relforcerowsecurity)))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-                WHERE n.nspname IN ('public','tenancy','audit','identity','access') AND c.relkind IN ('r','p','v','m','f','S')
+                WHERE n.nspname IN ('public','tenancy','audit','identity','access'%s)
+                    AND c.relkind IN ('r','p','v','m','f','S')
                 """
-                            .formatted(durableThrottle ? 17 : 16);
+                            .formatted(
+                                    16 + (durableThrottle ? 1 : 0) + (runtimePublication ? 5 : 0),
+                                    runtimePublication ? ", 'runtime'" : "");
                 });
         require(
                 connection,
@@ -530,7 +541,7 @@ public final class LocalDatabase {
                 FROM public.flyway_schema_history
                 """;
                     case IDENTITY -> """
-                SELECT count(*) BETWEEN 4 AND 10 AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
+                SELECT count(*) BETWEEN 4 AND {max} AND bool_and(success AND type = 'SQL' AND checksum IS NOT NULL)
                     AND count(*) FILTER (WHERE version = '1' AND script LIKE 'V1\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '2' AND script LIKE 'V2\\_\\_%' ESCAPE '\\') = 1
                     AND count(*) FILTER (WHERE version = '3' AND script LIKE 'V3\\_\\_%' ESCAPE '\\') = 1
@@ -547,8 +558,11 @@ public final class LocalDatabase {
                         = count(*) FILTER (WHERE version = '9')
                     AND count(*) FILTER (WHERE version = '10' AND script LIKE 'V10\\_\\_%' ESCAPE '\\')
                         = count(*) FILTER (WHERE version = '10')
+                    AND count(*) FILTER (WHERE version = '11' AND script LIKE 'V11\\_\\_%' ESCAPE '\\')
+                        = count(*) FILTER (WHERE version = '11')
                 FROM public.flyway_schema_history
-                """;
+                """
+                            .replace("{max}", Integer.toString(runtimePublication ? 11 : 10));
                 });
         require(
                 connection,
@@ -572,6 +586,151 @@ public final class LocalDatabase {
                                         : "active,tenant_id,user_id"));
         if (audit) verifyAuditSchema(connection);
         if (identity) verifyIdentityAccessSchema(connection);
+        if (runtimePublication) verifyRuntimePublicationSchema(connection);
+    }
+
+    private static void verifyRuntimePublicationSchema(Connection connection) throws SQLException {
+        require(
+                connection,
+                """
+                SELECT pg_catalog.pg_get_userbyid(nspowner) = 'authority_pro_owner'
+                    AND has_schema_privilege('authority_pro_runtime', 'runtime', 'USAGE')
+                    AND NOT has_schema_privilege('authority_pro_runtime', 'runtime', 'CREATE')
+                    AND NOT EXISTS (
+                        SELECT 1 FROM pg_catalog.pg_namespace n
+                        CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a
+                        WHERE n.nspname = 'runtime' AND a.grantee = 0)
+                FROM pg_catalog.pg_namespace WHERE nspname = 'runtime'
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 5 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
+                    AND bool_and(c.relkind = 'r' AND c.relrowsecurity AND c.relforcerowsecurity)
+                FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'runtime' AND c.relkind = 'r'
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 5 AND bool_and(columns = CASE relname
+                    WHEN 'outbox_event' THEN
+                        'aggregate_id,aggregate_sequence,aggregate_type,causation_id,correlation_id,created_at,event_id,event_type,event_version,occurred_at,payload,producer,tenant_id'
+                    WHEN 'outbox_delivery' THEN
+                        'attempt_count,completed_at,consumer,created_at,event_id,last_error_code,lease_claimed_at,lease_expires_at,lease_owner,lease_token,next_attempt_at,parked_at,replay_count,status,tenant_id'
+                    WHEN 'inbox' THEN 'consumer,event_id,processed_at,tenant_id'
+                    WHEN 'replay_audit' THEN
+                        'actor_id,consumer,event_id,prior_attempt_count,prior_replay_count,replayed_at,tenant_id'
+                    WHEN 'work_schedule' THEN 'next_due_at,tenant_id' END)
+                FROM (
+                    SELECT c.relname, string_agg(a.attname, ',' ORDER BY a.attname) AS columns
+                    FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+                    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                    WHERE n.nspname = 'runtime' AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
+                    GROUP BY c.relname
+                ) expected
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 5 AND bool_and(CASE relname
+                    WHEN 'outbox_event' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                    WHEN 'outbox_delivery' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    WHEN 'inbox' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    WHEN 'replay_audit' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    WHEN 'work_schedule' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    END)
+                    AND bool_and(NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'TRUNCATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'REFERENCES')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'TRIGGER'))
+                FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'runtime' AND c.relkind = 'r'
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 0
+                FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+                WHERE n.nspname = 'runtime' AND (a.grantee = 0 OR a.is_grantable)
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 0
+                FROM pg_catalog.pg_default_acl d
+                CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+                WHERE d.defaclrole = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'authority_pro_owner')
+                    AND d.defaclnamespace = 'runtime'::regnamespace AND d.defaclobjtype IN ('r', 'S')
+                    AND (a.grantee = 0 OR a.grantee = (SELECT oid FROM pg_catalog.pg_roles
+                        WHERE rolname = 'authority_pro_runtime'))
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 5 AND bool_and(cmd = 'ALL' AND qual LIKE '%app.tenant_id%'
+                    AND qual LIKE '%app.user_id%' AND qual = with_check
+                    AND roles @> ARRAY['authority_pro_owner', 'authority_pro_runtime']::name[])
+                FROM pg_catalog.pg_policies
+                WHERE schemaname = 'runtime' AND policyname = 'tenant_scope'
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 1 AND bool_and(tablename = 'work_schedule' AND cmd = 'SELECT'
+                    AND permissive = 'PERMISSIVE' AND qual = 'true'
+                    AND roles @> ARRAY['authority_pro_runtime']::name[])
+                FROM pg_catalog.pg_policies
+                WHERE schemaname = 'runtime' AND policyname = 'scheduler_metadata_read'
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 6 FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 0
+                FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+                WHERE n.nspname = 'runtime'
+                """);
+        require(
+                connection,
+                """
+                SELECT count(*) = 0
+                FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'runtime' AND NOT t.tgisinternal
+                """);
+        require(
+                connection,
+                """
+                SELECT bool_and(indisvalid AND indisready)
+                FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'runtime'
+                """);
     }
 
     private static void verifyIdentityAccessSchema(Connection connection) throws SQLException {

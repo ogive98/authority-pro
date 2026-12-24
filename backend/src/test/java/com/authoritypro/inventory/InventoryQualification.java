@@ -93,7 +93,7 @@ public final class InventoryQualification {
         boolean copy = COPY_DATABASE.equals(activeDatabase);
         int executed =
                 copy ? LocalDatabase.migrate(migratorPassword) : LocalDatabase.migrateInventoryTest(migratorPassword);
-        require(copy ? executed == 0 : executed >= 0 && executed <= 10);
+        require(copy ? executed == 0 : executed >= 0 && executed <= 11);
         try (HikariDataSource migrator = LocalDatabase.migrationDataSource(activeDatabase, migratorPassword)) {
             check(
                     "effective_owner_and_history",
@@ -101,7 +101,7 @@ public final class InventoryQualification {
                         require(activeDatabase.equals(text(c, "SELECT current_database()")));
                         require(OWNER.equals(text(c, "SELECT current_user")));
                         require(MIGRATOR.equals(text(c, "SELECT session_user")));
-                        eq(1, number(c, "SELECT (count(*) BETWEEN 5 AND 10)::int FROM public.flyway_schema_history"));
+                        eq(1, number(c, "SELECT (count(*) BETWEEN 5 AND 11)::int FROM public.flyway_schema_history"));
                         eq(
                                 1,
                                 number(
@@ -115,7 +115,7 @@ public final class InventoryQualification {
                                         c,
                                         "SELECT count(*) FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' "
                                                 + "AND nspname <> 'information_schema' "
-                                                + "AND nspname NOT IN ('public','tenancy','audit','identity','access')"));
+                                                + "AND nspname NOT IN ('public','tenancy','audit','identity','access','runtime')"));
                         return null;
                     }));
             check(

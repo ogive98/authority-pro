@@ -18,6 +18,17 @@ shell with FR/EN/IT/AR and RTL (Arabic catalog draft), and the status index.
 No release, deployment or business module exists; the platform objectives
 O-P1 to O-P7 remain not authorized and not implemented.
 
+Dated note — 2026-12-24 (P1 durable publication runtime implemented locally):
+under the authorized production-readiness programme, increment P1 adds schema
+V11 (`runtime` schema with five forced-RLS tables and least-privilege runtime
+grants), the explicit allowlisted outbox publisher, transactional consumer inbox,
+token-fenced dispatcher, audited replay and retention sweep. Local backend
+clean verify passes 420 unit/architecture/contract tests and 8 packaged tests
+(Spotless and JaCoCo met); the guarded disposable qualification is pending remote
+CI. Main `authority_pro` stays at V1; H09 stays excluded; P2–P5 are not started;
+no release, deployment or business module exists and real-volume acceptance
+stays withheld.
+
 ## 1. Socle objectives (planned Phase 1; none implemented)
 
 All measures below are future acceptance checks, not reported results.
