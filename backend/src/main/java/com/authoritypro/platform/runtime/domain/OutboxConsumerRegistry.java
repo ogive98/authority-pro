@@ -27,13 +27,16 @@ public final class OutboxConsumerRegistry {
         Map<Contract, List<String>> consumersByContract = new LinkedHashMap<>();
         Set<String> consumerIds = new HashSet<>();
         for (OutboxRegistration registration : registrations) {
-            if (registration == null || !consumerIds.add(registration.consumerId())) {
+            if (registration == null) {
                 throw OutboxRules.invalid();
             }
+            consumerIds.add(registration.consumerId());
             Contract contract = new Contract(registration.eventType(), registration.eventVersion());
-            consumersByContract
-                    .computeIfAbsent(contract, ignored -> new ArrayList<>())
-                    .add(registration.consumerId());
+            List<String> registered = consumersByContract.computeIfAbsent(contract, ignored -> new ArrayList<>());
+            if (registered.contains(registration.consumerId())) {
+                throw OutboxRules.invalid();
+            }
+            registered.add(registration.consumerId());
         }
         Map<Contract, List<String>> immutable = new LinkedHashMap<>();
         consumersByContract.forEach((contract, consumers) -> immutable.put(contract, List.copyOf(consumers)));

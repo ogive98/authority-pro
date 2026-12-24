@@ -207,11 +207,17 @@ class OutboxDomainTest {
                 OutboxRejectedException.class,
                 () -> OutboxConsumerRegistry.of(
                         Arrays.asList(new OutboxRegistration("projection", "settings.changed", 1), null)));
+        OutboxConsumerRegistry multiContract = OutboxConsumerRegistry.of(List.of(
+                new OutboxRegistration("projection", "settings.changed", 1),
+                new OutboxRegistration("projection", "other.changed", 1)));
+        assertEquals(List.of("projection"), multiContract.consumers());
+        assertEquals(List.of("projection"), multiContract.requireConsumers("settings.changed", 1));
+        assertEquals(List.of("projection"), multiContract.requireConsumers("other.changed", 1));
         assertThrows(
                 OutboxRejectedException.class,
                 () -> OutboxConsumerRegistry.of(List.of(
                         new OutboxRegistration("projection", "settings.changed", 1),
-                        new OutboxRegistration("projection", "other.changed", 1))));
+                        new OutboxRegistration("projection", "settings.changed", 1))));
 
         ClaimedOutboxDelivery valid = delivery("projection", "settings.changed", 1, "{}", 1);
         registry.validateDelivery(valid);
