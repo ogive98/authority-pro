@@ -32,7 +32,8 @@ no release, deployment or business module exists and real-volume acceptance
 stays withheld.
 
 Dated note — 2026-12-24 (P2 scheduler, worker identity, command idempotency and
-runtime observability implemented locally): increment P2 adds schema V12
+runtime observability implemented locally and remotely qualified on disposable
+databases): increment P2 adds schema V12
 `runtime.command_idempotency`, the single `JdbcRuntimeScheduler` owning
 `work_schedule`, `WorkerIdentity` bound to the technical scheduler actor,
 `JdbcCommandIdempotency` (authorization before lookup/replay, unique key claim,
@@ -40,8 +41,9 @@ atomic minimal result, conflict/fail-closed/rollback/retention) and bounded
 `RuntimeMetrics` without tenant labels plus ten runtime alert rules (16 total).
 Local clean verify passes 440 unit/architecture/contract tests and 8 packaged
 tests with Spotless and JaCoCo met; guarded `OutboxQualification` (16 tests)
-and `CiMigrationQualification` (V1–V12) await the CI migrations job. P2 remote
-qualification is pending; main `authority_pro` stays at V1; H09 stays excluded;
+and `CiMigrationQualification` (V1–V12) passed in remote Foundation CI run
+`51622161106` at commit `bba6878` on 2026-12-24 (all five jobs passed); main
+`authority_pro` stays at V1; H09 stays excluded;
 P3–P5 are not started; no release, deployment or business module exists and
 real-volume acceptance stays withheld.
 

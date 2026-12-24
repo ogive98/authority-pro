@@ -100,8 +100,9 @@ bounded `RuntimeMetrics` without tenant labels plus ten runtime alert rules
 (16 total, all present in the loopback scrape); local backend clean verify
 passes 440 unit/architecture/contract tests and 8 packaged integration tests,
 with guarded `OutboxQualification` (16 tests) and `CiMigrationQualification`
-(V1–V12) awaiting the CI migrations job. P2 remote qualification is pending;
-P3–P5 are NOT IMPLEMENTED. The
+(V1–V12) passing in remote Foundation CI run `51622161106` at `bba6878` (all
+five jobs passed on 2026-12-24, after two fixture-only fixes recorded in the
+evidence matrix); P3–P5 are NOT IMPLEMENTED. The
 main database stays at V1, and Level D is in progress with exit evidence not met.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),

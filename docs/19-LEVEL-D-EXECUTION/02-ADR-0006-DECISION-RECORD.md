@@ -18,8 +18,8 @@ production-readiness programme is authorized to proceed in bounded increments
 (§5); the main database stays at V1; no production deployment or installation
 is authorized or performed by this record. Implementation follow-up: increments
 P1 and P2 have since landed locally on disposable-database scope and are
-recorded in §8 and §9 below (P1 remotely qualified, P2 remote qualification
-pending); the initial statement describes this record's own delivery only.
+recorded in §8 and §9 below (both remotely qualified on disposable databases);
+the initial statement describes this record's own delivery only.
 **Document validation status:** local documentation validation reported 0
 errors after this record was added (129 documents, 1691 links, 12
 diagrams, 413 tool tests). Remote verification: Foundation run 51581151348 at
@@ -253,7 +253,7 @@ installation occurs; real-volume acceptance stays withheld; Level D exit evidenc
 stays NOT MET. No new document; local documentation validation 0 errors
 (129 documents, 1691 links, 12 diagrams); tool suite 413/413.
 
-## 9. P2 implementation record — 2026-12-24 (local evidence; remote qualification pending)
+## 9. P2 implementation record — 2026-12-24 (local and remote disposable-database evidence)
 
 Increment P2 implements the Runtime control-plane primitives authorized in §5.
 `V12__runtime_command_idempotency.sql` creates owner-owned
@@ -297,8 +297,15 @@ Guarded `OutboxQualification` is extended to 16 tests (4 new P2 cases covering
 scoped replay/conflict/revocation, concurrent equal requests and rollback
 release, expiry/tenant/actor isolation/constraints, and misfire/reclaim/stale
 completion/duplicate/gauge metrics), and `CiMigrationQualification` now validates
-V1–V12; both await the CI migrations job on disposable `authority_pro_ci`.
-Remote qualification and documentation follow-up are pending. Local
+V1–V12; both passed in the CI migrations job on disposable `authority_pro_ci`
+in Foundation CI run `51622161106` at commit `bba6878` on 2026-12-24 (all five
+jobs passed). The first P2 run `51620424987` at `b9f44ea` failed only in the
+fixture `OutboxQualification.commandIdempotencyExpiresKeysAndIsolatesTenantsAndActors`
+on a duplicate `command_effects_pkey` when re-executing an expired key, fixed
+by an upsert in `62bf480`; the second run `51621403220` at `62bf480` failed
+only on the fixture role's missing `UPDATE` privilege for `ON CONFLICT DO
+UPDATE`, fixed by granting `UPDATE` in `bba6878`. Documentation follow-up
+records the remote evidence. Local
 qualification was not executed against the shared workstation cluster; main
 `authority_pro` stays at V1 and was never opened. H09 stays excluded and
 deferred; P3–P5 are not started; no deployment or installation occurs;

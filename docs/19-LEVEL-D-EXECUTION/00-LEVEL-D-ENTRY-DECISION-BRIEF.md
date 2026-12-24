@@ -451,8 +451,8 @@ in `c06d1cd`). P2–P5 are not started; main database stays at V1; H09 stays
 excluded; Level D exit evidence stays NOT MET.
 
 **Dated note — 2026-12-24 (P2 scheduler, worker identity, command
-idempotency and observability implemented locally; remote qualification
-pending):** increment P2 adds V12 forced-RLS `runtime.command_idempotency`,
+idempotency and observability implemented locally and remotely qualified on
+disposable databases):** increment P2 adds V12 forced-RLS `runtime.command_idempotency`,
 `JdbcCommandIdempotency` (authorization before every lookup and replay, unique
 tenant/actor/contract/key claim, atomic effects/audit/publication/minimal
 result, replay, conflict on differing version/scope/fingerprint, fail-closed
@@ -463,7 +463,10 @@ coalescing misfire policy), and bounded `RuntimeMetrics` (7 counters, 5 gauges,
 no tenant labels) with ten runtime alert rules (16 total). Local
 `check:backend` is green with 440 unit/architecture/contract and 8 packaged
 tests, Spotless clean and JaCoCo met; guarded `OutboxQualification` (16 tests)
-and `CiMigrationQualification` (V1–V12) await the CI migrations job. P3–P5 are
+and `CiMigrationQualification` (V1–V12) passed in remote Foundation CI run
+`51622161106` at commit `bba6878` on 2026-12-24 (all five jobs passed), after
+two fixture-only failures fixed in `62bf480` and `bba6878` (runs
+`51620424987` and `51621403220`). P3–P5 are
 not started; main database stays at V1; H09 stays excluded; Level D exit
 evidence stays NOT MET.
 
