@@ -466,12 +466,12 @@ tests, Spotless clean and JaCoCo met; guarded `OutboxQualification` (16 tests)
 and `CiMigrationQualification` (V1–V12) passed in remote Foundation CI run
 `51622161106` at commit `bba6878` on 2026-12-24 (all five jobs passed), after
 two fixture-only failures fixed in `62bf480` and `bba6878` (runs
-`51620424987` and `51621403220`). P3–P5 are
+`51620424987` and `51621403220`). P4–P5 are
 not started; main database stays at V1; H09 stays excluded; Level D exit
 evidence stays NOT MET.
 
 **Dated note — 2026-12-24 (P3 Runtime-root durable workflow runtime implemented
-locally; remote qualification pending):** increment P3 adds V13 with six
+locally and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`):** increment P3 adds V13 with six
 owner-owned forced-RLS workflow tables (`workflow_definition`,
 `workflow_definition_step`, `workflow_instance`, `workflow_history`,
 `workflow_compensation`, `workflow_step_receipt`; twelve runtime tables total)
@@ -487,7 +487,7 @@ simulation; `RuntimeMetrics` adds workflow failure/resume counters (9 counters,
 unit/architecture/contract and 8 packaged tests, Spotless clean and JaCoCo met;
 guarded `WorkflowQualification` (12 tests), updated `OutboxQualification`,
 `CiMigrationQualification` V1–V13 and `OutboxArchitectureTest` workflow write
-confinement are wired into the CI migrations job, remote qualification pending.
+confinement are wired into the CI migrations job, remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`.
 A separate COMMANDER PBC/UI and P4–P5 are not started; main database stays at
 V1; H09 stays excluded; Level D exit evidence stays NOT MET.
 

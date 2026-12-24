@@ -19,7 +19,7 @@ production-readiness programme is authorized to proceed in bounded increments
 is authorized or performed by this record. Implementation follow-up: increments
 P1 and P2 have since landed locally on disposable-database scope and are
 recorded in §8 and §9 below (both remotely qualified on disposable databases);
-increment P3 has landed locally in §10 (remote qualification pending); the
+increment P3 has landed locally and been remotely qualified on disposable databases in §10 (CI run `51643442784` at `c934dfc`); the
 initial statement describes this record's own delivery only.
 **Document validation status:** local documentation validation reported 0
 errors after this record was added (129 documents, 1691 links, 12
@@ -309,10 +309,10 @@ UPDATE`, fixed by granting `UPDATE` in `bba6878`. Documentation follow-up
 records the remote evidence. Local
 qualification was not executed against the shared workstation cluster; main
 `authority_pro` stays at V1 and was never opened. H09 stays excluded and
-deferred; P3–P5 are not started; no deployment or installation occurs;
+deferred; P4–P5 are not started; no deployment or installation occurs;
 real-volume acceptance stays withheld; Level D exit evidence stays NOT MET.
 
-## 10. P3 implementation record — 2026-12-24 (local evidence; remote qualification pending)
+## 10. P3 implementation record — 2026-12-24 (local and remote disposable-database evidence)
 
 Increment P3 implements the Runtime-root durable workflow runtime authorized in
 §5 on the selected option 2 outbox/inbox and single scheduler, recording the
@@ -373,7 +373,16 @@ suspend/resume attempt reset; expired lease exhaustion; stale-worker fencing and
 committed-effect duplicate skip; compensation retry exhaustion; simulation
 side-effect safety, coverage, authorization and tenant isolation; fail-closed
 authorization denial), and `CiMigrationQualification` validates V1–V13; both
-are wired into the CI migrations job and remote qualification is pending. Local
+are wired into the CI migrations job. Remote qualification passed on 2026-12-24 in
+Foundation CI run `51643442784` at commit `c934dfc`: all five jobs green, with
+the migrations job applying and validating V1–V13 and passing
+`CiMigrationQualification`, `OutboxQualification` and `WorkflowQualification` on
+disposable `authority_pro_ci`. The P3 qualification path fixed four issues
+before green: `4b9f2c8` corrected the V13 constraint/count fixture and used
+`FOR NO KEY UPDATE` instance row locks; `7920e08` allowed one allowlisted
+consumer to subscribe to multiple event contracts while rejecting exact
+duplicates; `508827c` used valid 8+-character idempotency keys in fixtures;
+`c934dfc` replaced a null-hostile `List.of` assertion. Local
 qualification was not executed against the shared workstation cluster to avoid
 touching shared roles or the main database. Main `authority_pro` stays at V1
 and was never opened; five roots, single edge, permissions, audit, tenancy,

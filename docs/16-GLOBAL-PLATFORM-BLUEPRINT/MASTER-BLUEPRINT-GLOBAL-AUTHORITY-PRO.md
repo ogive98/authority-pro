@@ -289,8 +289,8 @@ accountable owner each.
 | 10 | Dependency Resolver | Core/governance | Runtime | `DOCUMENTÉ`; static validation only |
 | 11 | Lifecycle Manager | Core/governance | Runtime | `DOCUMENTÉ`; no lifecycle transitions |
 | 12 | COMMANDER | Execution/automation | Future COMMANDER owner | `DOCUMENTÉ`; no separate PBC/UI |
-| 13 | Durable Workflow Runtime | Execution/automation | Runtime execution | `DOCUMENTÉ`; P3 Runtime-root durable workflow runtime implemented locally 2026-12-24 (V13 six forced-RLS tables, twelve runtime tables total; immutable definitions, idempotent commands, per-step authorization, effects receipts, lease fencing, retries/backoff, approvals, suspend/resume, cancel, reverse compensation, history, safe outbox events, simulation; remote qualification pending) |
-| 14 | Event Publication Infrastructure | Execution/automation | Runtime | `DOCUMENTÉ`; ADR-0006 ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (spike executed 2026-12-24; decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`); P1 durable publication runtime implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2 scheduler primitive, worker identity, V12 command idempotency and bounded observability implemented locally 2026-12-24 (remotely qualified on disposable databases in CI run `51622161106` at `bba6878`); P3 workflow runtime built on it locally 2026-12-24 (remote pending); P4–P5 not implemented |
+| 13 | Durable Workflow Runtime | Execution/automation | Runtime execution | `DOCUMENTÉ`; P3 Runtime-root durable workflow runtime implemented locally 2026-12-24 (V13 six forced-RLS tables, twelve runtime tables total; immutable definitions, idempotent commands, per-step authorization, effects receipts, lease fencing, retries/backoff, approvals, suspend/resume, cancel, reverse compensation, history, safe outbox events, simulation; remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`) |
+| 14 | Event Publication Infrastructure | Execution/automation | Runtime | `DOCUMENTÉ`; ADR-0006 ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (spike executed 2026-12-24; decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`); P1 durable publication runtime implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2 scheduler primitive, worker identity, V12 command idempotency and bounded observability implemented locally 2026-12-24 (remotely qualified on disposable databases in CI run `51622161106` at `bba6878`); P3 workflow runtime built on it locally 2026-12-24 (remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`); P4–P5 not implemented |
 | 15 | Worker Infrastructure | Execution/automation | Runtime | `À CONCEVOIR` |
 | 16 | Scheduler | Execution/automation | Runtime | `À CONCEVOIR` |
 | 17 | Rules Engine | Execution/automation | Future business/rule owners | `FUTUR` |
@@ -694,7 +694,7 @@ the owner declares Level A closed.
 | A | Protect and qualify the Foundation | Existing approvals | Foundation closure: H09 decision executed or formally re-scoped, real-volume acceptance, Standard/PITR position, X-01 resolution | CLOSED AT BOUNDED-CLOSURE LEVEL 2026-12-24 (owner declaration; D1–D5 of 2026-12-16/17 and §6 named limits unchanged); H09 deferred, real-volume acceptance and Standard/PITR position open as named limits |
 | B | Universal contracts and metadata | A closed or owner-authorized contract-only work | Approved catalogue schema, UCC, registry ownership, dependency and compatibility rules; inert technical fixtures validated | EXIT RECORDED AT DESIGN LEVEL ONLY (2026-12-17, owner-delegated); no code authorized |
 | C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | BOUNDED SLICES 0–4 AND P1–P10 EXECUTED (2026-12-18/21); EXIT RECORDED 2026-12-22 AT BOUNDED-IMPLEMENTATION LEVEL (owner decision, option A of the exit decision brief); the eight contracts stay full-contract to be designed, no real trust material; accepted as "C approved" for the Level D entry 2026-12-24 with its ten named limits unchanged |
-| D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | IN PROGRESS 2026-12-24 — production-readiness programme authorized (H09 excluded): ADR-0006 ACCEPTED option 2 explicit transactional outbox (owner decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`; spike run `f89ac7af-7edf-4f48-892b-7214af01c209`, option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10, option 2 PASS all 12 rows); increments P1–P5 authorized (prepare without deploying; Standard/PITR on a disposable database with real-volume acceptance withheld); P1 durable publication runtime implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2 scheduler primitive, worker identity, V12 command idempotency and bounded observability implemented locally 2026-12-24 (remotely qualified on disposable databases in CI run `51622161106` at `bba6878`); P3 Runtime-root durable workflow runtime implemented locally 2026-12-24 with remote qualification pending; P4–P5 not started; exit evidence NOT MET |
+| D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | IN PROGRESS 2026-12-24 — production-readiness programme authorized (H09 excluded): ADR-0006 ACCEPTED option 2 explicit transactional outbox (owner decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`; spike run `f89ac7af-7edf-4f48-892b-7214af01c209`, option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10, option 2 PASS all 12 rows); increments P1–P5 authorized (prepare without deploying; Standard/PITR on a disposable database with real-volume acceptance withheld); P1 durable publication runtime implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2 scheduler primitive, worker identity, V12 command idempotency and bounded observability implemented locally 2026-12-24 (remotely qualified on disposable databases in CI run `51622161106` at `bba6878`); P3 Runtime-root durable workflow runtime implemented locally 2026-12-24 and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`; P4–P5 not started; exit evidence NOT MET |
 | E | Authority Studio and builders | D approved | Valid artifact generation, validation, preview/simulation, publication approval, traceability | NOT STARTED |
 | F | AI and agents | E approved; AI Gateway and tool authorization contracts | Provider abstraction, tool discovery, configurator, agent builder/runtime, governance and metering | NOT STARTED |
 | G | Business ecosystem | F approved; business scope explicitly authorized | First approved modules with contracts, data ownership, tests and acceptance | NOT STARTED |
@@ -795,7 +795,7 @@ NOT MET; H09 stays excluded and deferred; the main database stays at V1; no
 deployment or installation is authorized; real-volume acceptance stays
 withheld until a real archive exists.
 
-**Dated update — 2026-12-24 (P3 Runtime-root durable workflow runtime implemented locally; remote qualification pending):** increment P3 adds V13
+**Dated update — 2026-12-24 (P3 Runtime-root durable workflow runtime implemented locally and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`):** increment P3 adds V13
 with six owner-owned forced-RLS workflow tables (`workflow_definition`,
 `workflow_definition_step`, `workflow_instance`, `workflow_history`,
 `workflow_compensation`, `workflow_step_receipt`; twelve runtime tables total)
@@ -812,7 +812,7 @@ and two alert rules (18 total). Local `check:backend` is green with 446
 unit/architecture/contract and 8 packaged tests, Spotless clean and JaCoCo met;
 guarded `WorkflowQualification` (12 tests), updated `OutboxQualification`,
 `CiMigrationQualification` V1–V13 and `OutboxArchitectureTest` workflow write
-confinement are wired into the CI migrations job, remote qualification pending.
+confinement are wired into the CI migrations job, remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`.
 Level D remains IN PROGRESS with a separate COMMANDER PBC/UI and P4–P5 not
 implemented, main database at V1, H09 excluded and exit evidence NOT MET.
 
@@ -829,7 +829,7 @@ packaged tests, Spotless clean and JaCoCo met; guarded `OutboxQualification`
 (16 tests) and `CiMigrationQualification` (V1–V12) passed in remote Foundation
 CI run `51622161106` at commit `bba6878` on 2026-12-24 (all five jobs passed,
 after two fixture-only failures fixed in `62bf480` and `bba6878`). Level D
-remains IN PROGRESS with P3–P5 not
+remains IN PROGRESS with P4–P5 not
 started, main database at V1, H09 excluded and exit evidence NOT MET.
 
 **Dated update — 2026-12-24 (P1 durable publication runtime implemented and

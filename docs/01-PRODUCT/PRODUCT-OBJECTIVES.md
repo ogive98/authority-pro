@@ -44,11 +44,11 @@ tests with Spotless and JaCoCo met; guarded `OutboxQualification` (16 tests)
 and `CiMigrationQualification` (V1–V12) passed in remote Foundation CI run
 `51622161106` at commit `bba6878` on 2026-12-24 (all five jobs passed); main
 `authority_pro` stays at V1; H09 stays excluded;
-P3–P5 are not started; no release, deployment or business module exists and
+P4–P5 are not started; no release, deployment or business module exists and
 real-volume acceptance stays withheld.
 
 Dated note — 2026-12-24 (P3 Runtime-root durable workflow runtime implemented
-locally; remote qualification pending): under the same authorized programme,
+locally and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`): under the same authorized programme,
 increment P3 adds schema V13 with six owner-owned forced-RLS workflow tables
 (`workflow_definition`, `workflow_definition_step`, `workflow_instance`,
 `workflow_history`, `workflow_compensation`, `workflow_step_receipt`; twelve
@@ -65,7 +65,7 @@ Local backend clean verify passes 446 unit/architecture/contract tests and 8
 packaged tests (Spotless and JaCoCo met); guarded `WorkflowQualification`
 (12 tests), updated `OutboxQualification`, V1–V13
 `CiMigrationQualification` and `OutboxArchitectureTest` workflow write
-confinement are wired into CI, with remote qualification pending. Main
+confinement are wired into CI, and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`. Main
 `authority_pro` stays at V1; H09 stays excluded; P4–P5 are not started; no
 release, deployment or business module exists; real-volume acceptance stays
 withheld; Level D exit evidence stays NOT MET.
