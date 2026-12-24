@@ -506,7 +506,7 @@ class WorkflowQualification {
                 1,
                 normal(1, "step.one", "test.a", 1, 30, null, null),
                 normal(2, "step.two", "test.b", 1, 30, null, null));
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
 
         UUID correlation = UUID.randomUUID();
         String secretPayload = "{\"secret\":\"TOP-SECRET-INPUT-42\"}";
@@ -689,10 +689,10 @@ class WorkflowQualification {
                 1,
                 normal(1, "step.one", "test.ok", 1, 30, "test.comp", 1),
                 normal(2, "step.two", "test.transient", 2, 30, null, null));
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
-        UUID instanceId = UUID.fromString(
-                startWorkflow(harness, fixture, "start", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
-                        .resultReference());
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
+        UUID instanceId = UUID.fromString(startWorkflow(
+                        harness, fixture, "start-key", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
+                .resultReference());
 
         Optional<WorkflowDispatchResult> first = harness.workflows.executeNext("worker-1", BASE, allow(fixture), 0.0);
         assertTrue(first.isPresent());
@@ -820,10 +820,10 @@ class WorkflowQualification {
                 normal(1, "step.one", "test.ok", 1, 30, "test.comp", 1),
                 normal(2, "step.two", "test.ok", 1, 30, "test.comp", 1),
                 normal(3, "step.three", "test.det", 3, 30, null, null));
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
-        UUID instanceId = UUID.fromString(
-                startWorkflow(harness, fixture, "start", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
-                        .resultReference());
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
+        UUID instanceId = UUID.fromString(startWorkflow(
+                        harness, fixture, "start-key", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
+                .resultReference());
 
         assertEquals(
                 WorkflowDispatchOutcome.COMPLETED,
@@ -933,7 +933,7 @@ class WorkflowQualification {
                 new WorkflowStepDefinition(
                         2, "step.approval", "approval.gate", 1, WorkflowStepMode.APPROVAL, 1, 30, null, null),
                 normal(3, "step.three", "test.after", 1, 30, null, null));
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
 
         UUID approvedId = UUID.fromString(startWorkflow(
                         harness,
@@ -1167,10 +1167,10 @@ class WorkflowQualification {
         })));
         WorkflowDefinition definition =
                 definition(WORKFLOW_KEY, 1, normal(1, "step.one", "test.flaky", 3, 30, null, null));
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
-        UUID instanceId = UUID.fromString(
-                startWorkflow(harness, fixture, "start", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
-                        .resultReference());
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
+        UUID instanceId = UUID.fromString(startWorkflow(
+                        harness, fixture, "start-key", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
+                .resultReference());
 
         assertCode(
                 WorkflowErrorCode.WORKFLOW_STATE_CONFLICT,
@@ -1289,10 +1289,10 @@ class WorkflowQualification {
         })));
         WorkflowDefinition definition =
                 definition(WORKFLOW_KEY, 1, normal(1, "step.one", "test.never", 1, 1, null, null));
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
-        UUID instanceId = UUID.fromString(
-                startWorkflow(harness, fixture, "start", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
-                        .resultReference());
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
+        UUID instanceId = UUID.fromString(startWorkflow(
+                        harness, fixture, "start-key", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
+                .resultReference());
 
         Optional<ClaimedWorkflowWork> claimed = harness.workflows.claimNext("worker-a", BASE, Duration.ofSeconds(30));
         assertTrue(claimed.isPresent());
@@ -1373,10 +1373,10 @@ class WorkflowQualification {
         })));
         WorkflowDefinition definition =
                 definition(WORKFLOW_KEY, 1, normal(1, "step.one", "test.slow", 3, 1, null, null));
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
-        UUID instanceId = UUID.fromString(
-                startWorkflow(harness, fixture, "start", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
-                        .resultReference());
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
+        UUID instanceId = UUID.fromString(startWorkflow(
+                        harness, fixture, "start-key", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
+                .resultReference());
 
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
@@ -1490,10 +1490,10 @@ class WorkflowQualification {
                 1,
                 normal(1, "step.one", "test.ok", 3, 30, "test.comp.flaky", 1),
                 normal(2, "step.two", "test.det", 1, 30, null, null));
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
-        UUID instanceId = UUID.fromString(
-                startWorkflow(harness, fixture, "start", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
-                        .resultReference());
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
+        UUID instanceId = UUID.fromString(startWorkflow(
+                        harness, fixture, "start-key", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
+                .resultReference());
         assertEquals(
                 WorkflowDispatchOutcome.COMPLETED,
                 harness.workflows
@@ -1772,7 +1772,7 @@ class WorkflowQualification {
                         "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ?",
                         fixture.tenant()));
 
-        publishDefinition(harness, fixture, "publish", definition, BASE, allow(fixture));
+        publishDefinition(harness, fixture, "publish-key", definition, BASE, allow(fixture));
         assertCode(
                 WorkflowErrorCode.WORKFLOW_AUTHORIZATION_DENIED,
                 () -> harness.workflows.start(
@@ -1802,9 +1802,9 @@ class WorkflowQualification {
                         "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ?",
                         fixture.tenant()));
 
-        UUID instanceId = UUID.fromString(
-                startWorkflow(harness, fixture, "start", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
-                        .resultReference());
+        UUID instanceId = UUID.fromString(startWorkflow(
+                        harness, fixture, "start-key", WORKFLOW_KEY, 1, "{}", UUID.randomUUID(), BASE, allow(fixture))
+                .resultReference());
         WorkflowAuthorization base = allow(fixture);
         WorkflowAuthorization denySteps = (connection, request) -> {
             if (request.action() == WorkflowAction.EXECUTE_STEP
