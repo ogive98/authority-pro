@@ -92,7 +92,7 @@ Those six orientations alone did not approve numeric versions, SQL/grants, ident
 | 0003 | Shared PostgreSQL, `tenant_id`, RLS | APPROVED strategy and bounded closed L03 technical integration; authenticated authorization and broader policies remain separately gated; dedicated instance, other applications untouched | Bounded local technical integration QUALIFIED: V1 applied, four empty technical tables, packaged no-op and data-local launches; user-authenticated isolation remains open |
 | 0004 | One monorepo | APPROVED organization | Existing private repository and locally qualified L02 backend |
 | 0005 | Spring Security + Spring Session JDBC; browser cookie sessions and CSRF; local operator bootstrap | APPROVED orientations; detailed policies/integration PROPOSED | L02 deny-all/CSRF boundary tested; identity/JDBC sessions/provisioning NOT IMPLEMENTED |
-| 0006 | One durable publication mechanism, selected by spike: Modulith registry or explicit outbox | ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (spike run `f89ac7af-7edf-4f48-892b-7214af01c209`, 12/12 PASS; §9 owner gates decided; decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`) | P1 implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2 scheduler primitive, worker identity, command idempotency and observability implemented locally and remotely qualified on disposable databases 2026-12-24 (CI run `51622161106` at `bba6878`, all five jobs passed); P3 Runtime-root durable workflow runtime implemented locally 2026-12-24 and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`; P4–P5 not implemented; production-readiness increments P1–P5 authorized (H09 excluded) |
+| 0006 | One durable publication mechanism, selected by spike: Modulith registry or explicit outbox | ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (spike run `f89ac7af-7edf-4f48-892b-7214af01c209`, 12/12 PASS; §9 owner gates decided; decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`) | P1 implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2 scheduler primitive, worker identity, command idempotency and observability implemented locally and remotely qualified on disposable databases 2026-12-24 (CI run `51622161106` at `bba6878`, all five jobs passed); P3 Runtime-root durable workflow runtime implemented locally 2026-12-24 and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`; P4 production hardening prepared (not deployed) and P5 bounded Level D exit evidence and release record recorded 2026-12-24 (bounded exit; not a production release or deployment; H09 excluded; main database V1) |
 | 0007 | Flyway migrations | APPROVED bounded closed L03 subset under the 2026-11-19 authorization; broader upgrade/deployment workflow PROPOSED; excluded from historical L02 | Bounded local migration qualified through the [2026-11-20 recovery](../PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20); clean-machine and general upgrade workflow remain open |
 | 0008 | Plugin execution model | APPROVED compiled first-party orientation and L02 single-artifact boundary; descriptor lifecycle/distribution details remain PROPOSED; third-party execution deferred | L02 artifact boundary qualified; plugin lifecycle NOT IMPLEMENTED |
 | 0009 | Script engine language and sandbox | PROPOSED | PLANNED / NOT IMPLEMENTED |
@@ -925,3 +925,36 @@ tool suite 413/413; local documentation validation 0 errors (129 documents,
 1691 links, 12 diagrams). Remote verification: Foundation run 51581151348 at
 `4befe6a` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
 --exit-status`).
+
+
+### Level D bounded exit recorded and P4 production hardening prepared (not deployed) — 2026-12-24
+
+Under the same owner instruction and programme authorization, the remaining
+production-readiness increments were recorded. P4 prepares production
+deployment without deploying: template-only nginx TLS/reverse-proxy, hardened
+systemd service/environment and prepared base-backup units, PostgreSQL 16.16
+PITR configuration, loopback-only `scram-sha-256` `pg_hba` and role bootstrap,
+fail-closed no-overwrite WAL push/fetch and base-backup scripts and archive
+health SQL, with the secret contract and deployment gates G1–G8 in the
+production hardening runbook; the Standard/PITR design was validated only on
+disposable network-isolated PostgreSQL 16.16 containers (`PITR_VALIDATION_OK`
+with base backup manifest, inclusive LSN/time restores to markers `A,B` only,
+and missing/corrupt WAL blocked promotion). P5 records the Level D exit
+evidence, final audit and release record in
+`docs/19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md`:
+Level D is exited at bounded-implementation level for P1–P5, with the release
+record explicitly bounded, not deployed and not published as a production
+artifact. No production deployment, installation, activation, production
+TLS/nginx/systemd/PostgreSQL or monitoring operation, secret generation,
+real-volume acceptance, RTO/RPO proof or main-database migration exists; the
+main database `authority_pro` stays at V1 and was never opened; ADR-0015
+option B and its launcher refusal stay in force; H09 remains excluded and
+deferred; five roots, single edge, permissions, audit, tenancy, RLS and
+manifest `0.1.0` remain unchanged; Level E is not started or opened. Recorded
+in the decision record §11–§12, the production hardening runbook, the exit
+evidence and release record, `docs/README.md`, `README.md`, the blueprint §23
+row and narrative, the capability and ownership matrices, the product
+objectives, `CURRENT-STATE.md` and `IMPLEMENTATION-EVIDENCE-MATRIX.md`. No
+backend/frontend source or dependency changed; root tool suite 428/428; local
+documentation validation 0 errors; remote final CI evidence and P4 rerun are
+recorded in the exit record after push.

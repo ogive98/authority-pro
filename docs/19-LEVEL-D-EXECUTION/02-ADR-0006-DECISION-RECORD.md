@@ -22,13 +22,15 @@ recorded in §8 and §9 below (both remotely qualified on disposable databases);
 increment P3 has landed locally and been remotely qualified on disposable databases in §10 (CI run `51643442784` at `c934dfc`);
 increment P4 has landed locally as prepared deployment templates, a production
 hardening runbook and a disposable Standard/PITR validation in §11 (not
-deployed, not activated; P5 not started); the initial statement describes this
-record's own delivery only.
+deployed, not activated); increment P5 records the bounded Level D exit
+evidence, final audit and release record in §12 (not a production release or
+deployment); the initial statement describes this record's own delivery only.
 **Document validation status:** local documentation validation reported 0
-errors after this record was added (129 documents, 1691 links, 12
-diagrams, 428 tool tests). Remote verification: Foundation run 51581151348 at
-`4befe6a` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
---exit-status`).
+errors after this record was added (131 documents, 1754 links, 12
+diagrams, 428 tool tests). Remote verification: Foundation run `51657387481` at
+`7ff5c2e` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
+--exit-status`), qualifying P4 assets and PITR after the pinned Temurin
+fallback; P5 documentation revision evidence: P5_REMOTE_CI_PENDING.
 
 ## 1. Owner instruction and recorded answers
 
@@ -449,17 +451,60 @@ as files, tests and documentation only:
   generation or production monitoring/WAL archive exists; `AUTHORITY_PRO_MODE`
   stays unset in the example environment so launcher startup fails closed;
   H09 remains excluded and deferred; real-volume acceptance and RTO/RPO proof
-  are withheld; Level D exit evidence remains NOT MET and P5 has not started.
+  are withheld. At P4 completion P5 had not started; P5 is now recorded in
+  §12 below at bounded-implementation level.
 
 Local verification: root `npm test` 428/428; local documentation validation
-0 errors (130 documents, 1724 links, 12 diagrams); PITR validation as above.
-Remote qualification on the P4 commit `1022647` (Foundation run `51655289385`,
-2026-12-24) is NOT yet achieved: the documentation, frontend and security jobs
-passed, but the backend and migrations jobs failed at Java setup with external
-Adoptium API HTTP 403 ("Adoptium API temporarily offline ... security
-incident") before any backend or PITR step ran. No P4 code failure is observed;
-P4/PITR remote CI qualification stays pending a rerun when the external service
-is available.
+0 errors (131 documents, 1754 links, 12 diagrams); PITR validation as above.
+Remote qualification: initial P4 commit `1022647` (Foundation run
+`51655289385`) passed documentation, frontend and security, but backend and
+migrations failed at Java setup with external Adoptium API HTTP 403
+("Adoptium API temporarily offline ... security incident") before any backend or
+PITR step ran. CI-only commit `7ff5c2e` adds a probe and, only while
+`api.adoptium.net` is unavailable, installs pinned Temurin 21.0.13+9 from its
+official GitHub release verified by SHA-256; Foundation run `51657387481` at
+`7ff5c2e` passed all five jobs on 2026-12-24: backend (446 +
+8), migrations V1–V13/`OutboxQualification` (16)/`WorkflowQualification` (12)
+and remote disposable PITR validation (`PITR_VALIDATION_OK`: 5 archive files,
+manifest true, markers `A,B`, missing/corrupt WAL blocked; LSN `0/4000170`,
+time `2026-12-24T20:00:39.282Z`). No production behavior, backend/frontend
+code or secret changed.
+
+## 12. P5 Level D exit evidence, final audit and release record - 2026-12-24 (bounded exit, not deployed)
+
+Under the authorized programme, P5 records the bounded Level D exit evidence,
+final audit and release record in
+[Level D exit evidence and release record](04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md):
+
+- The record maps the blueprint §23 Level D exit items (controlled
+  orchestration, simulation, monitoring, recovery and idempotency) to the
+  remotely qualified P1–P3 runtime implementation (CI runs `51605181175` at
+  `c06d1cd`, `51622161106` at `bba6878`, `51643442784` at `c934dfc`), the P4
+  prepared deployment assets and disposable PostgreSQL 16.16 PITR validation,
+  and the named limits of each increment.
+- The final audit confirms the five Modulith roots, single approved edge
+  `access -> audit::attempt-admission`, permissions, audit, tenancy, RLS and
+  manifest `0.1.0` unchanged; no backend/frontend source changed after P3
+  commit `c934dfc`; no secret is present in repository, arguments or evidence;
+  no server, shared workstation cluster, dedicated `authority-pro-postgres`
+  container or other project container was touched; the main database
+  `authority_pro` stays at V1 and was never opened; ADR-0015 option B remains
+  in force and no production launcher/datasource activation exists.
+- The release record is explicitly **BOUNDED RELEASE RECORD, NOT DEPLOYED and
+  NOT PUBLISHED AS A PRODUCTION ARTIFACT**. It excludes H09, production
+  deployment/installation/activation, production TLS/nginx/systemd/PostgreSQL
+  or monitoring operation, real-volume acceptance and RTO/RPO proof, main
+  database migration, separate COMMANDER PBC/UI, builders and business modules.
+- Local verification: root `npm test` 428/428; local documentation validation
+  0 errors (131 documents, 1754 links, 12 diagrams); P4 deploy-assets (9 tests)
+  and PITR (6 tests) suites included; PITR validation output as in §11.
+  Remote final CI evidence: P5_REMOTE_CI_PENDING; P4/PITR and all code/assets
+  remote qualification run `51657387481` at `7ff5c2e` passed all five jobs on
+  2026-12-24.
+- Level D is recorded as exited at bounded-implementation level for P1–P5; Level
+  E is not started or opened; any production move requires the G1–G8 gates of
+  the [production hardening runbook](03-PRODUCTION-HARDENING-RUNBOOK.md) and a
+  separate signed ADR-0015 reopening.
 
 ## Related documents
 

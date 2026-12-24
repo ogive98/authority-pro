@@ -116,9 +116,24 @@ approval gates, suspend/resume and cancel, reverse-order compensation, persisten
 history, safe lifecycle outbox events (no payload or secrets), and side-effect-free
 simulation; `RuntimeMetrics` adds workflow failure and resume counters (9 counters,
 5 gauges) and two alert rules (18 total); guarded `WorkflowQualification`
-(12 tests) and the updated V1–V13 `CiMigrationQualification` await remote CI
-qualification. P4–P5 are NOT IMPLEMENTED. The
-main database stays at V1, and Level D is in progress with exit evidence not met.
+(12 tests) and the updated V1–V13 `CiMigrationQualification` passed in remote
+Foundation CI run `51643442784` at `c934dfc` (all five jobs passed on
+2026-12-24). Increment P4 (production hardening preparation, not deployed) adds
+template-only nginx TLS/reverse-proxy, hardened systemd units and environment,
+PostgreSQL 16.16 PITR configuration, fail-closed WAL/base-backup scripts and a
+production hardening runbook; `tools/deploy-assets.test.mjs` (9 tests) and
+`tools/pitr-validation.mjs` (6 tests, local disposable PostgreSQL 16.16
+validation passed) are wired into the tool suite and CI migrations job without
+deploying anything; Foundation run `51657387481` at `7ff5c2e` passed all five
+jobs on 2026-12-24 including remote disposable PITR validation, after a CI-only
+fallback downloaded the same pinned Temurin 21.0.13+9 archive during an
+external Adoptium API outage. Increment P5 records the bounded Level D exit evidence,
+final audit and release record in
+`docs/19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md`:
+Level D is exited at bounded-implementation level only, not a production
+release or deployment, with H09 excluded and real-volume acceptance withheld.
+The main database stays at V1 and was never opened; no deployment or
+installation exists.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),

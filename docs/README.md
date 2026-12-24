@@ -233,14 +233,18 @@ databases (CI run `51622161106` at `bba6878`); P3 Runtime-root durable workflow
 runtime implemented locally and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`; a separate
 COMMANDER PBC/UI is not started; P4 production hardening preparation has
 landed as templates and a runbook (not deployed, not activated) with a
-disposable Standard/PITR validation passed, and P5 (exit evidence, final audit,
-release record) is not started; the main database stays at V1; Level D is in
-progress with exit evidence NOT MET.
+disposable Standard/PITR validation passed locally and remotely qualified in CI
+run `51657387481` at `7ff5c2e` (all five jobs passed); P5 is recorded in the Level D exit
+evidence and release record: Level D exit evidence is recorded at
+bounded-implementation level (not a production release, deployment or
+activation; H09 excluded; real-volume acceptance withheld); the main database
+stays at V1.
 
 - [Level D entry decision brief — owner decision recorded 2026-12-24 (option A)](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
 - [ADR-0006 spike evidence record — executed 2026-12-24](19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
 - [ADR-0006 decision record — option 2 selected 2026-12-24, production programme authorized](19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)
 - [Production hardening runbook — prepared, not deployed (P4)](19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md)
+- [Level D exit evidence and release record — P5 bounded exit (not deployed)](19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md)
 
 ## Templates and fixtures
 

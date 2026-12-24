@@ -17,8 +17,9 @@ server, the shared workstation PostgreSQL cluster, the dedicated
 `authority-pro-postgres` container or the main database. The Standard/PITR
 design was validated on disposable, network-isolated PostgreSQL 16.16
 containers; no production archive, WAL stream, backup base or monitoring
-target exists. H09 remains excluded and deferred; Level D exit evidence stays
-NOT MET until P5 is recorded.
+target exists. H09 remains excluded and deferred; Level D exit evidence stayed NOT MET
+through P4 and is now recorded at bounded-implementation level in the
+[Level D exit evidence and release record](04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md).
 
 **Document validation status:** local documentation validation reported 0
 errors (130 documents, 1724 links, 12 diagrams) and root `npm test` passed
@@ -357,8 +358,8 @@ guard to pass a gate.
 - H09 remains excluded and deferred; the main database remains at V1; the
   dedicated `authority-pro-postgres` container and other project containers
   were not touched.
-- P5 (Level D exit evidence, final audit, green remote CI and release record)
-  has not started; Level D exit evidence stays NOT MET.
+- P5 was not started at P4 completion; it is now recorded separately in the
+  [Level D exit evidence and release record](04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md), without deployment or production release.
 
 ## Related documents
 

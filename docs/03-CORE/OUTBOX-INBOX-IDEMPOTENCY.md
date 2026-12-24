@@ -1,7 +1,7 @@
 # Outbox, Inbox and Idempotency
 
 **Document status: ACCEPTED 2026-12-24** — mechanism selected: **option 2, explicit transactional outbox with a polling dispatcher** (owner decision record [`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)); the §9 owner gates are decided there in production parameters.  
-**Capability status: PARTIAL — increment P1 implements the explicit durable outbox, consumer inbox, token-fenced dispatcher, audited replay and retention sweep, locally verified and remotely qualified on disposable databases; increment P2 implements the single Runtime scheduler primitive, worker identity, command idempotency and runtime observability locally and remotely qualified on disposable databases (CI run `51622161106` at `bba6878`); increment P3 implements the Runtime-root durable workflow runtime on the selected outbox/inbox and scheduler locally and remotely qualifies it on disposable databases in CI run `51643442784` at `c934dfc`; a separate COMMANDER PBC and P4–P5 remain NOT IMPLEMENTED; no production deployment.** The production-readiness programme (H09 excluded) authorizes increments P1–P5; the spike remains test-scoped evidence only.
+**Capability status: PARTIAL — increment P1 implements the explicit durable outbox, consumer inbox, token-fenced dispatcher, audited replay and retention sweep, locally verified and remotely qualified on disposable databases; increment P2 implements the single Runtime scheduler primitive, worker identity, command idempotency and runtime observability locally and remotely qualified on disposable databases (CI run `51622161106` at `bba6878`); increment P3 implements the Runtime-root durable workflow runtime on the selected outbox/inbox and scheduler locally and remotely qualifies it on disposable databases in CI run `51643442784` at `c934dfc`; P4 production hardening is prepared (not deployed) with disposable Standard/PITR validation remotely qualified in CI run `51657387481` at `7ff5c2e`, and P5 records the bounded Level D exit evidence and release record 2026-12-24; a separate COMMANDER PBC remains NOT IMPLEMENTED; no production deployment.** The production-readiness programme (H09 excluded) authorizes increments P1–P5; the spike remains test-scoped evidence only.
 **Governance: N0, approved by owner decision 2026-12-24.** Owners: runtime/persistence maintainers and reliability lead; approval authority: project owner.
 
 ## 1. Purpose, source, scope and non-scope
@@ -168,8 +168,8 @@ its disposable qualification, and P2 records the single scheduler primitive,
 worker identity, command idempotency and runtime observability locally and
 remotely qualified on disposable databases (CI run `51622161106` at
 `bba6878`); P3 implements the Runtime-root durable workflow runtime locally on
-this outbox/inbox and scheduler, remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`, while a
-separate COMMANDER PBC remains NOT IMPLEMENTED and P4–P5 are not started; the
+this outbox/inbox and scheduler, remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`; P4 prepares deployment templates, secret contract, gates and disposable Standard/PITR validation (not deployed), remotely qualified in CI run `51657387481` at `7ff5c2e`; P5 records the bounded Level D exit evidence and release record while a
+separate COMMANDER PBC remains NOT IMPLEMENTED; the
 acceptance criteria of this section still require reproducible
 crash/race tests on the production code, complete role/table/policy design and
 truthful at-least-once documentation.

@@ -70,6 +70,22 @@ confinement are wired into CI, and remotely qualified on disposable databases in
 release, deployment or business module exists; real-volume acceptance stays
 withheld; Level D exit evidence stays NOT MET.
 
+Dated note — 2026-12-24 (P4 production hardening prepared and P5 bounded Level
+D exit recorded): increment P4 prepares production deployment without deploying
+(template-only nginx TLS/reverse-proxy, hardened systemd service/environment and
+prepared backup units, PostgreSQL 16.16 PITR configuration and fail-closed WAL
+and base-backup scripts, secret contract, deployment gates and a Standard/PITR
+design validated only on disposable containers). Increment P5 records the
+Level D exit evidence, final audit and release record at
+bounded-implementation level: controlled orchestration, simulation, monitoring,
+recovery and idempotency are evidenced by P1–P3 runtime code qualified on
+disposable databases and P4 disposable PITR validation, with named limits
+carried explicitly. This is not a production release or deployment: the main
+database `authority_pro` stays at V1 and was never opened, H09 stays excluded
+and deferred, real-volume acceptance and RTO/RPO proof stay withheld, no
+production activation exists, and Level E is not started or opened. No release,
+deployment or business module exists.
+
 ## 1. Socle objectives (planned Phase 1; none implemented)
 
 All measures below are future acceptance checks, not reported results.

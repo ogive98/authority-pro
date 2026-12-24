@@ -18,9 +18,11 @@ option 2 selection of 2026-12-24 recorded in §4.3 and in
 `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`. ADR-0006 is
 ACCEPTED (option 2 explicit transactional outbox); implementation is PARTIAL —
 P1, P2 and P3 are implemented and remotely qualified on disposable databases, P3
-adds the Runtime-root durable workflow runtime on the selected mechanism, and a
-separate COMMANDER PBC/UI plus P4–P5 remain not implemented; main database
-stays at V1.
+adds the Runtime-root durable workflow runtime on the selected mechanism; P4
+prepares production hardening (not deployed) with disposable Standard/PITR
+validation remotely qualified in CI run `51657387481` at `7ff5c2e`, and P5
+records the bounded Level D exit evidence and release record (2026-12-24); a
+separate COMMANDER PBC/UI remains not implemented; main database stays at V1.
 **Delivery status:** DOCUMENTATION ONLY. No code, dependency, schema, migration,
 worker, container, database, key or CI action was performed for this dossier.
 **Dated update 2026-12-24 (spike executed):** the authorized spike was executed
