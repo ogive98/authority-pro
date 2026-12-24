@@ -1103,7 +1103,8 @@ sequence; no `PARKED` state, inbox-retention guard or replay audit); option 2
 the retained test-only evidence (`com.authoritypro.spike` test classes,
 spike-only migrations V11–V12 under `backend/src/test/resources/db/spike/`,
 `tools/adr0006-spike.mjs` with its seven tool tests, one test-scope dependency
-`spring-modulith-events-jdbc` 2.1.3, one script and tool-test entry in
+`spring-modulith-events-jdbc` 2.1.3 with the test-classpath hygiene recorded
+in the evidence record §8, one script and tool-test entry in
 `package.json`). ADR-0006 stays PROPOSED; no mechanism is selected; Level D
 stays OPEN at entry gate only with exit evidence NOT MET; every later Level D
 increment requires its own explicit owner go. Backend counts unchanged (405
@@ -1111,7 +1112,9 @@ unit/architecture/contract tests and 8 packaged integration tests; the
 qualification is not default-discovered and needs spike environment
 variables); local tool suite 413/413; local documentation validation 0 errors
 (128 documents, 1656 links, 12 diagrams). No production code, migration,
-manifest, container, secret or CI workflow change.
+manifest, container, secret or CI workflow change. Remote verification:
+Foundation run 51569324070 at `6a958de` passed all five jobs on 2026-12-24
+(confirmed with `gh run watch --exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 

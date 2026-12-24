@@ -818,7 +818,8 @@ in some documents; the drift is recorded in the
   nothing is kept in production paths; backend counts unchanged (405
   unit/architecture/contract and 8 packaged), root tool suite 413/413 (7 new
   spike tool tests), local documentation validation 0 errors (128 documents,
-  1656 links, 12 diagrams).
+  1656 links, 12 diagrams). Remote verification: CI run 51569324070 at
+  `6a958de` passed all five jobs on 2026-12-24.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

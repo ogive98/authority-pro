@@ -31,9 +31,8 @@ protected containers were verified unchanged (`otherDatabasesUnchanged: true`,
 change, no manifest change and no CI workflow change.
 **Document validation status:** local documentation validation green after this
 record was added (0 errors, 128 documents, 1656 links, 12 diagrams, 413 tool
-tests); remote
-verification of the record commit is recorded in the status documents after the
-run.
+tests). Remote verification: Foundation run 51569324070 at `6a958de` passed all
+five jobs on 2026-12-24 (confirmed with `gh run watch --exit-status`).
 
 ## 1. Scope and fixed frame
 

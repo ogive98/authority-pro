@@ -23,8 +23,8 @@ Foundation run 51519534664 (all five jobs, 2026-12-24); the decision-record
 commit `2d0db4c` was verified by Foundation run 51526062946 (all five jobs,
 2026-12-24). Local documentation validation after the spike evidence record
 was added reports 0 errors (128 documents, 1656 links, 12 diagrams, 413 tool
-tests); remote verification of the evidence-record commit is recorded in the
-status documents after its run.
+tests); the spike evidence-record commit `6a958de` was verified by Foundation
+run 51569324070 (all five jobs, 2026-12-24).
 
 ## 1. Purpose
 
