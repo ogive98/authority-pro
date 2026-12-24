@@ -1993,13 +1993,23 @@ class OutboxQualification {
                 membershipAuthorization(first),
                 connection -> {
                     effects.incrementAndGet();
-                    insertCommandEffect(connection, tenant, active, contract, key, "second", afterExpiry);
+                    upsertCommandEffect(connection, tenant, active, contract, key, "second", afterExpiry);
                     return new CommandResult("command:second", 2);
                 });
         assertFalse(expiredRun.replayed(), "An expired key must no longer be replayable");
         assertEquals("command:second", expiredRun.resultReference());
         assertEquals(2, effects.get());
         runtimeRead(first, active, connection -> {
+            assertEquals(
+                    "second",
+                    text(
+                            connection,
+                            "SELECT effect_value FROM outbox_qualification.command_effects WHERE tenant_id = ? "
+                                    + "AND actor_id = ? AND command_contract = ? AND idempotency_key = ?",
+                            tenant,
+                            active,
+                            contract,
+                            key));
             assertEquals(
                     afterExpiry.plus(Duration.ofHours(24)),
                     timestamp(
@@ -2250,6 +2260,30 @@ class OutboxQualification {
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO outbox_qualification.command_effects (tenant_id, actor_id, command_contract, "
                         + "idempotency_key, effect_value, applied_at) VALUES (?, ?, ?, ?, ?, ?)")) {
+            statement.setObject(1, tenant);
+            statement.setObject(2, actor);
+            statement.setString(3, contract);
+            statement.setString(4, key);
+            statement.setString(5, value);
+            statement.setTimestamp(6, Timestamp.from(appliedAt));
+            assertEquals(1, statement.executeUpdate());
+        }
+    }
+
+    private static void upsertCommandEffect(
+            Connection connection,
+            UUID tenant,
+            UUID actor,
+            String contract,
+            String key,
+            String value,
+            Instant appliedAt)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO outbox_qualification.command_effects (tenant_id, actor_id, command_contract, "
+                        + "idempotency_key, effect_value, applied_at) VALUES (?, ?, ?, ?, ?, ?) "
+                        + "ON CONFLICT (tenant_id, actor_id, command_contract, idempotency_key) "
+                        + "DO UPDATE SET effect_value = EXCLUDED.effect_value, applied_at = EXCLUDED.applied_at")) {
             statement.setObject(1, tenant);
             statement.setObject(2, actor);
             statement.setString(3, contract);
