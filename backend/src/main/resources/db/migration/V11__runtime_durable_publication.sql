@@ -19,7 +19,7 @@ CREATE TABLE runtime.outbox_event (
     aggregate_type text NOT NULL CHECK (length(btrim(aggregate_type)) > 0 AND length(aggregate_type) <= 64),
     aggregate_id text NOT NULL CHECK (length(btrim(aggregate_id)) > 0 AND length(aggregate_id) <= 128),
     aggregate_sequence bigint NOT NULL CHECK (aggregate_sequence > 0),
-    payload text NOT NULL CHECK (octet_length(payload) BETWEEN 1 AND 65536 AND position(chr(0) in payload) = 0),
+    payload text NOT NULL CHECK (octet_length(payload) BETWEEN 1 AND 65536),
     occurred_at timestamptz NOT NULL,
     correlation_id uuid NOT NULL,
     causation_id uuid,
