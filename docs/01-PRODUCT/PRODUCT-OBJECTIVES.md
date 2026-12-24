@@ -47,6 +47,29 @@ and `CiMigrationQualification` (V1–V12) passed in remote Foundation CI run
 P3–P5 are not started; no release, deployment or business module exists and
 real-volume acceptance stays withheld.
 
+Dated note — 2026-12-24 (P3 Runtime-root durable workflow runtime implemented
+locally; remote qualification pending): under the same authorized programme,
+increment P3 adds schema V13 with six owner-owned forced-RLS workflow tables
+(`workflow_definition`, `workflow_definition_step`, `workflow_instance`,
+`workflow_history`, `workflow_compensation`, `workflow_step_receipt`; twelve
+runtime tables in total) and least-privilege runtime grants, and the
+`JdbcWorkflowRuntime` durable workflow runtime: immutable versioned definitions
+with handler coverage, idempotent lifecycle commands through command
+idempotency, per-step authorization, transactional effects receipts and
+duplicate-effect skip, bounded retries/backoff, lease/token fencing and
+recovery, approval gates, suspend/resume, cancel, reverse-order compensation,
+persistent history, safe lifecycle outbox events without payload/secrets, and
+side-effect-free simulation; bounded runtime metrics add workflow
+failure/resume counters (9 counters, 5 gauges) and two alert rules (18 total).
+Local backend clean verify passes 446 unit/architecture/contract tests and 8
+packaged tests (Spotless and JaCoCo met); guarded `WorkflowQualification`
+(12 tests), updated `OutboxQualification`, V1–V13
+`CiMigrationQualification` and `OutboxArchitectureTest` workflow write
+confinement are wired into CI, with remote qualification pending. Main
+`authority_pro` stays at V1; H09 stays excluded; P4–P5 are not started; no
+release, deployment or business module exists; real-volume acceptance stays
+withheld; Level D exit evidence stays NOT MET.
+
 ## 1. Socle objectives (planned Phase 1; none implemented)
 
 All measures below are future acceptance checks, not reported results.

@@ -163,8 +163,8 @@ class OutboxQualification {
         flyway.validate();
         MigrateResult migrated = flyway.migrate();
         assertTrue(
-                migrated.migrationsExecuted == 0 || migrated.migrationsExecuted == 12,
-                "Qualification runs on an empty or V12 disposable database");
+                migrated.migrationsExecuted == 0 || migrated.migrationsExecuted == 13,
+                "Qualification runs on an empty or V13 disposable database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A repeat migrate must be a no-op");
         try (Connection connection = owner.getConnection();
@@ -179,9 +179,9 @@ class OutboxQualification {
                 versions.add(version);
             }
             assertEquals(
-                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
+                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"),
                     versions,
-                    "Only the production V1-V12 migration chain may be installed");
+                    "Only the production V1-V13 migration chain may be installed");
         }
     }
 
@@ -274,7 +274,7 @@ class OutboxQualification {
         try (Connection connection = owner.getConnection();
                 Statement statement = connection.createStatement()) {
             assertEquals(
-                    6,
+                    12,
                     number(
                             statement,
                             """
@@ -285,7 +285,7 @@ class OutboxQualification {
                               AND c.relrowsecurity AND c.relforcerowsecurity
                             """));
             assertEquals(
-                    6,
+                    12,
                     number(
                             statement,
                             """
@@ -303,7 +303,7 @@ class OutboxQualification {
                               AND tablename = 'work_schedule' AND cmd = 'SELECT' AND qual = 'true'
                             """));
             assertEquals(
-                    7, number(statement, "SELECT count(*) FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'"));
+                    13, number(statement, "SELECT count(*) FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'"));
             assertEquals(
                     0,
                     number(
@@ -378,6 +378,11 @@ class OutboxQualification {
                                 AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'UPDATE')
                                 AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'DELETE')
                                 AND NOT has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'TRUNCATE')
+                                AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_instance', 'UPDATE')
+                                AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_definition', 'UPDATE')
+                                AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_history', 'DELETE')
+                                AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_step_receipt', 'UPDATE')
+                                AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_instance', 'TRUNCATE')
                                 AND NOT has_table_privilege('authority_pro_runtime', 'runtime.outbox_event', 'TRUNCATE'))::int
                             """));
         }
@@ -388,6 +393,12 @@ class OutboxQualification {
             assertEquals(0, number(connection, "SELECT count(*) FROM runtime.inbox"));
             assertEquals(0, number(connection, "SELECT count(*) FROM runtime.replay_audit"));
             assertEquals(0, number(connection, "SELECT count(*) FROM runtime.command_idempotency"));
+            assertEquals(0, number(connection, "SELECT count(*) FROM runtime.workflow_definition"));
+            assertEquals(0, number(connection, "SELECT count(*) FROM runtime.workflow_definition_step"));
+            assertEquals(0, number(connection, "SELECT count(*) FROM runtime.workflow_instance"));
+            assertEquals(0, number(connection, "SELECT count(*) FROM runtime.workflow_history"));
+            assertEquals(0, number(connection, "SELECT count(*) FROM runtime.workflow_compensation"));
+            assertEquals(0, number(connection, "SELECT count(*) FROM runtime.workflow_step_receipt"));
             assertEquals(
                     0,
                     number(
@@ -406,6 +417,10 @@ class OutboxQualification {
             expectSqlState(connection, "42501", "DELETE FROM runtime.replay_audit");
             expectSqlState(connection, "42501", "DELETE FROM runtime.work_schedule");
             expectSqlState(connection, "42501", "TRUNCATE runtime.command_idempotency");
+            expectSqlState(connection, "42501", "UPDATE runtime.workflow_definition SET workflow_key = workflow_key");
+            expectSqlState(connection, "42501", "DELETE FROM runtime.workflow_history");
+            expectSqlState(connection, "42501", "UPDATE runtime.workflow_step_receipt SET attempt_count = 1");
+            expectSqlState(connection, "42501", "TRUNCATE runtime.workflow_instance");
             expectSqlState(connection, "42501", "UPDATE audit.tenant_records SET outcome = 'committed'");
             expectSqlState(connection, "42501", "DELETE FROM audit.tenant_records");
             expectSqlState(connection, "42501", "SET ROLE authority_pro_owner");

@@ -131,3 +131,19 @@ groups:
         annotations:
           summary: The dispatcher tenant scan reached its bounded limit.
           runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeWorkflowFailures
+        expr: sum(increase(authority_runtime_workflow_failures_total[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: A workflow instance reached a terminal failed state.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeWorkflowResumes
+        expr: sum(increase(authority_runtime_workflow_resumes_total[15m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Workflow resume volume exceeds the expected operational baseline.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md

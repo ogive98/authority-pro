@@ -30,6 +30,8 @@ test('the rules file declares the expected alert set', () => {
     'AuthorityProRuntimePendingAgeHigh',
     'AuthorityProRuntimeSchedulerMisfires',
     'AuthorityProRuntimeStaleCompletions',
+    'AuthorityProRuntimeWorkflowFailures',
+    'AuthorityProRuntimeWorkflowResumes',
     'AuthorityProServerErrorRate',
   ]);
 });

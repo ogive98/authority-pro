@@ -62,7 +62,7 @@ and deployment gates remain open.
 - [Thunder Control](03-CORE/THUNDER-CONTROL.md)
 - [Module runtime](03-CORE/MODULE-RUNTIME.md)
 - [Command/query/event contracts](03-CORE/COMMAND-QUERY-EVENT-ENGINE.md)
-- [Outbox/inbox/idempotency — accepted 2026-12-24, P1 publication runtime remotely qualified, P2 scheduler/worker/idempotency/observability remotely qualified](03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
+- [Outbox/inbox/idempotency — accepted 2026-12-24, P1 publication runtime remotely qualified, P2 scheduler/worker/idempotency/observability remotely qualified, P3 durable workflow runtime implemented locally with remote qualification pending](03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
 - [ADR-0006 durable publication decision dossier — prepared 2026-12-22, option 2 selected 2026-12-24](03-CORE/OUTBOX-DECISION-DOSSIER.md)
 - [Configuration](03-CORE/CONFIGURATION-ENGINE.md)
 - [Identity and access](04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md)
@@ -229,9 +229,10 @@ designed and validated on a disposable database with real-volume acceptance
 withheld). Increment P1 durable publication runtime is implemented and remotely
 qualified on disposable databases (CI run `51605181175` at `c06d1cd`); P2
 scheduler/worker/idempotency/observability remotely qualified on disposable
-databases (CI run `51622161106` at `bba6878`); P3–P5
-are not started; the main database stays at V1; Level D is in progress with
-exit evidence NOT MET.
+databases (CI run `51622161106` at `bba6878`); P3 Runtime-root durable workflow
+runtime implemented locally with remote qualification pending; a separate
+COMMANDER PBC/UI and P4–P5 are not started; the main database stays at V1;
+Level D is in progress with exit evidence NOT MET.
 
 - [Level D entry decision brief — owner decision recorded 2026-12-24 (option A)](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
 - [ADR-0006 spike evidence record — executed 2026-12-24](19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)

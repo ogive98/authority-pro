@@ -44,14 +44,14 @@ class CiMigrationQualification {
                 .load();
 
         MigrateResult first = flyway.migrate();
-        assertEquals(12, first.migrationsExecuted, "V1-V12 must apply on an empty database");
+        assertEquals(13, first.migrationsExecuted, "V1-V13 must apply on an empty database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A second migrate must be a no-op");
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
                 Statement statement = connection.createStatement()) {
             assertEquals(
-                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
+                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"),
                     versions(statement),
                     "Every migration must be recorded as successful");
             assertEquals(
@@ -162,13 +162,13 @@ class CiMigrationQualification {
                     count(
                             statement,
                             """
-                    SELECT (count(*) = 6
+                    SELECT (count(*) = 12
                         AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                         AND bool_and(c.relrowsecurity AND c.relforcerowsecurity))::int
                     FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                     WHERE n.nspname = 'runtime' AND c.relkind = 'r'
                     """),
-                    "V11 and V12 must create six owner-owned runtime tables under forced RLS");
+                    "V11 through V13 must create twelve owner-owned runtime tables under forced RLS");
             assertEquals(
                     1,
                     count(
@@ -184,6 +184,41 @@ class CiMigrationQualification {
                               LIKE '%(tenant_id, actor_id, command_contract, idempotency_key)%')::int
                     """),
                     "V12 must scope command idempotency by tenant, actor, contract and key");
+            assertEquals(
+                    1,
+                    count(
+                            statement,
+                            """
+                    SELECT (SELECT count(*) = 1
+                        FROM pg_catalog.pg_constraint c
+                        JOIN pg_catalog.pg_class t ON t.oid = c.conrelid
+                        JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+                        WHERE n.nspname = 'runtime' AND t.relname = 'workflow_definition'
+                          AND c.contype = 'p'
+                          AND pg_catalog.pg_get_constraintdef(c.oid)
+                              LIKE '%(tenant_id, workflow_key, definition_version)%')
+                        AND EXISTS (
+                            SELECT 1 FROM pg_catalog.pg_constraint c
+                            JOIN pg_catalog.pg_class t ON t.oid = c.conrelid
+                            JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+                            WHERE n.nspname = 'runtime' AND t.relname = 'workflow_instance'
+                              AND c.conname = 'workflow_instance_failed_code')
+                        AND EXISTS (
+                            SELECT 1 FROM pg_catalog.pg_constraint c
+                            JOIN pg_catalog.pg_class t ON t.oid = c.conrelid
+                            JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+                            WHERE n.nspname = 'runtime' AND t.relname = 'workflow_compensation'
+                              AND c.conname = 'workflow_compensation_terminal_state')
+                        AND EXISTS (
+                            SELECT 1 FROM pg_catalog.pg_constraint c
+                            JOIN pg_catalog.pg_class t ON t.oid = c.conrelid
+                            JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+                            WHERE n.nspname = 'runtime' AND t.relname = 'workflow_step_receipt'
+                              AND c.contype = 'p'
+                              AND pg_catalog.pg_get_constraintdef(c.oid)
+                                  LIKE '%(tenant_id, instance_id, phase, step_order)%'))::int
+                    """),
+                    "V13 must define the workflow ownership, state and receipt constraints");
             assertEquals(
                     1,
                     count(
@@ -207,9 +242,29 @@ class CiMigrationQualification {
                         AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'UPDATE')
                         AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'DELETE')
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'TRUNCATE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_definition', 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_definition', 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_definition', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_definition', 'DELETE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_definition_step', 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_definition_step', 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_definition_step', 'DELETE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_instance', 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_instance', 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_instance', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_instance', 'DELETE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_history', 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_history', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_history', 'DELETE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_compensation', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_compensation', 'DELETE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.workflow_step_receipt', 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_step_receipt', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_step_receipt', 'DELETE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.workflow_instance', 'TRUNCATE')
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.inbox', 'TRUNCATE'))::int
                     """),
-                    "V11 and V12 must grant only the runtime publication, scheduling and idempotency privileges");
+                    "V11 through V13 must grant only the runtime publication, workflow, scheduling and idempotency privileges");
             assertEquals(
                     1,
                     count(
@@ -220,10 +275,10 @@ class CiMigrationQualification {
                         AND count(*) FILTER (WHERE policyname = 'scheduler_metadata_read'
                             AND tablename = 'work_schedule' AND cmd = 'SELECT' AND qual = 'true'
                             AND roles @> ARRAY['authority_pro_runtime']::name[]) = 1
-                        AND count(*) = 7)::int
+                        AND count(*) = 13)::int
                     FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'
                     """),
-                    "V11 and V12 must scope tenant policies and expose only the scheduler metadata relaxation");
+                    "V11 through V13 must scope tenant policies and expose only the scheduler metadata relaxation");
             assertEquals(
                     1,
                     count(
@@ -251,7 +306,10 @@ class CiMigrationQualification {
                           ('tenancy', 'memberships'), ('audit', 'tenant_records'),
                           ('runtime', 'outbox_event'), ('runtime', 'outbox_delivery'),
                           ('runtime', 'inbox'), ('runtime', 'replay_audit'),
-                          ('runtime', 'work_schedule'), ('runtime', 'command_idempotency'))
+                          ('runtime', 'work_schedule'), ('runtime', 'command_idempotency'),
+                          ('runtime', 'workflow_definition'), ('runtime', 'workflow_definition_step'),
+                          ('runtime', 'workflow_instance'), ('runtime', 'workflow_history'),
+                          ('runtime', 'workflow_compensation'), ('runtime', 'workflow_step_receipt'))
                     ORDER BY 1
                     """)) {
                 while (rows.next()) {
@@ -261,7 +319,7 @@ class CiMigrationQualification {
             }
             // access.membership_roles is deliberately not row-secured: it is owner-owned,
             // revoked from runtime writes and read only through scoped membership joins.
-            assertEquals(11, protectedTables, "Every designed tenant table must exist");
+            assertEquals(17, protectedTables, "Every designed tenant table must exist");
             assertTrue(unprotected.isEmpty(), "Tenant tables without forced row security: " + unprotected);
         }
     }

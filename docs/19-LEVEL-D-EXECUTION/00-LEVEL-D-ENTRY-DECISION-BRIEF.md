@@ -470,6 +470,27 @@ two fixture-only failures fixed in `62bf480` and `bba6878` (runs
 not started; main database stays at V1; H09 stays excluded; Level D exit
 evidence stays NOT MET.
 
+**Dated note — 2026-12-24 (P3 Runtime-root durable workflow runtime implemented
+locally; remote qualification pending):** increment P3 adds V13 with six
+owner-owned forced-RLS workflow tables (`workflow_definition`,
+`workflow_definition_step`, `workflow_instance`, `workflow_history`,
+`workflow_compensation`, `workflow_step_receipt`; twelve runtime tables total)
+and least-privilege runtime grants; `JdbcWorkflowRuntime` is the sole durable
+workflow-state writer with immutable versioned definitions and handler coverage,
+idempotent lifecycle commands through `CommandIdempotency`, per-step
+authorization, transactional effects receipts and duplicate-effect skip,
+bounded retries/backoff, lease/token fencing and recovery, approval gates,
+suspend/resume, cancel, reverse-order compensation, persistent history, nine
+safe lifecycle outbox events without payload/secrets, and side-effect-free
+simulation; `RuntimeMetrics` adds workflow failure/resume counters (9 counters,
+5 gauges) and two alerts (18 total). Local `check:backend` is green with 446
+unit/architecture/contract and 8 packaged tests, Spotless clean and JaCoCo met;
+guarded `WorkflowQualification` (12 tests), updated `OutboxQualification`,
+`CiMigrationQualification` V1–V13 and `OutboxArchitectureTest` workflow write
+confinement are wired into the CI migrations job, remote qualification pending.
+A separate COMMANDER PBC/UI and P4–P5 are not started; main database stays at
+V1; H09 stays excluded; Level D exit evidence stays NOT MET.
+
 ## Related documents
 
 - [ADR-0006 decision record 2026-12-24](02-ADR-0006-DECISION-RECORD.md)

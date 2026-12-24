@@ -29,7 +29,9 @@ class RuntimeMetricsTest {
                 "authority.runtime.outbox.stale.completions",
                 "authority.runtime.inbox.duplicates",
                 "authority.runtime.scheduler.misfires",
-                "authority.runtime.outbox.dispatcher.saturation")) {
+                "authority.runtime.outbox.dispatcher.saturation",
+                "authority.runtime.workflow.failures",
+                "authority.runtime.workflow.resumes")) {
             assertNotNull(registry.find(name).counter(), name);
         }
         assertNotNull(registry.find("authority.runtime.idempotency.conflicts")
@@ -64,6 +66,9 @@ class RuntimeMetricsTest {
         metrics.schedulerMisfire();
         metrics.schedulerMisfire();
         metrics.dispatcherSaturation();
+        metrics.workflowFailed();
+        metrics.workflowResumed();
+        metrics.workflowResumed();
         metrics.attemptClaimed("bad consumer name");
 
         assertEquals(
@@ -104,6 +109,12 @@ class RuntimeMetricsTest {
                 registry.find("authority.runtime.outbox.dispatcher.saturation")
                         .counter()
                         .count());
+        assertEquals(
+                1.0,
+                registry.find("authority.runtime.workflow.failures").counter().count());
+        assertEquals(
+                2.0,
+                registry.find("authority.runtime.workflow.resumes").counter().count());
         assertEquals(
                 1.0,
                 registry.find("authority.runtime.outbox.attempts")
@@ -150,6 +161,8 @@ class RuntimeMetricsTest {
         noop.idempotencyConflict("tenancy.task.create");
         noop.schedulerMisfire();
         noop.dispatcherSaturation();
+        noop.workflowFailed();
+        noop.workflowResumed();
         noop.recordTenantSnapshot(TENANT_ONE, List.of(new RuntimeMetrics.TenantMetrics("projection", 1, 0, 0, 0, 0)));
 
         SimpleMeterRegistry registry = new SimpleMeterRegistry();

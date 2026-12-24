@@ -78,6 +78,16 @@ public final class RuntimeMetrics {
         plainCounter("authority.runtime.outbox.dispatcher.saturation").increment();
     }
 
+    public void workflowFailed() {
+        if (!enabled) return;
+        plainCounter("authority.runtime.workflow.failures").increment();
+    }
+
+    public void workflowResumed() {
+        if (!enabled) return;
+        plainCounter("authority.runtime.workflow.resumes").increment();
+    }
+
     public synchronized void recordTenantSnapshot(UUID tenantId, List<TenantMetrics> snapshot) {
         if (!enabled || tenantId == null || snapshot == null) return;
         Map<String, TenantMetrics> byConsumer = new LinkedHashMap<>();
@@ -101,6 +111,8 @@ public final class RuntimeMetrics {
                 .register(registry);
         plainCounter("authority.runtime.scheduler.misfires");
         plainCounter("authority.runtime.outbox.dispatcher.saturation");
+        plainCounter("authority.runtime.workflow.failures");
+        plainCounter("authority.runtime.workflow.resumes");
         AtomicLong zero = new AtomicLong();
         Gauge.builder("authority.runtime.outbox.pending.deliveries", zero, AtomicLong::doubleValue)
                 .tag("consumer", SENTINEL)

@@ -361,6 +361,7 @@ class RuntimeP2JdbcContractTest {
             return null;
         });
         assertTrue(refresh.statements.get(0).contains("UPDATE runtime.work_schedule"));
+        assertTrue(refresh.statements.get(0).contains("runtime.workflow_instance"));
         assertEquals(8, refresh.params.get(0).get(1));
         assertEquals(TENANT, refresh.params.get(0).get(2));
 

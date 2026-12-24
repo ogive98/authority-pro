@@ -19,7 +19,8 @@ production-readiness programme is authorized to proceed in bounded increments
 is authorized or performed by this record. Implementation follow-up: increments
 P1 and P2 have since landed locally on disposable-database scope and are
 recorded in §8 and §9 below (both remotely qualified on disposable databases);
-the initial statement describes this record's own delivery only.
+increment P3 has landed locally in §10 (remote qualification pending); the
+initial statement describes this record's own delivery only.
 **Document validation status:** local documentation validation reported 0
 errors after this record was added (129 documents, 1691 links, 12
 diagrams, 413 tool tests). Remote verification: Foundation run 51581151348 at
@@ -310,6 +311,76 @@ qualification was not executed against the shared workstation cluster; main
 `authority_pro` stays at V1 and was never opened. H09 stays excluded and
 deferred; P3–P5 are not started; no deployment or installation occurs;
 real-volume acceptance stays withheld; Level D exit evidence stays NOT MET.
+
+## 10. P3 implementation record — 2026-12-24 (local evidence; remote qualification pending)
+
+Increment P3 implements the Runtime-root durable workflow runtime authorized in
+§5 on the selected option 2 outbox/inbox and single scheduler, recording the
+remaining Level D design decisions in production code. `V13__runtime_workflow_runtime.sql`
+creates six owner-owned forced-RLS workflow tables (`workflow_definition`,
+`workflow_definition_step`, `workflow_instance`, `workflow_history`,
+`workflow_compensation`, `workflow_step_receipt`) with `tenant_scope` policies
+for owner and runtime and least-privilege grants (`SELECT`/`INSERT` on
+definition, step, history and receipt; `SELECT`/`INSERT`/`UPDATE` on instance and
+compensation). The runtime schema now holds twelve forced-RLS tables, thirteen
+policies (twelve `tenant_scope` plus `scheduler_metadata_read`) and seventeen
+protected tenant tables (five non-runtime plus twelve runtime). The
+framework-free domain defines immutable versioned definitions and steps (NORMAL
+or APPROVAL; normal steps optionally compensate, approval steps cannot; 1–64
+steps; payload 1–65536 bytes), statuses (`RUNNING`, `WAITING_APPROVAL`,
+`SUSPENDED`, `COMPENSATING`, `COMPLETED`, `FAILED`, `CANCELLED`), error codes
+(`WORKFLOW_STEP_UNREGISTERED`, `WORKFLOW_AUTHORIZATION_DENIED`,
+`LEASE_EXHAUSTED`, `ATTEMPTS_EXHAUSTED`, `COMPENSATION_FAILED`,
+`HANDLER_TRANSIENT`), a handler registry with publication-time coverage, and
+`WorkflowEvents` registering nine lifecycle outbox events (producer `runtime`,
+aggregate type `workflow-instance`, payload keys `workflowKey`,
+`definitionVersion`, `instanceId`, `state`, optional `stepOrder` and `detail`
+only; no step input payload or secrets). `JdbcWorkflowRuntime` is the sole
+durable workflow-state writer: definition publication and instance commands
+(`workflow.definition.publish`, `workflow.instance.start|suspend|resume|approve|reject|cancel`,
+version 1) run through `CommandIdempotency`; every step is authorized by a
+per-step callback and fails closed; unregistered handlers are refused; handler
+effects and a `workflow_step_receipt` commit in the handler transaction so
+retries and recovered workers skip an already committed effect; transient
+errors retry under the shared bounded policy (8 attempts, 1 s initial delay,
+5 min cap, 30 s lease) with deterministic exhaustion parking, lease expiry,
+recovery and stale-worker token fencing; approvals wait then approve or reject;
+suspend/resume resets the step attempt budget; cancel is terminal; compensation
+runs registered normal steps in reverse order and records
+`workflow_compensation` (retry exhaustion ends as `COMPENSATION_FAILED`);
+persistent history records transitions; simulation checks coverage,
+authorization and tenant isolation without side effects.
+`JdbcRuntimeScheduler.REFRESH_SCHEDULE` now includes workflow minimum
+`next_action_at` through `LEAST`, and `RuntimeP2JdbcContractTest` asserts it.
+`RuntimeMetrics` adds eager workflow failure/resume counters (9 counters,
+5 gauges, bounded labels only, no tenant labels) and two alert rules
+(`AuthorityProRuntimeWorkflowFailures`, `AuthorityProRuntimeWorkflowResumes`)
+for eighteen total, all present in the loopback scrape.
+
+Local verification on 2026-12-24 with sanitized environment: `npm run
+check:backend` clean verify BUILD SUCCESS with 446
+unit/architecture/contract tests (6 new `WorkflowDomainTest` tests plus updated
+`RuntimeMetricsTest`, `RuntimeP2JdbcContractTest` and `OutboxArchitectureTest`
+workflow write-token confinement) and 8 packaged integration tests, Spotless
+clean and JaCoCo thresholds met; `HttpBoundaryTest` passes 52/52 including
+workflow alert-family scrape checks; root `npm test` 413/413; local
+documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
+Guarded `WorkflowQualification` has 12 tests (schema/RLS/privilege matrix;
+definition coverage, immutability, versioning and idempotency; start idempotency
+and safe ordered events; transient retry/backoff/exhaustion/compensation;
+deterministic reverse compensation; approvals, rejection and cancel;
+suspend/resume attempt reset; expired lease exhaustion; stale-worker fencing and
+committed-effect duplicate skip; compensation retry exhaustion; simulation
+side-effect safety, coverage, authorization and tenant isolation; fail-closed
+authorization denial), and `CiMigrationQualification` validates V1–V13; both
+are wired into the CI migrations job and remote qualification is pending. Local
+qualification was not executed against the shared workstation cluster to avoid
+touching shared roles or the main database. Main `authority_pro` stays at V1
+and was never opened; five roots, single edge, permissions, audit, tenancy,
+manifest `0.1.0` and packaged forbidden-library guard are unchanged; no new
+HTTP surface, export or framework dependency; H09 stays excluded and deferred;
+P4–P5 are not started; no deployment or installation occurs; real-volume
+acceptance stays withheld; Level D exit evidence stays NOT MET.
 
 ## Related documents
 

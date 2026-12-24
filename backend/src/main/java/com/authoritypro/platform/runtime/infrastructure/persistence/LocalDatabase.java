@@ -461,6 +461,10 @@ public final class LocalDatabase {
                 && exists(
                         connection,
                         "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '12' AND success)");
+        boolean workflowRuntime = commandIdempotency
+                && exists(
+                        connection,
+                        "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '13' AND success)");
         require(
                 connection,
                 switch (profile) {
@@ -520,7 +524,9 @@ public final class LocalDatabase {
                         (n.nspname = 'access' AND c.relname IN ('roles','role_permissions','membership_roles')
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity) OR
                         (n.nspname = 'runtime' AND c.relname IN ('outbox_event','outbox_delivery','inbox',
-                            'replay_audit','work_schedule','command_idempotency')
+                            'replay_audit','work_schedule','command_idempotency','workflow_definition',
+                            'workflow_definition_step','workflow_instance','workflow_history',
+                            'workflow_compensation','workflow_step_receipt')
                             AND c.relrowsecurity AND c.relforcerowsecurity)))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname IN ('public','tenancy','audit','identity','access'%s)
@@ -530,7 +536,8 @@ public final class LocalDatabase {
                                     16
                                             + (durableThrottle ? 1 : 0)
                                             + (runtimePublication ? 5 : 0)
-                                            + (commandIdempotency ? 1 : 0),
+                                            + (commandIdempotency ? 1 : 0)
+                                            + (workflowRuntime ? 6 : 0),
                                     runtimePublication ? ", 'runtime'" : "");
                 });
         require(
@@ -569,9 +576,16 @@ public final class LocalDatabase {
                         = count(*) FILTER (WHERE version = '11')
                     AND count(*) FILTER (WHERE version = '12' AND script LIKE 'V12\\_\\_%' ESCAPE '\\')
                         = count(*) FILTER (WHERE version = '12')
+                    AND count(*) FILTER (WHERE version = '13' AND script LIKE 'V13\\_\\_%' ESCAPE '\\')
+                        = count(*) FILTER (WHERE version = '13')
                 FROM public.flyway_schema_history
                 """
-                            .replace("{max}", Integer.toString(commandIdempotency ? 12 : runtimePublication ? 11 : 10));
+                            .replace(
+                                    "{max}",
+                                    Integer.toString(
+                                            workflowRuntime
+                                                    ? 13
+                                                    : commandIdempotency ? 12 : runtimePublication ? 11 : 10));
                 });
         require(
                 connection,
@@ -595,16 +609,24 @@ public final class LocalDatabase {
                                         : "active,tenant_id,user_id"));
         if (audit) verifyAuditSchema(connection);
         if (identity) verifyIdentityAccessSchema(connection);
-        if (runtimePublication) verifyRuntimePublicationSchema(connection, commandIdempotency);
+        if (runtimePublication) verifyRuntimePublicationSchema(connection, commandIdempotency, workflowRuntime);
     }
 
-    private static void verifyRuntimePublicationSchema(Connection connection, boolean commandIdempotency)
-            throws SQLException {
-        int expectedTables = commandIdempotency ? 6 : 5;
-        int expectedTenantPolicies = commandIdempotency ? 6 : 5;
-        int expectedPolicies = commandIdempotency ? 7 : 6;
+    private static void verifyRuntimePublicationSchema(
+            Connection connection, boolean commandIdempotency, boolean workflowRuntime) throws SQLException {
+        int expectedTables = (commandIdempotency ? 6 : 5) + (workflowRuntime ? 6 : 0);
+        int expectedTenantPolicies = (commandIdempotency ? 6 : 5) + (workflowRuntime ? 6 : 0);
+        int expectedPolicies = expectedTenantPolicies + 1;
         String commandColumns = commandIdempotency
                 ? "\n                    WHEN 'command_idempotency' THEN 'actor_id,command_contract,command_version,company_id,completed_at,created_at,expires_at,idempotency_key,request_fingerprint,result_reference,result_revision,site_id,status,tenant_id'"
+                : "";
+        String workflowColumns = workflowRuntime
+                ? "\n                    WHEN 'workflow_definition' THEN 'created_at,definition_version,published_at,published_by,tenant_id,workflow_key'"
+                        + "\n                    WHEN 'workflow_definition_step' THEN 'compensation_contract,compensation_version,contract,contract_version,definition_version,max_attempts,mode,step_key,step_order,tenant_id,timeout_seconds,workflow_key'"
+                        + "\n                    WHEN 'workflow_instance' THEN 'attempt_count,compensation_target,completed_at,correlation_id,created_at,current_step_order,definition_version,failure_code,history_count,input_payload,initiator_actor_id,instance_id,lease_claimed_at,lease_expires_at,lease_owner,lease_token,next_action_at,status,tenant_id,updated_at,version,workflow_key'"
+                        + "\n                    WHEN 'workflow_history' THEN 'actor_id,detail_code,event_type,history_order,instance_id,occurred_at,step_order,tenant_id'"
+                        + "\n                    WHEN 'workflow_compensation' THEN 'attempt_count,completed_at,contract,contract_version,instance_id,last_error_code,max_attempts,started_at,status,step_key,step_order,tenant_id,timeout_seconds'"
+                        + "\n                    WHEN 'workflow_step_receipt' THEN 'attempt_count,contract,contract_version,executed_at,instance_id,phase,step_order,tenant_id'"
                 : "";
         String commandPrivileges = commandIdempotency
                 ? """
@@ -613,6 +635,40 @@ public final class LocalDatabase {
                         AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
                         AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
                         AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    """
+                : "";
+        String workflowPrivileges = workflowRuntime
+                ? """
+                    WHEN 'workflow_definition' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    WHEN 'workflow_definition_step' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    WHEN 'workflow_instance' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    WHEN 'workflow_history' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    WHEN 'workflow_compensation' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    WHEN 'workflow_step_receipt' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
                     """
                 : "";
         require(
@@ -646,7 +702,7 @@ public final class LocalDatabase {
                         'attempt_count,completed_at,consumer,created_at,event_id,last_error_code,lease_claimed_at,lease_expires_at,lease_owner,lease_token,next_attempt_at,parked_at,replay_count,status,tenant_id'
                     WHEN 'inbox' THEN 'consumer,event_id,processed_at,tenant_id'
                     WHEN 'replay_audit' THEN
-                        'actor_id,consumer,event_id,prior_attempt_count,prior_replay_count,replayed_at,tenant_id'%s
+                        'actor_id,consumer,event_id,prior_attempt_count,prior_replay_count,replayed_at,tenant_id'%s%s
                     WHEN 'work_schedule' THEN 'next_due_at,tenant_id' END)
                 FROM (
                     SELECT c.relname, string_agg(a.attname, ',' ORDER BY a.attname) AS columns
@@ -656,7 +712,7 @@ public final class LocalDatabase {
                     GROUP BY c.relname
                 ) expected
                 """
-                        .formatted(expectedTables, commandColumns));
+                        .formatted(expectedTables, commandColumns, workflowColumns));
         require(
                 connection,
                 """
@@ -682,6 +738,7 @@ public final class LocalDatabase {
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
                     %s
+                    %s
                     WHEN 'work_schedule' THEN
                         has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
                         AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
@@ -694,7 +751,7 @@ public final class LocalDatabase {
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'runtime' AND c.relkind = 'r'
                 """
-                        .formatted(expectedTables, commandPrivileges));
+                        .formatted(expectedTables, commandPrivileges, workflowPrivileges));
         require(
                 connection,
                 """

@@ -37,24 +37,33 @@ public final class JdbcRuntimeScheduler implements RuntimeScheduler {
             """;
     private static final String REFRESH_SCHEDULE =
             """
-            UPDATE runtime.work_schedule s SET next_due_at = COALESCE((
-                SELECT MIN(CASE WHEN d.status = 'PENDING' THEN d.next_attempt_at ELSE d.lease_expires_at END)
-                FROM runtime.outbox_delivery d
-                JOIN runtime.outbox_event e ON e.tenant_id = d.tenant_id AND e.event_id = d.event_id
-                WHERE d.tenant_id = s.tenant_id
-                  AND d.status IN ('PENDING', 'LEASED')
-                  AND (d.attempt_count < ? * (d.replay_count + 1) OR d.status = 'LEASED')
-                  AND NOT EXISTS (
-                    SELECT 1
-                    FROM runtime.outbox_delivery p
-                    JOIN runtime.outbox_event pe ON pe.tenant_id = p.tenant_id AND pe.event_id = p.event_id
-                    WHERE p.tenant_id = d.tenant_id
-                      AND p.consumer = d.consumer
-                      AND pe.aggregate_type = e.aggregate_type
-                      AND pe.aggregate_id = e.aggregate_id
-                      AND pe.aggregate_sequence < e.aggregate_sequence
-                      AND p.status <> 'COMPLETED')
-            ), 'infinity'::timestamptz) WHERE s.tenant_id = ?
+            UPDATE runtime.work_schedule s SET next_due_at = LEAST(
+                COALESCE((
+                    SELECT MIN(CASE WHEN d.status = 'PENDING' THEN d.next_attempt_at ELSE d.lease_expires_at END)
+                    FROM runtime.outbox_delivery d
+                    JOIN runtime.outbox_event e ON e.tenant_id = d.tenant_id AND e.event_id = d.event_id
+                    WHERE d.tenant_id = s.tenant_id
+                      AND d.status IN ('PENDING', 'LEASED')
+                      AND (d.attempt_count < ? * (d.replay_count + 1) OR d.status = 'LEASED')
+                      AND NOT EXISTS (
+                        SELECT 1
+                        FROM runtime.outbox_delivery p
+                        JOIN runtime.outbox_event pe ON pe.tenant_id = p.tenant_id AND pe.event_id = p.event_id
+                        WHERE p.tenant_id = d.tenant_id
+                          AND p.consumer = d.consumer
+                          AND pe.aggregate_type = e.aggregate_type
+                          AND pe.aggregate_id = e.aggregate_id
+                          AND pe.aggregate_sequence < e.aggregate_sequence
+                          AND p.status <> 'COMPLETED')
+                ), 'infinity'::timestamptz),
+                COALESCE((
+                    SELECT MIN(i.next_action_at)
+                    FROM runtime.workflow_instance i
+                    WHERE i.tenant_id = s.tenant_id
+                      AND i.status IN ('RUNNING', 'COMPENSATING')
+                      AND i.next_action_at IS NOT NULL
+                ), 'infinity'::timestamptz)
+            ) WHERE s.tenant_id = ?
             """;
 
     @Override

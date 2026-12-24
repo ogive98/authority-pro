@@ -8,8 +8,9 @@ identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (the L06 rerun
 on 2026-12-03 used its retained V1–V10 history with the V5 script pinned).
-The backend verifies 440 unit/architecture/contract tests and 8 packaged
-integration tests locally (clean verify 2026-12-24, adding twenty P2 scheduler,
+The backend verifies 446 unit/architecture/contract tests and 8 packaged
+integration tests locally (clean verify 2026-12-24, adding six P3 durable
+workflow runtime tests; 440 before that, adding twenty P2 scheduler,
 command idempotency and runtime observability tests; 420 before that, adding
 fifteen P1 durable publication runtime tests; 405 before that, clean verify
 2026-12-21, adding the
@@ -98,11 +99,25 @@ owning `work_schedule`, `WorkerIdentity` and coalescing misfire policy,
 atomic minimal result, conflict/fail-closed/rollback/retention semantics), and
 bounded `RuntimeMetrics` without tenant labels plus ten runtime alert rules
 (16 total, all present in the loopback scrape); local backend clean verify
-passes 440 unit/architecture/contract tests and 8 packaged integration tests,
+passes 446 unit/architecture/contract tests and 8 packaged integration tests,
 with guarded `OutboxQualification` (16 tests) and `CiMigrationQualification`
 (V1–V12) passing in remote Foundation CI run `51622161106` at `bba6878` (all
 five jobs passed on 2026-12-24, after two fixture-only fixes recorded in the
-evidence matrix); P3–P5 are NOT IMPLEMENTED. The
+evidence matrix). Increment P3 (durable workflow runtime in the Runtime root) is
+implemented locally: schema V13 adds six forced-RLS workflow tables
+(`workflow_definition`, `workflow_definition_step`, `workflow_instance`,
+`workflow_history`, `workflow_compensation`, `workflow_step_receipt`; twelve
+runtime tables in total) with least-privilege runtime grants; `JdbcWorkflowRuntime`
+is the sole durable-state writer with immutable versioned definitions and
+handler coverage, command-idempotent lifecycle commands, per-step authorization,
+transactional effects receipts that skip duplicate effects after retry or lease
+recovery, bounded retries and backoff, lease/token fencing and recovery,
+approval gates, suspend/resume and cancel, reverse-order compensation, persistent
+history, safe lifecycle outbox events (no payload or secrets), and side-effect-free
+simulation; `RuntimeMetrics` adds workflow failure and resume counters (9 counters,
+5 gauges) and two alert rules (18 total); guarded `WorkflowQualification`
+(12 tests) and the updated V1–V13 `CiMigrationQualification` await remote CI
+qualification. P4–P5 are NOT IMPLEMENTED. The
 main database stays at V1, and Level D is in progress with exit evidence not met.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),

@@ -71,6 +71,21 @@ class OutboxArchitectureTest {
                 Set.of("com.authoritypro.platform.runtime.infrastructure.persistence.JdbcCommandIdempotency"),
                 classesContaining(classes, output, "UPDATE runtime.command_idempotency"),
                 "Command idempotency state is updated only by the command idempotency adapter");
+        String workflowRuntime = "com.authoritypro.platform.runtime.infrastructure.persistence.JdbcWorkflowRuntime";
+        for (String token : List.of(
+                "INSERT INTO runtime.workflow_definition",
+                "INSERT INTO runtime.workflow_definition_step",
+                "INSERT INTO runtime.workflow_instance",
+                "UPDATE runtime.workflow_instance",
+                "INSERT INTO runtime.workflow_history",
+                "INSERT INTO runtime.workflow_compensation",
+                "UPDATE runtime.workflow_compensation",
+                "INSERT INTO runtime.workflow_step_receipt")) {
+            assertEquals(
+                    Set.of(workflowRuntime),
+                    classesContaining(classes, output, token),
+                    "Workflow durable state is written only by the workflow runtime adapter: " + token);
+        }
 
         assertEquals(
                 0,

@@ -3,7 +3,7 @@
 **Decision status:** DECIDED by the owner on 2026-12-01 (tranche T2 of the adapted
 plan): metrics are exposed on the application port as a Prometheus scrape target,
 readable only by a direct loopback GET. No new decision is taken here.
-**Delivery status:** IMPLEMENTED and TESTED locally (2026-12-01; extended 2026-12-24 by P2 runtime metrics and ten runtime alert rules). No monitoring stack,
+**Delivery status:** IMPLEMENTED and TESTED locally (2026-12-01; extended 2026-12-24 by P2 runtime metrics and ten runtime alert rules, then by P3 workflow failure/resume counters and two more runtime alert rules). No monitoring stack,
 scrape target or alert delivery channel is deployed or configured.
 **Document validation status:** DRAFT.
 
@@ -49,7 +49,7 @@ bounded by construction.
 ## 4. Alert rules
 
 [`deploy/observability/prometheus-rules.yml`](../../../deploy/observability/prometheus-rules.yml)
-declares sixteen alerts for job `authority-pro` (six original infrastructure rules plus ten runtime outbox, inbox, idempotency and scheduler rules):
+declares eighteen alerts for job `authority-pro` (six original infrastructure rules plus twelve runtime outbox, inbox, idempotency, scheduler and workflow rules):
 
 | Alert | Condition | Severity |
 |---|---|---|
@@ -69,6 +69,8 @@ declares sixteen alerts for job `authority-pro` (six original infrastructure rul
 | `AuthorityProRuntimeIdempotencyConflicts` | idempotency conflicts increase over 5 min | warning |
 | `AuthorityProRuntimeSchedulerMisfires` | scheduler misfires increase over 10 min | warning |
 | `AuthorityProRuntimeDispatcherSaturation` | dispatcher saturation increases over 5 min | warning |
+| `AuthorityProRuntimeWorkflowFailures` | workflow failures increase over 5 min | warning |
+| `AuthorityProRuntimeWorkflowResumes` | more than 20 workflow resumes over 15 min | warning |
 
 [`deploy/observability/prometheus-scrape.example.yml`](../../../deploy/observability/prometheus-scrape.example.yml)
 is the matching scrape template: same host, `127.0.0.1:8080`,
@@ -99,9 +101,10 @@ is the matching scrape template: same host, `127.0.0.1:8080`,
 - `tools/observability.test.mjs`: the alert set, required fields, bounded family
   prefixes, scrape template and runbook link are checked on every `npm test`.
 - `RuntimeMetricsTest` (3 tests) and `HttpBoundaryTest` (52 tests, 2026-12-24): the
-  runtime families are eagerly registered without tenant labels, bounded labels
-  fall back to `none`, tenant snapshots aggregate without tenant tags, and every
-  family referenced by the sixteen alert rules is present in the loopback scrape.
+  runtime families (9 counters, 5 gauges, including the workflow failure and resume
+  counters) are eagerly registered without tenant labels, bounded labels fall back
+  to `none`, tenant snapshots aggregate without tenant tags, and every family
+  referenced by the eighteen alert rules is present in the loopback scrape.
 
 ## 7. Limits
 
