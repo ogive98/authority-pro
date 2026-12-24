@@ -1049,7 +1049,9 @@ no spike is authorized and no Level D design, code, dependency, schema,
 migration, container or database action exists. Recorded in `docs/README.md`,
 the blueprint §23 narrative, the decision register, the outbox dossier §4.3 and
 ADR-0006. Documentation only: no test count changes; local documentation
-validation 0 errors (127 documents, 1646 links, 12 diagrams).
+validation 0 errors (127 documents, 1646 links, 12 diagrams). Remote
+verification: Foundation run 51519534664 at `93212c2` passed all five jobs on
+2026-12-24 (confirmed with `gh run watch --exit-status`).
 
 ### L08 activation decisions — recorded 2026-12-08
 

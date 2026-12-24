@@ -7,9 +7,8 @@ options and a recommendation only.
 schema file, migration, worker, scheduler, service identity, container,
 database, key, CI change or spike was performed for this brief.
 **Document validation status:** local documentation validation green after this
-brief was added (0 errors); the remote CI reported green on the latest recorded
-runs of 2026-12-23 (recorded run 51357653288 at `ec6cc79`) and has not verified
-this brief.
+brief was added (0 errors); remote verification: Foundation run 51519534664 at
+`93212c2` passed all five jobs on 2026-12-24 (documentation-only commit).
 
 ## 1. Purpose
 

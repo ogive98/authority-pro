@@ -768,7 +768,8 @@ in some documents; the drift is recorded in the
   design, code, dependency, schema, migration, container or database action
   exists; main database at V1. Documentation only: no test count changes;
   local documentation validation 0 errors (127 documents, 1646 links,
-  12 diagrams).
+  12 diagrams). Remote verification: CI run 51519534664 at `93212c2` passed
+  all five jobs on 2026-12-24.
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like
