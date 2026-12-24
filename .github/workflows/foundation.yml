@@ -54,10 +54,35 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
+      - name: Probe Adoptium API
+        id: adoptium
+        run: |
+          if curl --fail --silent --show-error --max-time 15 https://api.adoptium.net/v3/info/available_releases > /dev/null; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Adoptium API unavailable; using pinned Temurin GitHub release fallback"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.adoptium.outputs.available == 'true'
         with:
           distribution: temurin
           java-version: '21.0.13+9.0.LTS'
+      - name: Install pinned Temurin 21.0.13+9 from the official GitHub release
+        if: steps.adoptium.outputs.available != 'true'
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_9.tar.gz"
+          jdk_home="$RUNNER_TEMP/temurin-21.0.13+9"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 3 \
+            --output "$archive" \
+            "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_9.tar.gz"
+          echo "d7f5d5cf865a2902b70ff549b97586a7d3f234e016f041ab447ea740c7d66d1c  $archive" | sha256sum --check --status
+          mkdir -p "$jdk_home"
+          tar -xzf "$archive" -C "$jdk_home" --strip-components=1
+          "$jdk_home/bin/java" -version
+          echo "JAVA_HOME=$jdk_home" >> "$GITHUB_ENV"
+          echo "$jdk_home/bin" >> "$GITHUB_PATH"
       - run: npm run check:backend
 
   migrations:
@@ -81,10 +106,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Probe Adoptium API
+        id: adoptium
+        run: |
+          if curl --fail --silent --show-error --max-time 15 https://api.adoptium.net/v3/info/available_releases > /dev/null; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Adoptium API unavailable; using pinned Temurin GitHub release fallback"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.adoptium.outputs.available == 'true'
         with:
           distribution: temurin
           java-version: '21.0.13+9.0.LTS'
+      - name: Install pinned Temurin 21.0.13+9 from the official GitHub release
+        if: steps.adoptium.outputs.available != 'true'
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_9.tar.gz"
+          jdk_home="$RUNNER_TEMP/temurin-21.0.13+9"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 3 \
+            --output "$archive" \
+            "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_9.tar.gz"
+          echo "d7f5d5cf865a2902b70ff549b97586a7d3f234e016f041ab447ea740c7d66d1c  $archive" | sha256sum --check --status
+          mkdir -p "$jdk_home"
+          tar -xzf "$archive" -C "$jdk_home" --strip-components=1
+          "$jdk_home/bin/java" -version
+          echo "JAVA_HOME=$jdk_home" >> "$GITHUB_ENV"
+          echo "$jdk_home/bin" >> "$GITHUB_PATH"
       - name: Create disposable roles and database
         env:
           PGPASSWORD: ci-disposable
