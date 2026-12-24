@@ -748,3 +748,75 @@ no spike, no code; option C: keep the 2026-12-22 deferral). Level D stays NOT
 STARTED and not opened, ADR-0006 stays PROPOSED, no mechanism is selected, no
 spike is authorized and no Level D design, code, dependency, schema,
 migration, container or database action exists; the main database stays at V1.
+
+### Level A (Foundation socle) closed at bounded-closure level — 2026-12-24
+
+Owner instruction: "option a , et fait le necessaire pour cloturer le socle".
+Documentation only, no execution: Level A ("Protect and qualify the
+Foundation") is recorded as closed at bounded-closure level on the basis of
+the bounded closure record approved 2026-12-17 and the D1–D5 decisions of
+2026-12-16 (`docs/15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md` §5, §6.1
+item 30), with the §6 named limits unchanged: D1 option B (H09 formally
+re-scoped and deferred; required before any production opening; the machine-B
+drill runner kit stays unexecuted), D2 option A (real-volume acceptance
+protocol and thresholds recorded; acceptance withheld until a real-volume
+archive exists), D3 option A (Lite only under the Foundation; Standard
+approved policy inactive until a WAL/PITR design and a hosting decision),
+D4 option A (ADR-0015 option B kept: main database stays at V1, copy-rehearsal
+package before any reopening; X-01 revisit of 2026-12-23 requested no
+reopening), D5 option A (bounded closure with L08 bounded acceptance, H08
+qualification-only, R-020, R-019, R-025, R-008, X-02, U-08, no production
+deployment, main-database migration, scheduler or production signing key). The
+declaration authorizes no H09 execution, backup, restore, drill, migration,
+drop, rollback, scheduler, key ceremony, deployment, code, dependency,
+schema, container, database or CI action, closes no risk and claims no
+operational readiness or acceptance; the open risks and the adapted plan
+remain the tracking documents. Recorded in `CLOSURE-DECISION-BRIEF.md`,
+`README.md`, `docs/README.md`, the blueprint §23, the capability and ownership
+matrices, `docs/15-FOUNDATION-9.5/CURRENT-STATE.md` and
+`docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md`.
+
+### Level D entry — option A recorded (bounded Level C exit accepted as "C approved"; bounded ADR-0006 spike authorized) — 2026-12-24
+
+Owner instruction: "option a , et fait le necessaire pour cloturer le socle".
+Documentation only, no spike executed: option A of
+`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4 is
+recorded. (1) The bounded Level C exit of 2026-12-22 is accepted as
+"C approved" for the blueprint §23 entry condition, with its ten named limits
+unchanged; with Level B at its design-level exit of 2026-12-17 and Level A
+closed the same day at bounded-closure level, ADR-0031 §10 ("Level D starts
+only after Levels A–C are approved") is satisfied at the recorded
+bounded/design levels only. (2) The bounded ADR-0006 spike tranche of
+`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md` §5 is authorized as one isolated
+execution lot with inputs named in the brief §4 — test-scoped spike code only
+(`com.authoritypro.spike` under `backend/src/test/java/`, spike-only
+migrations numbered after V10 under `backend/src/test/resources/db/spike/`,
+never `backend/src/main`; five roots, single edge, permissions, audit,
+tenancy, RLS and manifest `0.1.0` untouched); option 1 may add
+`spring-modulith-events-jdbc` in test scope only (version-managed by
+`${spring-modulith.version}`, 2.1.3) with the packaged-artifact
+forbidden-library guard unchanged, option 2 adds no framework dependency; one
+disposable database `authority_pro_ld_spike` on the dedicated container, never
+the main database (which stays at V1 under the `MAIN_DATABASE_NOT_QUALIFIED`
+guard); spike-only parameters (8 attempts, 1-second initial delay, 5-minute
+delay cap, lease tied to the handler deadline, retention window recorded at
+execution); the technical tenant-settings-change scenario only, at least two
+workers and two independent consumers, the production-equivalent runtime role,
+the twelve evidence rows of dossier §5, exact versions recorded at execution
+(Spring Boot 4.1.4, Spring Modulith 2.1.3, PostgreSQL 16.16); one bounded
+lot, nothing kept in production paths by default and retained test-only
+evidence listed in the spike evidence record. (3) ADR-0006 stays PROPOSED, no
+mechanism is selected (selection only through a separate ADR-0006 decision
+record taken from dated spike results), Level D status becomes "OPEN —
+ADR-0006 spike authorized", the exit evidence stays NOT MET, and every later
+Level D increment (ADR-0006 selection, runtime durable publication and inbox,
+scheduler primitive, COMMANDER workflow model and orchestration, simulation,
+monitoring, recovery, idempotency) requires its own explicit owner go. The
+2026-12-22 option C deferral is superseded in that one respect only. Recorded
+in the entry decision brief, ADR-0006, ADR-0031 §10/§11, the outbox dossier
+header and §4.3, the outbox contract §2, the blueprint §23 row and narrative,
+the capability and ownership matrices, `README.md`, `docs/README.md`,
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md` and
+`docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md`; no code,
+dependency, schema, migration, container, database, key, secret, ceremony or
+CI change; no spike execution in this record.

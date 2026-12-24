@@ -1053,6 +1053,31 @@ validation 0 errors (127 documents, 1646 links, 12 diagrams). Remote
 verification: Foundation run 51519534664 at `93212c2` passed all five jobs on
 2026-12-24 (confirmed with `gh run watch --exit-status`).
 
+**Level A closure and Level D entry — owner decisions recorded 2026-12-24 (documentation only, no spike execution):**
+on the owner instruction "option a , et fait le necessaire pour cloturer le
+socle", (1) Level A is recorded closed at bounded-closure level on the basis
+of the bounded closure record approved 2026-12-17 (`docs/15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md`
+§6.1 item 30; D1–D5 of 2026-12-16/17 and the §6 named limits unchanged): H09
+stays deferred and required before any production opening, real-volume
+acceptance stays withheld until a real-volume archive exists, the Standard/PITR
+position stays conditional, the main database stays at V1; no execution
+authorized and no risk closed; (2) option A of the Level D entry decision
+brief is recorded: the bounded Level C exit is accepted as "C approved" with
+its ten named limits unchanged, Levels A–C are approved or closed at their
+recorded bounded/design levels (ADR-0031 §10), the bounded ADR-0006 spike
+tranche is authorized as one isolated execution lot on disposable database
+`authority_pro_ld_spike` (test-scoped code only, option 1 adapter in test
+scope only, spike-only parameters, twelve evidence rows; inputs named in
+`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4) and NOT
+executed, ADR-0006 stays PROPOSED, no mechanism is selected, Level D status
+becomes "OPEN — ADR-0006 spike authorized" with exit evidence NOT MET, and
+every later Level D increment requires its own explicit owner go. No code,
+dependency, schema, migration, container, database, key, secret, ceremony,
+manifest, workflow or CI change beyond documentation; main database at V1;
+five roots, single edge and manifest `0.1.0` unchanged. Documentation only:
+no test count changes; local documentation validation 0 errors (127 documents,
+1646 links, 12 diagrams).
+
 ### L08 activation decisions — recorded 2026-12-08
 
 Owner instruction: "enregistrer les décisions D1–D5, puis lancer L08 par un premier

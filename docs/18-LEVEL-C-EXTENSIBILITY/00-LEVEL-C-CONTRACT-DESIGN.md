@@ -12,6 +12,11 @@ owner decision.
 recorded as exited at bounded-implementation level with the named limits of
 that brief §3 (§10); no code, key, secret, ceremony, deployment, migration,
 manifest change or CI change is authorized and Level D is not opened.
+**Dated update 2026-12-24:** the owner accepted this bounded exit as
+"C approved" for the blueprint §23 Level D entry condition (option A of
+`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4); Level D is
+open at entry gate only, the ten named limits above stay unchanged and nothing
+else is authorized.
 **Delivery status:** DESIGN DOCUMENT WITH EVERY SLICE OF THE §12 SKETCH
 EXECUTED (0–4). Slice 0 of
 §12 was executed on 2026-12-18 as test-only tooling under `tools/` (validators

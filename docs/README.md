@@ -191,25 +191,30 @@ reaffirmed since 2026-12-21 and no further implementation scope is authorized;
 the owner decision of 2026-12-22 (option A of the Level C exit decision brief)
 records Level C as exited at bounded-implementation level with the named limits
 of the brief §3 — the eight contracts stay `À CONCEVOIR` as full contracts, no
-real trust material exists and Level D is not opened.
+real trust material exists. On 2026-12-24 this bounded exit was accepted as
+"C approved" for the Level D entry (owner option A of the Level D entry
+decision brief), its ten named limits unchanged.
 
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 - [Level C exit decision brief — owner decision recorded 2026-12-22](18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md)
 
-## Level D — execution and COMMANDER (not opened)
+## Level D — execution and COMMANDER (open at entry gate; ADR-0006 spike authorized, not executed)
 
-Prepared 2026-12-24 (documentation only, no decision, no code): a Level D
-entry decision brief restates the blueprint §23 entry conditions ("C approved;
-ADR-0006 durable mechanism selected"), the dated state of Levels A–C, the
-ADR-0006 deferral (owner decision 2026-12-22, option C), the approved ADR-0031
-boundary and the options open to the owner, with a recommendation (option A:
-record the bounded Level C exit as sufficient for the entry condition and
-authorize the bounded ADR-0006 spike tranche only). The brief decides nothing
-and authorizes nothing: Level D stays NOT STARTED and not opened, ADR-0006
-stays PROPOSED, no mechanism is selected, no spike is authorized and no
-Level D design, code, dependency, schema or migration exists.
+Prepared 2026-12-24 (documentation only, no code): a Level D entry decision
+brief restates the blueprint §23 entry conditions ("C approved; ADR-0006
+durable mechanism selected"), the dated state of Levels A–C, the ADR-0006
+deferral (owner decision 2026-12-22, option C), the approved ADR-0031 boundary
+and the options open to the owner. The owner recorded option A on 2026-12-24:
+the bounded Level C exit is accepted as "C approved" with its ten named limits
+unchanged, Level A is closed the same day at bounded-closure level with its
+named limits unchanged, and the bounded ADR-0006 spike tranche is authorized
+as one isolated execution lot on disposable database `authority_pro_ld_spike`
+(test-scoped code only; inputs named in the brief §4) and not executed.
+ADR-0006 stays PROPOSED, no mechanism is selected, Level D is open at entry
+gate only ("OPEN — ADR-0006 spike authorized"), the exit evidence is not met,
+and every later Level D increment requires its own explicit owner go.
 
-- [Level D entry decision brief — prepared 2026-12-24, no decision recorded](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
+- [Level D entry decision brief — owner decision recorded 2026-12-24 (option A)](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
 
 ## Templates and fixtures
 

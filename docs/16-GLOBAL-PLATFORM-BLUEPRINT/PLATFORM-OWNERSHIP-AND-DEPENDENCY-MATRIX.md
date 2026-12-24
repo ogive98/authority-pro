@@ -12,6 +12,16 @@ engine, dependency or schema is changed. The observed baseline is `main` /
 of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`); ADR-0006 stays PROPOSED, no
 mechanism is selected, no spike is authorized and Level D is not opened.
 
+**Dated update — 2026-12-24:** the owner recorded option A of the Level D
+entry decision brief
+(`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4): Level A
+closed at bounded-closure level, the bounded Level C exit accepted as
+"C approved", the bounded ADR-0006 spike tranche authorized (not executed) and
+Level D OPEN at entry gate only. The §4.2 rows and their gates below stay
+unchanged: the spike is evidence only and selects no authority; the Level D
+ADRs (COMMANDER and workflow ownership, scheduler primitive, queue/worker,
+compensation/recovery) and the ADR-0006 selection record remain open.
+
 **Scope:** Duplicate registries, metadata ownership, execution engines, workflow
 and scheduling responsibilities, event infrastructure, authorization
 mechanisms, AI model access, connector management, data ownership, lifecycle

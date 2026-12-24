@@ -1,6 +1,6 @@
 # ADR-0006 — Durable internal event publication
 
-- **Status:** PROPOSED — durable delivery requirements and candidate mechanisms; no implementation selected or owner approval claimed. Deferred by owner decision 2026-12-22 (option C of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`): the choice remains unresolved, no spike is authorized and no durable publication mechanism is implemented; re-examination is required before any durable publication work.
+- **Status:** PROPOSED — durable delivery requirements and candidate mechanisms; no implementation selected or owner approval claimed. Deferred by owner decision 2026-12-22 (option C of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`): the choice remains unresolved, no spike is authorized and no durable publication mechanism is implemented; re-examination is required before any durable publication work. Superseded in part on 2026-12-24 (owner decision, option A of `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4): the bounded ADR-0006 spike tranche is authorized with its inputs named in that brief (test-scoped spike code only, disposable database `authority_pro_ld_spike`, option 1 adapter in test scope only); this ADR remains PROPOSED, no mechanism is selected, the spike is not executed, and any selection requires a separate dated decision record taken from the spike results.
 - **Decision gate:** Choose one durability mechanism after a focused spike; do not implement two parallel publication stores.
 
 - **Record reviewed:** 2026-11-17; this is not an approval date.
@@ -134,6 +134,28 @@ dated state and the options open to the owner. It records no decision and
 authorizes nothing: this ADR remains PROPOSED, the 2026-12-22 option C
 deferral stays in force, no mechanism is selected, no spike is authorized and
 Level D is not opened.
+
+**Owner decision — 2026-12-24 (option A of the Level D entry decision brief).**
+Owner instruction: "option a , et fait le necessaire pour cloturer le socle".
+The 2026-12-22 option C deferral is superseded in that one respect: the
+bounded spike tranche of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md` §5 is
+authorized as one isolated execution lot, with inputs named in the entry brief
+§4 — test-scoped spike code only (`com.authoritypro.spike` under
+`backend/src/test/java/`, spike-only migrations numbered after V10 under
+`backend/src/test/resources/db/spike/`, never `backend/src/main`); option 1
+may add `spring-modulith-events-jdbc` in test scope only (version-managed by
+`${spring-modulith.version}`, 2.1.3), with the packaged-artifact
+forbidden-library guard unchanged, option 2 adds no framework dependency; one
+disposable database `authority_pro_ld_spike` on the dedicated container,
+never the main database; spike-only parameters (8 attempts, 1-second initial
+delay, 5-minute delay cap, lease tied to the handler deadline); the technical
+tenant-settings-change scenario only, at least two workers and two independent
+consumers, production-equivalent runtime role, the twelve evidence rows of the
+dossier §5. This ADR remains PROPOSED and no mechanism is selected: the
+selection is a later separate decision record taken from dated spike results
+and approved by the owner. The requirements and selection gate above stay
+unchanged; the main database stays at V1; Level D is OPEN at entry gate only,
+and the spike is authorized and not executed.
 
 ## Related
 

@@ -2,11 +2,18 @@
 
 **Decision status:** PREPARED 2026-12-22 — verified evidence, gaps, candidate
 mechanisms, spike protocol outline and a recommendation only. No mechanism is
-selected, ADR-0006 stays PROPOSED, no spike is authorized and Level D is not
-opened.
-**Outcome:** owner decision 2026-12-22 — option C (defer) recorded in §4.3.
-ADR-0006 stays PROPOSED, no spike is authorized or executed and Level D is not
-opened.
+selected and ADR-0006 stays PROPOSED. **Dated update 2026-12-24:** the owner
+recorded option A of
+`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4 — the bounded
+spike tranche outlined in §5 is authorized as one isolated execution lot with
+its inputs named in that brief §4 (test-scoped code only, disposable database
+`authority_pro_ld_spike`, option 1 adapter test scope only, spike-only
+parameters); the spike is authorized and NOT executed; no mechanism is
+selected; Level D is OPEN at entry gate only.
+**Outcome:** owner decision 2026-12-22 — option C (defer) was recorded in
+§4.3; it is superseded in part on 2026-12-24 by the option A decision above
+(bounded spike authorized, not executed). ADR-0006 stays PROPOSED and no
+mechanism is selected.
 **Delivery status:** DOCUMENTATION ONLY. No code, dependency, schema, migration,
 worker, container, database, key or CI action was performed for this dossier.
 **Document validation status:** local documentation validation green after this
@@ -232,6 +239,39 @@ Level D entry decision brief was prepared
 this dossier's options and evidence and records no decision and authorizes
 nothing. The recorded option C outcome of §4.3 stays in force until the owner
 decides.
+
+**Recorded outcome — owner decision 2026-12-24 (option A, bounded spike
+authorized, not executed).** Owner instruction: "option a , et fait le
+necessaire pour cloturer le socle". The owner chose option A of the Level D
+entry decision brief (`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md`
+§4): the bounded Level C exit was accepted as "C approved", Level A was closed
+the same day at bounded-closure level, and the bounded ADR-0006 spike tranche
+outlined in §5 is authorized as one isolated execution lot with these inputs
+named in that brief §4 — test-scoped spike code only (`com.authoritypro.spike`
+under `backend/src/test/java/`, spike-only migrations numbered after V10 under
+`backend/src/test/resources/db/spike/`, never `backend/src/main`); option 1
+may add `spring-modulith-events-jdbc` in test scope only (version-managed by
+`${spring-modulith.version}`, 2.1.3) with the packaged-artifact
+forbidden-library guard unchanged, option 2 adds no framework dependency; one
+disposable database `authority_pro_ld_spike` on the dedicated container, never
+the main database; spike-only parameters (8 attempts, 1-second initial delay,
+5-minute delay cap, lease tied to the handler deadline); the technical
+tenant-settings-change scenario only, at least two workers and two independent
+consumers, the production-equivalent runtime role, the twelve evidence rows of
+§5; nothing is kept by default and retained test-only evidence must be listed
+in the spike evidence record. ADR-0006 stays PROPOSED and no mechanism is
+selected until a separate decision record taken from dated spike results is
+approved by the owner. Level D is OPEN at entry gate only ("OPEN — ADR-0006
+spike authorized"); the spike is authorized and not executed; the main database
+stays at V1; the named limits of §6 and of the entry brief §5 carry unchanged.
+
+**Dated note — 2026-12-24 (after the option A decision):** the §5 heading
+"(prepared only; not authorized)" and the version references inside §5
+(Spring Boot 4.1.2, Spring Modulith 2.1.2, PostgreSQL 16.15) are historical
+2026-12-22 preparation text: the spike tranche is now authorized as recorded
+above, and the exact versions recorded at execution are the repository pins of
+that date (Spring Boot 4.1.4, Spring Modulith 2.1.3, PostgreSQL 16.16). No
+spike was executed on 2026-12-24.
 
 ## 5. Spike protocol outline (prepared only; not authorized)
 

@@ -770,6 +770,31 @@ in some documents; the drift is recorded in the
   local documentation validation 0 errors (127 documents, 1646 links,
   12 diagrams). Remote verification: CI run 51519534664 at `93212c2` passed
   all five jobs on 2026-12-24.
+- Level A closure and Level D entry — owner decisions recorded 2026-12-24
+  (documentation only, no spike execution), on the owner instruction "option
+  a , et fait le necessaire pour cloturer le socle": Level A is recorded
+  closed at bounded-closure level on the basis of the bounded closure record
+  approved 2026-12-17 (`docs/15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md`
+  §6.1 item 30) with D1–D5 and the §6 named limits unchanged (H09 deferred
+  and required before any production opening; real-volume acceptance withheld
+  until a real-volume archive exists; Standard/PITR conditional; main database
+  at V1; no execution authorized, no risk closed); option A of the Level D
+  entry decision brief
+  (`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4): the
+  bounded Level C exit is accepted as "C approved" with its ten named limits
+  unchanged, Levels A–C are approved or closed at their recorded
+  bounded/design levels (ADR-0031 §10), the bounded ADR-0006 spike tranche is
+  authorized as one isolated execution lot on disposable database
+  `authority_pro_ld_spike` (test-scoped code only, option 1 adapter in test
+  scope only, spike-only parameters, twelve evidence rows of the outbox
+  dossier §5) and NOT executed, ADR-0006 stays PROPOSED, no mechanism is
+  selected, Level D status becomes "OPEN — ADR-0006 spike authorized" with
+  exit evidence NOT MET, and every later Level D increment requires its own
+  explicit owner go. No code, dependency, schema, migration, container,
+  database, key, secret, ceremony, manifest, workflow or CI change beyond
+  documentation; main database at V1; five roots, single edge and manifest
+  `0.1.0` unchanged. Documentation only: no test count changes; local
+  documentation validation 0 errors (127 documents, 1646 links, 12 diagrams).
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

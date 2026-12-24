@@ -691,10 +691,10 @@ the owner declares Level A closed.
 
 | Level | Purpose | Entry condition | Exit evidence | Current |
 |---|---|---|---|---|
-| A | Protect and qualify the Foundation | Existing approvals | Foundation closure: H09 decision executed or formally re-scoped, real-volume acceptance, Standard/PITR position, X-01 resolution | OPEN; H09 deferred |
+| A | Protect and qualify the Foundation | Existing approvals | Foundation closure: H09 decision executed or formally re-scoped, real-volume acceptance, Standard/PITR position, X-01 resolution | CLOSED AT BOUNDED-CLOSURE LEVEL 2026-12-24 (owner declaration; D1–D5 of 2026-12-16/17 and §6 named limits unchanged); H09 deferred, real-volume acceptance and Standard/PITR position open as named limits |
 | B | Universal contracts and metadata | A closed or owner-authorized contract-only work | Approved catalogue schema, UCC, registry ownership, dependency and compatibility rules; inert technical fixtures validated | EXIT RECORDED AT DESIGN LEVEL ONLY (2026-12-17, owner-delegated); no code authorized |
-| C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | BOUNDED SLICES 0–4 AND P1–P10 EXECUTED (2026-12-18/21); EXIT RECORDED 2026-12-22 AT BOUNDED-IMPLEMENTATION LEVEL (owner decision, option A of the exit decision brief); the eight contracts stay full-contract to be designed, no real trust material, not opened for D |
-| D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | NOT STARTED |
+| C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | BOUNDED SLICES 0–4 AND P1–P10 EXECUTED (2026-12-18/21); EXIT RECORDED 2026-12-22 AT BOUNDED-IMPLEMENTATION LEVEL (owner decision, option A of the exit decision brief); the eight contracts stay full-contract to be designed, no real trust material; accepted as "C approved" for the Level D entry 2026-12-24 with its ten named limits unchanged |
+| D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | OPEN AT ENTRY GATE 2026-12-24 (owner option A of the Level D entry decision brief): bounded ADR-0006 spike authorized, not executed; mechanism unselected; exit evidence NOT MET |
 | E | Authority Studio and builders | D approved | Valid artifact generation, validation, preview/simulation, publication approval, traceability | NOT STARTED |
 | F | AI and agents | E approved; AI Gateway and tool authorization contracts | Provider abstraction, tool discovery, configurator, agent builder/runtime, governance and metering | NOT STARTED |
 | G | Business ecosystem | F approved; business scope explicitly authorized | First approved modules with contracts, data ownership, tests and acceptance | NOT STARTED |
@@ -703,7 +703,14 @@ the owner declares Level A closed.
 
 Level A is not closed. The H09 off-site drill was deferred by the owner on
 2026-12-12; a deferred drill is not partial proof. Real-volume acceptance,
-Standard/PITR and X-01 remain open. Level B documentation proceeded because
+Standard/PITR and X-01 remain open. **Dated update — 2026-12-24:** the owner
+recorded Level A closed at bounded-closure level
+(`docs/15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md` §6.1 item 30) with the
+D1–D5 decisions and named limits unchanged: H09 stays deferred and is required
+before any production opening, real-volume acceptance stays withheld until a
+real-volume archive exists, the Standard/PITR position stays conditional, and
+the main database stays at V1; the declaration authorizes no execution and
+closes no risk. Level B documentation proceeded because
 the owner selected "contracts first"; that is not permission to implement the
 contracts in code. On 2026-12-17 the owner delegated the next batch of
 recommended design decisions: Level B is recorded as exited at design level
@@ -743,6 +750,25 @@ the entry conditions of the table row above, the dated state of Levels A–C and
 the ADR-0006 option C deferral, and lists three options with a recommendation
 only; it decides nothing and authorizes nothing, so Level D stays NOT STARTED
 and not opened and both entry conditions remain unmet.
+
+**Dated update — 2026-12-24 (owner decisions, documentation only):** on the
+owner instruction "option a , et fait le necessaire pour cloturer le socle",
+the owner recorded (1) option A of the Level D entry decision brief
+(`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4): the
+bounded Level C exit is accepted as "C approved" with its ten named limits
+unchanged; Level A is closed the same day at bounded-closure level with its
+named limits unchanged; the bounded ADR-0006 spike tranche of
+`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md` §5 is authorized as one isolated
+execution lot on a disposable database (`authority_pro_ld_spike`) with its
+scope and inputs named in the brief §4; ADR-0006 stays PROPOSED, no mechanism
+is selected, and the spike is authorized and not executed; (2) Level D status
+becomes "OPEN — ADR-0006 spike authorized", the exit evidence stays NOT MET,
+and every later Level D increment (ADR-0006 selection record, runtime durable
+publication and inbox, scheduler primitive, COMMANDER workflow model and
+orchestration, simulation, monitoring, recovery, idempotency) requires its own
+explicit owner go. Levels A–C are approved or closed at their recorded
+bounded/design levels only (ADR-0031 §10), the main database stays at V1, and
+nothing beyond the authorized spike lot is opened by this record.
 
 ## 24. Acceptance criteria
 

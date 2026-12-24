@@ -151,6 +151,18 @@ No migration now. Level D starts only after Levels A–C are approved. If the
 boundary is rejected, ADR-0006 stays open and no orchestration work starts.
 Reversal before implementation leaves the current no-outbox baseline intact.
 
+**Dated note — 2026-12-24:** Levels A–C are approved or closed at their
+recorded bounded/design levels only (Level A closed at bounded-closure level on
+2026-12-24, `docs/15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md` §6.1 item 30;
+Level B design-level exit 2026-12-17; Level C bounded exit of 2026-12-22
+accepted as "C approved" on 2026-12-24). Level D is OPEN at entry gate only
+under the owner decision option A of
+`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4: the bounded
+ADR-0006 spike tranche is authorized (test-scoped code only, disposable
+database `authority_pro_ld_spike`, never the main database) and not executed.
+No migration is defined, the main database stays at V1 and every later Level D
+increment needs its own explicit owner go.
+
 ## 11. Decision and approval record
 
 - **Decision date:** 2026-12-14.
@@ -159,7 +171,12 @@ Reversal before implementation leaves the current no-outbox baseline intact.
   scheduler primitive, COMMANDER owns definitions, orchestration and execution
   history; resolves ADR-0006's question at the boundary level.
 - **Open items:** concrete mechanism (Level D spike), worker technology, state
-  store schema, misfire policy.
+  store schema, misfire policy. **Dated note — 2026-12-24:** all four remain
+  open; only the bounded ADR-0006 spike tranche comparing the two candidate
+  mechanisms is authorized (owner option A of the Level D entry decision
+  brief) and not executed. The spike's parameters are spike-only and are not
+  operational defaults; the worker technology, state store schema and misfire
+  policy remain undecided and separately gated.
 - **Not authorized by this record:** any implementation, schema, migration,
   deployment or second producer log.
 

@@ -54,7 +54,18 @@ architecture documents; backend counts are unchanged. Level C is recorded as exi
 level with the named limits of `docs/18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md`
 §3 (owner decision 2026-12-22, option A); the eight contracts stay
 `À CONCEVOIR` as full contracts, no real key, anchor, signature or signed
-artefact exists and Level D is not opened.
+artefact exists. On 2026-12-24 the owner closed Level A at bounded-closure
+level (`docs/15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md` §6.1 item 30; D1–D5
+and named limits unchanged: H09 deferred and required before any production
+opening, real-volume acceptance withheld until a real-volume archive exists,
+Standard/PITR conditional, main database at V1) and recorded option A of the
+Level D entry decision brief: the bounded Level C exit counts as "C approved",
+the bounded ADR-0006 spike tranche is authorized as one isolated execution lot
+on disposable database `authority_pro_ld_spike` (test-scoped code only; inputs
+named in `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4)
+and not executed, ADR-0006 stays PROPOSED, no mechanism is selected, and Level
+D is open at entry gate only ("OPEN — ADR-0006 spike authorized"; exit
+evidence not met).
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),
