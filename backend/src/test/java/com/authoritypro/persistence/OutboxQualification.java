@@ -242,7 +242,8 @@ class OutboxQualification {
                         WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid
                             AND nullif(current_setting('app.user_id', true), '')::uuid IS NOT NULL)
                     """);
-            statement.execute("GRANT SELECT, INSERT ON outbox_qualification.command_effects TO authority_pro_runtime");
+            statement.execute(
+                    "GRANT SELECT, INSERT, UPDATE ON outbox_qualification.command_effects TO authority_pro_runtime");
         }
     }
 
