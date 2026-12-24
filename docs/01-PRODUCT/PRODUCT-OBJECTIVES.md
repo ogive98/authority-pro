@@ -24,8 +24,10 @@ V11 (`runtime` schema with five forced-RLS tables and least-privilege runtime
 grants), the explicit allowlisted outbox publisher, transactional consumer inbox,
 token-fenced dispatcher, audited replay and retention sweep. Local backend
 clean verify passes 420 unit/architecture/contract tests and 8 packaged tests
-(Spotless and JaCoCo met); the guarded disposable qualification is pending remote
-CI. Main `authority_pro` stays at V1; H09 stays excluded; P2–P5 are not started;
+(Spotless and JaCoCo met); the guarded disposable qualification passed in
+remote CI run `51605181175` at `c06d1cd` (all five jobs green, with V1–V11 and
+the 12-test `OutboxQualification` passing on disposable `authority_pro_ci`). Main
+`authority_pro` stays at V1; H09 stays excluded; P2–P5 are not started;
 no release, deployment or business module exists and real-volume acceptance
 stays withheld.
 

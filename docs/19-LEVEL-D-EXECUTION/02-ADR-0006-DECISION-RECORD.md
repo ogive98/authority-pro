@@ -210,7 +210,7 @@ evidence record, `README.md`, `docs/README.md`,
 `docs/15-FOUNDATION-9.5/CURRENT-STATE.md` and
 `docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md` carry dated updates.
 
-## 8. P1 implementation record — 2026-12-24 (local evidence; remote qualification pending)
+## 8. P1 implementation record — 2026-12-24 (local evidence; remote disposable qualification passed)
 
 Increment P1 is implemented in the repository on disposable-database scope. The
 production migration `V11__runtime_durable_publication.sql` creates the
@@ -234,11 +234,17 @@ check:backend` clean verify BUILD SUCCESS with 420 unit/architecture/contract te
 `OutboxJdbcContractTest` 8) and 8 packaged integration tests, Spotless clean and
 JaCoCo thresholds met. Guarded `OutboxQualification` (12 tests) and the updated
 `CiMigrationQualification` (V1–V11) run in the CI migrations job against a
-disposable database with generated least-privilege logins. Local qualification was
-not executed against the shared workstation cluster to avoid touching shared roles
-or the main database, so the disposable qualification is pending this commit's
-remote CI run. `LocalDatabase` recognizes V11 and verifies the runtime schema on
-the L06/L07/copy profiles; main `authority_pro` stays at V1 and was never opened.
+disposable database with generated least-privilege logins. Remote qualification
+passed on 2026-12-24 in Foundation CI run `51605181175` at commit `c06d1cd`: all
+five jobs green, with the migrations job applying and validating V1–V11 and then
+passing the 12-test `OutboxQualification` on disposable `authority_pro_ci`. The
+first P1 run `51604289681` at `3ba8388` failed because the V11 payload check
+evaluated `chr(0)` (`null character not permitted`); `c06d1cd` removed that
+expression because PostgreSQL text cannot contain NUL. Local qualification was
+not executed against the shared workstation cluster to avoid touching shared
+roles or the main database. `LocalDatabase` recognizes V11 and verifies the
+runtime schema on the L06/L07/copy profiles; main `authority_pro` stays at V1 and
+was never opened.
 H09 stays excluded and deferred; P2–P5 are not started; no deployment or
 installation occurs; real-volume acceptance stays withheld; Level D exit evidence
 stays NOT MET. No new document; local documentation validation 0 errors

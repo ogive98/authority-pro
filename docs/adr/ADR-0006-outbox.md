@@ -1,10 +1,10 @@
 # ADR-0006 — Durable internal event publication
 
-- **Status:** **ACCEPTED 2026-12-24 — option 2 (explicit transactional outbox with a polling dispatcher) selected** by the dated owner decision record [`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md) under the production-readiness programme (H09 excluded); production parameters and the outbox/inbox contract §9 gates are decided there, implementation is NOT IMPLEMENTED and the main database stays at V1. Earlier status history preserved: PROPOSED — durable delivery requirements and candidate mechanisms; no implementation selected or owner approval claimed. Deferred by owner decision 2026-12-22 (option C of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`): the choice remains unresolved, no spike is authorized and no durable publication mechanism is implemented; re-examination is required before any durable publication work. Superseded in part on 2026-12-24 (owner decision, option A of `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4): the bounded ADR-0006 spike tranche is authorized with its inputs named in that brief (test-scoped spike code only, disposable database `authority_pro_ld_spike`, option 1 adapter in test scope only); this ADR remains PROPOSED, no mechanism is selected, the spike is not executed, and any selection requires a separate dated decision record taken from the spike results.
+- **Status:** **ACCEPTED 2026-12-24 — option 2 (explicit transactional outbox with a polling dispatcher) selected** by the dated owner decision record [`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md) under the production-readiness programme (H09 excluded); production parameters and the outbox/inbox contract §9 gates are decided there, P1 durable publication runtime is implemented and remotely qualified on disposable databases (CI run `51605181175` at `c06d1cd`), P2–P5 are not started, and the main database stays at V1. Earlier status history preserved: PROPOSED — durable delivery requirements and candidate mechanisms; no implementation selected or owner approval claimed. Deferred by owner decision 2026-12-22 (option C of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`): the choice remains unresolved, no spike is authorized and no durable publication mechanism is implemented; re-examination is required before any durable publication work. Superseded in part on 2026-12-24 (owner decision, option A of `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4): the bounded ADR-0006 spike tranche is authorized with its inputs named in that brief (test-scoped spike code only, disposable database `authority_pro_ld_spike`, option 1 adapter in test scope only); this ADR remains PROPOSED, no mechanism is selected, the spike is not executed, and any selection requires a separate dated decision record taken from the spike results.
 - **Decision gate:** Satisfied 2026-12-24 — option 2 selected (one durability mechanism; no parallel publication store).
 - **Record reviewed:** 2026-11-17; this is not an approval date.
 - **Accountable owner / approval authority:** Project owner.
-- **Application delivery:** NOT IMPLEMENTED — mechanism selected 2026-12-24 (option 2); implementation authorized under the production-readiness programme (increment P1), no production outbox/inbox code, schema or migration exists yet; test and release evidence absent.
+- **Application delivery:** PARTIAL — P1 durable publication runtime (V11 schema, transactional publisher, consumer inbox, token-fenced dispatcher, audited replay and retention sweep) implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); worker identity, scheduler primitive, command idempotency and observability remain NOT IMPLEMENTED (P2); no production deployment.
 
 ## Context
 
@@ -180,12 +180,12 @@ workflow runtime, P4 production hardening with Standard/PITR on a disposable
 database and no deployment, P5 Level D exit evidence) and the recorded limits
 are written in the dated decision record
 [`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md).
-Implementation is NOT IMPLEMENTED until increment P1 lands; the main database
-stays at V1; the spike test-scoped evidence stays test-only; H09 stays
+Implementation was NOT IMPLEMENTED until increment P1 landed (see the P1 dated
+note below); the main database stays at V1; the spike test-scoped evidence stays test-only; H09 stays
 excluded and deferred; real-volume acceptance stays withheld until a real
 archive exists.
 
-## Dated note — 2026-12-24 (P1 production runtime implemented locally; disposable qualification pending remote CI)
+## Dated note — 2026-12-24 (P1 production runtime implemented locally; disposable qualification passed in remote CI)
 
 Increment P1 lands the selected option 2 in production code and schema scope:
 `V11__runtime_durable_publication.sql` adds the forced-RLS `runtime` schema and
@@ -195,9 +195,12 @@ transactional consumer inbox and token-fenced JDBC dispatcher with audited repla
 and retention sweep. Local `check:backend` clean verify is green with 420
 unit/architecture/contract and 8 packaged tests, Spotless clean and JaCoCo met.
 The guarded 12-test `OutboxQualification` and V1–V11 `CiMigrationQualification`
-are wired in the CI migrations job against a disposable database; local
-qualification was not executed against the shared cluster and remains pending the
-remote CI run. Five roots, the single edge, permissions, audit, tenancy, manifest
+passed in the CI migrations job against a disposable database in Foundation CI
+run `51605181175` at commit `c06d1cd` (all five jobs green on 2026-12-24); the
+first P1 run `51604289681` at `3ba8388` failed on the V11 payload check's
+`chr(0)` evaluation (`null character not permitted`), fixed in `c06d1cd`.
+Local qualification was not executed against the shared cluster. Five roots, the
+single edge, permissions, audit, tenancy, manifest
 `0.1.0` and packaged forbidden-library guard are unchanged; main `authority_pro`
 stays at V1; H09 remains excluded; P2–P5 are not started; Level D exit evidence
 stays NOT MET.

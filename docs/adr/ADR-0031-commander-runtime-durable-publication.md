@@ -3,8 +3,7 @@
 **Decision status:** APPROVED 2026-12-14 — the owner selected option A. This ADR
 answers the question left open by [ADR-0006](ADR-0006-outbox.md); ADR-0006 keeps
 its history and is not rewritten.  
-**Capability status:** NOT IMPLEMENTED — no workflow runtime, scheduler, worker or
-durable publication mechanism exists.  
+**Capability status:** PARTIAL — P1 durable publication runtime (outbox, inbox, token-fenced dispatcher, audited replay, retention sweep) implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); no workflow runtime, worker identity or scheduler primitive exists (P2–P3 not implemented).  
 **Proposal date:** 2026-12-14.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1; approved 2026-12-14 with explicit
@@ -13,8 +12,7 @@ confirmation for the event and audit chain).
 **Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §12 and §20;
 [ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md) §4.2 and §5.3;
 [Outbox, Inbox and Idempotency](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md).  
-**Related decisions:** [ADR-0006](ADR-0006-outbox.md) (proposed, unresolved — this ADR
-would decide its question on approval); [ADR-0025](ADR-0025-bounded-attempt-admission.md)
+**Related decisions:** [ADR-0006](ADR-0006-outbox.md) (ACCEPTED 2026-12-24 — option 2 explicit transactional outbox; P1 implemented and remotely qualified on disposable databases); [ADR-0025](ADR-0025-bounded-attempt-admission.md)
 (single approved edge, unaffected).  
 **Dependencies:** ADR-0030 catalogue/UCC dialect (workflow contracts reference
 capabilities); selection of the concrete durable mechanism remains a Level D spike.  
@@ -187,18 +185,22 @@ increment needs its own explicit owner go.
   production-readiness programme increments P1–P5 are authorized (H09
   excluded, prepare without deploying, Standard/PITR on a disposable database
   with real-volume acceptance withheld). The remaining open items — worker
-  technology, state store schema and misfire policy — stay open and are
-  decided in increments P1/P2; implementation is NOT IMPLEMENTED, the main
-  database stays at V1 and no migration is applied to it.
-- **Dated note — 2026-12-24 (P1 implemented locally):** the state store schema
+  technology, concrete worker identity and misfire policy — stay open for P2;
+  at the time of selection implementation was NOT IMPLEMENTED, the main database
+  stays at V1 and no migration is applied to it. P1 durable publication runtime
+  has since landed and been remotely qualified (next dated note).
+- **Dated note — 2026-12-24 (P1 implemented locally and remotely qualified on disposable databases):** the state store schema
   open item is now implemented for the selected explicit outbox (V11 `runtime`
   schema with forced RLS and least-privilege runtime grants, plus the transactional
   publisher, consumer inbox and token-fenced dispatcher); worker technology,
   concrete worker identity and misfire policy remain open for P2. Local
   `check:backend` is green with 420 unit/architecture/contract and 8 packaged
-  tests; the guarded 12-test disposable qualification is wired in the CI
-  migrations job and pending remote CI. Main database stays at V1; H09 excluded;
-  P2–P5 not started; Level D exit evidence stays NOT MET.
+  tests; the guarded 12-test disposable qualification and V1–V11 migration
+  qualification passed in Foundation CI run `51605181175` at commit `c06d1cd`
+  (all five jobs green on 2026-12-24), after the first P1 run `51604289681` at
+  `3ba8388` exposed the V11 `chr(0)` check defect fixed in `c06d1cd`. Main
+  database stays at V1; H09 excluded; P2–P5 not started; Level D exit evidence
+  stays NOT MET.
 - **Not authorized by this record:** any implementation, schema, migration,
   deployment or second producer log.
 

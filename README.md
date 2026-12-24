@@ -87,8 +87,9 @@ acceptance withheld). Increment P1 (durable publication runtime) is implemented
 locally (schema V11 on disposable databases only, explicit allowlisted outbox
 publisher, transactional consumer inbox, token-fenced dispatcher, audited replay
 and retention sweep; 420 backend unit/architecture/contract tests and 8 packaged
-integration tests locally; guarded `OutboxQualification` wired in the CI
-migrations job and pending remote qualification); P2–P5 are NOT IMPLEMENTED. The
+integration tests locally; guarded `OutboxQualification` and
+`CiMigrationQualification` V1–V11 pass in remote CI run `51605181175` at
+`c06d1cd` on the disposable database); P2–P5 are NOT IMPLEMENTED. The
 main database stays at V1, and Level D is in progress with exit evidence not met.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),

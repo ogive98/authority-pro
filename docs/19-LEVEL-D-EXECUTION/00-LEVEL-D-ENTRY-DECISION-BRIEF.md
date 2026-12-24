@@ -438,6 +438,18 @@ ownership matrices, `README.md`, `docs/README.md`,
 authorized production-readiness programme with exit evidence NOT MET; H09
 stays excluded and deferred; the main database stays at V1.
 
+**Dated note — 2026-12-24 (P1 durable publication runtime implemented and
+remotely qualified):** increment P1 adds the V11 forced-RLS `runtime` schema,
+allowlisted transactional publisher, consumer inbox, token-fenced dispatcher,
+audited replay and retention sweep; local `check:backend` is green with 420
+unit/architecture/contract and 8 packaged tests, Spotless clean and JaCoCo met;
+remote Foundation CI run `51605181175` at commit `c06d1cd` passed all five jobs
+on 2026-12-24, including V1–V11 migration qualification and the 12-test
+`OutboxQualification` on disposable `authority_pro_ci` (the first P1 run
+`51604289681` at `3ba8388` exposed the V11 `chr(0)` payload check defect fixed
+in `c06d1cd`). P2–P5 are not started; main database stays at V1; H09 stays
+excluded; Level D exit evidence stays NOT MET.
+
 ## Related documents
 
 - [ADR-0006 decision record 2026-12-24](02-ADR-0006-DECISION-RECORD.md)

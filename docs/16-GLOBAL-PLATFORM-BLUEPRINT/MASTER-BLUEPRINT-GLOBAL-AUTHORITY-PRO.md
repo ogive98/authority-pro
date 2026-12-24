@@ -290,7 +290,7 @@ accountable owner each.
 | 11 | Lifecycle Manager | Core/governance | Runtime | `DOCUMENTÉ`; no lifecycle transitions |
 | 12 | COMMANDER | Execution/automation | Future COMMANDER owner | `DOCUMENTÉ` |
 | 13 | Durable Workflow Runtime | Execution/automation | Runtime execution | `DOCUMENTÉ` |
-| 14 | Event Publication Infrastructure | Execution/automation | Runtime | `DOCUMENTÉ`; ADR-0006 ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (spike executed 2026-12-24; decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`); implementation NOT IMPLEMENTED (production-readiness increment P1 authorized) |
+| 14 | Event Publication Infrastructure | Execution/automation | Runtime | `DOCUMENTÉ`; ADR-0006 ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (spike executed 2026-12-24; decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`); P1 durable publication runtime implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2–P5 not implemented |
 | 15 | Worker Infrastructure | Execution/automation | Runtime | `À CONCEVOIR` |
 | 16 | Scheduler | Execution/automation | Runtime | `À CONCEVOIR` |
 | 17 | Rules Engine | Execution/automation | Future business/rule owners | `FUTUR` |
@@ -694,7 +694,7 @@ the owner declares Level A closed.
 | A | Protect and qualify the Foundation | Existing approvals | Foundation closure: H09 decision executed or formally re-scoped, real-volume acceptance, Standard/PITR position, X-01 resolution | CLOSED AT BOUNDED-CLOSURE LEVEL 2026-12-24 (owner declaration; D1–D5 of 2026-12-16/17 and §6 named limits unchanged); H09 deferred, real-volume acceptance and Standard/PITR position open as named limits |
 | B | Universal contracts and metadata | A closed or owner-authorized contract-only work | Approved catalogue schema, UCC, registry ownership, dependency and compatibility rules; inert technical fixtures validated | EXIT RECORDED AT DESIGN LEVEL ONLY (2026-12-17, owner-delegated); no code authorized |
 | C | Extensibility foundations | B approved | Governed descriptors, capability registration, dependency resolution, lifecycle plan, version compatibility, UI contribution, trust boundary, technical package validation | BOUNDED SLICES 0–4 AND P1–P10 EXECUTED (2026-12-18/21); EXIT RECORDED 2026-12-22 AT BOUNDED-IMPLEMENTATION LEVEL (owner decision, option A of the exit decision brief); the eight contracts stay full-contract to be designed, no real trust material; accepted as "C approved" for the Level D entry 2026-12-24 with its ten named limits unchanged |
-| D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | IN PROGRESS 2026-12-24 — production-readiness programme authorized (H09 excluded): ADR-0006 ACCEPTED option 2 explicit transactional outbox (owner decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`; spike run `f89ac7af-7edf-4f48-892b-7214af01c209`, option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10, option 2 PASS all 12 rows); increments P1–P5 authorized (prepare without deploying; Standard/PITR on a disposable database with real-volume acceptance withheld); implementation NOT IMPLEMENTED; exit evidence NOT MET |
+| D | Execution and COMMANDER | C approved; ADR-0006 durable mechanism selected | Controlled orchestration, simulation, monitoring, recovery and idempotency evidence | IN PROGRESS 2026-12-24 — production-readiness programme authorized (H09 excluded): ADR-0006 ACCEPTED option 2 explicit transactional outbox (owner decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`; spike run `f89ac7af-7edf-4f48-892b-7214af01c209`, option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10, option 2 PASS all 12 rows); increments P1–P5 authorized (prepare without deploying; Standard/PITR on a disposable database with real-volume acceptance withheld); P1 durable publication runtime implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2–P5 not started; exit evidence NOT MET |
 | E | Authority Studio and builders | D approved | Valid artifact generation, validation, preview/simulation, publication approval, traceability | NOT STARTED |
 | F | AI and agents | E approved; AI Gateway and tool authorization contracts | Provider abstraction, tool discovery, configurator, agent builder/runtime, governance and metering | NOT STARTED |
 | G | Business ecosystem | F approved; business scope explicitly authorized | First approved modules with contracts, data ownership, tests and acceptance | NOT STARTED |
@@ -794,6 +794,18 @@ programme authorized" with implementation NOT IMPLEMENTED and exit evidence
 NOT MET; H09 stays excluded and deferred; the main database stays at V1; no
 deployment or installation is authorized; real-volume acceptance stays
 withheld until a real archive exists.
+
+**Dated update — 2026-12-24 (P1 durable publication runtime implemented and
+remotely qualified):** increment P1 adds the V11 forced-RLS `runtime` schema,
+allowlisted transactional publisher, consumer inbox, token-fenced dispatcher,
+audited replay and retention sweep; local `check:backend` is green with 420
+unit/architecture/contract and 8 packaged tests, Spotless clean and JaCoCo met.
+Remote Foundation CI run `51605181175` at commit `c06d1cd` passed all five jobs
+on 2026-12-24, including V1–V11 migration qualification and the 12-test
+`OutboxQualification` on disposable `authority_pro_ci` (the first P1 run
+`51604289681` at `3ba8388` exposed the V11 `chr(0)` payload check defect fixed
+in `c06d1cd`). Level D remains IN PROGRESS with P1 implemented and qualified,
+P2–P5 not started, main database at V1, H09 excluded and exit evidence NOT MET.
 
 ## 24. Acceptance criteria
 
