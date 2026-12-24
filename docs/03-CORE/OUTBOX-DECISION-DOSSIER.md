@@ -226,6 +226,13 @@ D entry conditions (blueprint §23, ADR-0031 §10) are considered. Option A woul
 then need a separate explicit owner go naming the spike tranche, its scope and
 its inputs.
 
+**Dated note — 2026-12-24:** following the owner instruction "LEVEL D", a
+Level D entry decision brief was prepared
+(`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md`); it restates
+this dossier's options and evidence and records no decision and authorizes
+nothing. The recorded option C outcome of §4.3 stays in force until the owner
+decides.
+
 ## 5. Spike protocol outline (prepared only; not authorized)
 
 Purpose: dated, reproducible, comparable evidence for options 1 and 2 against

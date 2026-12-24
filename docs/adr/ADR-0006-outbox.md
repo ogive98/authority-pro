@@ -128,6 +128,13 @@ approved) remain unmet, Level A is open (H09 deferred), and there is no
 asynchronous use case in the foundation today. A future option A would need a
 separate explicit owner go naming the spike tranche, its scope and its inputs.
 
+**Dated note — 2026-12-24:** a Level D entry decision brief was prepared
+(`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md`) restating the
+dated state and the options open to the owner. It records no decision and
+authorizes nothing: this ADR remains PROPOSED, the 2026-12-22 option C
+deferral stays in force, no mechanism is selected, no spike is authorized and
+Level D is not opened.
+
 ## Related
 
 - [ADR-0002 — Component contracts](ADR-0002-modular-monolith.md)

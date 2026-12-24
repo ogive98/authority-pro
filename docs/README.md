@@ -196,6 +196,21 @@ real trust material exists and Level D is not opened.
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 - [Level C exit decision brief — owner decision recorded 2026-12-22](18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md)
 
+## Level D — execution and COMMANDER (not opened)
+
+Prepared 2026-12-24 (documentation only, no decision, no code): a Level D
+entry decision brief restates the blueprint §23 entry conditions ("C approved;
+ADR-0006 durable mechanism selected"), the dated state of Levels A–C, the
+ADR-0006 deferral (owner decision 2026-12-22, option C), the approved ADR-0031
+boundary and the options open to the owner, with a recommendation (option A:
+record the bounded Level C exit as sufficient for the entry condition and
+authorize the bounded ADR-0006 spike tranche only). The brief decides nothing
+and authorizes nothing: Level D stays NOT STARTED and not opened, ADR-0006
+stays PROPOSED, no mechanism is selected, no spike is authorized and no
+Level D design, code, dependency, schema or migration exists.
+
+- [Level D entry decision brief — prepared 2026-12-24, no decision recorded](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
+
 ## Templates and fixtures
 
 - [ADR template](14-TEMPLATES/ADR-TEMPLATE.md)

@@ -733,3 +733,18 @@ migration. No reopening is requested or implied: ADR-0015 option B stays in
 force, the main database stays at V1 and the `MAIN_DATABASE_NOT_QUALIFIED`
 guard stays. Documentation only: no code, schema, migration, container,
 database, backup, restore or drop action; ADR-0015 is unchanged.
+
+### Level D entry decision brief prepared — 2026-12-24
+
+Documentation only, no decision: `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md`
+restates the blueprint §23 Level D entry conditions ("C approved; ADR-0006
+durable mechanism selected"), the dated state of Levels A–C (bounded Level C
+exit with ten named limits, ADR-0031 boundary and §10/§11, ADR-0006 PROPOSED
+and deferred, Level A open), the gaps and three options with a recommendation
+only (option A: record the bounded Level C exit as sufficient for the entry
+condition and authorize the bounded ADR-0006 spike tranche of
+`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md` §5; option B: design-first opening,
+no spike, no code; option C: keep the 2026-12-22 deferral). Level D stays NOT
+STARTED and not opened, ADR-0006 stays PROPOSED, no mechanism is selected, no
+spike is authorized and no Level D design, code, dependency, schema,
+migration, container or database action exists; the main database stays at V1.

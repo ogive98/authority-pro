@@ -736,7 +736,13 @@ recorded Level C as exited at bounded-implementation level with the named
 limits of the brief §3: the eight contracts stay `À CONCEVOIR` as full
 contracts, no real key, anchor, signature or signed artefact exists, the exit
 authorizes no code, key, ceremony, deployment, migration, manifest change or
-CI change, and Level D is not opened by it.
+CI change, and Level D is not opened by it. On 2026-12-24 a Level D entry
+decision brief was prepared
+(`docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md`): it restates
+the entry conditions of the table row above, the dated state of Levels A–C and
+the ADR-0006 option C deferral, and lists three options with a recommendation
+only; it decides nothing and authorizes nothing, so Level D stays NOT STARTED
+and not opened and both entry conditions remain unmet.
 
 ## 24. Acceptance criteria
 
