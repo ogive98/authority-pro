@@ -27,10 +27,11 @@ evidence, final audit and release record in §12 (not a production release or
 deployment); the initial statement describes this record's own delivery only.
 **Document validation status:** local documentation validation reported 0
 errors after this record was added (131 documents, 1754 links, 12
-diagrams, 428 tool tests). Remote verification: Foundation run `51657387481` at
-`7ff5c2e` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
---exit-status`), qualifying P4 assets and PITR after the pinned Temurin
-fallback; P5 documentation revision evidence: P5_REMOTE_CI_PENDING.
+diagrams, 428 tool tests). Remote verification: Foundation run `51658848129` at
+`d774f82` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
+--exit-status`), qualifying the P5 documentation revision; Foundation run
+`51657387481` at `7ff5c2e` passed all five jobs on 2026-12-24, qualifying P4
+assets and remote PITR after the pinned Temurin fallback.
 
 ## 1. Owner instruction and recorded answers
 
@@ -498,9 +499,10 @@ final audit and release record in
 - Local verification: root `npm test` 428/428; local documentation validation
   0 errors (131 documents, 1754 links, 12 diagrams); P4 deploy-assets (9 tests)
   and PITR (6 tests) suites included; PITR validation output as in §11.
-  Remote final CI evidence: P5_REMOTE_CI_PENDING; P4/PITR and all code/assets
-  remote qualification run `51657387481` at `7ff5c2e` passed all five jobs on
-  2026-12-24.
+  Remote final CI evidence: Foundation run `51658848129` at `d774f82` passed
+  all five jobs on 2026-12-24 (documentation, frontend, security, backend,
+  migrations V1–V13/outbox/workflow and PITR); P4/PITR qualification run
+  `51657387481` at `7ff5c2e` also passed all five jobs on 2026-12-24.
 - Level D is recorded as exited at bounded-implementation level for P1–P5; Level
   E is not started or opened; any production move requires the G1–G8 gates of
   the [production hardening runbook](03-PRODUCTION-HARDENING-RUNBOOK.md) and a

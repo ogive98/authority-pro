@@ -22,8 +22,9 @@ option B stays in force.
 **Document validation status:** local documentation validation reported 0 errors
 and root `npm test` passed 428/428 on 2026-12-24. P4 deployment assets,
 backend, migrations and remote disposable PITR validation passed in Foundation
-run `51657387481` at `7ff5c2e` (all five jobs passed); remote final CI evidence
-on the P5 documentation revision: P5_REMOTE_CI_PENDING.
+run `51657387481` at `7ff5c2e` (all five jobs passed); the P5 documentation
+revision passed all five jobs in Foundation run `51658848129` at `d774f82` on
+2026-12-24.
 
 ## 1. Purpose and scope
 
@@ -68,7 +69,7 @@ maps them to the Level D exit items and records the final audit.
 | P2 — scheduler, worker identity, command idempotency, observability | V12 `runtime.command_idempotency`; single `JdbcRuntimeScheduler`; `WorkerIdentity`; `JdbcCommandIdempotency`; bounded `RuntimeMetrics` and 10 alert rules (16 total); guarded `OutboxQualification` (16 tests) and V1–V12 `CiMigrationQualification` | Backend clean verify 440 unit/architecture/contract + 8 packaged tests | Foundation run `51622161106` at `bba6878` passed all five jobs on disposable `authority_pro_ci` |
 | P3 — COMMANDER and workflow runtime | V13 six forced-RLS workflow tables (twelve runtime tables total); `JdbcWorkflowRuntime` sole durable-state writer; lifecycle commands, per-step authorization, effects receipts, retries/fencing, approvals, suspend/resume, cancel, reverse compensation, history, nine safe lifecycle outbox events, simulation; 9 counters/5 gauges and 18 alerts; guarded `WorkflowQualification` (12 tests) and V1–V13 `CiMigrationQualification` | Backend clean verify 446 unit/architecture/contract + 8 packaged tests, Spotless and JaCoCo met; root tool suite 413/413 at that date | Foundation run `51643442784` at `c934dfc` passed all five jobs on disposable `authority_pro_ci` |
 | P4 — production hardening (prepared, not deployed) | `deploy/` templates (nginx TLS/reverse proxy, systemd service/env and unenabled base-backup timer, PostgreSQL 16.16 PITR config, loopback `scram-sha-256` `pg_hba`, role bootstrap, fail-closed WAL push/fetch and base-backup scripts, archive health SQL); secret contract; gates G1–G8; Standard/PITR design; disposable validation `tools/pitr-validation.mjs` | `tools/deploy-assets.test.mjs` 9 tests; `tools/pitr-validation.test.mjs` 6 tests; local `PITR_VALIDATION_OK` 2026-12-24 (7 archive files, manifest true, LSN/time markers `A,B`, missing/corrupt WAL blocked; targets LSN `0/5000170`, time `2026-12-24T19:21:45.559Z`); root suite 428/428; docs validation 0 errors | Initial P4 commit `1022647` run `51655289385`: documentation, frontend and security passed; backend and migrations stopped at Java setup on external Adoptium API HTTP 403 before PITR ran. CI-only fallback commit `7ff5c2e`: Foundation run `51657387481` passed all five jobs on 2026-12-24 including backend (446 + 8), V1–V13/Outbox (16)/Workflow (12) qualification and remote disposable PITR validation (`PITR_VALIDATION_OK`: 5 archive files, manifest true, markers `A,B`, missing/corrupt WAL blocked; LSN `0/4000170`, time `2026-12-24T20:00:39.282Z`) |
-| P5 — exit evidence, final audit, release record | This record, final audit below, status/index/governance updates | Local `npm test` 428/428 and `npm run check:docs` 0 errors; final audit checks below | P5_REMOTE_CI_PENDING |
+| P5 — exit evidence, final audit, release record | This record, final audit below, status/index/governance updates | Local `npm test` 428/428 and `npm run check:docs` 0 errors; final audit checks below | Foundation run `51658848129` at `d774f82` passed all five jobs on 2026-12-24 (documentation, frontend, security, backend, migrations with PITR) |
 
 ## 4. Final audit
 
@@ -153,7 +154,12 @@ documentation follow-up and the CI-only pinned Temurin fallback in
   printed `PITR_VALIDATION_OK` with 5 archive files, base backup manifest true,
   inclusive LSN/time restores to markers `A,B`, and missing/corrupt WAL blocked
   promotion (targets LSN `0/4000170`, time `2026-12-24T20:00:39.282Z`).
-- **P5 documentation revision:** P5_REMOTE_CI_FINAL_AUDIT
+- **P5 documentation revision:** Foundation run `51658848129` at `d774f82`
+  passed all five jobs on 2026-12-24 (documentation, frontend, security,
+  backend 446 + 8, migrations V1–V13/Outbox 16/Workflow 12 and remote disposable
+  PITR `PITR_VALIDATION_OK` with 6 archive files, manifest true, markers `A,B`,
+  missing/corrupt WAL blocked; LSN `0/5000170`, time
+  `2026-12-24T20:10:22.277Z`).
 
 ## 5. Release record
 
@@ -162,8 +168,9 @@ documentation follow-up and the CI-only pinned Temurin fallback in
 PRODUCTION ARTIFACT.**
 
 - **Recorded revision:** P4 code and template commit `1022647`, with documentation
-  follow-up `b4965af`, CI-only pinned Temurin fallback `7ff5c2e` and the P5
-  documentation commits on `main`; all evidence is dated 2026-12-24.
+  follow-up `b4965af`, CI-only pinned Temurin fallback `7ff5c2e`, P5
+  documentation commit `d774f82` and its evidence follow-up on `main`; all
+  evidence is dated 2026-12-24.
 - **Included:** accepted ADR-0006 option 2 and the production runtime code on
   disposable-database scope (V11–V13, outbox/inbox, scheduler/worker identity,
   command idempotency, workflow runtime, safe lifecycle events, metrics and

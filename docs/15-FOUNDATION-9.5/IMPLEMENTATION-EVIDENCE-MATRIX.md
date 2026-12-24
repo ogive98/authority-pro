@@ -866,7 +866,10 @@ in some documents; the drift is recorded in the
   at V1 and was never opened; no secret, server, production container, shared
   cluster or deployment was touched; H09 stays excluded and deferred;
   real-volume acceptance stays withheld; Level E is not started or opened.
-  Remote final CI evidence: P5_REMOTE_CI_PENDING; P4/PITR and all code/assets remote qualification run `51657387481` at `7ff5c2e` passed all five jobs on 2026-12-24.
+  Remote final CI evidence: Foundation run `51658848129` at `d774f82` passed
+  all five jobs on 2026-12-24 (documentation, frontend, security, backend,
+  migrations with V1–V13/outbox/workflow and PITR); P4/PITR qualification run
+  `51657387481` at `7ff5c2e` also passed all five jobs on 2026-12-24.
 - Production hardening preparation and disposable Standard/PITR validation P4
   landed locally on 2026-12-24 (prepared, not deployed): `deploy/` holds
   template-only nginx TLS/reverse-proxy, hardened systemd service/environment
