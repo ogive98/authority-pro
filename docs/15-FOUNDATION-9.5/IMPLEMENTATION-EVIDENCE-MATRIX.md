@@ -62,7 +62,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 152 passing across 21 files (local 2026-12-23, socle audit pass: two new tests, `chart-model` non-finite values and `login` lookalike return-URL prefix; 150 before that the same day, UI foundation lot: three-layer tokens, `app/ui/charts` chart model and `app-bar-chart` / `app-donut-chart` specs at 100%, overview chart assertions; 137 passing across 18 files, rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`, coverage unchanged; local rerun 2026-12-22, restoring the coverage gate without lowering thresholds: new `app.routes.spec.ts` route, guard, lazy-loader and title-key coverage plus DOM interaction and retry tests; CI run 51019274143 at `361271b` passed all five jobs on 2026-12-22; 124 passing across 17 files on 2026-12-21, adding the Level C P10 inert UI contribution projection tests: new `ui-contributions.spec.ts` and updated shell, inventory-service and overview specs; 113 passing across 16 files on 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 413 passing (local 2026-12-24, adding seven ADR-0006 spike tool tests: database selection, target classification, memory guard, output parsing, evidence validation accept/refuse and secret redaction; rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`; local 2026-12-21, adding eleven Level C P2 trust-anchor validator tests; 395 before that, adding twelve Level C P3 release-signing tool tests; 383 before that on 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
-| Documentation validation | 0 errors, 128 documents, 1656 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 129 documents, 1691 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; re-executed on the fixed copy `authority_pro_copy_rehearsal` 2026-12-16 (G3: L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle/reset/sessions, retention and integrity anchor/verify MATCH); main database unchanged at V1 and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, copy modes, `environment:verify` |
 | ADR-0006 spike (test-scoped, owner-gated, local only) | Option 1 (Spring Modulith 2.1.3 JDBC registry with spike-only `tenant_id`/RLS adapter): PASS rows 1–5, 11, 12; FAIL rows 6–10; option 2 (spike-owned explicit outbox): PASS all 12 rows (run `f89ac7af-7edf-4f48-892b-7214af01c209`, 2026-12-24); disposable `authority_pro_ld_spike` created and dropped by the guarded tool, main database unchanged at V1, other databases and protected containers unchanged | `npm run spike:adr0006` (test-scoped evidence only; not acceptance) |
 | Browser journeys (eleven, L08 item 13) | 11 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-11 (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky), every journey annotated by a DOM digest; re-executed on the fixed copy 2026-12-16 in G3 (`L07_UI_JOURNEYS_OK journeys=11 database=authority_pro_copy_rehearsal`); earlier two-journey runs on 2026-12-01 and 2026-12-03 remain recorded above; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
@@ -602,7 +602,7 @@ in some documents; the drift is recorded in the
   (`msiexec exit=0`); `node -v` v24.24.0 and `npm -v` 11.21.3 satisfy
   `engines.node >=24.24.0 <25`. Rerun under the new toolchain: root
   `npm ci --ignore-scripts` + `npm test` 406/406; `npm run check:docs` 0 errors
-  (128 documents, 1656 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
+  (129 documents, 1691 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
   lint, format:check, test:coverage (137 tests, 18 files; coverage unchanged
   92.55/84.64/99.53/94.46) and build green. No repository file changed. Remote
   verification: CI run 51061231633 at `78a9c09` passed all five jobs on
@@ -614,7 +614,7 @@ in some documents; the drift is recorded in the
   Node.js 24.24.0 / npm 11.21.3) and the ADR-0006 owner deferral (option C, no
   mechanism selected, no spike authorized, Level D not opened); the dated
   historical baselines are preserved. No test count changes; documentation
-  validation 0 errors (128 documents, 1656 links, 12 diagrams). Remote
+  validation 0 errors (129 documents, 1691 links, 12 diagrams). Remote
   verification: CI run 51262629279 at `06eb46d` passed all five jobs on
   2026-12-23.
 - U-04 audit retention activation dossier, prepared 2026-12-23 (documentation
@@ -690,7 +690,7 @@ in some documents; the drift is recorded in the
   verification: `npm run lint`, `npm run format:check`, `npm run test:coverage`
   (150 tests across 21 files; 100% on `app/ui/charts`; overall 93.08% / 85.15%
   / 99.56% / 94.84%) and `npm run build` green; root `npm test` 406/406 and
-  `npm run check:docs` 0 errors (128 documents, 1656 links, 12 diagrams).
+  `npm run check:docs` 0 errors (129 documents, 1691 links, 12 diagrams).
   Named limits: no rendered screenshot in light, dark or Arabic RTL, no
   contrast or zoom measurement, no browser journey; UI constitution remains
   browser-untested and the Button, Input, Table, Tenant selector, Navigation,
@@ -741,7 +741,7 @@ in some documents; the drift is recorded in the
   `npm run test:coverage` (152 tests across 21 files; 100% on
   `app/ui/charts`; overall 93.09% / 85.26% / 99.57% / 94.85%) and `npm run
   build` green; root `npm test` 406/406 and `npm run check:docs` 0 errors
-  (128 documents, 1656 links, 12 diagrams). Backend sources are unchanged; a
+  (129 documents, 1691 links, 12 diagrams). Backend sources are unchanged; a
   local `npm run check:backend` rerun attempt the same day hit two 5-second
   HTTP client timeouts in `HttpBoundaryTest` while the workstation was
   saturated by another project's build processes (about 70 MB free of 8 GB,
@@ -795,7 +795,7 @@ in some documents; the drift is recorded in the
   database, key, secret, ceremony, manifest, workflow or CI change beyond
   documentation; main database at V1; five roots, single edge and manifest
   `0.1.0` unchanged. Documentation only: no test count changes; local
-  documentation validation 0 errors (128 documents, 1656 links, 12 diagrams).
+  documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
   Remote verification: CI run 51526062946 at `2d0db4c` passed all five jobs on
   2026-12-24.
 - ADR-0006 spike executed, 2026-12-24 (test-scoped evidence only, no mechanism
@@ -817,9 +817,35 @@ in some documents; the drift is recorded in the
   selected, Level D stays OPEN at entry gate only with exit evidence NOT MET;
   nothing is kept in production paths; backend counts unchanged (405
   unit/architecture/contract and 8 packaged), root tool suite 413/413 (7 new
-  spike tool tests), local documentation validation 0 errors (128 documents,
-  1656 links, 12 diagrams). Remote verification: CI run 51569324070 at
+  spike tool tests), local documentation validation 0 errors (129 documents,
+  1691 links, 12 diagrams). Remote verification: CI run 51569324070 at
   `6a958de` passed all five jobs on 2026-12-24.
+- ADR-0006 option 2 selected and production-readiness programme authorized,
+  2026-12-24 (decision record; implementation NOT IMPLEMENTED): on the owner
+  instruction "fait tt apart le H09 pour passer a la production proproment"
+  with recorded answers (option 2 outbox explicite; valeurs du spike; préparer
+  sans déployer; Standard/PITR maintenant, volumes réels reportés), the dated
+  decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`
+  selects option 2 explicit transactional outbox (ADR-0006 ACCEPTED; option 1
+  PASS rows 1–5, 11, 12 / FAIL rows 6–10, option 2 PASS all 12 rows in run
+  `f89ac7af-7edf-4f48-892b-7214af01c209`; spike stays test-scoped evidence
+  only), decides the outbox/inbox contract §9 owner gates with production
+  parameters equal to the spike values (8 attempts, 1 s initial delay, 5 min
+  delay cap, 30 s lease, 1 h publication retention, 24 h inbox retention, 1 h
+  replay window, replay budget `MAX_ATTEMPTS × (replay_count + 1)`, explicit
+  allowlisted consumers, per-tenant/aggregate/consumer ordering, token
+  fencing, audited replay, retention guards, unchanged framework versions, no
+  new framework dependency) and authorizes production-readiness increments
+  P1–P5 (durable publication runtime; scheduler primitive, worker identity,
+  command idempotency and observability; COMMANDER and workflow runtime;
+  production hardening prepare-without-deploying with Standard/PITR designed
+  and validated on a disposable database and real-volume acceptance withheld;
+  Level D exit evidence and final review). H09 stays excluded and deferred; no
+  deployment or installation; main database stays at V1; exit evidence NOT
+  MET. Documentation only: no code, schema, migration, container, database,
+  secret or CI workflow change; backend counts unchanged (405
+  unit/architecture/contract and 8 packaged), root tool suite 413/413, local
+  documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
 - Any representative, database-backed or authenticated performance characteristic;
   the skeleton smoke covers probes and denials only.
 - Authenticated browser journeys in CI, or against a main or production-like

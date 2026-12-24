@@ -32,6 +32,18 @@ below (see the FND-15 note).
 becomes implemented; FND-15 stays `DOCUMENTÉ` / NOT IMPLEMENTED and the Level D
 rows below keep their status.
 
+**Dated update — 2026-12-24 (option 2 selected; production-readiness programme
+authorized):** the owner selected option 2 explicit transactional outbox for
+ADR-0006 (ACCEPTED; decision record
+`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`) and authorized
+production-readiness increments P1–P5 under the instruction "fait tt apart le
+H09 pour passer a la production proproment" (prepare without deploying;
+Standard/PITR designed and validated on a disposable database with
+real-volume acceptance withheld; H09 excluded). No capability row becomes
+implemented: FND-15 stays `DOCUMENTÉ` / NOT IMPLEMENTED with a selected
+mechanism and increment P1 authorized, and the Level D rows below keep their
+status.
+
 **Status vocabulary:** exactly one of `EXISTANT`, `DOCUMENTÉ`, `À CONCEVOIR` or
 `FUTUR`. A qualifier such as "bounded", "isolated" or "not implemented" belongs
 in Notes and never replaces the principal status.
@@ -74,7 +86,7 @@ today. A `FUTUR` module does not become authorized because it appears here.
 | FND-12 | Contract catalogue and test OpenAPI | F01 | Documentation | Runtime / contract owners | DOCUMENTÉ | [Contract catalogue](../15-FOUNDATION-9.5/phase-2/02-CONTRACT-CATALOGUE.md) | FND-02 | 13 contract minimums | Permission and audit fields required | B | Observed endpoint table predates later slices; verify before reuse |
 | FND-13 | Capability registry availability projection | F01 | Engine | Runtime + providers | À CONCEVOIR | [Module Runtime](../03-CORE/MODULE-RUNTIME.md) §12 | FND-08, FND-12 | Availability query | Discovery is not authorization | B | No live state, freshness or health implementation |
 | FND-14 | Command, query and event engine | F01 | Engine | Runtime / providers | DOCUMENTÉ | [Command/query/event contract](../03-CORE/COMMAND-QUERY-EVENT-ENGINE.md) | FND-12 | Typed envelopes | Permission and tenant context | C | NOT IMPLEMENTED |
-| FND-15 | Outbox, inbox and idempotency | F01 | Engine | Runtime | DOCUMENTÉ | [Outbox contract](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md); [ADR-0006](../adr/ADR-0006-outbox.md); [spike evidence record](../19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md) | FND-14 | One durable mechanism | Tenant-scoped; no platform bypass | C | NOT IMPLEMENTED; mechanism unselected; deferred 2026-12-22 (option C); Level D entry option A 2026-12-24: bounded ADR-0006 spike authorized and executed the same day as test-scoped evidence only (option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10; option 2 PASS all 12 rows; ADR-0006 stays PROPOSED, no mechanism selected) |
+| FND-15 | Outbox, inbox and idempotency | F01 | Engine | Runtime | DOCUMENTÉ | [Outbox contract](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md); [ADR-0006](../adr/ADR-0006-outbox.md); [spike evidence record](../19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md); [ADR-0006 decision record](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md) | FND-14 | One durable mechanism | Tenant-scoped; no platform bypass | C | NOT IMPLEMENTED; mechanism ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (ADR-0006 ACCEPTED); §9 owner gates decided with spike values; spike 2026-12-24 evidence only (option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10; option 2 PASS all 12 rows); production-readiness increment P1 authorized |
 | FND-16 | Durable workflow runtime | F03 | Engine | Runtime / future COMMANDER | DOCUMENTÉ | Outbox and module-runtime contracts | FND-15 | Workflow state contract | Tenant isolation; audit correlation | D | NOT IMPLEMENTED |
 | FND-17 | Universal Application Model and visual composition | F01 | Model | Runtime / UI | DOCUMENTÉ | Module Runtime §10; UAM proposals | FND-12 | UAM dialect | Single authority per fact | B | NOT IMPLEMENTED |
 | FND-18 | Configuration engine | F01 | Engine | Runtime / tenancy owner | DOCUMENTÉ | Configuration Engine document | FND-03 | Typed scoped configuration | No secrets in metadata | B | Environment-level only |
@@ -199,7 +211,7 @@ contract is insufficient. `FUTUR` means deferred.
 | authority.engine.lifecycle | Lifecycle Manager | F01 | Engine | Runtime | DOCUMENTÉ | Module Runtime §9 | FND-08 | Lifecycle contract | No silent deletion | C | No transitions |
 | authority.engine.commander | COMMANDER | F03 | Engine | Future COMMANDER | DOCUMENTÉ | Global §34–38 | FND-15, FND-16 | Workflow contract | Tenant/audit/permission | D | NOT IMPLEMENTED |
 | authority.engine.workflow-runtime | Durable Workflow Runtime | F03 | Engine | Runtime execution | DOCUMENTÉ | Outbox; Global §38 | FND-15 | Execution state | Tenant isolation | D | NOT IMPLEMENTED |
-| authority.engine.event-publication | Event Publication Infrastructure | F01 | Engine | Runtime | DOCUMENTÉ | Outbox; ADR-0006 | FND-15 | One mechanism | No competing log | D | Selection unresolved; ADR-0006 spike authorized and executed 2026-12-24 (test-scoped evidence only; option 1 fails rows 6–10, option 2 passes all 12; no mechanism selected) |
+| authority.engine.event-publication | Event Publication Infrastructure | F01 | Engine | Runtime | DOCUMENTÉ | Outbox; ADR-0006 | FND-15 | One mechanism | No competing log | D | Mechanism ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (ADR-0006 ACCEPTED; spike 2026-12-24 evidence only, option 1 fails rows 6–10, option 2 passes all 12); implementation NOT IMPLEMENTED (production-readiness increment P1 authorized) |
 | authority.engine.worker | Worker Infrastructure | F01 | Engine | Runtime | À CONCEVOIR | Outbox proposals | FND-15 | Worker lease/fence | No platform bypass | D | NOT IMPLEMENTED |
 | authority.engine.scheduler | Scheduler | F01 | Engine | Runtime | À CONCEVOIR | Outbox proposals | FND-15 | Schedule contract | Tenant-scoped | D | No duplicate scheduler |
 | authority.engine.rules | Rules Engine | F03 | Engine | Future rule owners | FUTUR | Global §33 | Business owners | Rule contract | No direct DB | G | Business rules stay in modules |

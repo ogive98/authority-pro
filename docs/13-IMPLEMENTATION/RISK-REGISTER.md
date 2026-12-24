@@ -88,6 +88,17 @@ per-risk dispositions live in the open risks register and the current status
 index `docs/15-FOUNDATION-9.5/CURRENT-STATE.md`. No risk is closed by this
 note.
 
+## Dated note — 2026-12-24
+
+The 2026-12-23 note is kept as history. On 2026-12-24 the owner selected
+option 2 explicit transactional outbox for ADR-0006 (ACCEPTED; decision record
+`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`) and authorized the
+production-readiness programme increments P1–P5 (H09 excluded; prepare without
+deploying; Standard/PITR designed and validated on a disposable database with
+real-volume acceptance withheld). Implementation is NOT IMPLEMENTED and no
+risk is closed by this note; the authoritative per-risk dispositions remain in
+the open risks register and CURRENT-STATE.
+
 ## Related
 
 - [Validation gates](VALIDATION-GATES.md)

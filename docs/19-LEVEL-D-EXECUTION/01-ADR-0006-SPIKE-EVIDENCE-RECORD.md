@@ -30,9 +30,16 @@ protected containers were verified unchanged (`otherDatabasesUnchanged: true`,
 `protectedContainersUnchanged: true`). No `backend/src/main` change, no V1–V10
 change, no manifest change and no CI workflow change.
 **Document validation status:** local documentation validation green after this
-record was added (0 errors, 128 documents, 1656 links, 12 diagrams, 413 tool
+record was added (0 errors, 129 documents, 1691 links, 12 diagrams, 413 tool
 tests). Remote verification: Foundation run 51569324070 at `6a958de` passed all
 five jobs on 2026-12-24 (confirmed with `gh run watch --exit-status`).
+**Dated follow-up — 2026-12-24 (option 2 selected):** the owner selected
+option 2 (explicit transactional outbox) in
+[`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](02-ADR-0006-DECISION-RECORD.md)
+and decided the outbox/inbox contract §9 gates with production parameters
+equal to the spike values; this record stays test-scoped evidence only (it is
+not acceptance), the retained test-only evidence stays test-only, the main
+database stays at V1 and H09 stays excluded and deferred.
 
 ## 1. Scope and fixed frame
 
@@ -369,6 +376,7 @@ environment variables and `mvnw -Dtest=Adr0006SpikeQualification test` in
 
 ## Related documents
 
+- [ADR-0006 decision record 2026-12-24](02-ADR-0006-DECISION-RECORD.md)
 - [Level D entry decision brief](00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
 - [ADR-0006 durable publication](../adr/ADR-0006-outbox.md)
 - [ADR-0031 COMMANDER runtime durable publication](../adr/ADR-0031-commander-runtime-durable-publication.md)

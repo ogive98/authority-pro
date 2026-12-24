@@ -70,9 +70,20 @@ opened and unchanged at V1): option 1 (Spring Modulith 2.1.3 JDBC event
 registry with a spike-only tenant_id/RLS adapter) passed rows 1–5, 11 and 12
 and failed rows 6–10, option 2 (spike-owned explicit outbox) passed all 12
 rows; evidence record
-`docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`. ADR-0006
-stays PROPOSED, no mechanism is selected, and Level D is open at entry gate
-only ("OPEN — ADR-0006 spike authorized"; exit evidence not met).
+`docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`. On the same
+day, under the owner instruction "fait tt apart le H09 pour passer a la
+production proproment" (answers: option 2 outbox explicite; valeurs du spike;
+préparer sans déployer; Standard/PITR maintenant, volumes réels reportés), the
+owner selected **option 2 explicit transactional outbox** in the dated decision
+record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`: ADR-0006
+becomes ACCEPTED, the outbox/inbox contract §9 owner gates are decided with
+production parameters equal to the spike values (8 attempts, 1 s initial
+delay, 5 min delay cap, 30 s lease, 1 h publication retention, 24 h inbox
+retention, 1 h replay window), and the production-readiness programme
+increments P1–P5 are authorized (H09 excluded; prepare without deploying;
+Standard/PITR designed and validated on a disposable database with real-volume
+acceptance withheld). Implementation is NOT IMPLEMENTED, the main database
+stays at V1, and Level D is in progress with exit evidence not met.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),

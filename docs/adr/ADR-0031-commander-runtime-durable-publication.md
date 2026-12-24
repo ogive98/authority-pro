@@ -178,12 +178,24 @@ increment needs its own explicit owner go.
   operational defaults; the worker technology, state store schema and misfire
   policy remain undecided and separately gated. **Dated note — 2026-12-24
   (spike executed):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET. All four open items remain open: no mechanism
-  is selected and ADR-0006 stays PROPOSED.
+  is selected and ADR-0006 stays PROPOSED. **Dated note — 2026-12-24 (option 2
+  selected):** the concrete mechanism open item is resolved — ADR-0006 is
+  ACCEPTED with **option 2 explicit transactional outbox**, owned by Runtime,
+  by the dated decision record
+  `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`; production
+  parameters and the outbox contract §9 gates are decided there and the
+  production-readiness programme increments P1–P5 are authorized (H09
+  excluded, prepare without deploying, Standard/PITR on a disposable database
+  with real-volume acceptance withheld). The remaining open items — worker
+  technology, state store schema and misfire policy — stay open and are
+  decided in increments P1/P2; implementation is NOT IMPLEMENTED, the main
+  database stays at V1 and no migration is applied to it.
 - **Not authorized by this record:** any implementation, schema, migration,
   deployment or second producer log.
 
 ## Related documents
 
+- [ADR-0006 decision record 2026-12-24](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)
 - [Outbox, Inbox and Idempotency](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
 - [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md)
 - [Platform ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md)

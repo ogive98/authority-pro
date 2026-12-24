@@ -9,7 +9,7 @@ named in §4 and the Level A closure is recorded the same day
 OPEN at entry gate only ("OPEN — ADR-0006 spike authorized"); ADR-0006 stays
 PROPOSED, no mechanism is selected, the spike is authorized and NOT executed,
 and the exit evidence stays NOT MET. **Dated update — 2026-12-24 (spike
-executed, no mechanism selected):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET.
+executed, no mechanism selected):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET. **Dated update — 2026-12-24 (option 2 selected; production-readiness programme authorized):** under the owner instruction "fait tt apart le H09 pour passer a la production proproment" (answers: option 2 outbox explicite; valeurs du spike; préparer sans déployer; Standard/PITR maintenant, volumes réels reportés), the owner selected option 2 explicit transactional outbox in [`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](02-ADR-0006-DECISION-RECORD.md): ADR-0006 becomes ACCEPTED (option 2), the outbox/inbox contract §9 gates are decided with production parameters equal to the spike values, Level D moves to the authorized production-readiness programme (increments P1–P5, H09 excluded, prepare without deploying, Standard/PITR designed and validated on a disposable database with real-volume acceptance withheld); implementation is NOT IMPLEMENTED and the exit evidence stays NOT MET.
 **Delivery status:** DOCUMENTATION ONLY. No code, dependency, pom change,
 schema file, migration, worker, scheduler, service identity, container,
 database, key, CI change or spike execution was performed for this brief or
@@ -17,14 +17,20 @@ for its decision record. **Dated update — 2026-12-24 (spike executed):** the
 authorized spike was then executed the same day as one separate isolated lot
 under the frame of §4; the execution and its retained test-only evidence are
 recorded in `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`.
+**Dated update — 2026-12-24 (option 2 selected):** the dated ADR-0006 decision
+record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md` is
+documentation only and authorizes increments P1–P5 without deploying or
+touching the main database (stays at V1).
 **Document validation status:** local documentation validation green after this
 brief was added (0 errors); the preparation commit `93212c2` was verified by
 Foundation run 51519534664 (all five jobs, 2026-12-24); the decision-record
 commit `2d0db4c` was verified by Foundation run 51526062946 (all five jobs,
 2026-12-24). Local documentation validation after the spike evidence record
-was added reports 0 errors (128 documents, 1656 links, 12 diagrams, 413 tool
+was added reports 0 errors (129 documents, 1691 links, 12 diagrams, 413 tool
 tests); the spike evidence-record commit `6a958de` was verified by Foundation
-run 51569324070 (all five jobs, 2026-12-24).
+run 51569324070 (all five jobs, 2026-12-24). Local documentation validation
+after the ADR-0006 decision record was added reports 0 errors (129 documents,
+1691 links, 12 diagrams, 413 tool tests).
 
 ## 1. Purpose
 
@@ -370,6 +376,18 @@ limits and all the limits listed above stay unchanged as named limits of the
 closure, of the Level D entry and of the authorized spike. The spike is
 authorized and not executed; no mechanism is selected.
 
+**Dated note — 2026-12-24 (option 2 selected, production-readiness programme
+authorized):** the ADR-0006, ordering, operational-settings and "no durable
+delivery" limits named above are superseded only in the respects recorded in
+`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`: option 2 explicit
+transactional outbox is selected (ADR-0006 ACCEPTED), the contract §9 gates
+and production parameters are decided, and increments P1–P5 of the
+production-readiness programme are authorized (H09 excluded; prepare without
+deploying; Standard/PITR designed and validated on a disposable database with
+real-volume acceptance withheld until a real archive exists). The main
+database stays at V1; no production code, schema or migration exists yet; the
+Level D exit evidence stays NOT MET.
+
 ## 6. What this brief does not authorize
 
 No code, dependency, pom change, schema file, migration, worker, scheduler,
@@ -406,8 +424,22 @@ named limits stay in force.
 This brief's decision record is unchanged and the spike adds no authorization
 beyond the lot of §4.
 
+**Dated note — 2026-12-24 (option 2 selected):** the owner then selected
+option 2 and authorized the production-readiness programme (H09 excluded) in
+`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`, with dated status
+propagated to ADR-0006 (ACCEPTED), ADR-0031 §11, the outbox dossier §4.3, the
+outbox/inbox contract (§2, §9), this brief, the spike evidence record, the
+decision register, the blueprint §23 and product rows, the capability and
+ownership matrices, `README.md`, `docs/README.md`,
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md` and
+`docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md`. Level D is in the
+authorized production-readiness programme with exit evidence NOT MET; H09
+stays excluded and deferred; the main database stays at V1.
+
 ## Related documents
 
+- [ADR-0006 decision record 2026-12-24](02-ADR-0006-DECISION-RECORD.md)
+- [ADR-0006 spike evidence record 2026-12-24](01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
 - `docs/16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md` (§23)
 - `docs/16-GLOBAL-PLATFORM-BLUEPRINT/SOURCES/GLOBAL-BLUEPRINT-2026-12-12.md` (§34–§38, §90)
 - `docs/16-GLOBAL-PLATFORM-BLUEPRINT/GLOBAL-CAPABILITY-STATUS-MATRIX.md` (FND-15, FND-16)

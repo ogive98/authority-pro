@@ -25,6 +25,20 @@ compensation/recovery) and the ADR-0006 selection record remain open.
 **Dated update — 2026-12-24 (spike executed):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET. The rows and gates
 below stay unchanged: the spike is evidence only and selects no authority.
 
+**Dated update — 2026-12-24 (option 2 selected; production-readiness programme
+authorized):** the owner selected option 2 explicit transactional outbox for
+ADR-0006 (ACCEPTED; decision record
+`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`): Runtime owns the
+single durable publication log, per-consumer delivery state, work schedule and
+dispatcher, with an explicit consumer inbox for local effects; no framework
+registry and no competing producer log. The production-readiness increments
+P1–P5 are authorized (H09 excluded; prepare without deploying; Standard/PITR
+designed and validated on a disposable database with real-volume acceptance
+withheld). The rows below record the selected mechanism; implementation is NOT
+IMPLEMENTED and the Level D ADRs for worker technology, state store schema,
+misfire policy, COMMANDER and workflow ownership, queue/worker and
+compensation/recovery remain to be recorded in their increments.
+
 **Scope:** Duplicate registries, metadata ownership, execution engines, workflow
 and scheduling responsibilities, event infrastructure, authorization
 mechanisms, AI model access, connector management, data ownership, lifecycle
@@ -56,7 +70,7 @@ Gateway, Integration and the UI platform.
 | Audit | Critical audit records, attempts, integrity, retention | Business payloads | `audit` root; V2/V9/V10; H08 |
 | Runtime | Compiled descriptors, technical inventory, validation, readiness; proposed dispatch/context | Business rules, installation | `runtime` root; L02/L06 |
 | Contracts | Versioned schemas, error model, envelopes | Storage | Manifest `0.1.0`; test OpenAPI; contract catalogue |
-| Durable work | Outbox, inbox, jobs, retries | Business effects | DEFERRED; ADR-0006 unresolved (owner deferral 2026-12-22, option C; spike executed 2026-12-24 as test-scoped evidence only, no mechanism selected) |
+| Durable work | Outbox, inbox, jobs, retries | Business effects | Runtime owns the selected explicit outbox/inbox; consumers own inbox effects | SELECTED 2026-12-24: ADR-0006 ACCEPTED option 2 explicit transactional outbox (decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`); implementation NOT IMPLEMENTED (increment P1 authorized) |
 | Configuration | Typed scoped configuration and entitlements | Secret storage | PARTIAL: environment only |
 | Operations | Health, logs, metrics, diagnostics, recovery | Application data | PARTIAL: local tooling, health, backup demo |
 | Frontend | Session state, scope, inventory/audit read models, route composition | Permissions or business rules | Angular `core/*`, `features/*` |
@@ -86,7 +100,7 @@ consumer cannot independently implement the same responsibility.
 | Contract schema and compatibility | Contract owners; Runtime indexes | All consumers | Manifest `0.1.0`; contract catalogue | High: UCC could become a second contract engine |
 | Configuration and feature state | Runtime / tenancy owner for values; Access for authorization | UI, modules | Environment-level only | High: feature flag could be treated as permission |
 | Entitlement and license | Future Licensing | Runtime, marketplace, UI | Target only | High: entitlement could bypass Access |
-| Durable event publication | Runtime, one selected mechanism | COMMANDER, consumers, Integration | ADR-0006 unresolved; deferred 2026-12-22 (option C); spike executed 2026-12-24, no mechanism selected | High: COMMANDER, outbox and event bridge could each publish |
+| Durable event publication | Runtime, one selected mechanism | COMMANDER, consumers, Integration | ADR-0006 ACCEPTED 2026-12-24 — option 2 explicit transactional outbox owned by Runtime (decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`); implementation NOT IMPLEMENTED (increment P1 authorized) | High: COMMANDER, outbox and event bridge could each publish |
 | Workflow definitions and orchestration | COMMANDER (future) | UI, agents, marketplace | Target only | High: Workflow Runtime/Scheduler could become a second COMMANDER |
 | Generic worker and scheduler primitives | Runtime (future) | COMMANDER, jobs | Target only | High: duplicate scheduling stores |
 | Business rules | Owning business module (future) | COMMANDER, AI, UI | No business module | High: a generic Rules Engine could absorb domain rules |

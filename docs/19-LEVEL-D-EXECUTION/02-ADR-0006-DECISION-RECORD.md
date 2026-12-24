@@ -1,0 +1,226 @@
+# ADR-0006 — durable publication mechanism decision record (owner decision, 2026-12-24)
+
+**Decision status:** OWNER DECISION RECORDED 2026-12-24 — ADR-0006 option 2
+(Explicit transactional outbox with a polling dispatcher, owned by Runtime) is
+selected as the single durable internal event publication mechanism, and the
+owner gates of §9 of the outbox/inbox contract are decided for production with
+the spike values. Recorded under the owner instruction "fait tt apart le H09
+pour passer a la production proproment" and four owner answers: option 2
+outbox explicite; paramètres de production = valeurs du spike; préparer sans
+déployer; Standard/PITR maintenant, volumes réels reportés. This record is the
+separate dated ADR-0006 decision record required after the spike; the
+2026-12-22 option C deferral and the 2026-12-24 "no mechanism selected" state
+are superseded for the selection only. H09 stays excluded and deferred.
+**Delivery status:** DOCUMENTATION ONLY. This record adds no code, schema,
+migration, dependency, worker, scheduler, service identity, container,
+database action, secret, deployment, installation or CI change. The
+production-readiness programme is authorized to proceed in bounded increments
+(§5); the main database stays at V1; no production deployment or installation
+is authorized or performed by this record.
+**Document validation status:** local documentation validation reported 0
+errors after this record was added (129 documents, 1691 links, 12
+diagrams, 413 tool tests); local validation only at the time of writing. The
+verification commit of this record records the confirmed remote run.
+
+## 1. Owner instruction and recorded answers
+
+Owner instruction, 2026-12-24: "fait tt apart le H09 pour passer a la
+production proproment" (do everything except H09 to move to production
+properly).
+
+The owner then answered four framing questions for the programme:
+
+| Question | Owner answer |
+|---|---|
+| ADR-0006 durability mechanism | "Option 2 — outbox explicite (Recommended)" |
+| Production parameters | "Valeurs du spike (Recommended)" |
+| Deployment extent | "Préparer sans déployer (Recommended)" |
+| Real-volume acceptance and Standard/PITR | "Standard/PITR maintenant, volumes réels reportés (Recommended)" |
+
+Fixed exclusions carried unchanged: H09 (off-site host-loss recovery drill and
+the BKP-01 production signing key) is excluded from the programme and stays
+deferred under the closure decision brief D1; the main database `authority_pro`
+is never opened, migrated or touched by this record and stays at V1; no real
+deployment or installation on any server is authorized ("préparer sans
+déployer"); no other project container or database is touched; no secret is
+materialized or printed.
+
+## 2. Selected mechanism — ADR-0006 option 2
+
+Evidence basis: the bounded ADR-0006 spike executed 2026-12-24 as one isolated
+run (`f89ac7af-7edf-4f48-892b-7214af01c209`, marker
+`ld-spike-f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database
+`authority_pro_ld_spike`, recorded in
+[the spike evidence record](01-ADR-0006-SPIKE-EVIDENCE-RECORD.md). Option 1
+(Spring Modulith 2.1.3 JDBC event publication registry with a spike-only
+`tenant_id`/RLS adapter) passed rows 1–5, 11 and 12 and failed rows 6–10
+(stock global `event_publication` without tenant column, RLS or scheduler
+metadata; no claim, lease, token or fencing; no backoff, attempt cap, parked
+state or audited replay; no aggregate identity or sequence; no `PARKED` state,
+inbox-retention guard or replay audit). Option 2 (explicit transactional
+outbox owned by the application) passed all twelve rows of the dossier §5
+matrix, with no framework dependency.
+
+Owner decision: **option 2** is accepted. This is the single durable
+publication mechanism. Consequences:
+
+- Runtime owns the outbox publication log, per-consumer delivery state, the
+  per-tenant work schedule, the dispatcher/worker claim protocol, retention,
+  park and audited replay, as defined by ADR-0031 and the outbox contract.
+- A Spring Modulith durable event publication registry is not used on any
+  production event path; a custom outbox and a framework registry are never
+  run together for one event path. The test-scope spike evidence
+  (`com.authoritypro.spike`, spike-only V11–V12 migrations under
+  `backend/src/test/resources/db/spike/`, `spring-modulith-events-jdbc` 2.1.3
+  in test scope only with its build hygiene) stays test-only historical
+  evidence; the packaged-artifact forbidden-library guard (`PackagedSkeletonIT`)
+  remains unchanged.
+- The consumer inbox is a deduplication receipt protecting local database
+  effects in the same transaction; it is not a second producer durability
+  store.
+- Delivery remains **at least once**; inbox deduplication makes a defined
+  transactional database effect occur once within its retained deduplication
+  scope. No exactly-once transport or external-effect guarantee is claimed.
+- [ADR-0006](../adr/ADR-0006-outbox.md) becomes **ACCEPTED (option 2)**
+  by this dated owner decision record; the implementation status stays NOT
+  IMPLEMENTED until the code and migrations of increment P1 land.
+
+## 3. Production parameters approved
+
+The owner selected the spike values as the production baseline:
+
+| Parameter | Value |
+|---|---|
+| Maximum attempts per budget | 8 |
+| Initial retry delay | 1 s |
+| Retry delay cap | 5 min |
+| Backoff | Bounded exponential backoff with jitter |
+| Lease | 30 s, tied to the handler deadline |
+| Publication retention | 1 h |
+| Inbox retention | 24 h |
+| Replay window | 1 h |
+| Replay budget | `MAX_ATTEMPTS × (replay_count + 1)` (8, then 16, 24, …) |
+
+Rules attached to the values: a deterministic contract error parks immediately;
+transient failure exhaustion parks at the current attempt budget; a parked
+delivery retains event identity and attempt history; replay is an authorized,
+audited action that raises the budget without resetting attempts; the retention
+sweep deletes only completed deliveries and orphans, never pending or parked
+deliveries; the retention guards refuse inverted windows (inbox retention must
+stay strictly greater than the replay window; publication retention must not
+outrun inbox retention). Backup and restore preserve event IDs, recovery state
+and inbox receipts.
+
+These are production baseline settings approved by the owner; load and
+real-volume sizing stays subject to the withheld real-volume acceptance (§6)
+and may be tuned only by a later dated decision.
+
+## 4. Owner gates of outbox/inbox contract §9 — decided
+
+| Gate | Decision (2026-12-24) |
+|---|---|
+| Durability ADR | ADR-0006 ACCEPTED, option 2 explicit transactional outbox; one mechanism, no competing producer log; consumer inbox as dedupe receipt only |
+| Framework versions | Unchanged pinned stack: PostgreSQL 16.16, Spring Boot 4.1.4, Spring JDBC 7.0.12, Flyway 12.4.0, Java 21.0.13+9-LTS; Spring Modulith API 2.1.3 stays as the existing modular architecture, not as a durable publication registry; the selected mechanism adds no framework dependency |
+| Service/scheduler authority | Non-owner, non-superuser, `NOBYPASSRLS` `authority_pro_runtime` role processes one authorized tenant per fresh transaction; the scheduler enumerates only minimal approved work-scheduling metadata (`tenant_id`, `next_due_at`) through the tenant-safe work schedule; no `app.platform_scope`, no owner or global payload scan; the worker technology and concrete worker identity are decided in increment P2, the §9 gate stays open until then |
+| Consumer authorization | Explicit allowlisted consumer identity bound to its event contract/version; deliveries exist only for registered consumers; each consumer runs under its own current tenant scope and permissions, never under historical actor rights; it validates schema, tenant, destination and aggregate identity before installing database context; independent per-consumer completion; runtime self-registration is not allowed; adding a consumer needs an approved change with explicit starting-position/replay policy |
+| Per-stream ordering | Per tenant, aggregate type/id and consumer, using a monotonic aggregate sequence assigned in the producer transaction; a later sequence never overtakes an unresolved earlier delivery; a parked head blocks only its own stream; no global order across aggregates, tenants or consumers |
+| Lease/deadline budgets | 30 s lease matching the handler deadline; one active lease token per delivery; conditional completion/retry on the token (fencing) so a stale worker cannot acknowledge reclaimed work; expiry makes pending work recoverable; claim transactions stay short and hold no lock during slow work; lease renewal/fencing is required for any handler that may exceed the lease |
+| Retry thresholds | 8 attempts, 1 s initial delay, 5 min cap, bounded exponential backoff with jitter; deterministic errors park immediately; exhausted deliveries park durably; audited replay raises the budget without resetting attempt history; no indefinite silent retry |
+| Retention/replay windows | Publication retention 1 h, inbox retention 24 h, replay window 1 h; guards refuse inverted windows; sweep deletes only completed deliveries/orphans; upgrade and restore preserve IDs and recovery state; inbox dedupe covers the full allowed replay and restore redelivery window |
+| Implementation increment | The production-readiness programme increments of §5 are authorized (H09 excluded); increment P1 (durable publication runtime) starts next; the main database stays at V1 and any database execution happens only on disposable, guarded databases until a separate X-01 reopening decision |
+
+Remaining §9 acceptance items are unchanged and must be met by increment P1
+evidence before any capability claim: reproducible crash/race tests on the
+production code, complete role/table/policy design, bounded retry/retention
+proven on the production schema, safe operational recovery, fair scheduling,
+truthful at-least-once documentation, and no competing producer log.
+
+## 5. Authorized programme increments (H09 excluded)
+
+The production-readiness programme is authorized in bounded increments, each
+with its own dated execution record, local verification, commit, push and
+confirmed remote CI:
+
+- **P1 — durable publication runtime:** production schema migration V11+ on
+  disposable databases only (publication, per-consumer delivery, inbox receipt,
+  replay audit, per-tenant work schedule), non-null tenant keys, forced RLS,
+  least-privilege runtime grants; producer API committing state, audit and
+  publication intent in one transaction; consumer inbox API committing receipt
+  and effects in one transaction; dispatcher with head-of-stream claiming,
+  lease/token fencing, backoff/jitter, parking, audited replay and retention
+  sweep with guards; tests covering the spike matrix on production code
+  (failure injection across commit boundaries, crash recovery, duplicate-effect
+  prevention, exactly-one-producer architecture test, concurrent claims, stale
+  completion, ordering, tenant isolation, permissions, audit correlation) and a
+  guarded disposable-database qualification.
+- **P2 — scheduler primitive, worker identity, command idempotency and
+  observability:** per-tenant scheduler contract and misfire policy decision,
+  worker/service identity, bounded command idempotency primitive (§7 of the
+  contract), metrics/alert coverage for pending age, lag, parked count, lease
+  reclaim and duplicate hits.
+- **P3 — COMMANDER and workflow runtime:** the remaining Level D design
+  decisions and implementation under ADR-0031 (workflow ownership, versioning,
+  persistence, controlled orchestration, suspend/resume, compensation,
+  simulation, monitoring, recovery), built on the selected outbox and inbox.
+- **P4 — production hardening (prepare without deploying):** production
+  profile, TLS/reverse-proxy configuration, secret handling, backup/restore
+  operation and deployment gates/runbooks; Standard/PITR design and disposable
+  database validation of WAL archiving and point-in-time recovery; no real
+  deployment, installation or production activation.
+- **P5 — Level D exit evidence and final review:** exit evidence against the
+  Level D criteria, final audit, green remote CI and release record. Exit
+  evidence stays NOT MET until P5 is recorded.
+
+No increment changes the five Modulith roots, the single approved
+`access -> audit::attempt-admission` edge, the permission catalogue, audit
+guarantees, tenant isolation, manifest `0.1.0` or the packaged forbidden-library
+guard.
+
+## 6. Recorded limits of this decision
+
+- **H09 excluded:** the off-site host-loss recovery drill, production signing
+  key and full disaster-recovery rehearsal stay deferred and required before
+  any production opening; this record neither executes nor waives H09.
+- **Prepare without deploying:** deployment remains NOT APPROVED, NOT
+  IMPLEMENTED and NOT VERIFIED; no server, production environment or main
+  database is touched.
+- **Standard/PITR:** the Standard/PITR design and its disposable-database
+  validation are authorized now; real-volume acceptance (archive age, restore
+  time and signature checks against a real operational archive) stays withheld
+  until a real archive exists, as recorded in the closure decision brief D2;
+  the Standard tier RPO/RTO stays conditional under ADR-0016.
+- **Not acceptance:** the spike evidence does not become acceptance by this
+  record; acceptance requires the P1 production-code tests and qualification.
+- **Main database:** stays at V1 under ADR-0015 and the
+  `MAIN_DATABASE_NOT_QUALIFIED` guard; reopening requires the five recorded
+  preconditions and a separate owner decision.
+- **Foundation remains bounded:** "production-ready preparation" is not a
+  production opening; Level D exit evidence stays NOT MET and the named limits
+  of Levels A–C stay unchanged.
+
+## 7. Records updated by this decision
+
+ADR-0006 becomes ACCEPTED (option 2); the outbox/inbox contract and the
+decision dossier record the mechanism and §9 gates; ADR-0031 §11 records the
+mechanism as resolved with worker technology, state store schema and misfire
+policy still open; the decision register, the blueprint §23 and product rows,
+the capability and ownership matrices, the Level D entry brief, the spike
+evidence record, `README.md`, `docs/README.md`,
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md` and
+`docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md` carry dated updates.
+
+## Related documents
+
+- [Architecture Decision Record 0006 — Durable internal event publication](../adr/ADR-0006-outbox.md)
+- [Architecture Decision Record 0031 — COMMANDER, Runtime and durable publication](../adr/ADR-0031-commander-runtime-durable-publication.md)
+- [Outbox, inbox and idempotency contract](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
+- [Outbox decision dossier](../03-CORE/OUTBOX-DECISION-DOSSIER.md)
+- [ADR-0006 spike evidence record](01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
+- [Level D entry decision brief](00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
+- [Closure decision brief](../15-FOUNDATION-9.5/CLOSURE-DECISION-BRIEF.md)
+- [Current state](../15-FOUNDATION-9.5/CURRENT-STATE.md)
+- [Implementation evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md)
+- [ADR-0003 — Tenant-scoped transaction context](../adr/ADR-0003-multi-tenancy.md)
+- [ADR-0007 — Schema migrations](../adr/ADR-0007-flyway.md)
+- [ADR-0015 — Main database level](../adr/ADR-0015-main-database-level.md)
+- [ADR-0016 — Backup and recovery targets](../adr/ADR-0016-backup-recovery-targets.md)

@@ -62,8 +62,8 @@ and deployment gates remain open.
 - [Thunder Control](03-CORE/THUNDER-CONTROL.md)
 - [Module runtime](03-CORE/MODULE-RUNTIME.md)
 - [Command/query/event contracts](03-CORE/COMMAND-QUERY-EVENT-ENGINE.md)
-- [Outbox/inbox/idempotency](03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
-- [ADR-0006 durable publication decision dossier — prepared 2026-12-22, deferred 2026-12-22 (option C), no mechanism selected](03-CORE/OUTBOX-DECISION-DOSSIER.md)
+- [Outbox/inbox/idempotency — accepted 2026-12-24, not implemented](03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
+- [ADR-0006 durable publication decision dossier — prepared 2026-12-22, option 2 selected 2026-12-24](03-CORE/OUTBOX-DECISION-DOSSIER.md)
 - [Configuration](03-CORE/CONFIGURATION-ENGINE.md)
 - [Identity and access](04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md)
 - [Audit](04-PLATFORM-ENGINES/AUDIT-ENGINE.md)
@@ -198,7 +198,7 @@ decision brief), its ten named limits unchanged.
 - [Level C contract design](18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
 - [Level C exit decision brief — owner decision recorded 2026-12-22](18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md)
 
-## Level D — execution and COMMANDER (open at entry gate; ADR-0006 spike executed, no mechanism selected)
+## Level D — execution and COMMANDER (in progress — ADR-0006 option 2 selected 2026-12-24; production-readiness programme authorized, H09 excluded)
 
 Prepared 2026-12-24 (documentation only, no code): a Level D entry decision
 brief restates the blueprint §23 entry conditions ("C approved; ADR-0006
@@ -216,12 +216,22 @@ event publication) passed rows 1–5, 11 and 12 and failed rows 6–10; option 2
 (spike-owned explicit outbox) passed all 12 rows; the disposable database was
 created and dropped by the guarded tool, the main database was never opened
 and stayed at V1, and the retained test-only evidence is listed in the record.
-ADR-0006 stays PROPOSED, no mechanism is selected, Level D is open at entry
-gate only ("OPEN — ADR-0006 spike authorized"), the exit evidence is not met,
-and every later Level D increment requires its own explicit owner go.
+On the same day, under the owner instruction "fait tt apart le H09 pour passer
+a la production proproment" (answers: option 2 outbox explicite; valeurs du
+spike; préparer sans déployer; Standard/PITR maintenant, volumes réels
+reportés), the owner selected option 2 in the dated decision record: ADR-0006
+becomes ACCEPTED, the outbox/inbox contract §9 owner gates are decided with
+production parameters equal to the spike values (8 attempts, 1 s initial
+delay, 5 min cap, 30 s lease, 1 h publication retention, 24 h inbox retention,
+1 h replay window), and the production-readiness programme increments P1–P5
+are authorized (H09 excluded; prepare without deploying; Standard/PITR
+designed and validated on a disposable database with real-volume acceptance
+withheld). Implementation is NOT IMPLEMENTED; the main database stays at V1;
+Level D is in progress with exit evidence NOT MET.
 
 - [Level D entry decision brief — owner decision recorded 2026-12-24 (option A)](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
-- [ADR-0006 spike evidence record — executed 2026-12-24, no mechanism selected](19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
+- [ADR-0006 spike evidence record — executed 2026-12-24](19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
+- [ADR-0006 decision record — option 2 selected 2026-12-24, production programme authorized](19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)
 
 ## Templates and fixtures
 
@@ -240,7 +250,7 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0003 — Approved shared RLS strategy; policies proposed](adr/ADR-0003-multi-tenancy.md)
 - [0004 — Approved monorepo](adr/ADR-0004-monorepo.md)
 - [0005 — Approved session/provisioning orientations; details proposed](adr/ADR-0005-sessions.md)
-- [0006 — Proposed durable-publication selection](adr/ADR-0006-outbox.md)
+- [0006 — Accepted durable-publication selection: option 2 explicit transactional outbox](adr/ADR-0006-outbox.md)
 - [0007 — Proposed Flyway migrations](adr/ADR-0007-flyway.md)
 - [0008 — Approved first-party execution; tooling proposed](adr/ADR-0008-plugin-runtime.md)
 - [0009 — Proposed scripting boundary](adr/ADR-0009-script-engine.md)

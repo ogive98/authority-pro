@@ -38,7 +38,8 @@ the same package, with its evidence link and date.
 | Observability (T2) | DECIDED 2026-12-01 (owner tranche): loopback-only Prometheus scrape | IMPLEMENTED | TESTED locally (204 unit tests; rules-to-scrape consistency) | [Observability gate](phase-3/01-OBSERVABILITY-GATE.md) |
 | API contract (T10) | DECIDED 2026-12-01 (owner tranche): committed /api/v1 contract with a mechanical drift gate | IMPLEMENTED (10 operations) | TESTED locally; the generated document is compared at build time and any added, moved or removed path or method fails | Phase 2 OpenAPI file |
 | CI hardening | DECIDED and DELIVERED under DEC-007 ([ADR-0017](../adr/ADR-0017-ci-security-gates.md)): frontend, security and migrations jobs, pinned actions, Dependabot, scans, SBOM, disposable migration qualification | DELIVERED | Five jobs green remotely at `058bedd` (run 47509419764, 2026-12-05, V1–V10) | `foundation.yml`, `dependabot.yml`, `.github/security/trivyignore` |
-| Production deployment | NOT APPROVED | NOT IMPLEMENTED | NOT VERIFIED | Skeleton properties |
+| Level D — durable publication and COMMANDER | IN PROGRESS 2026-12-24 under the owner instruction "fait tt apart le H09 pour passer a la production proproment" (H09 excluded; prepare without deploying): ADR-0006 ACCEPTED option 2 explicit transactional outbox; outbox/inbox contract §9 owner gates decided with production parameters equal to the spike values; increments P1–P5 authorized | NOT IMPLEMENTED (increment P1 authorized next; spike remains test-scoped evidence only) | NOT VERIFIED (no production code, schema, migration or qualification exists yet; main database at V1; exit evidence NOT MET) | [ADR-0006 decision record](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md); [spike evidence record](../19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md) |
+| Production deployment | NOT APPROVED (preparation programme authorized 2026-12-24 excluding H09, "préparer sans déployer": code, configuration, gates and runbooks only; Standard/PITR designed and validated on a disposable database now, real-volume acceptance withheld; no deployment or installation authorized) | NOT IMPLEMENTED | NOT VERIFIED | ADR-0006 decision record; Skeleton properties |
 | Backup / restore | TARGETS DECIDED (ADR-0016, two tiers) | DEMO EXECUTED (2026-12-03; re-run 2026-12-07 with a version-3 manifest and `audit` block, restore 453 ms); FIRST MAIN ARCHIVE EXECUTED (2026-12-07: 16,273-byte V1 archive, local restore 232 ms); OFF-SITE COPY VERIFIED (external `D:\AUTHORITY-BACKUPS`, archive SHA-256 equal, restored from the copy four times at 312, 223, 252 and 333 ms); ESCROW FIRST RECOVERY TEST PASSED (ADR-0028: sealed off-site envelope, 393 ms from the copy) | Same-cluster V1 drill passed; off-site copy verified; host-loss protocol prepared and readiness re-checked read-only 2026-12-11 (local pair hashes equal to the 2026-12-07 values, external medium absent, fresh <24 h backup prerequisite for an RPO pass), drill NOT EXECUTED; H09 [dossier](phase-8/02-H09-MAIN-OFFSITE-RECOVERY-DOSSIER.md) DECIDED 2026-12-12 (A×6: bounded mechanics, main V1 only, condition 3 unmet) with exact gated commands; drill key generated outside the repository and its public key pinned 2026-12-12 (keyId `b47869c4…`, sign/verify exercised, tampered manifest refused), **EXECUTION DEFERRED 2026-12-12 by owner** — no machine-B restore, no negative run, no Lite acceptance; **H09 formally RE-SCOPED 2026-12-16 by owner** (closure brief D1 option B: deferred until deployment or hosting, residual risk accepted, the deployment gate carries the drill) | ADR-0016; ADR-0028; tool tests; restore drill evidence; backup evidence |
 | Performance baseline | NO SLO SET | IMPLEMENTED (skeleton smoke) | MEASURED locally 2026-12-01 (p50/p95/p99); database and authenticated scope NOT MEASURED | [Performance baseline](phase-10/00-PERFORMANCE-BASELINE.md) |
 
@@ -284,7 +285,7 @@ the same package, with its evidence link and date.
   install were executed on 2026-12-08 after the extractor was pinned to the System32
   bsdtar (`tmp/dev-up-live/exercise-2026-12-08.json`, ignored); a true interactive
   Ctrl+C remains the one unexercised stop path.
-- Documentation checks pass with 0 errors: 128 documents, 1656 links, 12 diagrams, plus
+- Documentation checks pass with 0 errors: 129 documents, 1691 links, 12 diagrams, plus
   413 tool tests.
 - Observability exposure is decided and tested (2026-12-01, tranche T2): the
   Prometheus endpoint is exposed read-only behind the closed chain and readable only
@@ -616,7 +617,7 @@ approval) could change the main database level. Recorded in the revisit brief
 §7, the X-01 table row above, the open-risks register, the decision register
 and the evidence matrix. Documentation only: no code, schema, migration,
 container, database, backup, restore or drop action; no test count changes;
-documentation validation 0 errors (128 documents, 1656 links, 12 diagrams).
+documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
 Remote verification: Foundation run 51278347406 at `9d8e0a5` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
@@ -672,7 +673,7 @@ and schema state), the gaps, the candidate mechanisms, the spike protocol
 outline and the options open to the owner. No mechanism is selected, ADR-0006
 stays PROPOSED, no spike is authorized and Level D is not opened;
 documentation only, no test count changes and local documentation validation
-0 errors (128 documents, 1656 links, 12 diagrams).
+0 errors (129 documents, 1691 links, 12 diagrams).
 
 **ADR-0006 durable publication mechanism — owner decision 2026-12-22 (option
 C, defer):** the owner decided option C of the dossier §4.2: ADR-0006 stays
@@ -687,7 +688,7 @@ inputs remain the reference for a later decision; re-examination is required
 before any durable publication work. Recorded in ADR-0006, the dossier §4.3,
 the decision register, the outbox contract and the evidence matrix.
 Documentation only: no test count changes; local documentation validation
-0 errors (128 documents, 1656 links, 12 diagrams). Remote verification:
+0 errors (129 documents, 1691 links, 12 diagrams). Remote verification:
 Foundation run 51066147621 at `da96ce0` passed all five jobs on 2026-12-22
 (confirmed with `gh run watch --exit-status`).
 
@@ -748,7 +749,7 @@ files green with coverage 92.55% statements, 84.64% branches, 99.53% functions
 and 94.46% lines; `npm run lint`, `npm run format:check` and `npm run build`
 green. No product code, route, permission, manifest, schema, migration,
 dependency or backend count changed; documentation validation remains 0 errors
-(128 documents, 1656 links, 12 diagrams). Remote verification: Foundation run
+(129 documents, 1691 links, 12 diagrams). Remote verification: Foundation run
 51019274143 at `361271b` passed all five jobs on 2026-12-22 (confirmed with
 `gh run watch --exit-status`), including the frontend job's coverage gate and
 build.
@@ -774,7 +775,7 @@ manifest, container, database or deployment change; the main database stays at
 V1; local Node stays 24.19.0 and the PostgreSQL container upgrade remains
 pending a separate owner go (both resolved later on 2026-12-22 by the local
 environment and Node toolchain upgrades recorded below); documentation
-validation 0 errors (128 documents, 1656 links, 12 diagrams, 413 tool tests).
+validation 0 errors (129 documents, 1691 links, 12 diagrams, 413 tool tests).
 
 **Local environment upgrade — executed 2026-12-22 (owner-authorized bounded
 tranche):** the local `authority-pro-postgres` container was re-created on the
@@ -801,7 +802,7 @@ read-only check confirmed the main database `authority_pro` still holds only
 Flyway V1 (`tenancy foundation`) and its four empty technical tables
 (`counts=0/0/0/0`); no migration ran and `migrate-main`/`recover-main` were not
 replayed. Root tool suite 406/406 green; documentation validation 0 errors
-(128 documents, 1656 links, 12 diagrams). Named limit carried at that point:
+(129 documents, 1691 links, 12 diagrams). Named limit carried at that point:
 local Node remained 24.19.0 below the pinned `engines` `>=24.24.0 <25`;
 resolved the same day by the local Node toolchain upgrade recorded below.
 Remote verification: Foundation run 51052070837
@@ -825,7 +826,7 @@ outside the pinned `>=24.24.0 <25`, and does not list 24.24.0. Verification
 from the agent shell under Node v24.24.0 / npm 11.21.3: `C:\Program
 Files\nodejs\node.exe` reports v24.24.0 and npm 11.21.3, `engines.node`
 satisfied; root `npm ci --ignore-scripts` and `npm test` 406/406 green;
-`npm run check:docs` 0 errors (128 documents, 1656 links, 12 diagrams);
+`npm run check:docs` 0 errors (129 documents, 1691 links, 12 diagrams);
 frontend `npm ci --ignore-scripts`, `npm run lint`, `npm run format:check`,
 `npm run test:coverage` (137 tests across 18 files; coverage 92.55%
 statements, 84.64% branches, 99.53% functions, 94.46% lines, thresholds
@@ -846,7 +847,7 @@ row 14 of `MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO` and §13 of
 of ADR-0006 (option C, no mechanism selected, no spike authorized, Level D not
 opened). No code, dependency, schema, migration, manifest, container, database
 or deployment change; no test count changes; the main database stays at V1;
-documentation validation 0 errors (128 documents, 1656 links, 12 diagrams).
+documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
 Remote verification: Foundation run 51262629279 at `06eb46d` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
@@ -866,7 +867,7 @@ main database stays at V1 (no audit schema applied) and option C conflicts
 with the current no-worker/no-scheduler deferrals. No code, dependency,
 schema, migration, scheduler, service identity, container, database, backup or
 retention action; ADR-0018/0015/0022/0023/0024 unchanged; no test count
-changes; documentation validation 0 errors (128 documents, 1656 links, 12 diagrams).
+changes; documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
 Remote verification: Foundation run 51268277669 at `1c85d36` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
@@ -888,7 +889,7 @@ Recorded in the dossier section 4.1, the ADR-0018 addendum, the decision
 register, the open-risks register and the evidence matrix. Documentation
 only: no code, schema, migration, scheduler, container, database, backup or
 retention action; no test count changes; the main database stays at V1;
-documentation validation 0 errors (128 documents, 1656 links, 12 diagrams).
+documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
 Remote verification: Foundation run 51271244227 at `28e3b53` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
@@ -902,7 +903,7 @@ retention hook of the Phase 2 database ownership map (marked as the
 decided/decisions rows of the decision register. Dated baselines and
 historical observations are annotated, not rewritten. No code, schema,
 migration, container, database or retention action; no test count changes;
-documentation validation 0 errors (128 documents, 1656 links, 12 diagrams).
+documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
 Remote verification: Foundation run 51274729957 at `9be30e8` passed all five
 jobs on 2026-12-23 (confirmed with `gh run watch --exit-status`).
 
@@ -1009,7 +1010,7 @@ stays at V1. Local verification: frontend `npm run lint`, `npm run
 format:check`, `npm run test:coverage` (152 tests across 21 files; 100% on
 `app/ui/charts`; overall 93.09% / 85.26% / 99.57% / 94.85%, thresholds
 unchanged) and `npm run build` green; root `npm test` 406/406 and `npm run
-check:docs` 0 errors (128 documents, 1656 links, 12 diagrams). Backend sources
+check:docs` 0 errors (129 documents, 1691 links, 12 diagrams). Backend sources
 are unchanged: a local `npm run check:backend` rerun attempt the same day hit
 two 5-second HTTP client timeouts in `HttpBoundaryTest`
 (`nonGetMethodsCannotUseProbeAllowlist` HEAD case and
@@ -1049,7 +1050,7 @@ no spike is authorized and no Level D design, code, dependency, schema,
 migration, container or database action exists. Recorded in `docs/README.md`,
 the blueprint §23 narrative, the decision register, the outbox dossier §4.3 and
 ADR-0006. Documentation only: no test count changes; local documentation
-validation 0 errors (128 documents, 1656 links, 12 diagrams). Remote
+validation 0 errors (129 documents, 1691 links, 12 diagrams). Remote
 verification: Foundation run 51519534664 at `93212c2` passed all five jobs on
 2026-12-24 (confirmed with `gh run watch --exit-status`).
 
@@ -1079,6 +1080,8 @@ no test count changes; local documentation validation 0 errors (127 documents,
 1646 links, 12 diagrams). Remote verification: Foundation run 51526062946 at
 `2d0db4c` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
 --exit-status`).
+
+**ADR-0006 option 2 selected and production-readiness programme authorized — 2026-12-24 (decision record; implementation not started):** on the owner instruction "fait tt apart le H09 pour passer a la production proproment" and recorded answers (ADR-0006 mechanism "Option 2 — outbox explicite"; production parameters "Valeurs du spike"; deployment extent "Préparer sans déployer"; real-volume acceptance and Standard/PITR "Standard/PITR maintenant, volumes réels reportés"), the dated decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md` was written: ADR-0006 is ACCEPTED with option 2 explicit transactional outbox owned by Runtime (spike run `f89ac7af-7edf-4f48-892b-7214af01c209`: option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10; option 2 PASS all 12 rows; spike evidence stays test-scoped only), no framework registry runs on a production event path and the consumer inbox remains a deduplication receipt. Production parameters and §9 owner gates decided: 8 attempts, 1 s initial delay, 5 min delay cap, bounded exponential backoff with jitter, 30 s lease tied to the handler deadline with token fencing, publication retention 1 h, inbox retention 24 h, replay window 1 h, replay budget `MAX_ATTEMPTS × (replay_count + 1)`, explicit allowlisted consumers with independent completion and current permissions, ordering per tenant/aggregate type and id/consumer, deterministic-error and exhaustion parking, audited replay retaining identity and attempt history, retention sweep deleting only completed deliveries/orphans, inverted-window retention guards, upgrade/restore preserving IDs and recovery state, framework versions unchanged with no new framework dependency. Production-readiness increments P1–P5 are authorized (P1 durable publication runtime: production schema V11+ on disposable databases only, forced RLS, producer/consumer protocol, dispatcher, lease/fencing, retry/park/replay/retention, production-code tests and guarded disposable qualification; P2 scheduler primitive, worker identity, command idempotency and observability; P3 COMMANDER and workflow runtime with remaining Level D ADRs; P4 production hardening prepare-without-deploying, Standard/PITR design and disposable validation of WAL archiving and point-in-time recovery; P5 Level D exit evidence, final review and release record). H09 stays excluded and deferred; no deployment, installation or production activation; main database `authority_pro` never opened and stays at V1; real-volume acceptance stays withheld until a real archive exists; Standard tier RPO/RTO remains conditional; five roots, single edge, permissions, audit, tenancy, RLS rules and manifest `0.1.0` unchanged; Level D exit evidence NOT MET. Documentation only: no code, schema, migration, worker, scheduler, container, database, secret or CI workflow change; backend counts unchanged (405 unit/architecture/contract tests and 8 packaged integration tests); local tool suite 413/413; local documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
 
 **ADR-0006 spike executed — 2026-12-24 (test-scoped evidence only, no mechanism
 selected):** on the owner instruction "go pour le spike ADR-0006 dans le cadre
@@ -1111,7 +1114,7 @@ increment requires its own explicit owner go. Backend counts unchanged (405
 unit/architecture/contract tests and 8 packaged integration tests; the
 qualification is not default-discovered and needs spike environment
 variables); local tool suite 413/413; local documentation validation 0 errors
-(128 documents, 1656 links, 12 diagrams). No production code, migration,
+(129 documents, 1691 links, 12 diagrams). No production code, migration,
 manifest, container, secret or CI workflow change. Remote verification:
 Foundation run 51569324070 at `6a958de` passed all five jobs on 2026-12-24
 (confirmed with `gh run watch --exit-status`).

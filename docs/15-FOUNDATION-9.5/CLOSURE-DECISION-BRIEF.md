@@ -80,6 +80,8 @@ ADR-0016 adopts two tiers: Lite (24 h / 4 h, dedicated single node) and Standard
 
 **Owner decision (2026-12-16): Option A — Lite is the only recovery target under the Foundation; Standard stays approved policy, inactive until a WAL/PITR design and a hosting decision.** No PITR work now.
 
+**Dated note — 2026-12-24 (production-readiness programme, H09 excluded):** under the owner instruction "fait tt apart le H09 pour passer a la production proproment" and the recorded answer "Standard/PITR maintenant, volumes réels reportés", the Standard/PITR design and its validation on a disposable database (WAL archiving and point-in-time recovery) are authorized in increment P4 of the production-readiness programme, recorded in `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`; this supersedes the "No PITR work now" sentence for the programme only. D3 stays recorded as the Foundation closure position; the Standard tier remains approved policy conditional under ADR-0016 (15 min / 1 h, no hosting decision), real-volume acceptance stays withheld until a real archive exists (D2 unchanged), H09 stays excluded and deferred (D1 unchanged), and no production deployment or installation is authorized.
+
 ### D4 — X-01 main database level
 
 ADR-0015 option B keeps the main database at V1 and refuses data-capable modes with `MAIN_DATABASE_NOT_QUALIFIED` unless the disposable database is selected. The restore-drill trigger is met and the first sealed archive exists (2026-12-07). The five preconditions of a migration remain:

@@ -92,7 +92,7 @@ Those six orientations alone did not approve numeric versions, SQL/grants, ident
 | 0003 | Shared PostgreSQL, `tenant_id`, RLS | APPROVED strategy and bounded closed L03 technical integration; authenticated authorization and broader policies remain separately gated; dedicated instance, other applications untouched | Bounded local technical integration QUALIFIED: V1 applied, four empty technical tables, packaged no-op and data-local launches; user-authenticated isolation remains open |
 | 0004 | One monorepo | APPROVED organization | Existing private repository and locally qualified L02 backend |
 | 0005 | Spring Security + Spring Session JDBC; browser cookie sessions and CSRF; local operator bootstrap | APPROVED orientations; detailed policies/integration PROPOSED | L02 deny-all/CSRF boundary tested; identity/JDBC sessions/provisioning NOT IMPLEMENTED |
-| 0006 | One durable publication mechanism, selected by spike: Modulith registry or explicit outbox | PROPOSED (deferred 2026-12-22, option C; bounded spike authorized and executed 2026-12-24 — no mechanism selected) | PLANNED / NOT IMPLEMENTED; test-scoped spike evidence recorded 2026-12-24 |
+| 0006 | One durable publication mechanism, selected by spike: Modulith registry or explicit outbox | ACCEPTED 2026-12-24 — option 2 explicit transactional outbox (spike run `f89ac7af-7edf-4f48-892b-7214af01c209`, 12/12 PASS; §9 owner gates decided; decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`) | PLANNED / NOT IMPLEMENTED; production-readiness increments P1–P5 authorized (H09 excluded) |
 | 0007 | Flyway migrations | APPROVED bounded closed L03 subset under the 2026-11-19 authorization; broader upgrade/deployment workflow PROPOSED; excluded from historical L02 | Bounded local migration qualified through the [2026-11-20 recovery](../PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20); clean-machine and general upgrade workflow remain open |
 | 0008 | Plugin execution model | APPROVED compiled first-party orientation and L02 single-artifact boundary; descriptor lifecycle/distribution details remain PROPOSED; third-party execution deferred | L02 artifact boundary qualified; plugin lifecycle NOT IMPLEMENTED |
 | 0009 | Script engine language and sandbox | PROPOSED | PLANNED / NOT IMPLEMENTED |
@@ -855,5 +855,71 @@ only ("OPEN — ADR-0006 spike authorized") with exit evidence NOT MET; every
 later Level D increment requires its own explicit owner go. Backend counts
 unchanged (405 unit/architecture/contract tests and 8 packaged integration
 tests); local tool suite 413/413; local documentation validation 0 errors
-(128 documents, 1656 links, 12 diagrams). No production code, migration,
+(129 documents, 1691 links, 12 diagrams). No production code, migration,
 manifest, container, secret or CI workflow change.
+
+### ADR-0006 option 2 selected and production-readiness programme authorized (H09 excluded) — 2026-12-24
+
+Owner instruction: "fait tt apart le H09 pour passer a la production
+proproment". Owner answers recorded through the production-programme framing
+questions: ADR-0006 mechanism "Option 2 — outbox explicite (Recommended)";
+production parameters "Valeurs du spike (Recommended)"; deployment extent
+"Préparer sans déployer (Recommended)"; real-volume acceptance and
+Standard/PITR "Standard/PITR maintenant, volumes réels reportés
+(Recommended)". (1) ADR-0006 is ACCEPTED with **option 2 — explicit
+transactional outbox with a polling dispatcher**, owned by Runtime, as the
+single durable internal event publication mechanism; option 1 (Spring
+Modulith 2.1.3 JDBC event publication registry) is rejected on the spike
+evidence (option 1 PASS rows 1–5, 11, 12 / FAIL rows 6–10; option 2 PASS all
+12 rows; run `f89ac7af-7edf-4f48-892b-7214af01c209`, evidence record
+`docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which stays
+test-scoped evidence only and not acceptance); no framework registry runs on
+a production event path; the consumer inbox remains a deduplication receipt.
+(2) The outbox/inbox contract §9 owner gates are decided with production
+parameters equal to the spike values: 8 attempts, 1 s initial delay, 5 min
+delay cap, bounded exponential backoff with jitter, 30 s lease tied to the
+handler deadline with token fencing, publication retention 1 h, inbox
+retention 24 h, replay window 1 h, replay budget
+`MAX_ATTEMPTS × (replay_count + 1)`, explicit allowlisted consumers with
+independent completion state and current permissions, ordering per tenant /
+aggregate type and id / consumer, deterministic-error parking, exhausted
+parking, audited replay retaining identity and attempt history, retention
+sweep deleting only completed deliveries and orphans, inverted-window
+retention guards, upgrade/restore preserving IDs and recovery state;
+framework versions unchanged (PostgreSQL 16.16, Spring Boot 4.1.4, Spring
+JDBC 7.0.12, Flyway 12.4.0, Java 21.0.13+9-LTS, Spring Modulith API 2.1.3 as
+architecture only, no new framework dependency); worker technology and worker
+identity stay open until increment P2. (3) The production-readiness programme
+is authorized in bounded increments, each with its own dated execution record,
+local verification, commit, push and confirmed remote CI: P1 durable
+publication runtime (production schema migration V11+ on disposable databases
+only, forced RLS, producer/consumer transaction protocol, dispatcher,
+lease/fencing, retry/park/audited replay/retention, production-code tests and
+guarded disposable qualification); P2 scheduler primitive, worker identity,
+command idempotency and observability; P3 COMMANDER and workflow runtime
+(remaining Level D ADRs); P4 production hardening — prepare without deploying
+(production profile, TLS/reverse proxy, secrets, backup operation, deployment
+gates/runbooks, Standard/PITR design and disposable-database validation of WAL
+archiving and point-in-time recovery); P5 Level D exit evidence, final review
+and release record. (4) H09 stays excluded and deferred (D1 unchanged; no
+off-site host-loss drill, no production signing key); no deployment,
+installation or production activation is authorized or performed; the main
+database `authority_pro` stays at V1 under ADR-0015 and the
+`MAIN_DATABASE_NOT_QUALIFIED` guard; real-volume acceptance stays withheld
+until a real archive exists (D2 unchanged); the Standard tier RPO/RTO stays
+conditional under ADR-0016; five roots, single edge, permissions, audit,
+tenancy, RLS rules and manifest `0.1.0` unchanged; Level D exit evidence
+stays NOT MET; Levels A–C named limits unchanged. Recorded in the dated
+decision record `docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`,
+ADR-0006 (ACCEPTED, option 2), ADR-0031 §11, the outbox dossier header,
+outcome and §4.3, the outbox/inbox contract header, §2 and §9, the Level D
+entry decision brief header, §5 and §7, the spike evidence record, the
+blueprint §23 row/narrative and product rows 14, the capability and ownership
+matrices, `README.md`, `docs/README.md`,
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md` and
+`docs/15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md`. Documentation
+only: no code, dependency, schema, migration, container, database, key,
+secret, deployment or CI workflow change; backend counts unchanged (405
+unit/architecture/contract tests and 8 packaged integration tests); local
+tool suite 413/413; local documentation validation 0 errors (129 documents,
+1691 links, 12 diagrams).

@@ -1,8 +1,8 @@
 # Outbox, Inbox and Idempotency
 
-**Document status: PROPOSED**  
-**Capability status: NOT IMPLEMENTED — no durable publisher, consumer inbox, worker or idempotency store exists yet.**  
-**Governance: N0. Proposed owners: runtime/persistence maintainers and reliability lead; approval authority: project owner.**
+**Document status: ACCEPTED 2026-12-24** — mechanism selected: **option 2, explicit transactional outbox with a polling dispatcher** (owner decision record [`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)); the §9 owner gates are decided there in production parameters.  
+**Capability status: NOT IMPLEMENTED — no production durable publisher, consumer inbox, worker, scheduler or idempotency store exists yet.** The production-readiness programme (H09 excluded) authorizes increment P1; the spike remains test-scoped evidence only.  
+**Governance: N0, approved by owner decision 2026-12-24.** Owners: runtime/persistence maintainers and reliability lead; approval authority: project owner.
 
 ## 1. Purpose, source, scope and non-scope
 
@@ -27,7 +27,7 @@ Recommendation: evaluate the Spring Modulith option first to minimize custom inf
 
 Do not run a custom outbox and Spring Modulith durable publication registry for the same event path. Double durability creates competing acknowledgements, duplicate retention and unclear recovery. A consumer inbox is compatible with either choice because it protects local effects rather than serving as a second producer publication log. A broker, if ever added, does not replace the producer's atomic write boundary.
 
-[ADR-0006](../adr/ADR-0006-outbox.md) records this unresolved choice as PROPOSED. The spike and explicit owner decision are implementation prerequisites. A decision dossier prepared 2026-12-22 (`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`) restates these requirements, the gaps and the spike protocol outline; it selects nothing and authorizes nothing. Owner decision 2026-12-22 (option C of that dossier, §4.3): ADR-0006 and Level D are deferred; the mechanism remains unselected, no spike is authorized and no durable storage is created. **Dated update — 2026-12-24:** the owner recorded option A of `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4 — the bounded ADR-0006 spike tranche is authorized as one isolated execution lot on a disposable database (`authority_pro_ld_spike`, never the main database) and not executed; this contract stays PROPOSED and NOT IMPLEMENTED, ADR-0006 stays PROPOSED, no mechanism is selected, no durable storage or code is created by this record, and the §9 owner gates remain open (the §6 starting values are used as spike-only parameters, never as operational defaults). **Dated update — 2026-12-24 (spike executed, no mechanism selected):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET; this contract stays PROPOSED and NOT IMPLEMENTED, no durable storage or production code exists, all §9 owner gates remain open and the spike evidence is not acceptance.
+[ADR-0006](../adr/ADR-0006-outbox.md) records this unresolved choice as PROPOSED. The spike and explicit owner decision are implementation prerequisites. A decision dossier prepared 2026-12-22 (`docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`) restates these requirements, the gaps and the spike protocol outline; it selects nothing and authorizes nothing. Owner decision 2026-12-22 (option C of that dossier, §4.3): ADR-0006 and Level D are deferred; the mechanism remains unselected, no spike is authorized and no durable storage is created. **Dated update — 2026-12-24:** the owner recorded option A of `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4 — the bounded ADR-0006 spike tranche is authorized as one isolated execution lot on a disposable database (`authority_pro_ld_spike`, never the main database) and not executed; this contract stays PROPOSED and NOT IMPLEMENTED, ADR-0006 stays PROPOSED, no mechanism is selected, no durable storage or code is created by this record, and the §9 owner gates remain open (the §6 starting values are used as spike-only parameters, never as operational defaults). **Dated update — 2026-12-24 (spike executed, no mechanism selected):** the authorized bounded ADR-0006 spike was executed the same day as one isolated run (`f89ac7af-7edf-4f48-892b-7214af01c209`) on the disposable database `authority_pro_ld_spike`, created and dropped by the guarded tool `npm run spike:adr0006`; the main database was never opened and stayed at V1, other databases and protected containers were unchanged; option 1 (Spring Modulith 2.1.3 JDBC registry with a spike-only `tenant_id`/RLS adapter) PASS rows 1–5, 11, 12 and FAIL rows 6–10, option 2 (spike-owned explicit outbox) PASS all 12 rows of the dossier §5 matrix (evidence record `docs/19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md`, which lists the retained test-only evidence); ADR-0006 stays PROPOSED, no mechanism is selected, Level D stays OPEN at entry gate only and the exit evidence stays NOT MET; this contract stays PROPOSED and NOT IMPLEMENTED, no durable storage or production code exists, all §9 owner gates remain open and the spike evidence is not acceptance. **Dated update — 2026-12-24 (mechanism selected, gates decided):** under the owner instruction "fait tt apart le H09 pour passer a la production proproment" (owner answers: option 2 outbox explicite, valeurs du spike, préparer sans déployer, Standard/PITR maintenant avec volumes réels reportés), the owner selected **option 2 explicit transactional outbox** and decided the §9 owner gates in [`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md): production parameters 8 attempts, 1 s initial delay, 5 min delay cap, 30 s lease, 1 h publication retention, 24 h inbox retention, 1 h replay window, replay budget `MAX_ATTEMPTS × (replay_count + 1)`; explicit allowlisted consumers with independent completion state; per-tenant/aggregate/consumer ordering; audited replay; retention guards. ADR-0006 becomes ACCEPTED (option 2); this contract becomes ACCEPTED, remains NOT IMPLEMENTED, increment P1 is authorized and the main database stays at V1; H09 stays excluded.
 
 ## 3. Required spike and decision evidence
 
@@ -148,6 +148,26 @@ satisfy this section's acceptance criteria: no mechanism is selected, no
 durable mechanism, worker or scheduler exists, and the required tests, owner
 gates and implementation increment remain open.
 
+**Dated note — 2026-12-24 (mechanism selected, gates decided):** the owner
+selected option 2 (explicit transactional outbox) and decided the §9 gates in
+`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`: durability ADR
+(ADR-0006 ACCEPTED, option 2, one mechanism, no competing log), framework
+versions (unchanged pinned stack, no new framework dependency), scheduler /
+service authority (tenant-safe work-scheduling metadata only, no
+`app.platform_scope`; worker technology and identity decided in increment P2),
+consumer authorization (explicit allowlisted consumers, current permissions,
+independent per-consumer completion), per-stream ordering (tenant, aggregate
+type/id, consumer), lease/deadline (30 s lease, token fencing), retry
+thresholds (8 attempts, 1 s initial, 5 min cap, bounded exponential backoff
+with jitter, park and audited replay with budget `MAX_ATTEMPTS × (replay_count
++ 1)`), retention/replay windows (1 h / 24 h / 1 h with inverted-window
+guards), and implementation increment (production-readiness programme P1–P5,
+H09 excluded; P1 authorized next). This contract is ACCEPTED; the capability
+stays NOT IMPLEMENTED until P1 evidence exists, and the acceptance criteria of
+this section still require reproducible crash/race tests on the production
+code, complete role/table/policy design and truthful at-least-once
+documentation.
+
 ## Related contracts
 
 - [Thunder Core](THUNDER-CORE.md)
@@ -155,4 +175,5 @@ gates and implementation increment remain open.
 - [Command, Query and Event Engine](COMMAND-QUERY-EVENT-ENGINE.md)
 - [Identity and Access](../04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md)
 - [Audit Engine](../04-PLATFORM-ENGINES/AUDIT-ENGINE.md)
+- [ADR-0006 decision record 2026-12-24](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)
 - [ADR Template](../14-TEMPLATES/ADR-TEMPLATE.md)

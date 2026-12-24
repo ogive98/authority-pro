@@ -1,11 +1,10 @@
 # ADR-0006 — Durable internal event publication
 
-- **Status:** PROPOSED — durable delivery requirements and candidate mechanisms; no implementation selected or owner approval claimed. Deferred by owner decision 2026-12-22 (option C of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`): the choice remains unresolved, no spike is authorized and no durable publication mechanism is implemented; re-examination is required before any durable publication work. Superseded in part on 2026-12-24 (owner decision, option A of `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4): the bounded ADR-0006 spike tranche is authorized with its inputs named in that brief (test-scoped spike code only, disposable database `authority_pro_ld_spike`, option 1 adapter in test scope only); this ADR remains PROPOSED, no mechanism is selected, the spike is not executed, and any selection requires a separate dated decision record taken from the spike results.
-- **Decision gate:** Choose one durability mechanism after a focused spike; do not implement two parallel publication stores.
-
+- **Status:** **ACCEPTED 2026-12-24 — option 2 (explicit transactional outbox with a polling dispatcher) selected** by the dated owner decision record [`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md) under the production-readiness programme (H09 excluded); production parameters and the outbox/inbox contract §9 gates are decided there, implementation is NOT IMPLEMENTED and the main database stays at V1. Earlier status history preserved: PROPOSED — durable delivery requirements and candidate mechanisms; no implementation selected or owner approval claimed. Deferred by owner decision 2026-12-22 (option C of `docs/03-CORE/OUTBOX-DECISION-DOSSIER.md`): the choice remains unresolved, no spike is authorized and no durable publication mechanism is implemented; re-examination is required before any durable publication work. Superseded in part on 2026-12-24 (owner decision, option A of `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md` §4): the bounded ADR-0006 spike tranche is authorized with its inputs named in that brief (test-scoped spike code only, disposable database `authority_pro_ld_spike`, option 1 adapter in test scope only); this ADR remains PROPOSED, no mechanism is selected, the spike is not executed, and any selection requires a separate dated decision record taken from the spike results.
+- **Decision gate:** Satisfied 2026-12-24 — option 2 selected (one durability mechanism; no parallel publication store).
 - **Record reviewed:** 2026-11-17; this is not an approval date.
 - **Accountable owner / approval authority:** Project owner.
-- **Application delivery:** NOT IMPLEMENTED; test and release evidence absent.
+- **Application delivery:** NOT IMPLEMENTED — mechanism selected 2026-12-24 (option 2); implementation authorized under the production-readiness programme (increment P1), no production outbox/inbox code, schema or migration exists yet; test and release evidence absent.
 
 ## Context
 
@@ -163,7 +162,33 @@ note, the requirements and selection gate above stay unchanged, the main
 database stays at V1, and any selection requires a separate dated ADR-0006
 decision record approved by the owner.
 
+## Owner decision — 2026-12-24 (option 2 selected)
+
+Owner instruction "fait tt apart le H09 pour passer a la production proproment"
+with the recorded answers: ADR-0006 mechanism = "Option 2 — outbox explicite";
+production parameters = "Valeurs du spike"; deployment extent = "Préparer sans
+déployer"; Standard/PITR = "Standard/PITR maintenant, volumes réels reportés".
+**ADR-0006 is ACCEPTED with option 2 — explicit transactional outbox with a
+polling dispatcher, owned by Runtime.** Option 1 (Spring Modulith JDBC event
+publication registry) is rejected on the 2026-12-24 spike evidence (PASS rows
+1–5, 11, 12; FAIL rows 6–10); option 2 passed all twelve rows. No framework
+registry runs on a production event path; the consumer inbox remains a
+deduplication receipt. Production parameters, the decided §9 owner gates,
+the authorized production-readiness increments (P1 durable publication
+runtime, P2 scheduler/worker/idempotency/observability, P3 COMMANDER and
+workflow runtime, P4 production hardening with Standard/PITR on a disposable
+database and no deployment, P5 Level D exit evidence) and the recorded limits
+are written in the dated decision record
+[`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md).
+Implementation is NOT IMPLEMENTED until increment P1 lands; the main database
+stays at V1; the spike test-scoped evidence stays test-only; H09 stays
+excluded and deferred; real-volume acceptance stays withheld until a real
+archive exists.
+
 ## Related
+
+- [ADR-0006 decision record 2026-12-24](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)
+- [ADR-0006 spike evidence record 2026-12-24](../19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
 
 - [ADR-0002 — Component contracts](ADR-0002-modular-monolith.md)
 - [ADR-0003 — Tenant-scoped transaction context](ADR-0003-multi-tenancy.md)

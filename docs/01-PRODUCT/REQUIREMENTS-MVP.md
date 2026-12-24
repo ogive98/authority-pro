@@ -33,7 +33,11 @@ rewritten):
   cursor paging, newest first, permission-filtered): critical-change atomic
   audit and bounded separate anonymous-failure transactions; retention and
   integrity tooling exist as bounded local tools. Durable external
-  publication stays deferred (ADR-0006, option C, 2026-12-22).
+  publication stays deferred (ADR-0006, option C, 2026-12-22). Dated update —
+  2026-12-24: ADR-0006 is ACCEPTED with option 2 explicit transactional outbox
+  (`docs/19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md`) and the
+  production-readiness programme is authorized (H09 excluded); implementation
+  is NOT IMPLEMENTED and no publication exists yet.
 - FR-12: delivered by L06/L07 as `GET /api/v1/platform/inventory` (not the
   candidate `/api/v1/platform/info`): protected compiled-component inventory
   with modules, versions, lifecycle, dependencies, permissions and owned
