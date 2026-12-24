@@ -117,14 +117,14 @@ public final class JdbcWorkflowRuntime {
             """;
     private static final String SELECT_INSTANCE =
             "SELECT " + INSTANCE_COLUMNS + " FROM runtime.workflow_instance WHERE tenant_id = ? AND instance_id = ?";
-    private static final String SELECT_INSTANCE_FOR_UPDATE = SELECT_INSTANCE + " FOR UPDATE";
+    private static final String SELECT_INSTANCE_FOR_UPDATE = SELECT_INSTANCE + " FOR NO KEY UPDATE";
     private static final String SELECT_DUE_INSTANCE_FOR_UPDATE = "SELECT " + INSTANCE_COLUMNS
             + """
                      FROM runtime.workflow_instance
                     WHERE tenant_id = ? AND status IN ('RUNNING', 'COMPENSATING') AND next_action_at <= ?
                     ORDER BY next_action_at, instance_id
                     LIMIT 1
-                    FOR UPDATE SKIP LOCKED
+                    FOR NO KEY UPDATE SKIP LOCKED
                     """;
     private static final String UPDATE_INSTANCE =
             """

@@ -196,7 +196,7 @@ class CiMigrationQualification {
                         WHERE n.nspname = 'runtime' AND t.relname = 'workflow_definition'
                           AND c.contype = 'p'
                           AND pg_catalog.pg_get_constraintdef(c.oid)
-                              LIKE '%(tenant_id, workflow_key, definition_version)%')
+                              LIKE '%(tenant_id, workflow_key, definition_version)%'
                         AND EXISTS (
                             SELECT 1 FROM pg_catalog.pg_constraint c
                             JOIN pg_catalog.pg_class t ON t.oid = c.conrelid
@@ -271,7 +271,7 @@ class CiMigrationQualification {
                             statement,
                             """
                     SELECT (count(*) FILTER (WHERE policyname = 'tenant_scope' AND cmd = 'ALL'
-                            AND qual LIKE '%app.tenant_id%' AND with_check LIKE '%app.user_id%') = 6
+                            AND qual LIKE '%app.tenant_id%' AND with_check LIKE '%app.user_id%') = 12
                         AND count(*) FILTER (WHERE policyname = 'scheduler_metadata_read'
                             AND tablename = 'work_schedule' AND cmd = 'SELECT' AND qual = 'true'
                             AND roles @> ARRAY['authority_pro_runtime']::name[]) = 1
