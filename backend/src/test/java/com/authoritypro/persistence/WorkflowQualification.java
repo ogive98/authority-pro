@@ -56,6 +56,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -648,7 +649,7 @@ class WorkflowQualification {
                         WorkflowHistoryEvent.INSTANCE_COMPLETED),
                 history.stream().map(WorkflowHistoryView::eventType).toList());
         assertEquals(
-                List.of("STARTED", "ATTEMPT-1", null, "ATTEMPT-1", null, null),
+                Arrays.asList("STARTED", "ATTEMPT-1", null, "ATTEMPT-1", null, null),
                 history.stream().map(WorkflowHistoryView::detailCode).toList());
         assertEquals(fixture.activeMember(), history.get(0).actorId());
         assertEquals(OutboxContext.SCHEDULER_ACTOR_ID, history.get(1).actorId());
