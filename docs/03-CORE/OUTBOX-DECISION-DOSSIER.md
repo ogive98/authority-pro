@@ -313,9 +313,10 @@ independent completion state, per-tenant/aggregate/consumer ordering, token
 fencing and audited replay. ADR-0006 becomes ACCEPTED (option 2); the contract
 becomes ACCEPTED; increment P1 implements and remotely qualifies the durable
 publication runtime on disposable databases (CI run `51605181175` at
-`c06d1cd` on 2026-12-24), while worker identity, scheduler primitive, command
-idempotency and observability remain P2 not implemented; the production-readiness
-programme increments P1–P5 are authorized (H09 excluded); the main database
+`c06d1cd` on 2026-12-24); increment P2 then implements the single scheduler
+primitive, worker identity, V12 command idempotency and bounded runtime
+observability locally on 2026-12-24 with remote qualification pending; the
+production-readiness programme increments P1–P5 are authorized (H09 excluded); the main database
 stays at V1; real-volume acceptance stays withheld until a real archive
 exists; no deployment or installation is authorized.
 

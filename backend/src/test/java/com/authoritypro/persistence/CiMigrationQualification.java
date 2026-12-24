@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Qualifies V1–V11 against the empty disposable database supplied by the CI migrations
+ * Qualifies V1–V12 against the empty disposable database supplied by the CI migrations
  * job. Not discovered by default test runs; the job names it explicitly.
  */
 class CiMigrationQualification {
@@ -44,14 +44,14 @@ class CiMigrationQualification {
                 .load();
 
         MigrateResult first = flyway.migrate();
-        assertEquals(11, first.migrationsExecuted, "V1-V11 must apply on an empty database");
+        assertEquals(12, first.migrationsExecuted, "V1-V12 must apply on an empty database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A second migrate must be a no-op");
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
                 Statement statement = connection.createStatement()) {
             assertEquals(
-                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"),
+                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
                     versions(statement),
                     "Every migration must be recorded as successful");
             assertEquals(
@@ -162,13 +162,28 @@ class CiMigrationQualification {
                     count(
                             statement,
                             """
-                    SELECT (count(*) = 5
+                    SELECT (count(*) = 6
                         AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                         AND bool_and(c.relrowsecurity AND c.relforcerowsecurity))::int
                     FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                     WHERE n.nspname = 'runtime' AND c.relkind = 'r'
                     """),
-                    "V11 must create five owner-owned runtime tables under forced RLS");
+                    "V11 and V12 must create six owner-owned runtime tables under forced RLS");
+            assertEquals(
+                    1,
+                    count(
+                            statement,
+                            """
+                    SELECT (SELECT count(*) = 1
+                        FROM pg_catalog.pg_constraint c
+                        JOIN pg_catalog.pg_class t ON t.oid = c.conrelid
+                        JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+                        WHERE n.nspname = 'runtime' AND t.relname = 'command_idempotency'
+                          AND c.contype = 'p'
+                          AND pg_catalog.pg_get_constraintdef(c.oid)
+                              LIKE '%(tenant_id, actor_id, command_contract, idempotency_key)%')::int
+                    """),
+                    "V12 must scope command idempotency by tenant, actor, contract and key");
             assertEquals(
                     1,
                     count(
@@ -187,22 +202,28 @@ class CiMigrationQualification {
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.replay_audit', 'UPDATE')
                         AND has_table_privilege('authority_pro_runtime', 'runtime.work_schedule', 'UPDATE')
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.work_schedule', 'DELETE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'UPDATE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'DELETE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'TRUNCATE')
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.inbox', 'TRUNCATE'))::int
                     """),
-                    "V11 must grant only the runtime publication and scheduling privileges");
+                    "V11 and V12 must grant only the runtime publication, scheduling and idempotency privileges");
             assertEquals(
                     1,
                     count(
                             statement,
                             """
                     SELECT (count(*) FILTER (WHERE policyname = 'tenant_scope' AND cmd = 'ALL'
-                            AND qual LIKE '%app.tenant_id%' AND with_check LIKE '%app.user_id%') = 5
+                            AND qual LIKE '%app.tenant_id%' AND with_check LIKE '%app.user_id%') = 6
                         AND count(*) FILTER (WHERE policyname = 'scheduler_metadata_read'
                             AND tablename = 'work_schedule' AND cmd = 'SELECT' AND qual = 'true'
-                            AND roles @> ARRAY['authority_pro_runtime']::name[]) = 1)::int
+                            AND roles @> ARRAY['authority_pro_runtime']::name[]) = 1
+                        AND count(*) = 7)::int
                     FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'
                     """),
-                    "V11 must scope tenant policies and expose only the scheduler metadata relaxation");
+                    "V11 and V12 must scope tenant policies and expose only the scheduler metadata relaxation");
             assertEquals(
                     1,
                     count(
@@ -229,7 +250,8 @@ class CiMigrationQualification {
                           ('tenancy', 'tenants'), ('tenancy', 'companies'), ('tenancy', 'sites'),
                           ('tenancy', 'memberships'), ('audit', 'tenant_records'),
                           ('runtime', 'outbox_event'), ('runtime', 'outbox_delivery'),
-                          ('runtime', 'inbox'), ('runtime', 'replay_audit'), ('runtime', 'work_schedule'))
+                          ('runtime', 'inbox'), ('runtime', 'replay_audit'),
+                          ('runtime', 'work_schedule'), ('runtime', 'command_idempotency'))
                     ORDER BY 1
                     """)) {
                 while (rows.next()) {
@@ -239,7 +261,7 @@ class CiMigrationQualification {
             }
             // access.membership_roles is deliberately not row-secured: it is owner-owned,
             // revoked from runtime writes and read only through scoped membership joins.
-            assertEquals(10, protectedTables, "Every designed tenant table must exist");
+            assertEquals(11, protectedTables, "Every designed tenant table must exist");
             assertTrue(unprotected.isEmpty(), "Tenant tables without forced row security: " + unprotected);
         }
     }

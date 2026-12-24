@@ -450,6 +450,23 @@ on 2026-12-24, including V1–V11 migration qualification and the 12-test
 in `c06d1cd`). P2–P5 are not started; main database stays at V1; H09 stays
 excluded; Level D exit evidence stays NOT MET.
 
+**Dated note — 2026-12-24 (P2 scheduler, worker identity, command
+idempotency and observability implemented locally; remote qualification
+pending):** increment P2 adds V12 forced-RLS `runtime.command_idempotency`,
+`JdbcCommandIdempotency` (authorization before every lookup and replay, unique
+tenant/actor/contract/key claim, atomic effects/audit/publication/minimal
+result, replay, conflict on differing version/scope/fingerprint, fail-closed
+unavailable, rollback release, 24 h retention), the single
+`JdbcRuntimeScheduler` owning `runtime.work_schedule`, `WorkerIdentity` bound to
+the technical scheduler actor, `SchedulerPolicy.PRODUCTION` (1 s tick,
+coalescing misfire policy), and bounded `RuntimeMetrics` (7 counters, 5 gauges,
+no tenant labels) with ten runtime alert rules (16 total). Local
+`check:backend` is green with 440 unit/architecture/contract and 8 packaged
+tests, Spotless clean and JaCoCo met; guarded `OutboxQualification` (16 tests)
+and `CiMigrationQualification` (V1–V12) await the CI migrations job. P3–P5 are
+not started; main database stays at V1; H09 stays excluded; Level D exit
+evidence stays NOT MET.
+
 ## Related documents
 
 - [ADR-0006 decision record 2026-12-24](02-ADR-0006-DECISION-RECORD.md)

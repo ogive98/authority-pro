@@ -6,6 +6,7 @@ import com.authoritypro.platform.runtime.domain.InboxOutcome;
 import com.authoritypro.platform.runtime.domain.OutboxErrorCode;
 import com.authoritypro.platform.runtime.domain.OutboxRejectedException;
 import com.authoritypro.platform.runtime.domain.OutboxRules;
+import com.authoritypro.platform.runtime.infrastructure.observability.RuntimeMetrics;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -21,6 +22,16 @@ public final class JdbcConsumerInbox implements ConsumerInbox {
             VALUES (?, ?, ?, ?)
             ON CONFLICT (tenant_id, consumer, event_id) DO NOTHING
             """;
+
+    private final RuntimeMetrics metrics;
+
+    public JdbcConsumerInbox() {
+        this(RuntimeMetrics.noop());
+    }
+
+    public JdbcConsumerInbox(RuntimeMetrics metrics) {
+        this.metrics = metrics == null ? RuntimeMetrics.noop() : metrics;
+    }
 
     @Override
     public InboxOutcome consume(
@@ -46,6 +57,7 @@ public final class JdbcConsumerInbox implements ConsumerInbox {
             throw new OutboxRejectedException(OutboxErrorCode.OUTBOX_PERSISTENCE_FAILED, failure);
         }
         if (inserted == 0) {
+            metrics.inboxDuplicate(consumer);
             return InboxOutcome.DUPLICATE;
         }
         try {

@@ -11,12 +11,15 @@ déployer; Standard/PITR maintenant, volumes réels reportés. This record is th
 separate dated ADR-0006 decision record required after the spike; the
 2026-12-22 option C deferral and the 2026-12-24 "no mechanism selected" state
 are superseded for the selection only. H09 stays excluded and deferred.
-**Delivery status:** DOCUMENTATION ONLY. This record adds no code, schema,
+**Delivery status:** DOCUMENTATION ONLY at creation. This record adds no code, schema,
 migration, dependency, worker, scheduler, service identity, container,
 database action, secret, deployment, installation or CI change. The
 production-readiness programme is authorized to proceed in bounded increments
 (§5); the main database stays at V1; no production deployment or installation
-is authorized or performed by this record.
+is authorized or performed by this record. Implementation follow-up: increments
+P1 and P2 have since landed locally on disposable-database scope and are
+recorded in §8 and §9 below (P1 remotely qualified, P2 remote qualification
+pending); the initial statement describes this record's own delivery only.
 **Document validation status:** local documentation validation reported 0
 errors after this record was added (129 documents, 1691 links, 12
 diagrams, 413 tool tests). Remote verification: Foundation run 51581151348 at
@@ -249,6 +252,57 @@ H09 stays excluded and deferred; P2–P5 are not started; no deployment or
 installation occurs; real-volume acceptance stays withheld; Level D exit evidence
 stays NOT MET. No new document; local documentation validation 0 errors
 (129 documents, 1691 links, 12 diagrams); tool suite 413/413.
+
+## 9. P2 implementation record — 2026-12-24 (local evidence; remote qualification pending)
+
+Increment P2 implements the Runtime control-plane primitives authorized in §5.
+`V12__runtime_command_idempotency.sql` creates owner-owned
+`runtime.command_idempotency` with forced RLS, the `tenant_scope` policy and
+least-privilege `SELECT/INSERT/UPDATE/DELETE` to `authority_pro_runtime`; the
+primary key is `(tenant_id, actor_id, command_contract, idempotency_key)` with
+constraints for scope, positive version, canonical SHA-256 fingerprint,
+lifecycle status and retention plus an expiry index. Only the fingerprint,
+opaque result reference/revision and lifecycle metadata are stored, never
+request or response bodies. `JdbcCommandIdempotency` runs one fresh tenant
+transaction with RLS context, calls `CommandAuthorization` before every lookup
+and replay, claims the key atomically, applies effects, critical audit and
+publication with the minimal committed result in one transaction, replays equal
+requests, returns `IDEMPOTENCY_CONFLICT` for same-key differing version, scope
+or fingerprint, fails closed as `IDEMPOTENCY_RESULT_UNAVAILABLE` for missing or
+in-progress records, releases the claim on rollback and deletes expired keys
+lazily under 24 h retention (expired keys are no longer detectable).
+`JdbcRuntimeScheduler` is the single primitive and sole reader/writer of
+`runtime.work_schedule`: metadata-only due-tenant scanning without
+`app.platform_scope`, per-tenant `FOR UPDATE SKIP LOCKED`, publication upsert
+and budget/replay/blocked-head-aware refresh. `WorkerIdentity` binds the
+technical scheduler actor `00000000-0000-4000-8000-000000000001` with configured
+worker id (`authority.runtime.worker-id`, default `authority-pro-local`), and
+`SchedulerPolicy.PRODUCTION` fixes the 1 s tick and
+`COALESCE_RUN_ONCE_ON_RECOVERY` misfire policy. `RuntimeMetrics` registers 7
+counters and 5 gauges with bounded `consumer`/`contract` labels and a `none`
+sentinel only, aggregates per-tenant snapshots and never uses tenant IDs or
+payloads as labels; ten runtime alert rules bring the Prometheus rule set to
+sixteen, and `HttpBoundaryTest` confirms every referenced family in the loopback
+scrape. No new Modulith root, export, HTTP endpoint, permission, manifest field
+or dependency is added; `OutboxArchitectureTest` pins one scheduler primitive
+and one idempotency implementation.
+
+Local verification on 2026-12-24 with sanitized environment: `npm run
+check:backend` clean verify BUILD SUCCESS with 440 unit/architecture/contract
+tests (20 new P2 tests: `CommandIdempotencyDomainTest` 6, `RuntimeMetricsTest`
+3, `RuntimeP2JdbcContractTest` 10 and one new test in `OutboxArchitectureTest`)
+and 8 packaged integration tests, Spotless clean and JaCoCo thresholds met;
+`HttpBoundaryTest` passes 52/52 including runtime alert-family scrape checks.
+Guarded `OutboxQualification` is extended to 16 tests (4 new P2 cases covering
+scoped replay/conflict/revocation, concurrent equal requests and rollback
+release, expiry/tenant/actor isolation/constraints, and misfire/reclaim/stale
+completion/duplicate/gauge metrics), and `CiMigrationQualification` now validates
+V1–V12; both await the CI migrations job on disposable `authority_pro_ci`.
+Remote qualification and documentation follow-up are pending. Local
+qualification was not executed against the shared workstation cluster; main
+`authority_pro` stays at V1 and was never opened. H09 stays excluded and
+deferred; P3–P5 are not started; no deployment or installation occurs;
+real-volume acceptance stays withheld; Level D exit evidence stays NOT MET.
 
 ## Related documents
 

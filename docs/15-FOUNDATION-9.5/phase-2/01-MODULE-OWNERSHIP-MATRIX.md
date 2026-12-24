@@ -34,7 +34,7 @@ proposed future boundary, not the observed implementation.
 | Technical inventory (Runtime capability) | compiled descriptor catalogue and protected read | stock/business inventory, executable installation | inside `runtime`; neither a separate nor a sixth root |
 | Contracts | versioned schemas, error model, envelopes | storage | documents + test OpenAPI |
 | Runtime | compiled descriptors, technical inventory and runtime validation; future dispatch/context contracts | business rules | `runtime` root |
-| Durable work | outbox, inbox, jobs, retries | business effects | P1 IMPLEMENTED and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`): explicit outbox/inbox schema V11, publisher, consumer inbox and dispatcher; worker identity, scheduler primitive and retries remain P2 |
+| Durable work | outbox, inbox, jobs, retries | business effects | P1 implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`): explicit outbox/inbox schema V11, publisher, consumer inbox and dispatcher; P2 adds the single `JdbcRuntimeScheduler` owning `work_schedule`, `WorkerIdentity`, V12 command idempotency and bounded observability locally 2026-12-24 (remote qualification pending); P3 COMMANDER/workflow runtime remains open |
 | Configuration | typed scoped configuration and entitlements | secrets storage | PARTIAL (environment only) |
 | Operations | health, logs, metrics, diagnostics, recovery | application data | PARTIAL (health, logs) |
 

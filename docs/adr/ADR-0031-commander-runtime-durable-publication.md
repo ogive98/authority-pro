@@ -3,7 +3,7 @@
 **Decision status:** APPROVED 2026-12-14 — the owner selected option A. This ADR
 answers the question left open by [ADR-0006](ADR-0006-outbox.md); ADR-0006 keeps
 its history and is not rewritten.  
-**Capability status:** PARTIAL — P1 durable publication runtime (outbox, inbox, token-fenced dispatcher, audited replay, retention sweep) implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); no workflow runtime, worker identity or scheduler primitive exists (P2–P3 not implemented).  
+**Capability status:** PARTIAL — P1 durable publication runtime (outbox, inbox, token-fenced dispatcher, audited replay, retention sweep) implemented and remotely qualified on disposable databases 2026-12-24 (CI run `51605181175` at `c06d1cd`); P2 single Runtime scheduler primitive, worker identity, command idempotency and bounded runtime observability implemented locally 2026-12-24 (remote qualification pending); COMMANDER and workflow runtime remain NOT IMPLEMENTED (P3–P5).  
 **Proposal date:** 2026-12-14.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1; approved 2026-12-14 with explicit
@@ -12,7 +12,7 @@ confirmation for the event and audit chain).
 **Source principles:** [Global blueprint](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md) §12 and §20;
 [ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md) §4.2 and §5.3;
 [Outbox, Inbox and Idempotency](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md).  
-**Related decisions:** [ADR-0006](ADR-0006-outbox.md) (ACCEPTED 2026-12-24 — option 2 explicit transactional outbox; P1 implemented and remotely qualified on disposable databases); [ADR-0025](ADR-0025-bounded-attempt-admission.md)
+**Related decisions:** [ADR-0006](ADR-0006-outbox.md) (ACCEPTED 2026-12-24 — option 2 explicit transactional outbox; P1 implemented and remotely qualified on disposable databases; P2 scheduler/worker/command idempotency/observability implemented locally); [ADR-0025](ADR-0025-bounded-attempt-admission.md)
 (single approved edge, unaffected).  
 **Dependencies:** ADR-0030 catalogue/UCC dialect (workflow contracts reference
 capabilities); selection of the concrete durable mechanism remains a Level D spike.  
@@ -203,6 +203,8 @@ increment needs its own explicit owner go.
   stays NOT MET.
 - **Not authorized by this record:** any implementation, schema, migration,
   deployment or second producer log.
+
+- **Dated note — 2026-12-24 (P2 scheduler primitive, worker identity, command idempotency and observability implemented locally):** the single scheduler primitive open item is now implemented as `JdbcRuntimeScheduler` owning `runtime.work_schedule` (metadata-only due-tenant enumeration, per-tenant `FOR UPDATE SKIP LOCKED`, publication upsert, budget/replay/blocked-head-aware refresh); `WorkerIdentity` binds the technical scheduler actor `00000000-0000-4000-8000-000000000001` with configured worker id, and `SchedulerPolicy.PRODUCTION` fixes the 1 s tick and `COALESCE_RUN_ONCE_ON_RECOVERY` misfire policy. `JdbcCommandIdempotency` and V12 `runtime.command_idempotency` implement the §7 command idempotency boundary: authorization before every lookup/replay, unique tenant/actor/contract/key claim, effects/audit/publication/minimal result in one transaction, replay, conflict on differing version/scope/fingerprint, fail-closed unavailable, rollback release and 24 h retention. `RuntimeMetrics` exposes the ADR-0031 required signals (pending age, consumer lag, retry/parked counts via pending/parked/attempt gauges, misfires, lease reclaims, stale completions, duplicate hits, idempotency conflicts, saturation and per-stream blocking) with bounded `consumer`/`contract` labels only and no tenant or payload labels; ten runtime alert rules bring the total to sixteen and all families appear in the loopback scrape. Local `check:backend` is green with 440 unit/architecture/contract and 8 packaged tests, Spotless clean and JaCoCo met; guarded 16-test `OutboxQualification` and V1–V12 `CiMigrationQualification` await the CI migrations job. Workflow runtime and COMMANDER remain NOT IMPLEMENTED until P3; `OutboxArchitectureTest` pins one scheduler primitive and one idempotency implementation; main database stays at V1; H09 excluded; P3–P5 not started; Level D exit evidence stays NOT MET.
 
 ## Related documents
 

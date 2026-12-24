@@ -457,6 +457,10 @@ public final class LocalDatabase {
                 && exists(
                         connection,
                         "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '11' AND success)");
+        boolean commandIdempotency = runtimePublication
+                && exists(
+                        connection,
+                        "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '12' AND success)");
         require(
                 connection,
                 switch (profile) {
@@ -516,14 +520,17 @@ public final class LocalDatabase {
                         (n.nspname = 'access' AND c.relname IN ('roles','role_permissions','membership_roles')
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity) OR
                         (n.nspname = 'runtime' AND c.relname IN ('outbox_event','outbox_delivery','inbox',
-                            'replay_audit','work_schedule')
+                            'replay_audit','work_schedule','command_idempotency')
                             AND c.relrowsecurity AND c.relforcerowsecurity)))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname IN ('public','tenancy','audit','identity','access'%s)
                     AND c.relkind IN ('r','p','v','m','f','S')
                 """
                             .formatted(
-                                    16 + (durableThrottle ? 1 : 0) + (runtimePublication ? 5 : 0),
+                                    16
+                                            + (durableThrottle ? 1 : 0)
+                                            + (runtimePublication ? 5 : 0)
+                                            + (commandIdempotency ? 1 : 0),
                                     runtimePublication ? ", 'runtime'" : "");
                 });
         require(
@@ -560,9 +567,11 @@ public final class LocalDatabase {
                         = count(*) FILTER (WHERE version = '10')
                     AND count(*) FILTER (WHERE version = '11' AND script LIKE 'V11\\_\\_%' ESCAPE '\\')
                         = count(*) FILTER (WHERE version = '11')
+                    AND count(*) FILTER (WHERE version = '12' AND script LIKE 'V12\\_\\_%' ESCAPE '\\')
+                        = count(*) FILTER (WHERE version = '12')
                 FROM public.flyway_schema_history
                 """
-                            .replace("{max}", Integer.toString(runtimePublication ? 11 : 10));
+                            .replace("{max}", Integer.toString(commandIdempotency ? 12 : runtimePublication ? 11 : 10));
                 });
         require(
                 connection,
@@ -586,10 +595,26 @@ public final class LocalDatabase {
                                         : "active,tenant_id,user_id"));
         if (audit) verifyAuditSchema(connection);
         if (identity) verifyIdentityAccessSchema(connection);
-        if (runtimePublication) verifyRuntimePublicationSchema(connection);
+        if (runtimePublication) verifyRuntimePublicationSchema(connection, commandIdempotency);
     }
 
-    private static void verifyRuntimePublicationSchema(Connection connection) throws SQLException {
+    private static void verifyRuntimePublicationSchema(Connection connection, boolean commandIdempotency)
+            throws SQLException {
+        int expectedTables = commandIdempotency ? 6 : 5;
+        int expectedTenantPolicies = commandIdempotency ? 6 : 5;
+        int expectedPolicies = commandIdempotency ? 7 : 6;
+        String commandColumns = commandIdempotency
+                ? "\n                    WHEN 'command_idempotency' THEN 'actor_id,command_contract,command_version,company_id,completed_at,created_at,expires_at,idempotency_key,request_fingerprint,result_reference,result_revision,site_id,status,tenant_id'"
+                : "";
+        String commandPrivileges = commandIdempotency
+                ? """
+                    WHEN 'command_idempotency' THEN
+                        has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
+                        AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    """
+                : "";
         require(
                 connection,
                 """
@@ -605,22 +630,23 @@ public final class LocalDatabase {
         require(
                 connection,
                 """
-                SELECT count(*) = 5 AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
+                SELECT count(*) = %d AND bool_and(pg_catalog.pg_get_userbyid(c.relowner) = 'authority_pro_owner')
                     AND bool_and(c.relkind = 'r' AND c.relrowsecurity AND c.relforcerowsecurity)
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'runtime' AND c.relkind = 'r'
-                """);
+                """
+                        .formatted(expectedTables));
         require(
                 connection,
                 """
-                SELECT count(*) = 5 AND bool_and(columns = CASE relname
+                SELECT count(*) = %d AND bool_and(columns = CASE relname
                     WHEN 'outbox_event' THEN
                         'aggregate_id,aggregate_sequence,aggregate_type,causation_id,correlation_id,created_at,event_id,event_type,event_version,occurred_at,payload,producer,tenant_id'
                     WHEN 'outbox_delivery' THEN
                         'attempt_count,completed_at,consumer,created_at,event_id,last_error_code,lease_claimed_at,lease_expires_at,lease_owner,lease_token,next_attempt_at,parked_at,replay_count,status,tenant_id'
                     WHEN 'inbox' THEN 'consumer,event_id,processed_at,tenant_id'
                     WHEN 'replay_audit' THEN
-                        'actor_id,consumer,event_id,prior_attempt_count,prior_replay_count,replayed_at,tenant_id'
+                        'actor_id,consumer,event_id,prior_attempt_count,prior_replay_count,replayed_at,tenant_id'%s
                     WHEN 'work_schedule' THEN 'next_due_at,tenant_id' END)
                 FROM (
                     SELECT c.relname, string_agg(a.attname, ',' ORDER BY a.attname) AS columns
@@ -629,11 +655,12 @@ public final class LocalDatabase {
                     WHERE n.nspname = 'runtime' AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
                     GROUP BY c.relname
                 ) expected
-                """);
+                """
+                        .formatted(expectedTables, commandColumns));
         require(
                 connection,
                 """
-                SELECT count(*) = 5 AND bool_and(CASE relname
+                SELECT count(*) = %d AND bool_and(CASE relname
                     WHEN 'outbox_event' THEN
                         has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
                         AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
@@ -654,6 +681,7 @@ public final class LocalDatabase {
                         AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'UPDATE')
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'DELETE')
+                    %s
                     WHEN 'work_schedule' THEN
                         has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'SELECT')
                         AND has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'INSERT')
@@ -665,7 +693,8 @@ public final class LocalDatabase {
                         AND NOT has_table_privilege('authority_pro_runtime', 'runtime.' || relname, 'TRIGGER'))
                 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'runtime' AND c.relkind = 'r'
-                """);
+                """
+                        .formatted(expectedTables, commandPrivileges));
         require(
                 connection,
                 """
@@ -688,12 +717,13 @@ public final class LocalDatabase {
         require(
                 connection,
                 """
-                SELECT count(*) = 5 AND bool_and(cmd = 'ALL' AND qual LIKE '%app.tenant_id%'
-                    AND qual LIKE '%app.user_id%' AND qual = with_check
+                SELECT count(*) = %d AND bool_and(cmd = 'ALL' AND qual LIKE '%%app.tenant_id%%'
+                    AND qual LIKE '%%app.user_id%%' AND qual = with_check
                     AND roles @> ARRAY['authority_pro_owner', 'authority_pro_runtime']::name[])
                 FROM pg_catalog.pg_policies
                 WHERE schemaname = 'runtime' AND policyname = 'tenant_scope'
-                """);
+                """
+                        .formatted(expectedTenantPolicies));
         require(
                 connection,
                 """
@@ -706,8 +736,9 @@ public final class LocalDatabase {
         require(
                 connection,
                 """
-                SELECT count(*) = 6 FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'
-                """);
+                SELECT count(*) = %d FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'
+                """
+                        .formatted(expectedPolicies));
         require(
                 connection,
                 """

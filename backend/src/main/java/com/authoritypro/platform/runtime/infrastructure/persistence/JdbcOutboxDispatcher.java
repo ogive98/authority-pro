@@ -1,6 +1,7 @@
 package com.authoritypro.platform.runtime.infrastructure.persistence;
 
 import com.authoritypro.platform.runtime.application.OutboxHandler;
+import com.authoritypro.platform.runtime.application.RuntimeScheduler;
 import com.authoritypro.platform.runtime.domain.ClaimedOutboxDelivery;
 import com.authoritypro.platform.runtime.domain.InboxOutcome;
 import com.authoritypro.platform.runtime.domain.OutboxConsumerException;
@@ -12,6 +13,9 @@ import com.authoritypro.platform.runtime.domain.OutboxErrorCode;
 import com.authoritypro.platform.runtime.domain.OutboxPolicy;
 import com.authoritypro.platform.runtime.domain.OutboxRejectedException;
 import com.authoritypro.platform.runtime.domain.OutboxRules;
+import com.authoritypro.platform.runtime.domain.SchedulerPolicy;
+import com.authoritypro.platform.runtime.domain.WorkerIdentity;
+import com.authoritypro.platform.runtime.infrastructure.observability.RuntimeMetrics;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -28,19 +32,6 @@ import javax.sql.DataSource;
 /** Per-tenant polling dispatcher with stream ordering, lease fencing, parking, replay and retention. */
 public final class JdbcOutboxDispatcher {
     private static final int TENANT_SCAN_LIMIT = 20;
-    private static final String SCAN_DUE_TENANTS =
-            """
-            SELECT tenant_id FROM runtime.work_schedule
-            WHERE next_due_at <= ?
-            ORDER BY next_due_at, tenant_id
-            LIMIT 20
-            """;
-    private static final String LOCK_DUE_SCHEDULE =
-            """
-            SELECT (next_due_at <= ?) FROM runtime.work_schedule
-            WHERE tenant_id = ?
-            FOR UPDATE SKIP LOCKED
-            """;
     private static final String CLAIM_HEAD =
             """
             SELECT d.event_id, d.attempt_count, d.replay_count, d.status
@@ -86,33 +77,6 @@ public final class JdbcOutboxDispatcher {
             WHERE tenant_id = ? AND event_id = ?
             """;
     private static final String LOCK_SCHEDULE = "SELECT 1 FROM runtime.work_schedule WHERE tenant_id = ? FOR UPDATE";
-    private static final String UPSERT_SCHEDULE =
-            """
-            INSERT INTO runtime.work_schedule (tenant_id, next_due_at) VALUES (?, ?)
-            ON CONFLICT (tenant_id) DO UPDATE SET
-                next_due_at = LEAST(runtime.work_schedule.next_due_at, EXCLUDED.next_due_at)
-            """;
-    private static final String REFRESH_SCHEDULE =
-            """
-            UPDATE runtime.work_schedule s SET next_due_at = COALESCE((
-                SELECT MIN(CASE WHEN d.status = 'PENDING' THEN d.next_attempt_at ELSE d.lease_expires_at END)
-                FROM runtime.outbox_delivery d
-                JOIN runtime.outbox_event e ON e.tenant_id = d.tenant_id AND e.event_id = d.event_id
-                WHERE d.tenant_id = s.tenant_id
-                  AND d.status IN ('PENDING', 'LEASED')
-                  AND (d.attempt_count < ? * (d.replay_count + 1) OR d.status = 'LEASED')
-                  AND NOT EXISTS (
-                    SELECT 1
-                    FROM runtime.outbox_delivery p
-                    JOIN runtime.outbox_event pe ON pe.tenant_id = p.tenant_id AND pe.event_id = p.event_id
-                    WHERE p.tenant_id = d.tenant_id
-                      AND p.consumer = d.consumer
-                      AND pe.aggregate_type = e.aggregate_type
-                      AND pe.aggregate_id = e.aggregate_id
-                      AND pe.aggregate_sequence < e.aggregate_sequence
-                      AND p.status <> 'COMPLETED')
-            ), 'infinity'::timestamptz) WHERE s.tenant_id = ?
-            """;
     private static final String COMPLETE_DELIVERY =
             """
             UPDATE runtime.outbox_delivery
@@ -177,46 +141,90 @@ public final class JdbcOutboxDispatcher {
               AND NOT EXISTS (SELECT 1 FROM runtime.outbox_delivery d
                   WHERE d.tenant_id = e.tenant_id AND d.event_id = e.event_id)
             """;
+    private static final String SNAPSHOT_CONSUMER_METRICS =
+            """
+            SELECT d.consumer,
+                count(*) FILTER (WHERE d.status IN ('PENDING', 'LEASED')) AS pending_count,
+                count(*) FILTER (WHERE d.status = 'PARKED') AS parked_count,
+                COALESCE(MAX(CASE WHEN d.status IN ('PENDING', 'LEASED') THEN GREATEST(0,
+                    FLOOR(EXTRACT(EPOCH FROM (?::timestamptz - CASE WHEN d.status = 'LEASED'
+                        THEN COALESCE(d.lease_claimed_at, d.lease_expires_at)
+                        ELSE d.next_attempt_at END)))) END), 0) AS oldest_pending_age_seconds,
+                COALESCE(MAX(CASE WHEN d.status IN ('PENDING', 'LEASED') THEN GREATEST(0,
+                    FLOOR(EXTRACT(EPOCH FROM (?::timestamptz - e.occurred_at)))) END), 0) AS lag_seconds,
+                count(DISTINCT CASE WHEN d.status IN ('PENDING', 'LEASED') AND EXISTS (
+                    SELECT 1
+                    FROM runtime.outbox_delivery p
+                    JOIN runtime.outbox_event pe ON pe.tenant_id = p.tenant_id AND pe.event_id = p.event_id
+                    WHERE p.tenant_id = d.tenant_id
+                      AND p.consumer = d.consumer
+                      AND pe.aggregate_type = e.aggregate_type
+                      AND pe.aggregate_id = e.aggregate_id
+                      AND pe.aggregate_sequence < e.aggregate_sequence
+                      AND p.status <> 'COMPLETED')
+                    THEN e.aggregate_type || ':' || e.aggregate_id END) AS blocked_streams
+            FROM runtime.outbox_delivery d
+            JOIN runtime.outbox_event e ON e.tenant_id = d.tenant_id AND e.event_id = d.event_id
+            WHERE d.tenant_id = ? AND d.status IN ('PENDING', 'LEASED', 'PARKED')
+            GROUP BY d.consumer
+            ORDER BY d.consumer
+            """;
 
     private final OutboxTransactions transactions;
     private final OutboxConsumerRegistry registry;
     private final OutboxPolicy policy;
-    private final JdbcConsumerInbox inbox = new JdbcConsumerInbox();
+    private final RuntimeScheduler scheduler = new JdbcRuntimeScheduler();
+    private final RuntimeMetrics metrics;
+    private final SchedulerPolicy schedulerPolicy;
+    private final JdbcConsumerInbox inbox;
 
     public JdbcOutboxDispatcher(DataSource dataSource, OutboxConsumerRegistry registry, OutboxPolicy policy) {
-        if (dataSource == null || registry == null || policy == null) throw OutboxRules.invalid();
+        this(dataSource, registry, policy, RuntimeMetrics.noop(), SchedulerPolicy.PRODUCTION);
+    }
+
+    public JdbcOutboxDispatcher(
+            DataSource dataSource,
+            OutboxConsumerRegistry registry,
+            OutboxPolicy policy,
+            RuntimeMetrics metrics,
+            SchedulerPolicy schedulerPolicy) {
+        if (dataSource == null || registry == null || policy == null || schedulerPolicy == null) {
+            throw OutboxRules.invalid();
+        }
         this.transactions = new OutboxTransactions(dataSource);
         this.registry = registry;
         this.policy = policy;
+        this.metrics = metrics == null ? RuntimeMetrics.noop() : metrics;
+        this.schedulerPolicy = schedulerPolicy;
+        this.inbox = new JdbcConsumerInbox(this.metrics);
     }
 
     public record DispatchResult(ClaimedOutboxDelivery delivery, InboxOutcome inboxOutcome, boolean acknowledged) {}
 
     public Optional<ClaimedOutboxDelivery> claimNext(
             String workerId, String consumer, Instant now, Duration leaseDuration) {
-        OutboxRules.requireWorkerId(workerId);
+        WorkerIdentity identity = WorkerIdentity.scheduler(workerId);
         OutboxRules.requireContractToken(consumer, 96);
         OutboxRules.requireInstant(now);
         requireLease(leaseDuration);
         if (!registry.containsConsumer(consumer)) {
             throw new OutboxRejectedException(OutboxErrorCode.OUTBOX_CONSUMER_UNREGISTERED);
         }
-        List<UUID> candidates = transactions.schedulerMetadata(connection -> {
-            List<UUID> tenants = new ArrayList<>();
-            try (PreparedStatement statement = connection.prepareStatement(SCAN_DUE_TENANTS)) {
-                statement.setTimestamp(1, Timestamp.from(now));
-                try (ResultSet rows = statement.executeQuery()) {
-                    while (rows.next()) tenants.add(rows.getObject(1, UUID.class));
-                }
-            }
-            return tenants;
-        });
+        List<UUID> candidates =
+                transactions.schedulerMetadata(connection -> scheduler.dueTenants(connection, now, TENANT_SCAN_LIMIT));
+        if (candidates.size() >= TENANT_SCAN_LIMIT) {
+            metrics.dispatcherSaturation();
+        }
         for (UUID tenantId : candidates) {
             Optional<ClaimedOutboxDelivery> claimed = transactions.inTenant(
                     tenantId,
-                    OutboxContext.SCHEDULER_ACTOR_ID,
-                    connection -> claimForTenant(connection, tenantId, workerId, consumer, now, leaseDuration));
-            if (claimed.isPresent()) return claimed;
+                    identity.actorId(),
+                    connection ->
+                            claimForTenant(connection, tenantId, identity.workerId(), consumer, now, leaseDuration));
+            if (claimed.isPresent()) {
+                refreshMetricsQuietly(tenantId, identity.actorId(), now);
+                return claimed;
+            }
         }
         return Optional.empty();
     }
@@ -227,6 +235,7 @@ public final class JdbcOutboxDispatcher {
         Optional<ClaimedOutboxDelivery> claimed = claimNext(workerId, consumer, now, policy.defaultLease());
         if (claimed.isEmpty()) return Optional.empty();
         ClaimedOutboxDelivery delivery = claimed.get();
+        UUID schedulerActor = WorkerIdentity.scheduler(workerId).actorId();
         try {
             registry.validateDelivery(delivery);
         } catch (OutboxRejectedException failure) {
@@ -240,7 +249,7 @@ public final class JdbcOutboxDispatcher {
         try {
             outcome = transactions.inTenant(
                     delivery.tenantId(),
-                    OutboxContext.SCHEDULER_ACTOR_ID,
+                    schedulerActor,
                     connection -> inbox.consume(
                             connection,
                             delivery.tenantId(),
@@ -261,26 +270,30 @@ public final class JdbcOutboxDispatcher {
 
     public boolean complete(ClaimedOutboxDelivery delivery, Instant now) {
         requireDeliveryAndNow(delivery, now);
-        return transactions.inTenant(delivery.tenantId(), OutboxContext.SCHEDULER_ACTOR_ID, connection -> {
-            lockSchedule(connection, delivery.tenantId());
-            int updated;
-            try (PreparedStatement statement = connection.prepareStatement(COMPLETE_DELIVERY)) {
-                statement.setTimestamp(1, Timestamp.from(now));
-                statement.setObject(2, delivery.tenantId());
-                statement.setString(3, delivery.consumer());
-                statement.setObject(4, delivery.eventId());
-                statement.setObject(5, delivery.leaseToken());
-                updated = statement.executeUpdate();
-            }
-            refreshSchedule(connection, delivery.tenantId());
-            return updated == 1;
-        });
+        boolean acknowledged =
+                transactions.inTenant(delivery.tenantId(), OutboxContext.SCHEDULER_ACTOR_ID, connection -> {
+                    lockSchedule(connection, delivery.tenantId());
+                    int updated;
+                    try (PreparedStatement statement = connection.prepareStatement(COMPLETE_DELIVERY)) {
+                        statement.setTimestamp(1, Timestamp.from(now));
+                        statement.setObject(2, delivery.tenantId());
+                        statement.setString(3, delivery.consumer());
+                        statement.setObject(4, delivery.eventId());
+                        statement.setObject(5, delivery.leaseToken());
+                        updated = statement.executeUpdate();
+                    }
+                    scheduler.refresh(connection, delivery.tenantId(), policy);
+                    return updated == 1;
+                });
+        if (!acknowledged) metrics.staleCompletionRejected(delivery.consumer());
+        refreshMetricsQuietly(delivery.tenantId(), OutboxContext.SCHEDULER_ACTOR_ID, now);
+        return acknowledged;
     }
 
     public boolean renew(ClaimedOutboxDelivery delivery, Instant now, Duration leaseDuration) {
         requireDeliveryAndNow(delivery, now);
         requireLease(leaseDuration);
-        return transactions.inTenant(delivery.tenantId(), OutboxContext.SCHEDULER_ACTOR_ID, connection -> {
+        boolean renewed = transactions.inTenant(delivery.tenantId(), OutboxContext.SCHEDULER_ACTOR_ID, connection -> {
             lockSchedule(connection, delivery.tenantId());
             int updated;
             try (PreparedStatement statement = connection.prepareStatement(RENEW_LEASE)) {
@@ -292,9 +305,11 @@ public final class JdbcOutboxDispatcher {
                 statement.setTimestamp(6, Timestamp.from(now));
                 updated = statement.executeUpdate();
             }
-            refreshSchedule(connection, delivery.tenantId());
+            scheduler.refresh(connection, delivery.tenantId(), policy);
             return updated == 1;
         });
+        if (!renewed) metrics.staleCompletionRejected(delivery.consumer());
+        return renewed;
     }
 
     public boolean retry(
@@ -306,44 +321,48 @@ public final class JdbcOutboxDispatcher {
         requireDeliveryAndNow(delivery, now);
         OutboxRules.requireErrorCode(errorCode);
         if (!validJitter(jitterFraction)) throw OutboxRules.invalid();
-        return transactions.inTenant(delivery.tenantId(), OutboxContext.SCHEDULER_ACTOR_ID, connection -> {
-            lockSchedule(connection, delivery.tenantId());
-            OutboxDeliveryState state =
-                    readState(connection, delivery.tenantId(), delivery.consumer(), delivery.eventId());
-            if (state == null
-                    || state.status() != OutboxDeliveryStatus.LEASED
-                    || !delivery.leaseToken().equals(state.leaseToken())) {
-                return false;
-            }
-            boolean exhausted = state.attemptCount() >= policy.attemptBudget(state.replayCount());
-            if (deterministic || exhausted) {
-                int parked;
-                try (PreparedStatement statement = connection.prepareStatement(PARK_DELIVERY)) {
-                    statement.setTimestamp(1, Timestamp.from(now));
-                    statement.setString(2, errorCode);
-                    statement.setObject(3, delivery.tenantId());
-                    statement.setString(4, delivery.consumer());
-                    statement.setObject(5, delivery.eventId());
-                    statement.setObject(6, delivery.leaseToken());
-                    parked = statement.executeUpdate();
-                }
-                refreshSchedule(connection, delivery.tenantId());
-                return parked == 1;
-            }
-            Instant next = now.plusMillis(policy.backoffMillis(state.attemptCount(), jitterFraction));
-            int updated;
-            try (PreparedStatement statement = connection.prepareStatement(RELEASE_FOR_RETRY)) {
-                statement.setTimestamp(1, Timestamp.from(next));
-                statement.setString(2, errorCode);
-                statement.setObject(3, delivery.tenantId());
-                statement.setString(4, delivery.consumer());
-                statement.setObject(5, delivery.eventId());
-                statement.setObject(6, delivery.leaseToken());
-                updated = statement.executeUpdate();
-            }
-            refreshSchedule(connection, delivery.tenantId());
-            return updated == 1;
-        });
+        boolean acknowledged =
+                transactions.inTenant(delivery.tenantId(), OutboxContext.SCHEDULER_ACTOR_ID, connection -> {
+                    lockSchedule(connection, delivery.tenantId());
+                    OutboxDeliveryState state =
+                            readState(connection, delivery.tenantId(), delivery.consumer(), delivery.eventId());
+                    if (state == null
+                            || state.status() != OutboxDeliveryStatus.LEASED
+                            || !delivery.leaseToken().equals(state.leaseToken())) {
+                        return false;
+                    }
+                    boolean exhausted = state.attemptCount() >= policy.attemptBudget(state.replayCount());
+                    if (deterministic || exhausted) {
+                        int parked;
+                        try (PreparedStatement statement = connection.prepareStatement(PARK_DELIVERY)) {
+                            statement.setTimestamp(1, Timestamp.from(now));
+                            statement.setString(2, errorCode);
+                            statement.setObject(3, delivery.tenantId());
+                            statement.setString(4, delivery.consumer());
+                            statement.setObject(5, delivery.eventId());
+                            statement.setObject(6, delivery.leaseToken());
+                            parked = statement.executeUpdate();
+                        }
+                        scheduler.refresh(connection, delivery.tenantId(), policy);
+                        return parked == 1;
+                    }
+                    Instant next = now.plusMillis(policy.backoffMillis(state.attemptCount(), jitterFraction));
+                    int updated;
+                    try (PreparedStatement statement = connection.prepareStatement(RELEASE_FOR_RETRY)) {
+                        statement.setTimestamp(1, Timestamp.from(next));
+                        statement.setString(2, errorCode);
+                        statement.setObject(3, delivery.tenantId());
+                        statement.setString(4, delivery.consumer());
+                        statement.setObject(5, delivery.eventId());
+                        statement.setObject(6, delivery.leaseToken());
+                        updated = statement.executeUpdate();
+                    }
+                    scheduler.refresh(connection, delivery.tenantId(), policy);
+                    return updated == 1;
+                });
+        if (!acknowledged) metrics.staleCompletionRejected(delivery.consumer());
+        refreshMetricsQuietly(delivery.tenantId(), OutboxContext.SCHEDULER_ACTOR_ID, now);
+        return acknowledged;
     }
 
     public boolean replay(UUID tenantId, UUID actorId, String consumer, UUID eventId, Instant now) {
@@ -352,7 +371,7 @@ public final class JdbcOutboxDispatcher {
         OutboxRules.requireContractToken(consumer, 96);
         OutboxRules.requireUuid(eventId);
         OutboxRules.requireInstant(now);
-        return transactions.inTenant(tenantId, actorId, connection -> {
+        boolean replayed = transactions.inTenant(tenantId, actorId, connection -> {
             requireActiveMembership(connection, tenantId, actorId);
             lockSchedule(connection, tenantId);
             OutboxDeliveryState state = readState(connection, tenantId, consumer, eventId);
@@ -377,10 +396,12 @@ public final class JdbcOutboxDispatcher {
                 updated = statement.executeUpdate();
             }
             if (updated != 1) return false;
-            upsertSchedule(connection, tenantId, now);
-            refreshSchedule(connection, tenantId);
+            scheduler.register(connection, tenantId, now);
+            scheduler.refresh(connection, tenantId, policy);
             return true;
         });
+        refreshMetricsQuietly(tenantId, actorId, now);
+        return replayed;
     }
 
     public int sweepRetention(UUID tenantId, UUID actorId, Instant now) {
@@ -390,7 +411,7 @@ public final class JdbcOutboxDispatcher {
         OutboxPolicy.validateRetentionWindows(
                 policy.publicationRetention(), policy.inboxRetention(), policy.replayWindow());
         Instant cutoff = now.minus(policy.publicationRetention());
-        return transactions.inTenant(tenantId, actorId, connection -> {
+        int removed = transactions.inTenant(tenantId, actorId, connection -> {
             int completed;
             try (PreparedStatement statement = connection.prepareStatement(DELETE_COMPLETED)) {
                 statement.setObject(1, tenantId);
@@ -404,6 +425,8 @@ public final class JdbcOutboxDispatcher {
             }
             return completed;
         });
+        refreshMetricsQuietly(tenantId, actorId, now);
+        return removed;
     }
 
     public OutboxDeliveryState readState(UUID tenantId, UUID actorId, String consumer, UUID eventId) {
@@ -418,12 +441,10 @@ public final class JdbcOutboxDispatcher {
     private Optional<ClaimedOutboxDelivery> claimForTenant(
             Connection connection, UUID tenantId, String workerId, String consumer, Instant now, Duration leaseDuration)
             throws SQLException {
-        try (PreparedStatement schedule = connection.prepareStatement(LOCK_DUE_SCHEDULE)) {
-            schedule.setTimestamp(1, Timestamp.from(now));
-            schedule.setObject(2, tenantId);
-            try (ResultSet row = schedule.executeQuery()) {
-                if (!row.next() || !row.getBoolean(1)) return Optional.empty();
-            }
+        Optional<Instant> scheduleDue = scheduler.lockDue(connection, tenantId, now);
+        if (scheduleDue.isEmpty()) return Optional.empty();
+        if (schedulerPolicy.misfired(scheduleDue.get(), now)) {
+            metrics.schedulerMisfire();
         }
         UUID eventId;
         int attemptCount;
@@ -436,25 +457,28 @@ public final class JdbcOutboxDispatcher {
             head.setTimestamp(5, Timestamp.from(now));
             try (ResultSet row = head.executeQuery()) {
                 if (!row.next()) {
-                    refreshSchedule(connection, tenantId);
+                    scheduler.refresh(connection, tenantId, policy);
                     return Optional.empty();
                 }
                 eventId = row.getObject(1, UUID.class);
                 int priorAttempts = row.getInt(2);
                 replayCount = row.getInt(3);
                 String status = row.getString(4);
-                if ("LEASED".equals(status) && priorAttempts >= policy.attemptBudget(replayCount)) {
-                    try (PreparedStatement park = connection.prepareStatement(PARK_EXHAUSTED_LEASE)) {
-                        park.setTimestamp(1, Timestamp.from(now));
-                        park.setObject(2, tenantId);
-                        park.setString(3, consumer);
-                        park.setObject(4, eventId);
-                        if (park.executeUpdate() != 1) {
-                            throw new OutboxRejectedException(OutboxErrorCode.OUTBOX_CLAIM_FAILED);
+                if ("LEASED".equals(status)) {
+                    metrics.leaseReclaimed(consumer);
+                    if (priorAttempts >= policy.attemptBudget(replayCount)) {
+                        try (PreparedStatement park = connection.prepareStatement(PARK_EXHAUSTED_LEASE)) {
+                            park.setTimestamp(1, Timestamp.from(now));
+                            park.setObject(2, tenantId);
+                            park.setString(3, consumer);
+                            park.setObject(4, eventId);
+                            if (park.executeUpdate() != 1) {
+                                throw new OutboxRejectedException(OutboxErrorCode.OUTBOX_CLAIM_FAILED);
+                            }
                         }
+                        scheduler.refresh(connection, tenantId, policy);
+                        return Optional.empty();
                     }
-                    refreshSchedule(connection, tenantId);
-                    return Optional.empty();
                 }
                 attemptCount = priorAttempts + 1;
             }
@@ -498,8 +522,42 @@ public final class JdbcOutboxDispatcher {
                         replayCount);
             }
         }
-        refreshSchedule(connection, tenantId);
+        scheduler.refresh(connection, tenantId, policy);
+        metrics.attemptClaimed(consumer);
         return Optional.of(delivery);
+    }
+
+    private void refreshMetricsQuietly(UUID tenantId, UUID actorId, Instant now) {
+        if (!metrics.enabled()) return;
+        try {
+            List<RuntimeMetrics.TenantMetrics> snapshot = transactions.inTenant(
+                    tenantId, actorId, connection -> readTenantMetrics(connection, tenantId, now));
+            metrics.recordTenantSnapshot(tenantId, snapshot);
+        } catch (RuntimeException ignored) {
+            // Observability refresh must never alter dispatch outcomes.
+        }
+    }
+
+    private static List<RuntimeMetrics.TenantMetrics> readTenantMetrics(
+            Connection connection, UUID tenantId, Instant now) throws SQLException {
+        List<RuntimeMetrics.TenantMetrics> snapshot = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement(SNAPSHOT_CONSUMER_METRICS)) {
+            statement.setTimestamp(1, Timestamp.from(now));
+            statement.setTimestamp(2, Timestamp.from(now));
+            statement.setObject(3, tenantId);
+            try (ResultSet row = statement.executeQuery()) {
+                while (row.next()) {
+                    snapshot.add(new RuntimeMetrics.TenantMetrics(
+                            row.getString(1),
+                            row.getLong(2),
+                            row.getLong(3),
+                            row.getLong(4),
+                            row.getLong(5),
+                            row.getLong(6)));
+                }
+            }
+        }
+        return snapshot;
     }
 
     private static void lockSchedule(Connection connection, UUID tenantId) throws SQLException {
@@ -510,22 +568,6 @@ public final class JdbcOutboxDispatcher {
                     // The row lock is held until the short transaction ends.
                 }
             }
-        }
-    }
-
-    private static void upsertSchedule(Connection connection, UUID tenantId, Instant dueAt) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(UPSERT_SCHEDULE)) {
-            statement.setObject(1, tenantId);
-            statement.setTimestamp(2, Timestamp.from(dueAt));
-            statement.executeUpdate();
-        }
-    }
-
-    private void refreshSchedule(Connection connection, UUID tenantId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(REFRESH_SCHEDULE)) {
-            statement.setInt(1, policy.maxAttempts());
-            statement.setObject(2, tenantId);
-            statement.executeUpdate();
         }
     }
 

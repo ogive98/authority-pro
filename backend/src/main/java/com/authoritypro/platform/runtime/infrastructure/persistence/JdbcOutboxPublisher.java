@@ -2,6 +2,7 @@ package com.authoritypro.platform.runtime.infrastructure.persistence;
 
 import com.authoritypro.platform.runtime.application.OutboxPublisher;
 import com.authoritypro.platform.runtime.application.PublicationReceipt;
+import com.authoritypro.platform.runtime.application.RuntimeScheduler;
 import com.authoritypro.platform.runtime.domain.OutboxConsumerRegistry;
 import com.authoritypro.platform.runtime.domain.OutboxErrorCode;
 import com.authoritypro.platform.runtime.domain.OutboxMessage;
@@ -30,18 +31,18 @@ public final class JdbcOutboxPublisher implements OutboxPublisher {
                 replay_count, next_attempt_at, created_at)
             VALUES (?, ?, ?, 'PENDING', 0, 0, ?, ?)
             """;
-    private static final String UPSERT_SCHEDULE =
-            """
-            INSERT INTO runtime.work_schedule (tenant_id, next_due_at) VALUES (?, ?)
-            ON CONFLICT (tenant_id) DO UPDATE SET
-                next_due_at = LEAST(runtime.work_schedule.next_due_at, EXCLUDED.next_due_at)
-            """;
 
     private final OutboxConsumerRegistry registry;
+    private final RuntimeScheduler scheduler;
 
     public JdbcOutboxPublisher(OutboxConsumerRegistry registry) {
-        if (registry == null) throw OutboxRules.invalid();
+        this(registry, new JdbcRuntimeScheduler());
+    }
+
+    public JdbcOutboxPublisher(OutboxConsumerRegistry registry, RuntimeScheduler scheduler) {
+        if (registry == null || scheduler == null) throw OutboxRules.invalid();
         this.registry = registry;
+        this.scheduler = scheduler;
     }
 
     @Override
@@ -80,11 +81,7 @@ public final class JdbcOutboxPublisher implements OutboxPublisher {
                     if (statement.executeUpdate() != 1) throw new SQLException("Missing delivery insert result");
                 }
             }
-            try (PreparedStatement statement = connection.prepareStatement(UPSERT_SCHEDULE)) {
-                statement.setObject(1, tenantId);
-                statement.setTimestamp(2, at);
-                if (statement.executeUpdate() != 1) throw new SQLException("Missing schedule upsert result");
-            }
+            scheduler.register(connection, tenantId, now);
         } catch (SQLException failure) {
             throw new OutboxRejectedException(OutboxErrorCode.OUTBOX_PERSISTENCE_FAILED, failure);
         }

@@ -20,6 +20,16 @@ test('the rules file declares the expected alert set', () => {
     'AuthorityProInstanceDown',
     'AuthorityProLatencyP95High',
     'AuthorityProPoolPending',
+    'AuthorityProRuntimeBlockedStreams',
+    'AuthorityProRuntimeConsumerLagHigh',
+    'AuthorityProRuntimeDispatcherSaturation',
+    'AuthorityProRuntimeIdempotencyConflicts',
+    'AuthorityProRuntimeInboxDuplicates',
+    'AuthorityProRuntimeLeaseReclaims',
+    'AuthorityProRuntimeParkedDeliveries',
+    'AuthorityProRuntimePendingAgeHigh',
+    'AuthorityProRuntimeSchedulerMisfires',
+    'AuthorityProRuntimeStaleCompletions',
     'AuthorityProServerErrorRate',
   ]);
 });
@@ -34,7 +44,7 @@ test('every alert carries an expression, a duration, a severity and the runbook'
 });
 
 test('every expression uses a bounded metric family prefix', () => {
-  const keywords = new Set(['sum', 'rate', 'max', 'clamp_min', 'histogram_quantile', 'by', 'le',
+  const keywords = new Set(['sum', 'rate', 'increase', 'max', 'clamp_min', 'histogram_quantile', 'by', 'le',
     'job', 'status', 'state', 'area', 'or', 'and', 'on', 'ignoring', 'without', 'group_left',
     'group_right', 'offset', 'bool']);
   const referenced = new Set();

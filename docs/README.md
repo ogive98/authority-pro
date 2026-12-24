@@ -62,7 +62,7 @@ and deployment gates remain open.
 - [Thunder Control](03-CORE/THUNDER-CONTROL.md)
 - [Module runtime](03-CORE/MODULE-RUNTIME.md)
 - [Command/query/event contracts](03-CORE/COMMAND-QUERY-EVENT-ENGINE.md)
-- [Outbox/inbox/idempotency — accepted 2026-12-24, P1 publication runtime implemented and remotely qualified on disposable databases](03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
+- [Outbox/inbox/idempotency — accepted 2026-12-24, P1 publication runtime remotely qualified, P2 scheduler/worker/idempotency/observability implemented locally](03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
 - [ADR-0006 durable publication decision dossier — prepared 2026-12-22, option 2 selected 2026-12-24](03-CORE/OUTBOX-DECISION-DOSSIER.md)
 - [Configuration](03-CORE/CONFIGURATION-ENGINE.md)
 - [Identity and access](04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md)

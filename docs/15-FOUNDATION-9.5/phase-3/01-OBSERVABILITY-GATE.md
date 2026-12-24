@@ -3,7 +3,7 @@
 **Decision status:** DECIDED by the owner on 2026-12-01 (tranche T2 of the adapted
 plan): metrics are exposed on the application port as a Prometheus scrape target,
 readable only by a direct loopback GET. No new decision is taken here.
-**Delivery status:** IMPLEMENTED and TESTED locally (2026-12-01). No monitoring stack,
+**Delivery status:** IMPLEMENTED and TESTED locally (2026-12-01; extended 2026-12-24 by P2 runtime metrics and ten runtime alert rules). No monitoring stack,
 scrape target or alert delivery channel is deployed or configured.
 **Document validation status:** DRAFT.
 
@@ -41,6 +41,7 @@ already ships correlation identifiers, structured access logs and the bounded
 | `jvm_gc_overhead` | JVM GC metrics | always |
 | `process_cpu_usage` | processor metrics | always |
 | `hikaricp_connections{state="pending"}` | Hikari instrumentation | only when a datasource exists |
+| `authority_runtime_*` | `RuntimeMetrics` counters and gauges (bounded `consumer`/`contract` labels, no tenant label) | always (sentinels registered eagerly) |
 
 No tenant, user, session, path or payload label is added; label cardinality stays
 bounded by construction.
@@ -48,7 +49,7 @@ bounded by construction.
 ## 4. Alert rules
 
 [`deploy/observability/prometheus-rules.yml`](../../../deploy/observability/prometheus-rules.yml)
-declares six alerts for job `authority-pro`:
+declares sixteen alerts for job `authority-pro` (six original infrastructure rules plus ten runtime outbox, inbox, idempotency and scheduler rules):
 
 | Alert | Condition | Severity |
 |---|---|---|
@@ -58,6 +59,16 @@ declares six alerts for job `authority-pro`:
 | `AuthorityProHeapSaturated` | heap above 90 % of max for 10 min | warning |
 | `AuthorityProGcOverhead` | more than half the JVM time in GC for 10 min | warning |
 | `AuthorityProPoolPending` | a connection waits for the pool for 5 min | warning |
+| `AuthorityProRuntimePendingAgeHigh` | oldest pending delivery age above 5 min for 10 min | warning |
+| `AuthorityProRuntimeConsumerLagHigh` | consumer lag above 5 min for 10 min | warning |
+| `AuthorityProRuntimeParkedDeliveries` | any parked delivery for 5 min | warning |
+| `AuthorityProRuntimeBlockedStreams` | any blocked aggregate stream for 10 min | warning |
+| `AuthorityProRuntimeLeaseReclaims` | lease reclaims increase over 5 min | warning |
+| `AuthorityProRuntimeStaleCompletions` | stale completion rejections increase over 5 min | warning |
+| `AuthorityProRuntimeInboxDuplicates` | more than 20 inbox duplicate hits over 15 min | warning |
+| `AuthorityProRuntimeIdempotencyConflicts` | idempotency conflicts increase over 5 min | warning |
+| `AuthorityProRuntimeSchedulerMisfires` | scheduler misfires increase over 10 min | warning |
+| `AuthorityProRuntimeDispatcherSaturation` | dispatcher saturation increases over 5 min | warning |
 
 [`deploy/observability/prometheus-scrape.example.yml`](../../../deploy/observability/prometheus-scrape.example.yml)
 is the matching scrape template: same host, `127.0.0.1:8080`,
@@ -87,6 +98,10 @@ is the matching scrape template: same host, `127.0.0.1:8080`,
   alert rules reference only families the scrape actually emits.
 - `tools/observability.test.mjs`: the alert set, required fields, bounded family
   prefixes, scrape template and runbook link are checked on every `npm test`.
+- `RuntimeMetricsTest` (3 tests) and `HttpBoundaryTest` (52 tests, 2026-12-24): the
+  runtime families are eagerly registered without tenant labels, bounded labels
+  fall back to `none`, tenant snapshots aggregate without tenant tags, and every
+  family referenced by the sixteen alert rules is present in the loopback scrape.
 
 ## 7. Limits
 

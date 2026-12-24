@@ -8,9 +8,11 @@ identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (the L06 rerun
 on 2026-12-03 used its retained V1–V10 history with the V5 script pinned).
-The backend verifies 420 unit/architecture/contract tests and 8 packaged
-integration tests locally (clean verify 2026-12-24, adding fifteen P1 durable
-publication runtime tests; 405 before that, clean verify 2026-12-21, adding the
+The backend verifies 440 unit/architecture/contract tests and 8 packaged
+integration tests locally (clean verify 2026-12-24, adding twenty P2 scheduler,
+command idempotency and runtime observability tests; 420 before that, adding
+fifteen P1 durable publication runtime tests; 405 before that, clean verify
+2026-12-21, adding the
 Level C P1/P4/P5/P6 release-gate tests; 397 before that, adding the Level C P2
 trust-anchor drift-guard tests; 391 before that, adding the Level C P3
 release-signing drift-guard tests; 387 before that, adding the Level C P10
@@ -86,17 +88,27 @@ Standard/PITR designed and validated on a disposable database with real-volume
 acceptance withheld). Increment P1 (durable publication runtime) is implemented
 locally (schema V11 on disposable databases only, explicit allowlisted outbox
 publisher, transactional consumer inbox, token-fenced dispatcher, audited replay
-and retention sweep; 420 backend unit/architecture/contract tests and 8 packaged
-integration tests locally; guarded `OutboxQualification` and
+and retention sweep; guarded `OutboxQualification` and
 `CiMigrationQualification` V1–V11 pass in remote CI run `51605181175` at
-`c06d1cd` on the disposable database); P2–P5 are NOT IMPLEMENTED. The
+`c06d1cd` on the disposable database). Increment P2 (scheduler primitive, worker
+identity, command idempotency and runtime observability) is implemented locally:
+schema V12 `runtime.command_idempotency`, the single `JdbcRuntimeScheduler`
+owning `work_schedule`, `WorkerIdentity` and coalescing misfire policy,
+`JdbcCommandIdempotency` (authorization before lookup/replay, unique key claim,
+atomic minimal result, conflict/fail-closed/rollback/retention semantics), and
+bounded `RuntimeMetrics` without tenant labels plus ten runtime alert rules
+(16 total, all present in the loopback scrape); local backend clean verify
+passes 440 unit/architecture/contract tests and 8 packaged integration tests,
+with guarded `OutboxQualification` (16 tests) and `CiMigrationQualification`
+(V1–V12) awaiting the CI migrations job. P2 remote qualification is pending;
+P3–P5 are NOT IMPLEMENTED. The
 main database stays at V1, and Level D is in progress with exit evidence not met.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),
 the [L07 evidence](docs/PACK-INVENTORY.md#l07-angular-application-evidence--2026-11-28)
 and the [current state](docs/15-FOUNDATION-9.5/CURRENT-STATE.md).
-No business module, main-database V2–V11 migration, release or hosted deployment
+No business module, main-database V2–V12 migration, release or hosted deployment
 exists.
 
 ## Decisions

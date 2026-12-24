@@ -7,7 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.authoritypro.platform.runtime.application.CommandAuthorization;
+import com.authoritypro.platform.runtime.application.CommandExecutionResult;
 import com.authoritypro.platform.runtime.domain.ClaimedOutboxDelivery;
+import com.authoritypro.platform.runtime.domain.CommandFingerprint;
+import com.authoritypro.platform.runtime.domain.CommandIdempotencyException;
+import com.authoritypro.platform.runtime.domain.CommandIdempotencyPolicy;
+import com.authoritypro.platform.runtime.domain.CommandIdempotencyRequest;
+import com.authoritypro.platform.runtime.domain.CommandResult;
+import com.authoritypro.platform.runtime.domain.CommandScope;
+import com.authoritypro.platform.runtime.domain.IdempotencyErrorCode;
 import com.authoritypro.platform.runtime.domain.InboxOutcome;
 import com.authoritypro.platform.runtime.domain.OutboxConsumerException;
 import com.authoritypro.platform.runtime.domain.OutboxConsumerRegistry;
@@ -19,12 +28,18 @@ import com.authoritypro.platform.runtime.domain.OutboxMessage;
 import com.authoritypro.platform.runtime.domain.OutboxPolicy;
 import com.authoritypro.platform.runtime.domain.OutboxRegistration;
 import com.authoritypro.platform.runtime.domain.OutboxRejectedException;
+import com.authoritypro.platform.runtime.domain.SchedulerPolicy;
+import com.authoritypro.platform.runtime.infrastructure.observability.RuntimeMetrics;
+import com.authoritypro.platform.runtime.infrastructure.persistence.JdbcCommandIdempotency;
 import com.authoritypro.platform.runtime.infrastructure.persistence.JdbcConsumerInbox;
 import com.authoritypro.platform.runtime.infrastructure.persistence.JdbcOutboxDispatcher;
 import com.authoritypro.platform.runtime.infrastructure.persistence.JdbcOutboxPublisher;
+import com.authoritypro.platform.runtime.infrastructure.persistence.JdbcRuntimeScheduler;
 import com.authoritypro.platform.runtime.infrastructure.persistence.OutboxTransactions;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -43,6 +58,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.AfterAll;
@@ -147,8 +163,8 @@ class OutboxQualification {
         flyway.validate();
         MigrateResult migrated = flyway.migrate();
         assertTrue(
-                migrated.migrationsExecuted == 0 || migrated.migrationsExecuted == 11,
-                "Qualification runs on an empty or V11 disposable database");
+                migrated.migrationsExecuted == 0 || migrated.migrationsExecuted == 12,
+                "Qualification runs on an empty or V12 disposable database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A repeat migrate must be a no-op");
         try (Connection connection = owner.getConnection();
@@ -163,9 +179,9 @@ class OutboxQualification {
                 versions.add(version);
             }
             assertEquals(
-                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"),
+                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
                     versions,
-                    "Only the production V1-V11 migration chain may be installed");
+                    "Only the production V1-V12 migration chain may be installed");
         }
     }
 
@@ -202,6 +218,31 @@ class OutboxQualification {
                             AND nullif(current_setting('app.user_id', true), '')::uuid IS NOT NULL)
                     """);
             statement.execute("GRANT SELECT, INSERT ON outbox_qualification.consumer_effects TO authority_pro_runtime");
+            statement.execute(
+                    """
+                    CREATE TABLE outbox_qualification.command_effects (
+                        tenant_id uuid NOT NULL,
+                        actor_id uuid NOT NULL,
+                        command_contract text NOT NULL,
+                        idempotency_key text NOT NULL,
+                        effect_value text NOT NULL,
+                        applied_at timestamptz NOT NULL,
+                        PRIMARY KEY (tenant_id, actor_id, command_contract, idempotency_key)
+                    )
+                    """);
+            statement.execute("ALTER TABLE outbox_qualification.command_effects OWNER TO authority_pro_owner");
+            statement.execute("ALTER TABLE outbox_qualification.command_effects ENABLE ROW LEVEL SECURITY");
+            statement.execute("ALTER TABLE outbox_qualification.command_effects FORCE ROW LEVEL SECURITY");
+            statement.execute(
+                    """
+                    CREATE POLICY tenant_scope ON outbox_qualification.command_effects
+                        FOR ALL TO authority_pro_owner, authority_pro_runtime
+                        USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid
+                            AND nullif(current_setting('app.user_id', true), '')::uuid IS NOT NULL)
+                        WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid
+                            AND nullif(current_setting('app.user_id', true), '')::uuid IS NOT NULL)
+                    """);
+            statement.execute("GRANT SELECT, INSERT ON outbox_qualification.command_effects TO authority_pro_runtime");
         }
     }
 
@@ -232,7 +273,7 @@ class OutboxQualification {
         try (Connection connection = owner.getConnection();
                 Statement statement = connection.createStatement()) {
             assertEquals(
-                    5,
+                    6,
                     number(
                             statement,
                             """
@@ -243,7 +284,7 @@ class OutboxQualification {
                               AND c.relrowsecurity AND c.relforcerowsecurity
                             """));
             assertEquals(
-                    5,
+                    6,
                     number(
                             statement,
                             """
@@ -261,7 +302,7 @@ class OutboxQualification {
                               AND tablename = 'work_schedule' AND cmd = 'SELECT' AND qual = 'true'
                             """));
             assertEquals(
-                    6, number(statement, "SELECT count(*) FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'"));
+                    7, number(statement, "SELECT count(*) FROM pg_catalog.pg_policies WHERE schemaname = 'runtime'"));
             assertEquals(
                     0,
                     number(
@@ -333,6 +374,9 @@ class OutboxQualification {
                                 AND NOT has_table_privilege('authority_pro_runtime', 'runtime.inbox', 'DELETE')
                                 AND NOT has_table_privilege('authority_pro_runtime', 'runtime.replay_audit', 'DELETE')
                                 AND NOT has_table_privilege('authority_pro_runtime', 'runtime.work_schedule', 'DELETE')
+                                AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'UPDATE')
+                                AND has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'DELETE')
+                                AND NOT has_table_privilege('authority_pro_runtime', 'runtime.command_idempotency', 'TRUNCATE')
                                 AND NOT has_table_privilege('authority_pro_runtime', 'runtime.outbox_event', 'TRUNCATE'))::int
                             """));
         }
@@ -342,6 +386,7 @@ class OutboxQualification {
             assertEquals(0, number(connection, "SELECT count(*) FROM runtime.outbox_delivery"));
             assertEquals(0, number(connection, "SELECT count(*) FROM runtime.inbox"));
             assertEquals(0, number(connection, "SELECT count(*) FROM runtime.replay_audit"));
+            assertEquals(0, number(connection, "SELECT count(*) FROM runtime.command_idempotency"));
             assertEquals(
                     0,
                     number(
@@ -359,6 +404,7 @@ class OutboxQualification {
             expectSqlState(connection, "42501", "UPDATE runtime.inbox SET processed_at = processed_at");
             expectSqlState(connection, "42501", "DELETE FROM runtime.replay_audit");
             expectSqlState(connection, "42501", "DELETE FROM runtime.work_schedule");
+            expectSqlState(connection, "42501", "TRUNCATE runtime.command_idempotency");
             expectSqlState(connection, "42501", "UPDATE audit.tenant_records SET outcome = 'committed'");
             expectSqlState(connection, "42501", "DELETE FROM audit.tenant_records");
             expectSqlState(connection, "42501", "SET ROLE authority_pro_owner");
@@ -1564,6 +1610,662 @@ class OutboxQualification {
         });
     }
 
+    @Test
+    void commandIdempotencyBindsScopeReplaysAndRejectsConflictsAndRevocation() throws Exception {
+        Fixture fixture = newFixture();
+        UUID tenant = fixture.tenant();
+        UUID active = fixture.activeMember();
+        SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+        RuntimeMetrics metrics = new RuntimeMetrics(meterRegistry);
+        JdbcCommandIdempotency idempotency =
+                new JdbcCommandIdempotency(runtime, CommandIdempotencyPolicy.PRODUCTION, metrics);
+        String contract = "tenancy.task.create";
+        String key = "cmd-key-" + UUID.randomUUID();
+        CommandScope scope = new CommandScope(tenant, UUID.randomUUID(), UUID.randomUUID());
+        String fingerprint = CommandFingerprint.compute(scope, contract, 1, "{\"name\":\"task\"}");
+        CommandIdempotencyRequest request =
+                new CommandIdempotencyRequest(scope, active, contract, 1, key, fingerprint, BASE);
+        UUID correlation = UUID.randomUUID();
+        UUID auditRecord = UUID.randomUUID();
+        CommandExecutionResult first = idempotency.execute(request, membershipAuthorization(fixture), connection -> {
+            assertEquals(tenant.toString(), currentSetting(connection, "app.tenant_id"));
+            assertEquals(active.toString(), currentSetting(connection, "app.user_id"));
+            insertCommandEffect(connection, tenant, active, contract, key, "created", BASE);
+            insertAudit(connection, tenant, active, auditRecord, correlation, BASE);
+            publisher.publish(connection, tenant, message("cmd-agg", 1, "{}", correlation, BASE), BASE);
+            return new CommandResult("command:" + key, 7);
+        });
+        assertEquals("command:" + key, first.resultReference());
+        assertEquals(7, first.resultRevision());
+        assertFalse(first.replayed());
+
+        runtimeRead(fixture, active, connection -> {
+            assertEquals(
+                    "COMPLETED",
+                    text(
+                            connection,
+                            "SELECT status FROM runtime.command_idempotency WHERE tenant_id = ? AND actor_id = ? "
+                                    + "AND command_contract = ? AND idempotency_key = ?",
+                            tenant,
+                            active,
+                            contract,
+                            key));
+            assertEquals(
+                    "command:" + key,
+                    text(
+                            connection,
+                            "SELECT result_reference FROM runtime.command_idempotency WHERE tenant_id = ? "
+                                    + "AND actor_id = ? AND command_contract = ? AND idempotency_key = ?",
+                            tenant,
+                            active,
+                            contract,
+                            key));
+            assertEquals(
+                    7,
+                    number(
+                            connection,
+                            "SELECT result_revision FROM runtime.command_idempotency WHERE tenant_id = ? "
+                                    + "AND actor_id = ? AND command_contract = ? AND idempotency_key = ?",
+                            tenant,
+                            active,
+                            contract,
+                            key));
+            assertEquals(
+                    BASE.plus(Duration.ofHours(24)),
+                    timestamp(
+                            connection,
+                            "SELECT expires_at FROM runtime.command_idempotency WHERE tenant_id = ? AND actor_id = ? "
+                                    + "AND command_contract = ? AND idempotency_key = ?",
+                            tenant,
+                            active,
+                            contract,
+                            key));
+            assertEquals(
+                    1,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM outbox_qualification.command_effects WHERE tenant_id = ? "
+                                    + "AND actor_id = ? AND command_contract = ? AND idempotency_key = ?",
+                            tenant,
+                            active,
+                            contract,
+                            key));
+            assertEquals(
+                    1,
+                    number(connection, "SELECT count(*) FROM audit.tenant_records WHERE record_id = ?", auditRecord));
+            assertEquals(
+                    1,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.outbox_event WHERE tenant_id = ? AND aggregate_id = ?",
+                            tenant,
+                            "cmd-agg"));
+            assertEquals(
+                    2,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.outbox_delivery d JOIN runtime.outbox_event e "
+                                    + "ON e.tenant_id = d.tenant_id AND e.event_id = d.event_id "
+                                    + "WHERE d.tenant_id = ? AND e.aggregate_id = ?",
+                            tenant,
+                            "cmd-agg"));
+            assertEquals(
+                    BASE,
+                    timestamp(connection, "SELECT next_due_at FROM runtime.work_schedule WHERE tenant_id = ?", tenant));
+            return null;
+        });
+        try (Connection connection = owner.getConnection();
+                Statement statement = connection.createStatement()) {
+            assertEquals(
+                    0,
+                    number(
+                            statement,
+                            """
+                            SELECT count(*) FROM information_schema.columns
+                            WHERE table_schema = 'runtime' AND table_name = 'command_idempotency'
+                              AND column_name IN ('payload', 'request_body', 'response_body', 'request', 'response')
+                            """));
+        }
+
+        CommandIdempotencyRequest replayRequest =
+                new CommandIdempotencyRequest(scope, active, contract, 1, key, fingerprint, BASE.plusSeconds(30));
+        CommandExecutionResult replay =
+                idempotency.execute(replayRequest, membershipAuthorization(fixture), connection -> {
+                    throw new AssertionError("replay must not run effects");
+                });
+        assertEquals("command:" + key, replay.resultReference());
+        assertEquals(7, replay.resultRevision());
+        assertTrue(replay.replayed());
+        runtimeRead(fixture, active, connection -> {
+            assertEquals(
+                    1,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM outbox_qualification.command_effects WHERE tenant_id = ?",
+                            tenant));
+            assertEquals(
+                    1, number(connection, "SELECT count(*) FROM runtime.outbox_event WHERE tenant_id = ?", tenant));
+            return null;
+        });
+
+        CommandIdempotencyRequest differentInput = new CommandIdempotencyRequest(
+                scope,
+                active,
+                contract,
+                1,
+                key,
+                CommandFingerprint.compute(scope, contract, 1, "{\"name\":\"other\"}"),
+                BASE.plusSeconds(31));
+        assertIdempotencyFailure(
+                IdempotencyErrorCode.IDEMPOTENCY_CONFLICT,
+                () -> idempotency.execute(differentInput, membershipAuthorization(fixture), connection -> {
+                    throw new AssertionError("conflict must not run effects");
+                }));
+        CommandIdempotencyRequest differentVersion =
+                new CommandIdempotencyRequest(scope, active, contract, 2, key, fingerprint, BASE.plusSeconds(32));
+        assertIdempotencyFailure(
+                IdempotencyErrorCode.IDEMPOTENCY_CONFLICT,
+                () -> idempotency.execute(differentVersion, membershipAuthorization(fixture), connection -> {
+                    throw new AssertionError("conflict must not run effects");
+                }));
+        CommandIdempotencyRequest differentScope = new CommandIdempotencyRequest(
+                CommandScope.ofTenant(tenant),
+                active,
+                contract,
+                1,
+                key,
+                CommandFingerprint.compute(CommandScope.ofTenant(tenant), contract, 1, "{\"name\":\"task\"}"),
+                BASE.plusSeconds(33));
+        assertIdempotencyFailure(
+                IdempotencyErrorCode.IDEMPOTENCY_CONFLICT,
+                () -> idempotency.execute(differentScope, membershipAuthorization(fixture), connection -> {
+                    throw new AssertionError("conflict must not run effects");
+                }));
+        assertEquals(
+                3.0,
+                meterRegistry
+                        .find("authority.runtime.idempotency.conflicts")
+                        .tag("contract", contract)
+                        .counter()
+                        .count());
+
+        ownerInTenant(
+                tenant,
+                active,
+                connection -> update(
+                        connection,
+                        "UPDATE tenancy.memberships SET disabled_at = ? WHERE tenant_id = ? AND user_id = ?",
+                        Timestamp.from(BASE.plusSeconds(60)),
+                        tenant,
+                        active));
+        assertIdempotencyFailure(
+                IdempotencyErrorCode.IDEMPOTENCY_AUTHORIZATION_DENIED,
+                () -> idempotency.execute(replayRequest, membershipAuthorization(fixture), connection -> {
+                    throw new AssertionError("revoked replay must not run effects");
+                }));
+        runtimeRead(fixture, active, connection -> {
+            assertEquals(
+                    1,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM outbox_qualification.command_effects WHERE tenant_id = ?",
+                            tenant));
+            assertEquals(
+                    1, number(connection, "SELECT count(*) FROM runtime.outbox_event WHERE tenant_id = ?", tenant));
+            return null;
+        });
+    }
+
+    @Test
+    void commandIdempotencySerializesConcurrentEqualRequestsAndReleasesRolledBackAttempts() throws Exception {
+        Fixture fixture = newFixture();
+        UUID tenant = fixture.tenant();
+        UUID active = fixture.activeMember();
+        JdbcCommandIdempotency idempotency = new JdbcCommandIdempotency(runtime, CommandIdempotencyPolicy.PRODUCTION);
+        String contract = "tenancy.task.create";
+        String key = "cmd-key-" + UUID.randomUUID();
+        CommandScope scope = CommandScope.ofTenant(tenant);
+        String fingerprint = CommandFingerprint.compute(scope, contract, 1, "{\"name\":\"concurrent\"}");
+        CommandIdempotencyRequest request =
+                new CommandIdempotencyRequest(scope, active, contract, 1, key, fingerprint, BASE);
+        AtomicInteger effects = new AtomicInteger();
+        int workers = 2;
+        CyclicBarrier barrier = new CyclicBarrier(workers);
+        ExecutorService executor = Executors.newFixedThreadPool(workers);
+        try {
+            List<Future<CommandExecutionResult>> futures = new ArrayList<>();
+            for (int index = 0; index < workers; index++) {
+                futures.add(executor.submit(() -> {
+                    barrier.await(5, TimeUnit.SECONDS);
+                    return idempotency.execute(request, membershipAuthorization(fixture), connection -> {
+                        int attempt = effects.incrementAndGet();
+                        insertCommandEffect(connection, tenant, active, contract, key, "run-" + attempt, BASE);
+                        LockSupport.parkNanos(150_000_000L);
+                        return new CommandResult("command:concurrent", 1);
+                    });
+                }));
+            }
+            int replays = 0;
+            for (Future<CommandExecutionResult> future : futures) {
+                CommandExecutionResult result = future.get(10, TimeUnit.SECONDS);
+                assertEquals("command:concurrent", result.resultReference());
+                assertEquals(1, result.resultRevision());
+                if (result.replayed()) replays++;
+            }
+            assertEquals(1, replays, "Exactly one concurrent equal request must be a replay");
+            assertEquals(1, effects.get(), "Effects must execute only once for a concurrent command key");
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS));
+        }
+        runtimeRead(fixture, active, connection -> {
+            assertEquals(
+                    1,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM outbox_qualification.command_effects WHERE tenant_id = ? "
+                                    + "AND idempotency_key = ?",
+                            tenant,
+                            key));
+            assertEquals(
+                    1,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ? "
+                                    + "AND idempotency_key = ?",
+                            tenant,
+                            key));
+            return null;
+        });
+
+        String rollbackKey = "cmd-key-" + UUID.randomUUID();
+        CommandIdempotencyRequest rollbackRequest = new CommandIdempotencyRequest(
+                scope,
+                active,
+                contract,
+                1,
+                rollbackKey,
+                CommandFingerprint.compute(scope, contract, 1, "{\"name\":\"rollback\"}"),
+                BASE.plusSeconds(5));
+        UUID auditRecord = UUID.randomUUID();
+        CommandIdempotencyException sqlFailure = assertThrows(
+                CommandIdempotencyException.class,
+                () -> idempotency.execute(rollbackRequest, membershipAuthorization(fixture), connection -> {
+                    insertCommandEffect(connection, tenant, active, contract, rollbackKey, "never", BASE);
+                    insertAudit(connection, tenant, active, auditRecord, UUID.randomUUID(), BASE);
+                    publisher.publish(
+                            connection, tenant, message("cmd-rollback", 1, "{}", UUID.randomUUID(), BASE), BASE);
+                    throw new SQLException("injected command effect failure");
+                }));
+        assertEquals(IdempotencyErrorCode.IDEMPOTENCY_PERSISTENCE_FAILED, sqlFailure.code());
+        String runtimeKey = "cmd-key-" + UUID.randomUUID();
+        CommandIdempotencyRequest runtimeRequest = new CommandIdempotencyRequest(
+                scope,
+                active,
+                contract,
+                1,
+                runtimeKey,
+                CommandFingerprint.compute(scope, contract, 1, "{\"name\":\"runtime\"}"),
+                BASE.plusSeconds(6));
+        IllegalStateException runtimeFailure = assertThrows(
+                IllegalStateException.class,
+                () -> idempotency.execute(runtimeRequest, membershipAuthorization(fixture), connection -> {
+                    insertCommandEffect(connection, tenant, active, contract, runtimeKey, "never", BASE);
+                    throw new IllegalStateException("injected runtime failure");
+                }));
+        assertEquals("injected runtime failure", runtimeFailure.getMessage());
+        runtimeRead(fixture, active, connection -> {
+            assertEquals(
+                    0,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ? "
+                                    + "AND idempotency_key IN (?, ?)",
+                            tenant,
+                            rollbackKey,
+                            runtimeKey));
+            assertEquals(
+                    0,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM outbox_qualification.command_effects WHERE tenant_id = ? "
+                                    + "AND idempotency_key IN (?, ?)",
+                            tenant,
+                            rollbackKey,
+                            runtimeKey));
+            assertEquals(
+                    0,
+                    number(connection, "SELECT count(*) FROM audit.tenant_records WHERE record_id = ?", auditRecord));
+            assertEquals(
+                    0,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.outbox_event WHERE tenant_id = ? AND aggregate_id = ?",
+                            tenant,
+                            "cmd-rollback"));
+            return null;
+        });
+        CommandExecutionResult recovered =
+                idempotency.execute(rollbackRequest, membershipAuthorization(fixture), connection -> {
+                    insertCommandEffect(connection, tenant, active, contract, rollbackKey, "recovered", BASE);
+                    return new CommandResult("command:recovered", 1);
+                });
+        assertEquals("command:recovered", recovered.resultReference());
+        assertFalse(recovered.replayed());
+        runtimeRead(fixture, active, connection -> {
+            assertEquals(
+                    "recovered",
+                    text(
+                            connection,
+                            "SELECT effect_value FROM outbox_qualification.command_effects WHERE tenant_id = ? "
+                                    + "AND idempotency_key = ?",
+                            tenant,
+                            rollbackKey));
+            return null;
+        });
+    }
+
+    @Test
+    void commandIdempotencyExpiresKeysAndIsolatesTenantsAndActors() throws Exception {
+        Fixture first = newFixture();
+        Fixture second = newFixture();
+        UUID tenant = first.tenant();
+        UUID active = first.activeMember();
+        JdbcCommandIdempotency idempotency = new JdbcCommandIdempotency(runtime, CommandIdempotencyPolicy.PRODUCTION);
+        String contract = "tenancy.task.create";
+        String key = "cmd-key-" + UUID.randomUUID();
+        CommandScope scope = CommandScope.ofTenant(tenant);
+        String fingerprint = CommandFingerprint.compute(scope, contract, 1, "{\"name\":\"expiry\"}");
+        CommandAuthorization allow = connection -> true;
+        AtomicInteger effects = new AtomicInteger();
+        CommandExecutionResult firstRun = idempotency.execute(
+                new CommandIdempotencyRequest(scope, active, contract, 1, key, fingerprint, BASE),
+                membershipAuthorization(first),
+                connection -> {
+                    effects.incrementAndGet();
+                    insertCommandEffect(connection, tenant, active, contract, key, "first", BASE);
+                    return new CommandResult("command:first", 1);
+                });
+        assertFalse(firstRun.replayed());
+        Instant afterExpiry = BASE.plus(Duration.ofHours(24)).plusSeconds(1);
+        CommandExecutionResult expiredRun = idempotency.execute(
+                new CommandIdempotencyRequest(scope, active, contract, 1, key, fingerprint, afterExpiry),
+                membershipAuthorization(first),
+                connection -> {
+                    effects.incrementAndGet();
+                    insertCommandEffect(connection, tenant, active, contract, key, "second", afterExpiry);
+                    return new CommandResult("command:second", 2);
+                });
+        assertFalse(expiredRun.replayed(), "An expired key must no longer be replayable");
+        assertEquals("command:second", expiredRun.resultReference());
+        assertEquals(2, effects.get());
+        runtimeRead(first, active, connection -> {
+            assertEquals(
+                    afterExpiry.plus(Duration.ofHours(24)),
+                    timestamp(
+                            connection,
+                            "SELECT expires_at FROM runtime.command_idempotency WHERE tenant_id = ? AND actor_id = ? "
+                                    + "AND command_contract = ? AND idempotency_key = ?",
+                            tenant,
+                            active,
+                            contract,
+                            key));
+            assertEquals(
+                    1,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ? "
+                                    + "AND idempotency_key = ?",
+                            tenant,
+                            key));
+            return null;
+        });
+
+        CommandExecutionResult otherActor = idempotency.execute(
+                new CommandIdempotencyRequest(scope, first.disabledMember(), contract, 1, key, fingerprint, BASE),
+                allow,
+                connection -> {
+                    insertCommandEffect(connection, tenant, first.disabledMember(), contract, key, "other-actor", BASE);
+                    return new CommandResult("command:other-actor", 3);
+                });
+        assertFalse(otherActor.replayed());
+        Fixture otherTenant = second;
+        CommandScope otherScope = CommandScope.ofTenant(otherTenant.tenant());
+        CommandExecutionResult otherTenantResult = idempotency.execute(
+                new CommandIdempotencyRequest(
+                        otherScope,
+                        otherTenant.activeMember(),
+                        contract,
+                        1,
+                        key,
+                        CommandFingerprint.compute(otherScope, contract, 1, "{\"name\":\"expiry\"}"),
+                        BASE),
+                membershipAuthorization(otherTenant),
+                connection -> {
+                    insertCommandEffect(
+                            connection,
+                            otherTenant.tenant(),
+                            otherTenant.activeMember(),
+                            contract,
+                            key,
+                            "other-tenant",
+                            BASE);
+                    return new CommandResult("command:other-tenant", 4);
+                });
+        assertFalse(otherTenantResult.replayed());
+        runtimeRead(first, active, connection -> {
+            assertEquals(
+                    2,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ? AND idempotency_key = ?",
+                            tenant,
+                            key));
+            assertEquals(
+                    0,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ? AND idempotency_key = ?",
+                            otherTenant.tenant(),
+                            key));
+            return null;
+        });
+        runtimeRead(second, second.activeMember(), connection -> {
+            assertEquals(
+                    1,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ? AND idempotency_key = ?",
+                            second.tenant(),
+                            key));
+            return null;
+        });
+        runtimeRaw(connection -> {
+            assertEquals(
+                    0,
+                    number(connection, "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ?", tenant));
+            assertEquals(
+                    0,
+                    number(
+                            connection,
+                            "SELECT count(*) FROM runtime.command_idempotency WHERE tenant_id = ?",
+                            second.tenant()));
+            return null;
+        });
+        try (Connection connection = runtime.getConnection()) {
+            connection.setAutoCommit(false);
+            setContext(connection, tenant, active);
+            expectSqlStateIsolated(
+                    connection,
+                    "23514",
+                    "INSERT INTO runtime.command_idempotency (tenant_id, actor_id, command_contract, command_version, "
+                            + "idempotency_key, company_id, site_id, request_fingerprint, status, created_at, expires_at) "
+                            + "VALUES ('" + tenant + "', '" + active
+                            + "', 'tenancy.task.create', 1, 'bad-site-key', NULL, '"
+                            + UUID.randomUUID() + "', '" + "a".repeat(64)
+                            + "', 'IN_PROGRESS', now(), now() + interval '1 hour')");
+            expectSqlStateIsolated(
+                    connection,
+                    "23514",
+                    "INSERT INTO runtime.command_idempotency (tenant_id, actor_id, command_contract, command_version, "
+                            + "idempotency_key, company_id, site_id, request_fingerprint, status, created_at, expires_at) "
+                            + "VALUES ('" + tenant + "', '" + active
+                            + "', 'tenancy.task.create', 0, 'bad-version-key', NULL, NULL, '"
+                            + "a".repeat(64) + "', 'IN_PROGRESS', now(), now() + interval '1 hour')");
+            expectSqlStateIsolated(
+                    connection,
+                    "42501",
+                    "INSERT INTO runtime.command_idempotency (tenant_id, actor_id, command_contract, command_version, "
+                            + "idempotency_key, company_id, site_id, request_fingerprint, status, created_at, expires_at) "
+                            + "VALUES ('" + second.tenant() + "', '" + active
+                            + "', 'tenancy.task.create', 1, 'other-tenant-key', NULL, NULL, '"
+                            + "a".repeat(64) + "', 'IN_PROGRESS', now(), now() + interval '1 hour')");
+            connection.rollback();
+        }
+    }
+
+    @Test
+    void runtimeMetricsAndSchedulerTrackMisfiresReclaimsStaleCompletionsAndDuplicates() throws Exception {
+        Fixture fixture = newFixture();
+        UUID tenant = fixture.tenant();
+        SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+        RuntimeMetrics metrics = new RuntimeMetrics(meterRegistry);
+        JdbcOutboxDispatcher dispatcher =
+                new JdbcOutboxDispatcher(runtime, registry, policy, metrics, SchedulerPolicy.PRODUCTION);
+        JdbcRuntimeScheduler scheduler = new JdbcRuntimeScheduler();
+        UUID eventId = publish(fixture, "metrics-agg", 1, "{}", BASE).eventId();
+
+        List<UUID> due = transactions.schedulerMetadata(connection -> scheduler.dueTenants(connection, BASE, 10));
+        assertTrue(due.contains(tenant));
+        Instant delayed = BASE.plusSeconds(5);
+        ClaimedOutboxDelivery first = dispatcher
+                .claimNext("metrics-worker-a", PROJECTION, delayed, policy.defaultLease())
+                .orElseThrow();
+        assertEquals(eventId, first.eventId());
+        assertEquals(1, first.attemptCount());
+        assertEquals(
+                1.0,
+                meterRegistry
+                        .find("authority.runtime.scheduler.misfires")
+                        .counter()
+                        .count());
+        assertEquals(
+                1.0,
+                meterRegistry
+                        .find("authority.runtime.outbox.attempts")
+                        .tag("consumer", PROJECTION)
+                        .counter()
+                        .count());
+        assertEquals(1.0, gauge(meterRegistry, "authority.runtime.outbox.pending.deliveries", PROJECTION));
+        assertEquals(1.0, gauge(meterRegistry, "authority.runtime.outbox.pending.deliveries", AUDIT));
+        assertEquals(5.0, gauge(meterRegistry, "authority.runtime.outbox.oldest.pending.age.seconds", AUDIT));
+        assertEquals(5.0, gauge(meterRegistry, "authority.runtime.outbox.consumer.lag.seconds", PROJECTION));
+        assertEquals(0.0, gauge(meterRegistry, "authority.runtime.outbox.parked.deliveries", PROJECTION));
+        assertEquals(0.0, gauge(meterRegistry, "authority.runtime.outbox.blocked.streams", PROJECTION));
+
+        Instant reclaimAt = BASE.plusSeconds(40);
+        ClaimedOutboxDelivery reclaimed = dispatcher
+                .claimNext("metrics-worker-b", PROJECTION, reclaimAt, policy.defaultLease())
+                .orElseThrow();
+        assertEquals(eventId, reclaimed.eventId());
+        assertEquals(2, reclaimed.attemptCount());
+        assertFalse(first.leaseToken().equals(reclaimed.leaseToken()));
+        assertEquals(
+                1.0,
+                meterRegistry
+                        .find("authority.runtime.outbox.lease.reclaims")
+                        .tag("consumer", PROJECTION)
+                        .counter()
+                        .count());
+        assertEquals(
+                2.0,
+                meterRegistry
+                        .find("authority.runtime.outbox.attempts")
+                        .tag("consumer", PROJECTION)
+                        .counter()
+                        .count());
+        assertFalse(dispatcher.complete(first, BASE.plusSeconds(41)));
+        assertEquals(
+                1.0,
+                meterRegistry
+                        .find("authority.runtime.outbox.stale.completions")
+                        .tag("consumer", PROJECTION)
+                        .counter()
+                        .count());
+
+        JdbcConsumerInbox inbox = new JdbcConsumerInbox(metrics);
+        InboxOutcome applied = transactions.inTenant(
+                tenant,
+                OutboxContext.SCHEDULER_ACTOR_ID,
+                connection ->
+                        inbox.consume(connection, tenant, PROJECTION, eventId, BASE.plusSeconds(42), effect -> {}));
+        assertEquals(InboxOutcome.APPLIED, applied);
+        InboxOutcome duplicate = transactions.inTenant(
+                tenant,
+                OutboxContext.SCHEDULER_ACTOR_ID,
+                connection ->
+                        inbox.consume(connection, tenant, PROJECTION, eventId, BASE.plusSeconds(43), effect -> {}));
+        assertEquals(InboxOutcome.DUPLICATE, duplicate);
+        assertEquals(
+                1.0,
+                meterRegistry
+                        .find("authority.runtime.inbox.duplicates")
+                        .tag("consumer", PROJECTION)
+                        .counter()
+                        .count());
+
+        assertTrue(dispatcher.complete(reclaimed, BASE.plusSeconds(44)));
+        assertEquals(0.0, gauge(meterRegistry, "authority.runtime.outbox.pending.deliveries", PROJECTION));
+        assertEquals(1.0, gauge(meterRegistry, "authority.runtime.outbox.pending.deliveries", AUDIT));
+        assertTrue(meterRegistry.getMeters().stream()
+                .flatMap(meter -> meter.getId().getTags().stream())
+                .noneMatch(tag -> tag.getKey().contains("tenant")));
+    }
+
+    private static CommandAuthorization membershipAuthorization(Fixture fixture) {
+        return connection -> number(
+                        connection,
+                        "SELECT count(*) FROM tenancy.memberships WHERE tenant_id = ? AND user_id = ? "
+                                + "AND active AND disabled_at IS NULL",
+                        fixture.tenant(),
+                        fixture.activeMember())
+                == 1;
+    }
+
+    private static void assertIdempotencyFailure(
+            IdempotencyErrorCode expected, org.junit.jupiter.api.function.Executable executable) {
+        CommandIdempotencyException failure = assertThrows(CommandIdempotencyException.class, executable);
+        assertEquals(expected, failure.code());
+    }
+
+    private static void insertCommandEffect(
+            Connection connection,
+            UUID tenant,
+            UUID actor,
+            String contract,
+            String key,
+            String value,
+            Instant appliedAt)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO outbox_qualification.command_effects (tenant_id, actor_id, command_contract, "
+                        + "idempotency_key, effect_value, applied_at) VALUES (?, ?, ?, ?, ?, ?)")) {
+            statement.setObject(1, tenant);
+            statement.setObject(2, actor);
+            statement.setString(3, contract);
+            statement.setString(4, key);
+            statement.setString(5, value);
+            statement.setTimestamp(6, Timestamp.from(appliedAt));
+            assertEquals(1, statement.executeUpdate());
+        }
+    }
+
+    private static double gauge(SimpleMeterRegistry registry, String name, String consumer) {
+        Gauge gauge = registry.find(name).tag("consumer", consumer).gauge();
+        assertNotNull(gauge, name + "/" + consumer);
+        return gauge.value();
+    }
+
     private static void completeBoth(JdbcOutboxDispatcher dispatcher, UUID tenant, UUID eventId, Instant now) {
         ClaimedOutboxDelivery projection = dispatcher
                 .claimNext("worker", PROJECTION, now, policy.defaultLease())
@@ -1630,9 +2332,14 @@ class OutboxQualification {
             update(connection, "DELETE FROM runtime.inbox WHERE tenant_id = ?", fixture.tenant());
             update(connection, "DELETE FROM runtime.replay_audit WHERE tenant_id = ?", fixture.tenant());
             update(connection, "DELETE FROM runtime.work_schedule WHERE tenant_id = ?", fixture.tenant());
+            update(connection, "DELETE FROM runtime.command_idempotency WHERE tenant_id = ?", fixture.tenant());
             update(
                     connection,
                     "DELETE FROM outbox_qualification.consumer_effects WHERE tenant_id = ?",
+                    fixture.tenant());
+            update(
+                    connection,
+                    "DELETE FROM outbox_qualification.command_effects WHERE tenant_id = ?",
                     fixture.tenant());
             update(connection, "DELETE FROM audit.tenant_records WHERE tenant_id = ?", fixture.tenant());
             return null;

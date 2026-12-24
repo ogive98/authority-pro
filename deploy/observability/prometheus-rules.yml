@@ -51,3 +51,83 @@ groups:
         annotations:
           summary: A request has waited for a database connection for 5 minutes.
           runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimePendingAgeHigh
+        expr: max(authority_runtime_outbox_oldest_pending_age_seconds) > 300
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: A pending delivery has been due for more than 5 minutes for 10 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeConsumerLagHigh
+        expr: max(authority_runtime_outbox_consumer_lag_seconds) > 300
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: A pending event is more than 5 minutes old for 10 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeParkedDeliveries
+        expr: sum(authority_runtime_outbox_parked_deliveries) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Parked outbox deliveries require authorized replay after investigation.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeBlockedStreams
+        expr: sum(authority_runtime_outbox_blocked_streams) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: An aggregate stream is blocked behind an unresolved delivery for 10 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeLeaseReclaims
+        expr: sum(increase(authority_runtime_outbox_lease_reclaims_total[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Expired delivery leases are being reclaimed by another attempt.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeStaleCompletions
+        expr: sum(increase(authority_runtime_outbox_stale_completions_total[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Stale lease completions are being fenced and rejected.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeInboxDuplicates
+        expr: sum(increase(authority_runtime_inbox_duplicates_total[15m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Duplicate inbox deliveries exceed the expected redelivery baseline.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeIdempotencyConflicts
+        expr: sum(increase(authority_runtime_idempotency_conflicts_total[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Clients are reusing idempotency keys with different command requests.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeSchedulerMisfires
+        expr: sum(increase(authority_runtime_scheduler_misfires_total[10m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: The runtime scheduler missed its due tick and coalesced recovery work.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProRuntimeDispatcherSaturation
+        expr: sum(increase(authority_runtime_outbox_dispatcher_saturation_total[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: The dispatcher tenant scan reached its bounded limit.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md

@@ -1,0 +1,9 @@
+package com.authoritypro.platform.runtime.domain;
+
+public enum IdempotencyErrorCode {
+    IDEMPOTENCY_INPUT_INVALID,
+    IDEMPOTENCY_CONFLICT,
+    IDEMPOTENCY_AUTHORIZATION_DENIED,
+    IDEMPOTENCY_RESULT_UNAVAILABLE,
+    IDEMPOTENCY_PERSISTENCE_FAILED
+}
