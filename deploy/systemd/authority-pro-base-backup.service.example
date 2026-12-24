@@ -1,0 +1,23 @@
+# Template only. Prepared daily physical base backup; not enabled.
+# Install as /etc/systemd/system/authority-pro-base-backup.service.
+# Activation requires the X-01 reopening and the deployment gates in
+# docs/19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md.
+
+[Unit]
+Description=AUTHORITY PRO PostgreSQL base backup (prepared template)
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=authority-pro-backup
+Group=authority-pro-backup
+EnvironmentFile=/etc/authority-pro/base-backup.env
+LoadCredential=pgpass:/etc/authority-pro/secrets/pgpass-backup
+ExecStart=/usr/local/bin/authority-pro-base-backup /mnt/authority-pro-backup/base
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/mnt/authority-pro-backup/base
+UMask=0077

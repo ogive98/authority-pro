@@ -1,0 +1,24 @@
+-- Template only. Read-only WAL archive health check.
+-- Run as a monitoring role with pg_monitor (or the postgres OS user); alert when
+-- healthy is false or archiveAgeSeconds exceeds the 300 s alert budget
+-- (Standard RPO 15 min, ADR-0016).
+SELECT
+    last_archived_wal,
+    last_archived_time,
+    last_failed_wal,
+    last_failed_time,
+    archived_count,
+    failed_count,
+    EXTRACT(EPOCH FROM (clock_timestamp() - last_archived_time))::bigint AS archive_age_seconds,
+    CASE
+        WHEN last_archived_time IS NULL THEN false
+        WHEN last_failed_time IS NOT NULL AND last_failed_time > last_archived_time THEN false
+        WHEN clock_timestamp() - last_archived_time > interval '5 minutes' THEN false
+        ELSE true
+    END AS healthy
+FROM pg_stat_archiver;
+
+-- Ready segments waiting to be archived; a growing count indicates a stuck archive_command.
+SELECT count(*) AS ready_segments
+FROM pg_ls_archive_statusdir()
+WHERE name LIKE '%.ready';

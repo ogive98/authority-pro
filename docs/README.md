@@ -231,12 +231,16 @@ qualified on disposable databases (CI run `51605181175` at `c06d1cd`); P2
 scheduler/worker/idempotency/observability remotely qualified on disposable
 databases (CI run `51622161106` at `bba6878`); P3 Runtime-root durable workflow
 runtime implemented locally and remotely qualified on disposable databases in CI run `51643442784` at `c934dfc`; a separate
-COMMANDER PBC/UI and P4–P5 are not started; the main database stays at V1;
-Level D is in progress with exit evidence NOT MET.
+COMMANDER PBC/UI is not started; P4 production hardening preparation has
+landed as templates and a runbook (not deployed, not activated) with a
+disposable Standard/PITR validation passed, and P5 (exit evidence, final audit,
+release record) is not started; the main database stays at V1; Level D is in
+progress with exit evidence NOT MET.
 
 - [Level D entry decision brief — owner decision recorded 2026-12-24 (option A)](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
 - [ADR-0006 spike evidence record — executed 2026-12-24](19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
 - [ADR-0006 decision record — option 2 selected 2026-12-24, production programme authorized](19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)
+- [Production hardening runbook — prepared, not deployed (P4)](19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md)
 
 ## Templates and fixtures
 

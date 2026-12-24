@@ -1,0 +1,76 @@
+# Production deployment assets — PREPARED, NOT DEPLOYED
+
+This directory holds hardened configuration examples for a future dedicated
+production host. Nothing here is installed, enabled, parsed by the target
+services or executed on a server. H09 (off-site host-loss drill and BKP-01
+signing key) and real-volume acceptance stay excluded and deferred.
+
+**Activation gate:** ADR-0015 option B stays in force. The main database
+`authority_pro` stays at V1 and production launcher activation remains blocked
+until the X-01 reopening satisfies its five recorded preconditions and is
+separately signed by the owner. The templates fail closed: no launcher mode,
+datasource path or secret passphrase is embedded here, and the example
+environment file deliberately sets no `AUTHORITY_PRO_MODE`.
+
+## File map
+
+| Path | Purpose |
+|---|---|
+| `nginx/authority-pro.conf.example` | TLS termination, HTTP-to-HTTPS redirect, static Angular bundle, `/api/` proxy, document CSP placeholder, hidden-file/actuator denial |
+| `systemd/authority-pro.service.example` | Hardened service unit template for a future activation (dedicated user, read-only filesystem, credential files, no capabilities) |
+| `systemd/authority-pro.env.example` | Non-secret environment template (public URL, proxy allow-list, worker id, credential paths only) |
+| `postgres/postgresql-16-pitr.conf.example` | Dedicated PostgreSQL 16.16 settings for WAL archiving and restore |
+| `postgres/pg_hba.conf.example` | Loopback-only, role-specific `scram-sha-256` rules; no trust rule |
+| `postgres/bootstrap-roles.sql.example` | Role/template bootstrap matching the launcher verification contract (no plaintext password) |
+| `postgres/wal-push.sh.example` | Fail-closed, no-overwrite WAL archive command with checksum sidecar |
+| `postgres/wal-fetch.sh.example` | Fail-closed restore command verifying the checksum sidecar |
+| `postgres/base-backup.sh.example` | Physical base backup using `pg_basebackup` with manifest checksums, atomic publication and no overwrite |
+| `postgres/wal-health.sql.example` | Read-only `pg_stat_archiver` / current WAL age health check |
+| `systemd/authority-pro-base-backup.service.example` + `.timer.example` | Prepared daily base-backup units (not enabled) |
+| `observability/*` | Existing Prometheus scrape and alert examples |
+
+## Secret handling contract
+
+- No password, passphrase, token, private key or TLS key material belongs in
+  this repository, in an environment variable, in a command-line argument or
+  in an evidence file.
+- The systemd unit uses `LoadCredential=` to expose each secret as a read-only
+  file under `${CREDENTIALS_DIRECTORY}` (mode `0400`, owned by the service
+  user). Source files under `/etc/authority-pro/secrets/` are root-owned,
+  mode `0600`, on a filesystem readable only by root.
+- The environment file carries only non-secret coordinates (`AUTHORITY_PRO_*`
+  URL, proxy allow-list, worker id, loopback host/port and credential *names*).
+  The launcher's existing override allow-list refuses `SPRING_*`, `SERVER_*`,
+  `PG*`, `JDBC_*`, `HIKARI_*` and unknown `AUTHORITY_PRO_*` keys.
+- TLS private keys stay root-owned `0600` at
+  `/etc/authority-pro/tls/privkey.pem`; the nginx master process reads them
+  before dropping privileges.
+- Database role secrets are separate per role (runtime, migrator, provisioner,
+  backup), generated off-host, stored in the operator's secret store and
+  rotated by replacing the credential file before restarting the consumer.
+- Backup passphrases follow `docs/15-FOUNDATION-9.5/phase-8/00-BACKUP-RESTORE-RUNBOOK.md`
+  (masked prompt, owner password manager, sealed off-site escrow; never on the
+  server or in logs).
+- The future production launcher must read credential files only (absolute
+  regular files, no symlinks, bounded UTF-8, no echoed values). Local modes keep
+  their existing bounded-stdin secret path and main-database guard.
+
+## Deployment gates
+
+The complete gate list and stop conditions are in
+`docs/19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md`. In summary, no
+production deployment can proceed until:
+
+1. The owner signs the ADR-0015 X-01 reopening after all five preconditions
+   (restore drill evidence, Flyway validate/checksum audit, migration on a copy
+   plus full security suite, timed rollback plan, signed approval).
+2. A production launcher activation is implemented and qualified; the current
+   launcher still refuses a production mode.
+3. Secrets, TLS termination, proxy trust and the CSP hash are installed and
+   verified on a disposable staging host (not the production host).
+4. A Standard/PITR restore has been timed and verified in an isolated
+   environment, with off-host archive transfer evidenced; real-volume
+   acceptance remains a separate owner-authorized drill.
+5. Backup cadence, archive monitoring, rollback and incident procedures are
+   signed off, and H09 remains explicitly tracked as a deferred precondition to
+   any production opening.

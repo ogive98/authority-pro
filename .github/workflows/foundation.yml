@@ -126,6 +126,11 @@ jobs:
         run: |
           ./mvnw --batch-mode --no-transfer-progress --settings .mvn/settings.xml \
             -Dtest=WorkflowQualification test
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Validate WAL archiving and point-in-time recovery on a disposable PostgreSQL 16.16 container
+        run: node tools/pitr-validation.mjs
 
   security:
     runs-on: ubuntu-latest

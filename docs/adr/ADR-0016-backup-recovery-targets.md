@@ -136,6 +136,33 @@ destination and decides how it is met.
 - The Standard tier has no WAL/PITR design or hosting topology; its values are
   approved policy only.
 
+## P4 Standard/PITR preparation and disposable validation (2026-12-24 - not deployed)
+
+Under the authorized production-readiness programme (P4), the Standard tier
+received a WAL/PITR design in
+[deploy/README.md](../../deploy/README.md) and
+[deploy/postgres/](../../deploy/postgres/): prepared PostgreSQL 16.16 WAL
+archiving/restore settings, loopback-only `scram-sha-256` `pg_hba`, role
+bootstrap, fail-closed no-overwrite `wal-push.sh`, `wal-fetch.sh` and
+`base-backup.sh` templates, a daily 02:00 UTC base-backup timer template (not
+enabled) and a read-only archive-health query with a 5 minute alert threshold;
+retention is designed at 14 days of daily base backups and 15 days of WAL.
+The design was validated only on disposable network-isolated PostgreSQL 16.16
+containers through `tools/pitr-validation.mjs` (`npm run pitr:validate`, 6
+tests): base backup manifest, inclusive LSN and time restores to exactly
+markers `A,B` (never `C`), and refused promotion with missing or corrupt WAL,
+all passed locally on 2026-12-24. The tool is wired into the CI `migrations`
+job; the workflow keeps five jobs.
+
+Limits unchanged by this preparation: Standard stays conditional and inactive;
+hosting topology is undecided; no production PostgreSQL cluster, WAL archive,
+base backup, monitoring target or off-host copy exists; no real-volume or
+timed restore has run, so RPO 15 min and RTO 1 h are not proven; H09 remains
+excluded and deferred. See the
+[production hardening runbook](../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md)
+section 6 and the P4 record in the
+[ADR-0006 decision record](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md).
+
 ## Related
 
 - [Non-functional requirements §3](../01-PRODUCT/NON-FUNCTIONAL-REQUIREMENTS.md#3-availability-and-recovery)

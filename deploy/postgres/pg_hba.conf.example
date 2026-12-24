@@ -1,0 +1,18 @@
+# Template only for a dedicated PostgreSQL 16.16 cluster.
+# Loopback-only, role-specific SCRAM authentication; no trust rule.
+
+# Local Unix-socket administration for the OS postgres user only.
+local   all             postgres                                peer
+local   all             all                                     reject
+
+# Application and administrative roles connect over loopback only.
+host    authority_pro   authority_pro_runtime     127.0.0.1/32    scram-sha-256
+host    authority_pro   authority_pro_migrator    127.0.0.1/32    scram-sha-256
+host    authority_pro   authority_pro_provisioner 127.0.0.1/32    scram-sha-256
+
+# Physical base backups for the dedicated backup role only.
+host    replication     authority_pro_backup      127.0.0.1/32    scram-sha-256
+
+# Reject every other TCP connection, including all remote hosts.
+host    all             all                       127.0.0.1/32    reject
+host    all             all                       ::1/128         reject

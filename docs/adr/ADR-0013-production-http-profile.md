@@ -108,6 +108,24 @@ Deployment documentation and environment templates must list the new mandatory
 settings. No database change. Rollout must be rehearsed on a disposable deployment,
 never on the production host.
 
+## P4 preparation note (2026-12-24 - prepared, not deployed)
+
+Under the authorized production-readiness programme (P4, prepare without
+deploying), hardened deployment templates were added without installing,
+enabling or activating anything: `deploy/nginx/authority-pro.conf.example`
+(TLS termination on 443, HTTP to HTTPS 301, security headers, CSP build-hash
+placeholder, `/actuator` and private-path denial, `/api/` proxy to loopback),
+`deploy/systemd/authority-pro.service.example` and
+`authority-pro.env.example` (unprivileged user, `LoadCredential=`, no
+`AUTHORITY_PRO_MODE` so startup stays fail-closed), with assertion tests in
+`tools/deploy-assets.test.mjs` (9 tests). These templates do not activate the
+production profile: ADR-0015 option B stays in force and the launcher still has
+no production mode or datasource path. No nginx parsing (`nginx -t`), systemd
+verification, TLS certificate, reverse-proxy allow-list or browser rehearsal
+was performed, and no deployment exists. See the
+[production hardening runbook](../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md)
+and the deployment notes in [deploy/README.md](../../deploy/README.md).
+
 ## Related
 
 - [ADR-0005 — Sessions](ADR-0005-sessions.md)

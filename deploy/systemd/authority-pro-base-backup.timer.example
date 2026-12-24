@@ -1,0 +1,15 @@
+# Template only. Prepared daily timer at 02:00 UTC; not enabled.
+# Install as /etc/systemd/system/authority-pro-base-backup.timer after the
+# deployment gates are signed.
+
+[Unit]
+Description=AUTHORITY PRO daily PostgreSQL base backup timer (prepared template)
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+RandomizedDelaySec=5m
+Persistent=true
+Unit=authority-pro-base-backup.service
+
+[Install]
+WantedBy=timers.target

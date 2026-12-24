@@ -2,25 +2,41 @@
 # Generate the Content-Security-Policy line for the deployed build with:
 #   node tools/csp-hashes.mjs frontend/dist/frontend/browser/index.html
 # The printed hash must replace the sha256 placeholder below; the policy must never
-# allow script 'unsafe-inline'.
+# allow script 'unsafe-inline'. Validate this file with `nginx -t` on a disposable
+# staging host; it has not been parsed by nginx in this repository.
+
+server_tokens off;
 
 server {
     listen 80;
+    listen [::]:80;
     server_name authority.example;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
+    listen [::]:443 ssl;
     http2 on;
     server_name authority.example;
+    server_tokens off;
 
     ssl_certificate     /etc/authority-pro/tls/fullchain.pem;
     ssl_certificate_key /etc/authority-pro/tls/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:AuthorityProTLS:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
 
     root /srv/authority-pro/frontend/browser;
     index index.html;
+
+    client_max_body_size 1m;
+    client_body_timeout 15s;
+    client_header_timeout 15s;
+    keepalive_timeout 30s;
+    send_timeout 30s;
 
     add_header Strict-Transport-Security "max-age=15768000" always;
     add_header X-Frame-Options "DENY" always;
@@ -29,11 +45,34 @@ server {
     add_header Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=(), usb=()" always;
     add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-REPLACE_WITH_BUILD_HASH'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'" always;
 
+    # The application actuator is loopback-only; never expose it through the proxy.
+    location ^~ /actuator {
+        return 404;
+    }
+
+    # Never serve dotfiles, source maps, logs or database dumps from the bundle root.
+    location ~ /\. {
+        return 404;
+    }
+
+    location ~* \.(?:map|env|sql|log)$ {
+        return 404;
+    }
+
     location /api/ {
         proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Forwarded "";
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+        proxy_buffering on;
+        proxy_max_temp_file_size 0;
     }
 
     location / {

@@ -1,0 +1,53 @@
+#!/bin/sh
+# Template only. Install as /usr/local/lib/authority-pro/wal-push.sh mode 0750.
+# PostgreSQL archive_command: wal-push.sh %p %f
+# The archive directory must be an already-mounted, access-controlled, encrypted,
+# off-host-backed volume; this script never selects or mounts a destination.
+set -eu
+umask 077
+
+[ "$#" -eq 2 ] || exit 2
+src=$1
+name=$2
+archive_dir=${AUTHORITY_PRO_WAL_ARCHIVE:-/mnt/authority-pro-wal-archive}
+
+printf '%s' "$name" | grep -Eq '^[0-9A-F]{24}(\.partial)?$|^[0-9A-F]{8}\.history$' || exit 1
+[ -d "$archive_dir" ] && [ ! -L "$archive_dir" ] || exit 1
+[ -f "$src" ] && [ ! -L "$src" ] || exit 1
+
+final="$archive_dir/$name"
+sidecar="$final.sha256"
+
+if [ -e "$final" ] || [ -L "$final" ]; then
+    [ -f "$final" ] && [ ! -L "$final" ] || exit 1
+    [ -f "$sidecar" ] && [ ! -L "$sidecar" ] || exit 1
+    expected=$(cat "$sidecar")
+    printf '%s' "$expected" | grep -Eq '^[0-9a-f]{64}$' || exit 1
+    actual=$(sha256sum "$final" | awk '{print $1}')
+    [ "$expected" = "$actual" ] || exit 1
+    cmp -s "$src" "$final" || exit 1
+    exit 0
+fi
+
+tmp="$archive_dir/.$name.tmp.$$"
+tmp_sum="$tmp.sha256"
+cleanup() { rm -f "$tmp" "$tmp_sum"; }
+trap cleanup EXIT HUP INT TERM
+
+cp "$src" "$tmp"
+chmod 0600 "$tmp"
+checksum=$(sha256sum "$tmp" | awk '{print $1}')
+printf '%s\n' "$checksum" > "$tmp_sum"
+chmod 0600 "$tmp_sum"
+
+[ ! -e "$sidecar" ] && [ ! -L "$sidecar" ] || exit 1
+ln "$tmp_sum" "$sidecar" 2>/dev/null || exit 1
+if ! ln "$tmp" "$final" 2>/dev/null; then
+    cmp -s "$tmp" "$final" 2>/dev/null || exit 1
+    [ -f "$final" ] && [ ! -L "$final" ] || exit 1
+    existing=$(sha256sum "$final" | awk '{print $1}')
+    [ "$existing" = "$checksum" ] || exit 1
+    existing_sidecar=$(cat "$sidecar" 2>/dev/null || true)
+    [ "$existing_sidecar" = "$checksum" ] || exit 1
+fi
+exit 0

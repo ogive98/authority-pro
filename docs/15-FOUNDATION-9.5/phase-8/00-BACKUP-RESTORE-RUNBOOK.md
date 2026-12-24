@@ -21,6 +21,13 @@ main source remains refused
 archive requires the owner at a terminal.
 Snapshot/serialization corrections dated 2026-12-04
 are unit-tested only; no RPO/RTO objective is proven.
+**Dated P4 update - 2026-12-24:** the Standard tier now has a documented WAL/PITR
+design and a passed disposable PostgreSQL 16.16 validation (`tools/pitr-validation.mjs`,
+base backup manifest, inclusive LSN/time restores and fail-closed missing/corrupt
+WAL refusals); no production WAL archiving, archive, base backup, monitoring or
+host was created or enabled, no real-volume or off-host timed restore ran, and
+the main database `authority_pro` stays at V1 and was never opened. See the
+[production hardening runbook](../../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md).
 **Scope:** Lite tier (dedicated single node), manual cadence, first destination on
 a local test folder. The Standard tier stays inactive until a WAL/PITR design and
 a hosting decision exist.
@@ -40,7 +47,9 @@ Covered by this procedure:
 
 Not covered:
 
-- Point-in-time recovery: no WAL archiving exists.
+- Point-in-time recovery: no WAL archiving exists in the Lite procedure (dated P4
+  update 2026-12-24: Standard/PITR design and disposable validation exist, but no
+  production WAL archiving is enabled and Standard stays inactive).
 - Site loss while the only archive sits on the same host: the current destination
   is a local test folder and is not off-host.
 - Simultaneous loss of the everyday passphrase and the single sealed escrow copy:
@@ -244,6 +253,33 @@ archive, and no destination was set up or written. Owner decision 2026-12-07
 (delegated): no production signing key is generated before a real-volume archive
 and the host-loss drill exist; the registry stays empty and key custody, rotation
 and any trusted reference remain unresolved until that point.
+
+## P4 addendum - Standard/PITR design and disposable validation (2026-12-24, not deployed)
+
+This addendum is additive and does not approve Standard or replace the Lite
+procedure. The prepared templates live under `deploy/postgres/` and
+`deploy/systemd/` (PostgreSQL 16.16 archive/restore configuration, loopback
+`scram-sha-256` `pg_hba`, role bootstrap, fail-closed no-overwrite WAL push,
+WAL fetch and base-backup scripts, daily 02:00 UTC base-backup timer template
+not enabled, and read-only `wal-health.sql` with a 5 minute archive-age alert
+threshold). The design targets daily base backups retained 14 days and WAL
+archived continuously retained at least 15 days, with off-host encrypted
+protection left as a hosting obligation; the planned restore procedure and
+go/no-go deployment gates are in the
+[production hardening runbook](../../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md).
+
+Only a disposable validation ran: `node tools/pitr-validation.mjs` on pinned
+PostgreSQL 16.16 containers with `--network none` proved a base backup
+manifest, inclusive LSN and inclusive time restores that produced exactly
+markers `A,B` (not `C`), and blocked promotion with missing or corrupted WAL
+(7 archive files; targets LSN `0/5000170`, time `2026-12-24T19:21:45.559Z`).
+The CI `migrations` job runs the same tool after migration qualification and
+the workflow keeps five jobs. Not proven: real-volume or off-host timed
+restore, RPO 15 min / RTO 1 h, production archive health, monitoring delivery,
+any production deployment and host-loss recovery (H09 stays excluded and
+deferred). The main database `authority_pro` stays at V1 and was never opened;
+no production PostgreSQL cluster or container and no secret was created or
+modified.
 
 ## Related
 

@@ -19,11 +19,14 @@ production-readiness programme is authorized to proceed in bounded increments
 is authorized or performed by this record. Implementation follow-up: increments
 P1 and P2 have since landed locally on disposable-database scope and are
 recorded in §8 and §9 below (both remotely qualified on disposable databases);
-increment P3 has landed locally and been remotely qualified on disposable databases in §10 (CI run `51643442784` at `c934dfc`); the
-initial statement describes this record's own delivery only.
+increment P3 has landed locally and been remotely qualified on disposable databases in §10 (CI run `51643442784` at `c934dfc`);
+increment P4 has landed locally as prepared deployment templates, a production
+hardening runbook and a disposable Standard/PITR validation in §11 (not
+deployed, not activated; P5 not started); the initial statement describes this
+record's own delivery only.
 **Document validation status:** local documentation validation reported 0
 errors after this record was added (129 documents, 1691 links, 12
-diagrams, 413 tool tests). Remote verification: Foundation run 51581151348 at
+diagrams, 428 tool tests). Remote verification: Foundation run 51581151348 at
 `4befe6a` passed all five jobs on 2026-12-24 (confirmed with `gh run watch
 --exit-status`).
 
@@ -252,7 +255,7 @@ was never opened.
 H09 stays excluded and deferred; P2–P5 are not started; no deployment or
 installation occurs; real-volume acceptance stays withheld; Level D exit evidence
 stays NOT MET. No new document; local documentation validation 0 errors
-(129 documents, 1691 links, 12 diagrams); tool suite 413/413.
+(130 documents, 1724 links, 12 diagrams); tool suite 413/413.
 
 ## 9. P2 implementation record — 2026-12-24 (local and remote disposable-database evidence)
 
@@ -364,7 +367,7 @@ unit/architecture/contract tests (6 new `WorkflowDomainTest` tests plus updated
 workflow write-token confinement) and 8 packaged integration tests, Spotless
 clean and JaCoCo thresholds met; `HttpBoundaryTest` passes 52/52 including
 workflow alert-family scrape checks; root `npm test` 413/413; local
-documentation validation 0 errors (129 documents, 1691 links, 12 diagrams).
+documentation validation 0 errors (130 documents, 1724 links, 12 diagrams).
 Guarded `WorkflowQualification` has 12 tests (schema/RLS/privilege matrix;
 definition coverage, immutability, versioning and idempotency; start idempotency
 and safe ordered events; transient retry/backoff/exhaustion/compensation;
@@ -390,6 +393,68 @@ manifest `0.1.0` and packaged forbidden-library guard are unchanged; no new
 HTTP surface, export or framework dependency; H09 stays excluded and deferred;
 P4–P5 are not started; no deployment or installation occurs; real-volume
 acceptance stays withheld; Level D exit evidence stays NOT MET.
+
+## 11. P4 production hardening preparation and disposable PITR validation - 2026-12-24 (not deployed)
+
+Under the authorized programme (P4: "Préparer sans déployer"; Standard/PITR
+now, real-volume acceptance withheld), production hardening preparation landed
+as files, tests and documentation only:
+
+- **Deployment templates (`deploy/`):** `deploy/README.md` (PREPARED, NOT
+  DEPLOYED; secret contract; activation gate), `deploy/nginx/authority-pro.conf.example`
+  (TLS 1.2/1.3 termination, HTTP-to-HTTPS 301, HSTS 15768000, XFO DENY,
+  nosniff, no-referrer, Permissions-Policy, CSP with build-hash placeholder,
+  `/actuator` and private-path denial, `/api/` proxy to loopback),
+  `deploy/systemd/authority-pro.service.example`,
+  `deploy/systemd/authority-pro.env.example` (no `AUTHORITY_PRO_MODE`, no
+  secrets, `LoadCredential=` files), prepared daily 02:00 UTC
+  `authority-pro-base-backup.service.example`/`.timer.example` (not enabled),
+  and `deploy/postgres/` (`postgresql-16-pitr.conf.example`,
+  `pg_hba.conf.example`, `bootstrap-roles.sql.example`, `wal-push.sh.example`,
+  `wal-fetch.sh.example`, `base-backup.sh.example`, `wal-health.sql.example`).
+  `tools/deploy-assets.test.mjs` has 9 tests asserting TLS/header/denial rules,
+  systemd hardening and credential loading, non-secret env and fail-closed mode,
+  loopback-only `scram-sha-256` rules, role bootstrap, fail-closed POSIX shell
+  scripts and read-only health query.
+- **Standard/PITR design:** WAL archiving (`wal_level=replica`,
+  `archive_mode=on`, `archive_timeout=60s`, checksum sidecar and no-overwrite
+  archive command), daily base backup with manifest checksums and atomic
+  publication, retention of 14 daily bases and at least 15 days of WAL,
+  archive-age alert threshold above 5 minutes, planned restore/promotion
+  procedure and deployment gates G1-G8. Standard remains conditional and
+  inactive; hosting topology stays undecided.
+- **Disposable validation (`tools/pitr-validation.mjs`, 6 tests):** executed
+  locally on 2026-12-24 against pinned PostgreSQL 16.16 containers with
+  `--network none` and small memory caps. It produced
+  `PITR_VALIDATION_OK` with `archiveFiles: 7`, `baseBackupManifest: true`,
+  `lsnRestore` and `timeRestore` both `passed` with markers `A,B` (never `C`),
+  `missingWalBlockedPromotion: true`, `corruptWalBlockedPromotion: true`,
+  targets LSN `0/5000170` and time `2026-12-24T19:21:45.559Z`. The containers
+  and temporary directories were removed; the validation never touched the
+  main database, the shared workstation cluster, `authority-pro-postgres` or
+  another project container.
+- **CI and tooling:** `package.json` adds `pitr:validate` and the two new test
+  files (root suite 428/428); the CI `migrations` job adds Node setup and
+  `node tools/pitr-validation.mjs` after migration qualification while keeping
+  the five jobs. No backend Java source, migration, dependency, permission,
+  audit, tenancy, Modulith root/export, HTTP surface or manifest field changed
+  (backend count stays 446 unit/architecture/contract and 8 packaged tests).
+- **Documentation:** new
+  [production hardening runbook](03-PRODUCTION-HARDENING-RUNBOOK.md) indexed in
+  `docs/README.md`; dated additive updates to ADR-0013, ADR-0016, the backup
+  runbook, the X-01 revisit brief, CURRENT-STATE and the evidence matrix.
+- **Guardrails held:** ADR-0015 option B stays in force; the main database
+  `authority_pro` remains at V1 and was never opened; no production mode,
+  datasource activation, deployment, installation, host change, secret
+  generation or production monitoring/WAL archive exists; `AUTHORITY_PRO_MODE`
+  stays unset in the example environment so launcher startup fails closed;
+  H09 remains excluded and deferred; real-volume acceptance and RTO/RPO proof
+  are withheld; Level D exit evidence remains NOT MET and P5 has not started.
+
+Local verification: root `npm test` 428/428; local documentation validation
+0 errors (counts recorded in the header after the final update); PITR
+validation as above. Remote CI qualification is recorded after the P4 commit
+is pushed; at this point no remote P4 run has been executed.
 
 ## Related documents
 

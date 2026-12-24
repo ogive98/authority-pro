@@ -1,0 +1,54 @@
+# Template only. Prepared for a future production activation; do not enable while
+# ADR-0015 option B blocks production launcher activation (X-01).
+# Install as /etc/systemd/system/authority-pro.service after the gates in
+# docs/19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md are signed.
+
+[Unit]
+Description=AUTHORITY PRO backend (prepared template)
+After=network-online.target postgresql.service
+Wants=network-online.target
+ConditionPathExists=/etc/authority-pro/authority-pro.env
+
+[Service]
+Type=simple
+User=authority-pro
+Group=authority-pro
+WorkingDirectory=/opt/authority-pro/backend
+EnvironmentFile=/etc/authority-pro/authority-pro.env
+ExecStart=/opt/authority-pro/runtime/bin/java -XX:+ExitOnOutOfMemoryError -jar /opt/authority-pro/backend/authority-pro.jar
+
+# Secrets are exposed only as read-only credential files, never in the environment.
+LoadCredential=runtime-password:/etc/authority-pro/secrets/runtime-password
+# One-shot administrative runs use separate, non-enabled commands with their own
+# credential names (migrator-password, provisioner-password); they are not loaded
+# into the long-running service.
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=20s
+KillSignal=SIGTERM
+
+# Filesystem and privilege hardening.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/log/authority-pro
+
+[Install]
+WantedBy=multi-user.target

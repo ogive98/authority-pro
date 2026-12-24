@@ -5,7 +5,11 @@
 the owner explicitly reopens it. This document records what changed since the ADR
 and what each option would require. **Dated revisit update — 2026-12-23:**
 section 7 restates the five ADR-0015 preconditions and their dated state; no
-reopening is requested and option B stays in force.
+reopening is requested and option B stays in force. **Dated P4 update - 2026-12-24:**
+production hardening preparation landed as templates and a runbook (not deployed,
+not activated) with a disposable Standard/PITR validation; this does not reopen
+ADR-0015, does not satisfy any of the five preconditions and leaves option B,
+the V1 guard and the launcher production-mode refusal unchanged.
 
 ## 1. Why the decision is due for review
 
@@ -129,6 +133,16 @@ main migration.
 | 4. Timed rollback plan | G4 plan version 1 was prepared 2026-12-16 as documentation only; no rollback was executed, no timed rollback record exists and there is no real-volume timing. Unmet |
 | 5. Owner-signed approval | Absent for any main migration. D4 option A (2026-12-16) keeps option B, and the 2026-12-17 bounded-closure approval covers bounded closure only, never a main-database migration |
 
+**Dated P4 update - 2026-12-24:** the P4 preparation adds deployment templates,
+a production hardening runbook and a disposable PostgreSQL 16.16 PITR
+validation on isolated containers only. It does not touch the main database
+`authority_pro` (still V1, never opened), does not implement a production
+launcher mode or datasource activation, does not create a real archive or
+off-host copy, does not run a timed restore and does not satisfy any of the
+five preconditions above. No reopening is requested; ADR-0015 option B stays in
+force and the refusal rules remain unchanged. See the
+[production hardening runbook](../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md).
+
 The 2026-11-30 tables in §2 above are dated evidence and are not rewritten;
 this section is the current restatement. No reopening is requested: the guard
 and the refusal rules stay, and only a separate explicit owner decision that
@@ -141,5 +155,6 @@ the main database level.
 - [ADR-0016 — Backup and recovery targets](../adr/ADR-0016-backup-recovery-targets.md)
 - [Backup and restore runbook](phase-8/00-BACKUP-RESTORE-RUNBOOK.md)
 - [Off-site drill plan](phase-8/01-OFFSITE-DRILL-PLAN.md)
+- [Production hardening runbook - prepared, not deployed (P4)](../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md)
 - [Current state](CURRENT-STATE.md)
 - [Implementation evidence matrix](IMPLEMENTATION-EVIDENCE-MATRIX.md)

@@ -1,0 +1,53 @@
+#!/bin/sh
+# Template only. Install as /usr/local/bin/authority-pro-base-backup mode 0750.
+# Runs as the dedicated unprivileged service user; credentials come from a
+# root- or service-owned PGPASSFILE outside the repository (0600), never argv/env.
+set -eu
+umask 077
+
+[ "$#" -le 1 ] || exit 2
+dest=${1:-${AUTHORITY_PRO_BASE_BACKUP_DIR:-/mnt/authority-pro-backup/base}}
+case "$dest" in /*) ;; *) exit 2 ;; esac
+[ -d "$dest" ] && [ ! -L "$dest" ] || exit 1
+[ -w "$dest" ] || exit 1
+
+if [ -n "${CREDENTIALS_DIRECTORY:-}" ] && [ -f "$CREDENTIALS_DIRECTORY/pgpass" ] && [ ! -L "$CREDENTIALS_DIRECTORY/pgpass" ]; then
+    PGPASSFILE="$CREDENTIALS_DIRECTORY/pgpass"
+    export PGPASSFILE
+fi
+
+host=${AUTHORITY_PRO_PG_HOST:-127.0.0.1}
+port=${AUTHORITY_PRO_PG_PORT:-5432}
+command -v pg_basebackup >/dev/null 2>&1 || exit 1
+
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+final="$dest/base-$stamp"
+meta="$dest/base-$stamp.json"
+partial="$dest/.base-$stamp.partial"
+[ ! -e "$final" ] && [ ! -e "$meta" ] && [ ! -e "$partial" ] || exit 1
+
+cleanup() { rm -rf "$partial" "$partial.json"; }
+trap cleanup EXIT HUP INT TERM
+
+pg_basebackup \
+    --host="$host" \
+    --port="$port" \
+    --username=authority_pro_backup \
+    --pgdata="$partial" \
+    --format=plain \
+    --wal-method=stream \
+    --checkpoint=fast \
+    --manifest-checksums=SHA256 \
+    --progress \
+    --no-password
+
+[ -f "$partial/backup_manifest" ] && [ -f "$partial/PG_VERSION" ] || exit 1
+chmod -R go-rwx "$partial"
+manifest_hash=$(sha256sum "$partial/backup_manifest" | awk '{print $1}')
+printf '{"format":1,"createdAt":"%s","manifestSha256":"%s"}\n' "$stamp" "$manifest_hash" > "$partial.json"
+
+[ ! -e "$final" ] && [ ! -e "$meta" ] || exit 1
+mv "$partial" "$final"
+mv "$partial.json" "$meta"
+trap - EXIT HUP INT TERM
+printf 'BASE_BACKUP_OK started=%s manifest=%s\n' "$stamp" "$manifest_hash"
