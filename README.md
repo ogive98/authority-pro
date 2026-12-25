@@ -145,7 +145,7 @@ fail-closed offline licence/entitlement evaluation, with 37 new unit tests
 clean verify). It has no Spring bean, no environment or system-property read,
 no scheduled refresh and no wiring into the ADR-0032 gates, which remain NOT
 IMPLEMENTED; ADR-0036 is PROPOSED, not accepted, and no schema, migration,
-manifest, API, dependency or deployment change exists.
+manifest, API, dependency or deployment change exists. Remote verification: initial Foundation run `51769582712` at `88af284` failed only the security job on a gitleaks false positive in a test-only PEM header literal; the fixture-only fix commit `2ed8762` splits that literal, and Foundation run `51770587616` at `2ed8762` passed all five jobs on 2026-12-25 (confirmed with `gh run watch --exit-status`; remote backend log reports 483 unit/architecture/contract tests and 8 packaged integration tests).
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),

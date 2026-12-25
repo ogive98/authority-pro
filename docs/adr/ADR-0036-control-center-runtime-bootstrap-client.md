@@ -184,11 +184,14 @@ refresh against a fake transport, key-history failures, all four purge codes,
 non-purge statuses, network and interruption failures, cache-write failure and
 base-URL validation. Local full backend verification reports 483
 unit, architecture and contract tests plus 8 packaged integration tests, with
-Spotless and JaCoCo thresholds passing. This is local automated evidence only,
-not remote CI qualification or production acceptance; the remote CI run for
-this lot and dated evidence are recorded in the
+Spotless and JaCoCo thresholds passing. Remote Foundation CI run `51770587616` at
+`2ed8762` passed all five jobs on 2026-12-25 after initial run `51769582712` at
+`88af284` failed only the security job on a gitleaks false positive in a
+test-only PEM header literal, fixed by splitting that literal; dated evidence is
+recorded in the
 [evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md) and
-[current state](../15-FOUNDATION-9.5/CURRENT-STATE.md) after push.
+[current state](../15-FOUNDATION-9.5/CURRENT-STATE.md). This remains
+protocol-library qualification only, not production acceptance.
 
 ## 10. Migration, rollout and reversal
 
