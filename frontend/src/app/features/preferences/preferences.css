@@ -26,7 +26,7 @@ h1 {
   padding: 16px;
   background: var(--surface-panel);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: var(--panel-radius);
 }
 
 legend {
@@ -41,7 +41,7 @@ legend {
   align-items: flex-start;
   gap: 10px;
   padding: 10px 8px;
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   cursor: pointer;
 }
 
@@ -96,7 +96,7 @@ legend {
   padding: 10px;
   background: var(--surface-panel-raised);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
 }
 
 .session-meta {
@@ -117,41 +117,21 @@ legend {
   color: var(--text-tertiary);
 }
 
-.session-action {
+app-button.session-action {
   margin: 0;
   flex-shrink: 0;
 }
 
-.action {
+app-button.retry,
+app-button.revoke-others {
   margin: 12px 8px 0;
-  padding: 8px 14px;
-  font: inherit;
-  color: var(--text-primary);
-  background: var(--surface-panel-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  cursor: pointer;
 }
 
-.action:hover:not(:disabled) {
-  border-color: var(--state-active);
+app-status.state {
+  margin: 12px 8px 0;
 }
 
-.action:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
-.action.session-action {
-  margin: 0;
-}
-
-.state-error {
-  color: var(--status-error);
-}
-
-.state {
+app-status.summary {
   margin: 20px 0 0;
   font-size: 13px;
-  color: var(--text-secondary);
 }

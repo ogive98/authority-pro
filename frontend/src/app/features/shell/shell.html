@@ -5,9 +5,9 @@
   <p class="scope" aria-live="polite">{{ scopeLabel() }}</p>
   <div class="account">
     <span class="user">{{ profile()?.displayName ?? ('common.unknownSession' | translate) }}</span>
-    <button type="button" class="secondary" (click)="logout()" [disabled]="loggingOut()">
+    <app-button variant="secondary" [busy]="loggingOut()" (click)="logout()">
       {{ (loggingOut() ? 'common.loggingOut' : 'common.logout') | translate }}
-    </button>
+    </app-button>
   </div>
 </header>
 

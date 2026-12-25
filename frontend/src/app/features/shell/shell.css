@@ -6,7 +6,7 @@
   padding: 8px 12px;
   background: var(--text-primary);
   color: var(--surface-app);
-  border-radius: 6px;
+  border-radius: var(--control-radius);
 }
 
 .skip:focus {
@@ -54,22 +54,6 @@
   color: var(--text-secondary);
 }
 
-.secondary {
-  padding: 8px 12px;
-  background: transparent;
-  border: 1px solid var(--border-control);
-  border-radius: 8px;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.secondary:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
 .layout {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -88,7 +72,7 @@
 .nav a {
   padding: 10px 12px;
   border-inline-start: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   color: var(--text-secondary);
   text-decoration: none;
   font-size: 14px;

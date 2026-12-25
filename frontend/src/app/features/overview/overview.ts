@@ -6,10 +6,19 @@ import { ScopeService } from '../../core/scope/scope.service';
 import { BarChartComponent } from '../../ui/charts/bar-chart';
 import { ChartDatum } from '../../ui/charts/chart-model';
 import { DonutChartComponent } from '../../ui/charts/donut-chart';
+import { ButtonComponent } from '../../ui/button/button';
+import { StatusComponent } from '../../ui/status/status';
 
 @Component({
   selector: 'app-overview-page',
-  imports: [RouterLink, TranslatePipe, BarChartComponent, DonutChartComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    BarChartComponent,
+    DonutChartComponent,
+    ButtonComponent,
+    StatusComponent,
+  ],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
 })

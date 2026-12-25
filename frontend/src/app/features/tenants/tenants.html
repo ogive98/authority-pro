@@ -15,7 +15,9 @@
   </header>
 
   @if (statusMessage()) {
-    <p class="status" role="status">{{ statusMessage() | translate }}</p>
+    <app-status class="status" tone="info" role="status">{{
+      statusMessage() | translate
+    }}</app-status>
   }
   @if (failure(); as current) {
     @if (current.traceId) {
@@ -43,23 +45,21 @@
               }
             </p>
             <div class="choices">
-              <button
-                type="button"
-                class="secondary"
+              <app-button
+                variant="secondary"
                 (click)="choose(membership.tenantId)"
                 [disabled]="busy()"
               >
                 {{ 'tenants.tenantScope' | translate }}
-              </button>
+              </app-button>
               @for (company of membership.companies; track company.companyId) {
-                <button
-                  type="button"
-                  class="secondary"
+                <app-button
+                  variant="secondary"
                   (click)="choose(membership.tenantId, company.companyId)"
                   [disabled]="busy()"
                 >
                   {{ company.name }}
-                </button>
+                </app-button>
               }
             </div>
           </li>
@@ -67,6 +67,8 @@
       </ul>
     }
   } @else {
-    <p class="status" role="status">{{ 'tenants.profileUnavailable' | translate }}</p>
+    <app-status class="status" tone="neutral" role="status">
+      {{ 'tenants.profileUnavailable' | translate }}
+    </app-status>
   }
 </section>

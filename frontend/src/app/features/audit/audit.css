@@ -23,32 +23,6 @@ h1 {
   color: var(--text-secondary);
 }
 
-.ghost {
-  padding: 6px 12px;
-  background: transparent;
-  color: var(--text-primary);
-  border: 1px solid var(--border-control);
-  border-radius: 8px;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.ghost:disabled {
-  color: var(--text-tertiary);
-  cursor: default;
-}
-
-.state {
-  margin: 8px 0;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-
-.state.error {
-  color: var(--status-error);
-}
-
 .trace {
   display: block;
   margin-top: 4px;
@@ -70,7 +44,7 @@ code {
   padding: 12px;
   background: var(--surface-panel);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: var(--panel-radius);
 }
 
 .field {
@@ -90,7 +64,7 @@ code {
   background: var(--surface-panel-raised);
   color: var(--text-primary);
   border: 1px solid var(--border-control);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   font: inherit;
   font-size: 14px;
 }
@@ -106,7 +80,7 @@ code {
   overflow: auto;
   background: var(--surface-panel);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: var(--panel-radius);
 }
 
 table {

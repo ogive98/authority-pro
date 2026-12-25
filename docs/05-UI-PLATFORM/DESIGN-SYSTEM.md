@@ -157,6 +157,58 @@ review, screenshots, contrast measurement and target-size checks stay open.
 Remote verification: CI run 51357653288 at `ec6cc79` passed all five jobs on
 2026-12-23.
 
+Dated update — 2026-12-25 (UI/DX socle: standing constitution and first shared
+contracts):
+
+- Owner instruction 2026-12-25 made `UI-CONSTITUTION.md` the standing UI
+  reference for every business-module screen, so that modules compose the
+  shared toolkit instead of re-implementing controls. The constitution was
+  rewritten in place (status APPROVED AS THE STANDING UI REFERENCE,
+  implementation still IMPLEMENTED IN PART). This design system stays the
+  token and contract record; the contracts table above is the target state.
+- First two contracts are now IMPLEMENTED and UNIT-TESTED locally under
+  `frontend/src/app/ui/`:
+  - Button — `app-button` (`button/button.ts`, `button.html`, `button.css`):
+    variants `primary`, `secondary`, `ghost`, `danger`; native `type` (default
+    `button`); `small` and `block` boolean inputs; `disabled`; `busy` disables
+    the control, sets `aria-busy="true"`, shows an inline spinner marked
+    `aria-hidden`, and keeps the label in the layout at zero opacity so the
+    accessible name and width do not jump; `ariaLabel`, `pressed`, `expanded`
+    and `controls` inputs are forwarded to the inner native button; hover,
+    focus and disabled states come from tokens; reduced motion stops the
+    spinner animation. Clicks bubble from the inner button to host listeners
+    and native `disabled` blocks them while busy.
+  - Status — `app-status` (`status/status.ts`, `status.html`, `status.css`):
+    tones `neutral`, `info`, `success`, `warning`, `error`, each paired with
+    an inline SVG glyph (`1.75` stroke, `aria-hidden`), so text and icon never
+    rely on color alone; the caller sets the announcement role
+    (`role="status"` or `role="alert"`) on the host; tone colors come from
+    `--status-*`.
+- Adopted without redesign in every existing screen: login (session notices,
+  password toggle, submitting state, failure alert with trace), shell (logout
+  busy state), tenants (status messages, scope choices), audit (refresh,
+  retry, load-more busy, every load and error state), inventory (refresh,
+  retry, reset filters, detail toggle with `aria-expanded` and
+  `aria-controls`, copy digest, pager, every state), overview (refresh, retry,
+  every state; metric values use tabular numerals) and preferences (retry,
+  per-session revocation with busy state, revoke-others, feedback and summary
+  states). Feature-local `.ghost`, `.secondary` and `.action` button CSS was
+  removed; touched radii and chips in feature CSS now use `--panel-radius`,
+  `--control-radius` and `--chip-radius`. The native sortable column headers
+  of the inventory table stay as they are until the Table contract exists.
+- Local verification on 2026-12-25: frontend `npm run lint`,
+  `npm run format:check`, `npm run test:coverage` (167 tests across 23 files;
+  100% on `app/ui/charts`, `app/ui/button` and `app/ui/status`; overall 93.32%
+  statements, 86.06% branches, 99.57% functions, 93.87% lines; thresholds
+  unchanged) and `npm run build` green. No backend, schema, migration,
+  dependency, container or database change; the main database stays at V1.
+  Remote verification is recorded in the status snapshot only once a run is
+  observed.
+- Still open: the Input/Field, Table, Tenant selector, Navigation and Dialog
+  contracts remain unimplemented; no rendered browser acceptance, screenshot,
+  contrast measurement, zoom or target-size check exists, so the screenshot
+  rule above stays open.
+
 ## Related
 
 - [UI constitution](UI-CONSTITUTION.md)

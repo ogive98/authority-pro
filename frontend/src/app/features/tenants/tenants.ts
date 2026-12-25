@@ -3,10 +3,12 @@ import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionService } from '../../core/auth/session.service';
 import { ScopeService } from '../../core/scope/scope.service';
+import { ButtonComponent } from '../../ui/button/button';
+import { StatusComponent } from '../../ui/status/status';
 
 @Component({
   selector: 'app-tenants-page',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, ButtonComponent, StatusComponent],
   templateUrl: './tenants.html',
   styleUrl: './tenants.css',
 })

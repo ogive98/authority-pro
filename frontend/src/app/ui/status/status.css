@@ -1,0 +1,36 @@
+:host {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--primitive-space-2);
+  margin: 8px 0;
+  color: var(--text-secondary);
+  font-size: var(--primitive-font-size-body);
+  line-height: var(--primitive-leading-normal);
+}
+
+:host([data-tone='info']) {
+  color: var(--status-info);
+}
+
+:host([data-tone='success']) {
+  color: var(--status-success);
+}
+
+:host([data-tone='warning']) {
+  color: var(--status-warning);
+}
+
+:host([data-tone='error']) {
+  color: var(--status-error);
+}
+
+.glyph {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin-block-start: 0.15rem;
+}
+
+.body {
+  min-width: 0;
+}

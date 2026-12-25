@@ -5,59 +5,69 @@
       <p class="lead">{{ 'audit.lead' | translate }}</p>
     </div>
     @if (canRead()) {
-      <button type="button" class="ghost" (click)="refresh()" [disabled]="status() === 'loading'">
+      <app-button variant="ghost" [busy]="status() === 'loading'" (click)="refresh()">
         {{ 'common.refresh' | translate }}
-      </button>
+      </app-button>
     }
   </div>
 
   @if (!canRead()) {
-    <p class="state" role="status">
+    <app-status class="state" tone="neutral" role="status">
       {{ 'audit.permissionDeniedBefore' | translate }} <code dir="ltr">{{ permission }}</code>
       {{ 'audit.permissionDeniedAfter' | translate }}
-    </p>
+    </app-status>
   } @else {
     @switch (status()) {
       @case ('idle') {
-        <p class="state" role="status">{{ 'audit.loading' | translate }}</p>
+        <app-status class="state" tone="neutral" role="status">
+          {{ 'audit.loading' | translate }}
+        </app-status>
       }
       @case ('loading') {
-        <p class="state" role="status">{{ 'audit.loading' | translate }}</p>
+        <app-status class="state" tone="neutral" role="status">
+          {{ 'audit.loading' | translate }}
+        </app-status>
       }
       @case ('denied') {
-        <p class="state error" role="alert">
+        <app-status class="state" tone="error" role="alert">
           {{ 'audit.denied' | translate }}
-        </p>
+        </app-status>
       }
       @case ('invalid') {
-        <p class="state error" role="alert">{{ 'audit.invalid' | translate }}</p>
+        <app-status class="state" tone="error" role="alert">
+          {{ 'audit.invalid' | translate }}
+        </app-status>
       }
       @case ('unavailable') {
-        <p class="state" role="status">{{ 'audit.unavailable' | translate }}</p>
-        <button type="button" class="ghost" (click)="refresh()">
+        <app-status class="state" tone="warning" role="status">
+          {{ 'audit.unavailable' | translate }}
+        </app-status>
+        <app-button variant="ghost" (click)="refresh()">
           {{ 'common.retry' | translate }}
-        </button>
+        </app-button>
       }
       @case ('authentication') {
-        <p class="state error" role="alert">
+        <app-status class="state" tone="error" role="alert">
           {{ 'common.sessionExpired' | translate }}
           <a routerLink="/login">{{ 'common.reconnect' | translate }}</a>.
-        </p>
+        </app-status>
       }
       @case ('error') {
-        <p class="state error" role="alert">
+        <app-status class="state" tone="error" role="alert">
           {{ 'audit.loadError' | translate }}
           @if (failure()?.traceId; as trace) {
             <span class="trace">{{ 'common.reference' | translate: { trace } }}</span>
           }
-        </p>
-        <button type="button" class="ghost" (click)="refresh()">
+        </app-status>
+        <app-button variant="ghost" (click)="refresh()">
           {{ 'common.retry' | translate }}
-        </button>
+        </app-button>
       }
       @case ('ready') {
         @if (records().length === 0) {
-          <p class="state" role="status">{{ 'audit.empty' | translate }}</p>
+          <app-status class="state" tone="neutral" role="status">
+            {{ 'audit.empty' | translate }}
+          </app-status>
         } @else {
           <div class="toolbar">
             <div class="field">
@@ -73,7 +83,9 @@
           </div>
 
           @if (filtered().length === 0) {
-            <p class="state" role="status">{{ 'audit.noFamily' | translate }}</p>
+            <app-status class="state" tone="neutral" role="status">
+              {{ 'audit.noFamily' | translate }}
+            </app-status>
           } @else {
             <div
               class="table-scroll"
@@ -135,19 +147,19 @@
           }
 
           @if (moreFailure(); as problem) {
-            <p class="state error" role="alert">
+            <app-status class="state" tone="error" role="alert">
               {{ 'audit.moreFailed' | translate }}
               @if (problem.traceId; as trace) {
                 <span class="trace">{{ 'common.reference' | translate: { trace } }}</span>
               }
-            </p>
+            </app-status>
           }
 
           @if (next()) {
             <div class="pager">
-              <button type="button" class="ghost" (click)="loadMore()" [disabled]="loadingMore()">
+              <app-button variant="ghost" [busy]="loadingMore()" (click)="loadMore()">
                 {{ (loadingMore() ? 'audit.loadingMore' : 'audit.loadMore') | translate }}
-              </button>
+              </app-button>
             </div>
           } @else {
             <p class="end" role="status">{{ 'audit.end' | translate }}</p>

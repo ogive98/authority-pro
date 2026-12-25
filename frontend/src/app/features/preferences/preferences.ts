@@ -9,6 +9,8 @@ import {
   PreferencesService,
   ThemePreference,
 } from '../../core/preferences/preferences.service';
+import { ButtonComponent } from '../../ui/button/button';
+import { StatusComponent } from '../../ui/status/status';
 
 type RevocationState = 'idle' | 'working' | 'done' | 'none' | 'failed';
 type SessionListState = 'loading' | 'ready' | 'failed';
@@ -16,7 +18,7 @@ type SessionFeedback = 'revoked' | 'current' | 'missing' | 'failed' | null;
 
 @Component({
   selector: 'app-preferences-page',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, ButtonComponent, StatusComponent],
   templateUrl: './preferences.html',
   styleUrl: './preferences.css',
 })

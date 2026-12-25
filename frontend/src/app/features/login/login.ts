@@ -4,10 +4,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ApiFailure } from '../../core/api/problem';
 import { SessionService } from '../../core/auth/session.service';
+import { ButtonComponent } from '../../ui/button/button';
+import { StatusComponent } from '../../ui/status/status';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, ButtonComponent, StatusComponent],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -15,7 +17,7 @@ export class LoginPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
+  private readonly alert = viewChild('alert', { read: ElementRef });
 
   readonly form = inject(FormBuilder).nonNullable.group({
     login: ['', [Validators.required, Validators.maxLength(200)]],

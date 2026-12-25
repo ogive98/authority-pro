@@ -90,12 +90,12 @@
           <p class="hint">{{ 'preferences.sessionsLoading' | translate }}</p>
         }
         @case ('failed') {
-          <p class="state state-error" role="alert">
+          <app-status class="state" tone="error" role="alert">
             {{ 'preferences.sessionsUnavailable' | translate }}
-          </p>
-          <button type="button" class="action" (click)="loadSessions()">
+          </app-status>
+          <app-button class="retry" variant="secondary" (click)="loadSessions()">
             {{ 'common.retry' | translate }}
-          </button>
+          </app-button>
         }
         @case ('ready') {
           @if (activeSessions().length === 0) {
@@ -124,9 +124,11 @@
                     </small>
                   </div>
                   @if (!item.current) {
-                    <button
-                      type="button"
-                      class="action session-action"
+                    <app-button
+                      class="session-action"
+                      variant="secondary"
+                      [small]="true"
+                      [busy]="revokingSession() === item.reference"
                       [disabled]="revokingSession() !== null"
                       (click)="revokeSession(item.reference)"
                     >
@@ -136,7 +138,7 @@
                           : 'preferences.revokeSession'
                         ) | translate
                       }}
-                    </button>
+                    </app-button>
                   }
                 </li>
               }
@@ -146,48 +148,56 @@
       }
       @switch (sessionFeedback()) {
         @case ('revoked') {
-          <p class="state" role="status">{{ 'preferences.sessionRevoked' | translate }}</p>
+          <app-status class="state" tone="neutral" role="status">
+            {{ 'preferences.sessionRevoked' | translate }}
+          </app-status>
         }
         @case ('current') {
-          <p class="state state-error" role="alert">
+          <app-status class="state" tone="error" role="alert">
             {{ 'preferences.sessionRevokeCurrent' | translate }}
-          </p>
+          </app-status>
         }
         @case ('missing') {
-          <p class="state" role="status">{{ 'preferences.sessionRevokeMissing' | translate }}</p>
+          <app-status class="state" tone="neutral" role="status">
+            {{ 'preferences.sessionRevokeMissing' | translate }}
+          </app-status>
         }
         @case ('failed') {
-          <p class="state state-error" role="alert">
+          <app-status class="state" tone="error" role="alert">
             {{ 'preferences.sessionRevokeFailed' | translate }}
-          </p>
+          </app-status>
         }
       }
-      <button
-        type="button"
-        class="action"
-        [disabled]="revocation() === 'working'"
+      <app-button
+        class="revoke-others"
+        variant="secondary"
+        [busy]="revocation() === 'working'"
         (click)="revokeOtherSessions()"
       >
         {{
           (revocation() === 'working' ? 'preferences.revoking' : 'preferences.revokeOthers')
             | translate
         }}
-      </button>
+      </app-button>
       @switch (revocation()) {
         @case ('done') {
-          <p class="state" role="status">
+          <app-status class="state" tone="neutral" role="status">
             {{ 'preferences.revoked' | translate: { count: revokedCount() } }}
-          </p>
+          </app-status>
         }
         @case ('none') {
-          <p class="state" role="status">{{ 'preferences.revokeNone' | translate }}</p>
+          <app-status class="state" tone="neutral" role="status">
+            {{ 'preferences.revokeNone' | translate }}
+          </app-status>
         }
         @case ('failed') {
-          <p class="state state-error" role="alert">{{ 'preferences.revokeFailed' | translate }}</p>
+          <app-status class="state" tone="error" role="alert">
+            {{ 'preferences.revokeFailed' | translate }}
+          </app-status>
         }
       }
     </fieldset>
   </div>
 
-  <p class="state" role="status">{{ summary() }}</p>
+  <app-status class="state summary" tone="neutral" role="status">{{ summary() }}</app-status>
 </section>

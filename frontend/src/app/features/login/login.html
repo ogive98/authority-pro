@@ -4,15 +4,19 @@
     <h1 id="login-title">{{ 'login.title' | translate }}</h1>
 
     @if (sessionState() === 'unknown') {
-      <p class="notice" role="status">{{ 'login.checking' | translate }}</p>
+      <app-status class="notice" tone="info" role="status">
+        {{ 'login.checking' | translate }}
+      </app-status>
     }
     @if (sessionState() === 'unavailable') {
-      <p class="notice" role="status">{{ 'login.unavailable' | translate }}</p>
+      <app-status class="notice" tone="warning" role="status">
+        {{ 'login.unavailable' | translate }}
+      </app-status>
     }
     @if (sessionState() === 'denied') {
-      <p class="notice" role="status">
+      <app-status class="notice" tone="warning" role="status">
         {{ 'login.denied' | translate }}
-      </p>
+      </app-status>
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -43,15 +47,14 @@
             [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
             aria-describedby="password-error"
           />
-          <button
-            type="button"
-            class="ghost"
+          <app-button
+            variant="ghost"
+            [pressed]="showPassword()"
+            [ariaLabel]="(showPassword() ? 'login.hideAria' : 'login.showAria') | translate"
             (click)="togglePassword()"
-            [attr.aria-pressed]="showPassword()"
-            [attr.aria-label]="(showPassword() ? 'login.hideAria' : 'login.showAria') | translate"
           >
             {{ (showPassword() ? 'login.hide' : 'login.show') | translate }}
-          </button>
+          </app-button>
         </div>
         @if (form.controls.password.invalid && form.controls.password.touched) {
           <p id="password-error" class="field-error">{{ 'login.passwordRequired' | translate }}</p>
@@ -59,17 +62,17 @@
       </div>
 
       @if (failure(); as current) {
-        <div #alert class="alert" role="alert" tabindex="-1">
+        <app-status #alert class="alert" tone="error" role="alert" tabindex="-1">
           <p>{{ failureKey(current) | translate }}</p>
           @if (current.traceId) {
             <p class="trace">{{ 'common.reference' | translate: { trace: current.traceId } }}</p>
           }
-        </div>
+        </app-status>
       }
 
-      <button type="submit" class="primary" [disabled]="submitting()">
+      <app-button type="submit" variant="primary" [block]="true" [busy]="submitting()">
         {{ (submitting() ? 'login.submitting' : 'login.submit') | translate }}
-      </button>
+      </app-button>
     </form>
 
     <p class="hint">{{ 'login.hint' | translate }}</p>

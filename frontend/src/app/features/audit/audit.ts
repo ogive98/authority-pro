@@ -5,10 +5,12 @@ import { AUDIT_PERMISSION, AuditService } from '../../core/audit/audit.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { AuditRecord } from '../../core/models';
 import { ScopeService } from '../../core/scope/scope.service';
+import { ButtonComponent } from '../../ui/button/button';
+import { StatusComponent } from '../../ui/status/status';
 
 @Component({
   selector: 'app-audit-page',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, ButtonComponent, StatusComponent],
   templateUrl: './audit.html',
   styleUrl: './audit.css',
 })

@@ -5,52 +5,58 @@
       <p class="lead">{{ 'inventory.lead' | translate }}</p>
     </div>
     @if (canRead()) {
-      <button type="button" class="ghost" (click)="refresh()" [disabled]="status() === 'loading'">
+      <app-button variant="ghost" [busy]="status() === 'loading'" (click)="refresh()">
         {{ 'common.refresh' | translate }}
-      </button>
+      </app-button>
     }
   </div>
 
   @if (!canRead()) {
-    <p class="state" role="status">
+    <app-status class="state" tone="neutral" role="status">
       {{ 'inventory.permissionDeniedBefore' | translate }} <code dir="ltr">{{ permission }}</code>
       {{ 'inventory.permissionDeniedAfter' | translate }}
-    </p>
+    </app-status>
   } @else {
     @switch (status()) {
       @case ('idle') {
-        <p class="state" role="status">{{ 'inventory.loading' | translate }}</p>
+        <app-status class="state" tone="neutral" role="status">
+          {{ 'inventory.loading' | translate }}
+        </app-status>
       }
       @case ('loading') {
-        <p class="state" role="status">{{ 'inventory.loading' | translate }}</p>
+        <app-status class="state" tone="neutral" role="status">
+          {{ 'inventory.loading' | translate }}
+        </app-status>
       }
       @case ('denied') {
-        <p class="state error" role="alert">
+        <app-status class="state" tone="error" role="alert">
           {{ 'inventory.denied' | translate }}
-        </p>
+        </app-status>
       }
       @case ('unavailable') {
-        <p class="state" role="status">{{ 'inventory.unavailable' | translate }}</p>
-        <button type="button" class="ghost" (click)="refresh()">
+        <app-status class="state" tone="warning" role="status">
+          {{ 'inventory.unavailable' | translate }}
+        </app-status>
+        <app-button variant="ghost" (click)="refresh()">
           {{ 'common.retry' | translate }}
-        </button>
+        </app-button>
       }
       @case ('authentication') {
-        <p class="state error" role="alert">
+        <app-status class="state" tone="error" role="alert">
           {{ 'common.sessionExpired' | translate }}
           <a routerLink="/login">{{ 'common.reconnect' | translate }}</a>.
-        </p>
+        </app-status>
       }
       @case ('error') {
-        <p class="state error" role="alert">
+        <app-status class="state" tone="error" role="alert">
           {{ 'inventory.loadError' | translate }}
           @if (failure()?.traceId; as trace) {
             <span class="trace">{{ 'common.reference' | translate: { trace } }}</span>
           }
-        </p>
-        <button type="button" class="ghost" (click)="refresh()">
+        </app-status>
+        <app-button variant="ghost" (click)="refresh()">
           {{ 'common.retry' | translate }}
-        </button>
+        </app-button>
       }
       @case ('ready') {
         <p class="build">
@@ -59,7 +65,9 @@
         </p>
 
         @if (modules().length === 0) {
-          <p class="state" role="status">{{ 'inventory.empty' | translate }}</p>
+          <app-status class="state" tone="neutral" role="status">
+            {{ 'inventory.empty' | translate }}
+          </app-status>
         } @else {
           <div class="toolbar">
             <div class="field">
@@ -90,12 +98,12 @@
           </div>
 
           @if (filtered().length === 0) {
-            <p class="state" role="status">
+            <app-status class="state" tone="neutral" role="status">
               {{ 'inventory.noMatch' | translate }}
-              <button type="button" class="ghost small" (click)="resetFilters()">
+              <app-button variant="ghost" [small]="true" (click)="resetFilters()">
                 {{ 'inventory.reset' | translate }}
-              </button>
-            </p>
+              </app-button>
+            </app-status>
           } @else {
             <div
               class="table-scroll"
@@ -147,18 +155,18 @@
                       <td>{{ module.permissions.length }}</td>
                       <td>{{ module.dataOwnership.length }}</td>
                       <td class="actions">
-                        <button
-                          type="button"
-                          class="ghost small"
-                          [attr.aria-expanded]="expandedId() === module.id"
-                          [attr.aria-controls]="'module-detail-' + module.id"
+                        <app-button
+                          variant="ghost"
+                          [small]="true"
+                          [expanded]="expandedId() === module.id"
+                          [controls]="'module-detail-' + module.id"
                           (click)="toggle(module)"
                         >
                           {{
                             (expandedId() === module.id ? 'inventory.close' : 'inventory.detail')
                               | translate
                           }}
-                        </button>
+                        </app-button>
                       </td>
                     </tr>
                     @if (expandedId() === module.id) {
@@ -169,13 +177,13 @@
                               <dt>{{ 'inventory.digest' | translate }}</dt>
                               <dd>
                                 <code dir="ltr">{{ module.digest }}</code>
-                                <button
-                                  type="button"
-                                  class="ghost small"
+                                <app-button
+                                  variant="ghost"
+                                  [small]="true"
                                   (click)="copyDigest(module)"
                                 >
                                   {{ 'inventory.copyDigest' | translate }}
-                                </button>
+                                </app-button>
                               </dd>
                               <dt>{{ 'inventory.availability' | translate }}</dt>
                               <dd>{{ module.availabilityReason }}</dd>
@@ -242,25 +250,25 @@
 
             @if (pageCount() > 1) {
               <div class="pager">
-                <button
-                  type="button"
-                  class="ghost small"
+                <app-button
+                  variant="ghost"
+                  [small]="true"
                   (click)="previousPage()"
                   [disabled]="currentPage() === 0"
                 >
                   {{ 'inventory.previous' | translate }}
-                </button>
+                </app-button>
                 <span aria-live="polite">{{
                   'inventory.page' | translate: { page: currentPage() + 1, pages: pageCount() }
                 }}</span>
-                <button
-                  type="button"
-                  class="ghost small"
+                <app-button
+                  variant="ghost"
+                  [small]="true"
                   (click)="nextPage()"
                   [disabled]="currentPage() >= pageCount() - 1"
                 >
                   {{ 'inventory.next' | translate }}
-                </button>
+                </app-button>
               </div>
             }
           }

@@ -1,0 +1,29 @@
+<button
+  class="control"
+  [attr.type]="type()"
+  [attr.data-variant]="variant()"
+  [class.control--small]="small()"
+  [disabled]="isDisabled()"
+  [attr.aria-busy]="busy() ? 'true' : null"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-pressed]="pressed()"
+  [attr.aria-expanded]="expanded()"
+  [attr.aria-controls]="controls()"
+>
+  @if (busy()) {
+    <svg
+      class="spinner"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="8" cy="8" r="6" stroke-dasharray="26 12" stroke-linecap="round" />
+    </svg>
+  }
+  <span class="label" [class.label--busy]="busy()"><ng-content /></span>
+</button>

@@ -188,7 +188,7 @@ describe('PreferencesPage', () => {
     const fixture = render();
     const http = TestBed.inject(HttpTestingController);
     const element = fixture.nativeElement as HTMLElement;
-    const button = element.querySelector('button.action') as HTMLButtonElement;
+    const button = element.querySelector('.revoke-others button') as HTMLButtonElement;
     button.click();
     fixture.detectChanges();
     http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
@@ -203,7 +203,7 @@ describe('PreferencesPage', () => {
     const fixture = render();
     const http = TestBed.inject(HttpTestingController);
     const element = fixture.nativeElement as HTMLElement;
-    (element.querySelector('button.action') as HTMLButtonElement).click();
+    (element.querySelector('.revoke-others button') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
     await tick();
@@ -220,7 +220,7 @@ describe('PreferencesPage', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('Session courante');
     expect(element.textContent).toContain('Autre session');
-    const actions = element.querySelectorAll('button.session-action');
+    const actions = element.querySelectorAll('.session-action button');
     expect(actions).toHaveLength(1);
   });
 
@@ -230,7 +230,7 @@ describe('PreferencesPage', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     const element = fixture.nativeElement as HTMLElement;
-    (element.querySelector('button.session-action') as HTMLButtonElement).click();
+    (element.querySelector('.session-action button') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
     await tick();
@@ -251,7 +251,7 @@ describe('PreferencesPage', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     const element = fixture.nativeElement as HTMLElement;
-    (element.querySelector('button.session-action') as HTMLButtonElement).click();
+    (element.querySelector('.session-action button') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
     await tick();
@@ -269,7 +269,7 @@ describe('PreferencesPage', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     const element = fixture.nativeElement as HTMLElement;
-    (element.querySelector('button.session-action') as HTMLButtonElement).click();
+    (element.querySelector('.session-action button') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
     await tick();
@@ -287,7 +287,7 @@ describe('PreferencesPage', () => {
     const fixture = render();
     const http = TestBed.inject(HttpTestingController);
     const element = fixture.nativeElement as HTMLElement;
-    (element.querySelector('button.action') as HTMLButtonElement).click();
+    (element.querySelector('.revoke-others button') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.expectOne('/api/v1/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
     await tick();

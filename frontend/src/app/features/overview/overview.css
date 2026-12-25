@@ -101,32 +101,6 @@ a {
   margin: 0;
 }
 
-.ghost {
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  background: var(--control-background);
-  color: var(--text-primary);
-  border: var(--control-border);
-  border-radius: var(--control-radius);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.ghost:disabled {
-  color: var(--text-tertiary);
-  cursor: default;
-}
-
-.state {
-  margin: 8px 0;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-
-.state.error {
-  color: var(--status-error);
-}
-
 .trace {
   display: block;
   margin-top: 4px;
@@ -173,6 +147,7 @@ code {
   font-size: 24px;
   font-weight: 600;
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .charts {

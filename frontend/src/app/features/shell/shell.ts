@@ -10,10 +10,11 @@ import {
   resolveUiContributions,
   staticNavigation,
 } from '../../core/ui/ui-contributions';
+import { ButtonComponent } from '../../ui/button/button';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, ButtonComponent],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })

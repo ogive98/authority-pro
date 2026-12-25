@@ -43,57 +43,58 @@
       <div class="inventory-head">
         <h2 id="inventory-title">{{ 'overview.inventoryTitle' | translate }}</h2>
         @if (canReadInventory()) {
-          <button
-            type="button"
-            class="ghost"
+          <app-button
+            variant="ghost"
+            [busy]="inventoryStatus() === 'loading'"
             (click)="refreshInventory()"
-            [disabled]="inventoryStatus() === 'loading'"
           >
             {{ 'common.refresh' | translate }}
-          </button>
+          </app-button>
         }
       </div>
 
       @if (!canReadInventory()) {
-        <p class="state" role="status">
+        <app-status class="state" tone="neutral" role="status">
           {{ 'overview.inventoryDeniedBefore' | translate }}
           <code dir="ltr">{{ inventoryPermission }}</code>
           {{ 'overview.inventoryDeniedAfter' | translate }}
-        </p>
+        </app-status>
       } @else {
         @switch (inventoryStatus()) {
           @case ('loading') {
-            <p class="state" role="status">{{ 'overview.inventoryLoading' | translate }}</p>
+            <app-status class="state" tone="neutral" role="status">
+              {{ 'overview.inventoryLoading' | translate }}
+            </app-status>
           }
           @case ('denied') {
-            <p class="state error" role="alert">
+            <app-status class="state" tone="error" role="alert">
               {{ 'overview.inventoryRefused' | translate }}
-            </p>
+            </app-status>
           }
           @case ('unavailable') {
-            <p class="state" role="status">
+            <app-status class="state" tone="warning" role="status">
               {{ 'overview.inventoryUnavailable' | translate }}
-            </p>
-            <button type="button" class="ghost" (click)="refreshInventory()">
+            </app-status>
+            <app-button variant="ghost" (click)="refreshInventory()">
               {{ 'common.retry' | translate }}
-            </button>
+            </app-button>
           }
           @case ('authentication') {
-            <p class="state error" role="alert">
+            <app-status class="state" tone="error" role="alert">
               {{ 'common.sessionExpired' | translate }}
               <a routerLink="/login">{{ 'common.reconnect' | translate }}</a>.
-            </p>
+            </app-status>
           }
           @case ('error') {
-            <p class="state error" role="alert">
+            <app-status class="state" tone="error" role="alert">
               {{ 'overview.inventoryError' | translate }}
               @if (inventoryFailure()?.traceId; as trace) {
                 <span class="trace">{{ 'common.reference' | translate: { trace } }}</span>
               }
-            </p>
-            <button type="button" class="ghost" (click)="refreshInventory()">
+            </app-status>
+            <app-button variant="ghost" (click)="refreshInventory()">
               {{ 'common.retry' | translate }}
-            </button>
+            </app-button>
           }
           @case ('ready') {
             @if (totals(); as totals) {

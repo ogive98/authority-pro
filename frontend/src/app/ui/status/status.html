@@ -1,0 +1,94 @@
+@switch (tone()) {
+  @case ('success') {
+    <svg
+      class="glyph"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3.6 8.4l2.9 2.9 5.9-6.8" />
+    </svg>
+  }
+  @case ('warning') {
+    <svg
+      class="glyph"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M8 2.6 14 13H2L8 2.6Z" />
+      <path d="M8 6.4v3.1" />
+      <path d="M8 11.2v.1" />
+    </svg>
+  }
+  @case ('error') {
+    <svg
+      class="glyph"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="8" cy="8" r="6" />
+      <path d="M5.9 5.9l4.2 4.2M10.1 5.9l-4.2 4.2" />
+    </svg>
+  }
+  @case ('info') {
+    <svg
+      class="glyph"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 7.4v3.8" />
+      <path d="M8 4.9v.1" />
+    </svg>
+  }
+  @default {
+    <svg
+      class="glyph"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="8" cy="8" r="6" />
+      <path d="M5.6 8h4.8" />
+    </svg>
+  }
+}
+<span class="body"><ng-content /></span>
