@@ -1,27 +1,33 @@
 # ADR-0036 — Control Center runtime bootstrap client library (unwired)
 
-**Decision status:** PROPOSED 2026-12-25 — the library is implemented as inert
-code under the owner instruction "suite logique puis on implement le necessaire
-dans legacy et pro"; this record does not accept the ADR and authorizes no
-wiring, gate, entitlement, licence, feature flag, Spring bean, environment
-variable or production activation.  
+**Decision status:** ACCEPTED 2026-12-25 — the owner instruction "termine tt ca"
+records acceptance of the inert protocol-library decision under the earlier
+instruction "suite logique puis on implement le necessaire dans legacy et pro";
+acceptance covers this library only and authorizes no wiring, gate,
+entitlement, licence, feature flag, Spring bean, environment variable or
+production activation.  
 **Capability status:** IMPLEMENTED IN PART — pure Java library
 `com.authoritypro.controlcenter` outside the five closed platform roots, with
 37 unit tests; no Spring bean, no environment or system-property read, no
 scheduled refresh, no startup hook and no integration into the ADR-0032 gates,
-which stay NOT IMPLEMENTED.  
+which stay NOT IMPLEMENTED. The residual operating model is recorded as a
+design-only baseline in
+[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md).  
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; implementation
-instruction of 2026-12-25; ADR acceptance not recorded).  
+instruction of 2026-12-25; ADR acceptance recorded 2026-12-25 under the
+instruction "termine tt ca").  
 **Governance level:** N1.  
 **Source principles:** [Platform Constitution](../00-GOVERNANCE/PLATFORM-CONSTITUTION.md)
 (closed roots, fail-closed configuration);
 [ADR-0032](ADR-0032-entitlement-license-flag-permission.md) (four independent
 gates, no code authorized).  
 **Related decisions:** [ADR-0002](ADR-0002-modular-monolith.md) (modular
-monolith and closed roots); Control Center CC-ADR-027 (external repository,
-runtime bootstrap protocol L17; not linked from this repository).  
+monolith and closed roots); [ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md)
+(design-only production operating model for the residual L17 subjects);
+Control Center CC-ADR-027 (external repository, runtime bootstrap protocol
+L17; not linked from this repository).  
 **Dependencies:** Control Center L17 signed bootstrap contract: enrollment
 binding, Ed25519 bundle envelope v1, key history array, signed installation GET,
 offline cache window and purgeable revocation codes.
@@ -205,13 +211,17 @@ activation and any gate use remain separate owner decisions.
 Proposed on 2026-12-25 by architecture governance maintainers under the owner
 instruction to implement what is necessary in Authority Pro after the Control
 Center and legacy client tranches. Implementation of the inert library is
-recorded; ADR acceptance is not recorded. Open items before any production or
-gate use: owner acceptance of this ADR or its replacement; OS/keystore private
-key storage; enrollment UX and installation identity; refresh scheduling and
-startup behavior; a decision on whether and how licence/entitlement facts feed
+recorded. **Accepted on 2026-12-25 by the project owner instruction "termine
+tt ca"**, limited to the inert protocol-library decision and its existing
+named limits; the residual operating-model subjects are recorded as a
+design-only baseline in
+[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md).
+Open items before any production or gate use: OS/keystore private key storage;
+enrollment UX and installation identity; refresh scheduling and startup
+behavior; a decision on whether and how licence/entitlement facts feed
 ADR-0032 gates, or remain informational; key-history authenticity and status
 policy; domain, TLS and clock operations; monitoring and alerting; actual
-Control Center base URL and credentials outside this repository. Not authorized
-by this record: wiring, activation, entitlement or licence enforcement,
-feature flags, new environment settings, schema or migration, release or
-deployment.
+Control Center base URL and credentials outside this repository; production
+acceptance. Not authorized by this record: wiring, activation, entitlement or
+licence enforcement, feature flags, new environment settings, schema or
+migration, release or deployment.

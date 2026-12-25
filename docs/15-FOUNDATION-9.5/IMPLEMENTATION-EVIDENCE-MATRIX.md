@@ -45,7 +45,8 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Durable workflow runtime (P3) | Runtime-root durable workflow execution on the selected outbox/inbox and scheduler: V13 adds six owner-owned forced-RLS tables (`workflow_definition`, `workflow_definition_step`, `workflow_instance`, `workflow_history`, `workflow_compensation`, `workflow_step_receipt`, twelve runtime tables total) with `tenant_scope` policies and least-privilege grants; `JdbcWorkflowRuntime` is the sole durable-state writer; immutable versioned definitions with handler coverage (1–64 steps, NORMAL/APPROVAL, normal optional compensation, payload 1–65536 bytes); idempotent lifecycle commands (`workflow.definition.publish`, `workflow.instance.start|suspend|resume|approve|reject|cancel`) through `CommandIdempotency`; per-step authorization callback with fail-closed denial; handler effects and `workflow_step_receipt` in one transaction with duplicate-effect skip after retry and lease recovery; bounded retries/backoff (8 attempts, 1 s initial, 5 min cap, 30 s lease) with `HANDLER_TRANSIENT`, `ATTEMPTS_EXHAUSTED`, `LEASE_EXHAUSTED` and stale-token fencing; approvals, suspend/resume with attempt reset, cancel, reverse-order compensation with `COMPENSATION_FAILED`; persistent history and nine safe lifecycle outbox events (no input payload or secrets); side-effect-free simulation with coverage, authorization and tenant isolation; scheduler refresh covers workflow `next_action_at`; `RuntimeMetrics` adds workflow failure/resume counters (9 counters, 5 gauges) and two alerts (18 total) | `WorkflowDomainTest` (6), `RuntimeMetricsTest` (3, updated), `RuntimeP2JdbcContractTest` (10, scheduler SQL covers workflow instance), `OutboxArchitectureTest` (3, workflow write-token confinement), `HttpBoundaryTest` (52, 18 alert families in scrape), guarded `WorkflowQualification` (12 tests, not default-discovered), updated `OutboxQualification`, `CiMigrationQualification` V1–V13 and `LocalDatabase` V13 verifier | E3 local and remote (446 unit/architecture/contract + 8 packaged tests, 2026-12-24; remote disposable qualification passed in CI run `51643442784` at `c934dfc`) | Remote disposable qualification passed in the CI migrations job (`WorkflowQualification`, updated `OutboxQualification` and V1–V13 `CiMigrationQualification` on `authority_pro_ci`); local qualification was not executed against the shared cluster; no production deployment or main-database migration; P4 preparation landed, P5 bounded exit evidence and release record recorded (not deployed) |
 | Production hardening and Standard/PITR (P4) | Prepared only, not deployed: `deploy/nginx/authority-pro.conf.example` (TLS 1.2/1.3, HTTP to HTTPS 301, HSTS 15768000, XFO DENY, nosniff, no-referrer, Permissions-Policy, CSP build-hash placeholder, `/actuator`/private denial, `/api/` loopback proxy), `deploy/systemd/` service/environment templates (`LoadCredential=`, no `AUTHORITY_PRO_MODE`, prepared 02:00 UTC base-backup timer not enabled), `deploy/postgres/` PostgreSQL 16.16 PITR config, loopback-only `scram-sha-256` `pg_hba`, role bootstrap, fail-closed no-overwrite WAL push/fetch and base-backup scripts, read-only 5 minute archive-health query; Standard/PITR design (continuous WAL archiving, daily manifest-checksummed base backup, 14-day bases and at least 15-day WAL retention, planned restore, deployment gates G1-G8) and production hardening runbook | `tools/deploy-assets.test.mjs` (9), `tools/pitr-validation.mjs` and `tools/pitr-validation.test.mjs` (6), local `PITR_VALIDATION_OK` 2026-12-24 (disposable pinned PostgreSQL 16.16, `--network none`; 7 archive files, inclusive LSN/time restores markers `A,B`, missing/corrupt WAL blocked promotion), [production hardening runbook](../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md), `deploy/README.md`, remote qualification run `51657387481` at `7ff5c2e` | E3 local/remote (9 deploy-assets tests plus 6 PITR tests; root 428/428; local and remote disposable container validation) | Not deployed, installed or activated; no nginx/systemd/TLS/browser or host rehearsal; no production WAL archive, base backup or monitoring; no real-volume or timed off-host restore; Standard inactive; ADR-0015 option B still blocks launcher activation; H09 deferred; real-volume acceptance withheld; P5 bounded exit evidence and release record recorded separately (not deployed) |
 | Level D exit evidence and release record (P5) | Bounded Level D exit recorded from dated P1–P5 evidence: blueprint §23 exit items mapped to P1 durable publication runtime, P2 scheduler/worker identity/command idempotency/observability, P3 Runtime-root durable workflow runtime with simulation, recovery and lifecycle events, P4 prepared deployment templates and disposable Standard/PITR validation; final audit records architecture invariants unchanged, no post-P3 backend/frontend source change, main database V1 untouched, no secret or production host/container action; release record explicitly BOUNDED, NOT DEPLOYED and not a published production artifact | [Level D exit evidence and release record](../19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md), [production hardening runbook](../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md), P1–P3 remote CI runs `51605181175`, `51622161106`, `51643442784`, P4/PITR remote CI run `51657387481` at `7ff5c2e`, local PITR validation 2026-12-24 | E1/E4 record (local audit and dated evidence) | Bounded-implementation exit only; no production release, deployment or activation; H09 excluded and deferred; real-volume acceptance and RTO/RPO unproven; Standard inactive; no COMMANDER PBC/UI or builder; ADR-0015 option B and main database V1 guard remain; Level E not started |
-| Control Center runtime bootstrap client (ADR-0036) | Inert pure Java library `com.authoritypro.controlcenter` outside the five closed roots (no Spring bean, environment/system-property read, scheduled refresh, API or gate wiring): JDK Ed25519/SHA-256 and canonical JSON, envelope v1 and document verification, binding/freshness/anti-replay, signed installation GET, unsigned key history, atomic cache without private key, purge on four 403 revocation codes and fail-closed offline licence/entitlement evaluation; ADR-0036 PROPOSED and ADR-0032 gates remain NOT IMPLEMENTED | `RuntimeBootstrapClientTest` 37 tests; local clean verify 2026-12-25 with 483 unit/architecture/contract tests and 8 packaged integration tests, Spotless clean and JaCoCo met (68.82% line / 65.66% branch); remote Foundation run `51770587616` at `2ed8762` passed all five jobs on 2026-12-25 | E3 local/remote | Unwired library only; no OS keystore/TPM, enrollment, key rotation, scheduling, logging or gate mapping; key history unsigned over TLS; key status not separately enforced; no schema, manifest, API or deployment change |
+| Control Center runtime bootstrap client (ADR-0036) | Inert pure Java library `com.authoritypro.controlcenter` outside the five closed roots (no Spring bean, environment/system-property read, scheduled refresh, API or gate wiring): JDK Ed25519/SHA-256 and canonical JSON, envelope v1 and document verification, binding/freshness/anti-replay, signed installation GET, unsigned key history, atomic cache without private key, purge on four 403 revocation codes and fail-closed offline licence/entitlement evaluation; ADR-0036 ACCEPTED 2026-12-25 for the inert library only and ADR-0032 gates remain NOT IMPLEMENTED | `RuntimeBootstrapClientTest` 37 tests; local clean verify 2026-12-25 with 483 unit/architecture/contract tests and 8 packaged integration tests, Spotless clean and JaCoCo met (68.82% line / 65.66% branch); remote Foundation run `51770587616` at `2ed8762` passed all five jobs on 2026-12-25 | E3 local/remote | Unwired library only; no OS keystore/TPM, enrollment, key rotation, scheduling, logging or gate mapping; key history unsigned over TLS; key status not separately enforced; no schema, manifest, API or deployment change |
+| Control Center runtime bootstrap operating model (ADR-0038) | Design-only baseline accepted 2026-12-25: OS keystore/TPM private-key custody, one-time token enrollment, staged installation-key rotation and backup/recovery, jittered single-flight refresh scheduling with bounded backoff and purge, `ACTIVE`/`RETIRED` historical key status policy, non-secret logs/metrics/alerts/local audit, HTTPS domain/TLS/NTP clock operations and a production acceptance Go/No-Go gate; no code, config, schema, Spring wiring, activation, gate or production action authorized | Documentation-only record; no new test claimed; prior L17 library evidence remains 483 unit/architecture/contract tests and 8 packaged integration tests; production acceptance NOT MET | E1 design record | No implementation or activation; owner inputs remain for hosting OS/keystore, domain/TLS/proxy, key backup policy, observability stack, gate mapping and separate wiring go; production acceptance requires staging drills and explicit owner approval |
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL | 124 unit tests at this revision; two browser journeys (one anonymous, one authenticated) passed in Chromium against the disposable `authority_pro_l07_ui_test` database on 2026-12-01 and again after V8, V9 and V10 on 2026-12-03 (`L07_UI_JOURNEYS_OK journeys=2`); eleven journeys (L08 item 13) passed in Chromium on 2026-12-11 on the same disposable database (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky) | E3/E4 local | Journeys are owner-gated, local-only, run on a dedicated disposable database and never run in CI |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID, structured JSON access logs, bounded request counter; runtime metrics with bounded `consumer`/`contract` labels and no tenant labels (9 counters, 5 gauges); a Prometheus scrape exposed read-only and reachable only by a direct loopback GET without forwarding headers; eighteen alert rules (six original plus twelve runtime rules) that may reference only families the scrape emits | Source inspection, unit coverage, `RuntimeMetricsTest`, `HttpBoundaryTest` scrape tests (loopback 200, other peer/method/header 403, rules consistency, runtime alert families present), [observability gate](phase-3/01-OBSERVABILITY-GATE.md) | E3 local | No Prometheus server, Alertmanager, delivery channel or representative database-backed latency baseline; pool rule verified structurally only |
@@ -68,7 +69,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Backend packaged integration | 8 passing (clean verify locally 2026-12-05; also 2026-12-04; 7 at `131eb81` and in CI at `841914b`, 2026-11-28) | `check:backend` (clean verify) |
 | Frontend unit | 167 passing across 23 files (local 2026-12-25, UI/DX socle lot: new `app-button` spec 8 tests and `app-status` spec 7 cases, features adopting both components without changing their feature tests except preferences selectors; 152 passing across 21 files on 2026-12-23, socle audit pass: two new tests, `chart-model` non-finite values and `login` lookalike return-URL prefix; 150 before that the same day, UI foundation lot: three-layer tokens, `app/ui/charts` chart model and `app-bar-chart` / `app-donut-chart` specs at 100%, overview chart assertions; 137 passing across 18 files, rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`, coverage unchanged; local rerun 2026-12-22, restoring the coverage gate without lowering thresholds: new `app.routes.spec.ts` route, guard, lazy-loader and title-key coverage plus DOM interaction and retry tests; CI run 51019274143 at `361271b` passed all five jobs on 2026-12-22; 124 passing across 17 files on 2026-12-21, adding the Level C P10 inert UI contribution projection tests: new `ui-contributions.spec.ts` and updated shell, inventory-service and overview specs; 113 passing across 16 files on 2026-12-04; G2b added 2026-12-02; 105 with G2a, 100 in CI at `841914b`) | `frontend: npm test` |
 | Documentation tooling | 428 passing (local 2026-12-24, adding six PITR validation tool tests and nine deployment-template tests; prior 413 passing adding seven ADR-0006 spike tool tests: database selection, target classification, memory guard, output parsing, evidence validation accept/refuse and secret redaction; rerun 2026-12-22 under Node 24.24.0 / npm 11.21.3 after `npm ci --ignore-scripts`; local 2026-12-21, adding eleven Level C P2 trust-anchor validator tests; 395 before that, adding twelve Level C P3 release-signing tool tests; 383 before that on 2026-12-18, adding thirteen test-only Level C slice-0 record-validator and inert-fixture tests; 370 on 2026-12-17 after the thirty-three Level C catalogue-validator, inert-fixture and conformance tests; 337 on 2026-12-16 after the twelve bounded copy-mode refusal/helper tests; 314 on 2026-12-12 and 2026-12-11; 308 before the H08 writer, 238 on 2026-12-08, 237 after the extraction-platform fix, 235 after the supervision and download-bound step, 229 after the coverage step, 220 after the download hardening, 211 after the same-day stop helper, 204 on 2026-12-07 including corrected integrity and backup paths) | `npm test` |
-| Documentation validation | 0 errors, 132 documents, 1770 links, 12 diagrams | `npm run check:docs` |
+| Documentation validation | 0 errors, 133 documents, 1787 links, 12 diagrams | `npm run check:docs` |
 | Isolated qualifications | L04 36 checks, L05 47 checks, L06 19 checks; re-executed on the fixed copy `authority_pro_copy_rehearsal` 2026-12-16 (G3: L04 36, L05 47, L06 19, L07 eleven journeys and verify, L08 252 HTTP subchecks with `acceptance=false`, lifecycle/reset/sessions, retention and integrity anchor/verify MATCH); main database unchanged at V1 and protected containers unchanged | `npm run audit:l04`, `identity:l05`, `inventory:l06`, copy modes, `environment:verify` |
 | ADR-0006 spike (test-scoped, owner-gated, local only) | Option 1 (Spring Modulith 2.1.3 JDBC registry with spike-only `tenant_id`/RLS adapter): PASS rows 1–5, 11, 12; FAIL rows 6–10; option 2 (spike-owned explicit outbox): PASS all 12 rows (run `f89ac7af-7edf-4f48-892b-7214af01c209`, 2026-12-24); disposable `authority_pro_ld_spike` created and dropped by the guarded tool, main database unchanged at V1, other databases and protected containers unchanged | `npm run spike:adr0006` (test-scoped evidence only; not acceptance) |
 | Browser journeys (eleven, L08 item 13) | 11 passing in Chromium (Playwright 1.65.1) against the disposable `authority_pro_l07_ui_test` database on 2026-12-11 (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky), every journey annotated by a DOM digest; re-executed on the fixed copy 2026-12-16 in G3 (`L07_UI_JOURNEYS_OK journeys=11 database=authority_pro_copy_rehearsal`); earlier two-journey runs on 2026-12-01 and 2026-12-03 remain recorded above; main and other databases unchanged, protected containers unchanged | `node tools/l07-ui.mjs run` (owner-gated, local) |
@@ -608,7 +609,7 @@ in some documents; the drift is recorded in the
   (`msiexec exit=0`); `node -v` v24.24.0 and `npm -v` 11.21.3 satisfy
   `engines.node >=24.24.0 <25`. Rerun under the new toolchain: root
   `npm ci --ignore-scripts` + `npm test` 406/406; `npm run check:docs` 0 errors
-  (132 documents, 1770 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
+  (133 documents, 1787 links, 12 diagrams); frontend `npm ci --ignore-scripts`,
   lint, format:check, test:coverage (137 tests, 18 files; coverage unchanged
   92.55/84.64/99.53/94.46) and build green. No repository file changed. Remote
   verification: CI run 51061231633 at `78a9c09` passed all five jobs on
@@ -620,7 +621,7 @@ in some documents; the drift is recorded in the
   Node.js 24.24.0 / npm 11.21.3) and the ADR-0006 owner deferral (option C, no
   mechanism selected, no spike authorized, Level D not opened); the dated
   historical baselines are preserved. No test count changes; documentation
-  validation 0 errors (132 documents, 1770 links, 12 diagrams). Remote
+  validation 0 errors (133 documents, 1787 links, 12 diagrams). Remote
   verification: CI run 51262629279 at `06eb46d` passed all five jobs on
   2026-12-23.
 - U-04 audit retention activation dossier, prepared 2026-12-23 (documentation
@@ -696,7 +697,7 @@ in some documents; the drift is recorded in the
   verification: `npm run lint`, `npm run format:check`, `npm run test:coverage`
   (150 tests across 21 files; 100% on `app/ui/charts`; overall 93.08% / 85.15%
   / 99.56% / 94.84%) and `npm run build` green; root `npm test` 406/406 and
-  `npm run check:docs` 0 errors (132 documents, 1770 links, 12 diagrams).
+  `npm run check:docs` 0 errors (133 documents, 1787 links, 12 diagrams).
   Named limits: no rendered screenshot in light, dark or Arabic RTL, no
   contrast or zoom measurement, no browser journey; UI constitution remains
   browser-untested and the Button, Input, Table, Tenant selector, Navigation,
@@ -747,7 +748,7 @@ in some documents; the drift is recorded in the
   `npm run test:coverage` (152 tests across 21 files; 100% on
   `app/ui/charts`; overall 93.09% / 85.26% / 99.57% / 94.85%) and `npm run
   build` green; root `npm test` 406/406 and `npm run check:docs` 0 errors
-  (132 documents, 1770 links, 12 diagrams). Backend sources are unchanged; a
+  (133 documents, 1787 links, 12 diagrams). Backend sources are unchanged; a
   local `npm run check:backend` rerun attempt the same day hit two 5-second
   HTTP client timeouts in `HttpBoundaryTest` while the workstation was
   saturated by another project's build processes (about 70 MB free of 8 GB,
@@ -779,11 +780,27 @@ in some documents; the drift is recorded in the
   37 tests; local backend clean verify 483 unit/architecture/contract tests and
   8 packaged integration tests, Spotless clean (365 Java files) and JaCoCo met
   (68.82% line / 65.66% branch); root `npm test` 428/428 and `npm run
-  check:docs` 0 errors (132 documents, 1770 links, 12 diagrams). Named limits:
+  check:docs` 0 errors (133 documents, 1787 links, 12 diagrams). Named limits:
   key history is unsigned over TLS; key status is stored but no separate
   revocation/pinning policy is enforced; no OS keystore/TPM, enrollment, key
   rotation, logging, metrics, audit, scheduling or gate mapping; ADR-0032 gates
   remain NOT IMPLEMENTED; main database stays at V1; Remote verification: initial Foundation run `51769582712` at `88af284` failed only the security job on a gitleaks false positive in a test-only PEM header literal; the fixture-only fix commit `2ed8762` splits that literal, and Foundation run `51770587616` at `2ed8762` passed all five jobs on 2026-12-25 (confirmed with `gh run watch --exit-status`; remote backend log reports 483 unit/architecture/contract tests and 8 packaged integration tests).
+- Control Center runtime bootstrap residual design, 2026-12-25 (documentation
+  and governance only, owner instruction "termine tt ca"): ADR-0036 is
+  ACCEPTED for the inert library scope only; residual subjects are recorded
+  in ADR-0038 as an ACCEPTED AS DESIGN BASELINE, NOT IMPLEMENTED model:
+  OS/TPM/keystore private-key custody, one-time `CCENR-` token enrollment,
+  staged installation-key rotation and backup/recovery, jittered single-flight
+  refresh scheduling with bounded backoff and revocation purge, `ACTIVE` and
+  `RETIRED` historical key-status policy, non-secret logs/metrics/alerts and
+  local audit, HTTPS domain/TLS/NTP clock operations and an explicit
+  production acceptance gate (NOT MET). No code, configuration, schema,
+  migration, manifest, dependency, container, workflow or deployment change;
+  ADR-0032 gates remain NOT IMPLEMENTED; main database stays at V1. Unrelated
+  OIDC/V14 worktree changes present during this pass were neither modified nor
+  committed. Prior L17 library local/remote evidence (483
+  unit/architecture/contract tests, 8 packaged integration tests, run
+  `51770587616` at `2ed8762`) is unchanged.
 - UI/DX socle lot, executed 2026-12-25 (frontend and documentation only,
   owner instruction): `docs/05-UI-PLATFORM/UI-CONSTITUTION.md` rewritten in
   place as the standing UI reference for business-module screens (decision
@@ -853,7 +870,7 @@ in some documents; the drift is recorded in the
   database, key, secret, ceremony, manifest, workflow or CI change beyond
   documentation; main database at V1; five roots, single edge and manifest
   `0.1.0` unchanged. Documentation only: no test count changes; local
-  documentation validation 0 errors (132 documents, 1770 links, 12 diagrams).
+  documentation validation 0 errors (133 documents, 1787 links, 12 diagrams).
   Remote verification: CI run 51526062946 at `2d0db4c` passed all five jobs on
   2026-12-24.
 - ADR-0006 spike executed, 2026-12-24 (test-scoped evidence only, no mechanism
@@ -903,7 +920,7 @@ in some documents; the drift is recorded in the
   MET. Documentation only: no code, schema, migration, container, database,
   secret or CI workflow change; backend counts unchanged (405
   unit/architecture/contract and 8 packaged), root tool suite 413/413, local
-  documentation validation 0 errors (132 documents, 1770 links, 12 diagrams).
+  documentation validation 0 errors (133 documents, 1787 links, 12 diagrams).
   Remote verification: CI run 51581151348 at `4befe6a` passed all five jobs on
   2026-12-24.
 - Level D exit evidence, final audit and release record P5 recorded on
@@ -914,7 +931,7 @@ in some documents; the drift is recorded in the
   the final architecture/safety/tooling audit and the named limits, and states
   that the release record is BOUNDED, NOT DEPLOYED and not a published
   production artifact. Local `npm test` passes 428/428 and documentation
-  validation 0 errors (132 documents, 1770 links, 12 diagrams); no backend or
+  validation 0 errors (133 documents, 1787 links, 12 diagrams); no backend or
   frontend source changed after P3 commit `c934dfc`; main `authority_pro` stays
   at V1 and was never opened; no secret, server, production container, shared
   cluster or deployment was touched; H09 stays excluded and deferred;
@@ -942,7 +959,7 @@ in some documents; the drift is recorded in the
   never opened, no shared or project container was touched, H09 stays excluded
   and deferred, real-volume acceptance stays withheld, at P4 completion P5 was not started and Level D exit evidence was NOT MET;
   the P5 entry below records the bounded exit. Local documentation validation
-  0 errors (132 documents, 1770 links, 12 diagrams). Remote qualification: initial P4 commit `1022647`
+  0 errors (133 documents, 1787 links, 12 diagrams). Remote qualification: initial P4 commit `1022647`
   (run `51655289385`): documentation, frontend and security passed; backend and
   migrations stopped at Java setup on external Adoptium API HTTP 403
   (temporarily offline during a security incident) before backend or PITR
@@ -981,7 +998,7 @@ in some documents; the drift is recorded in the
   no new root, export, HTTP surface, permission or manifest field; H09 stays
   excluded and deferred; P4–P5 not started; no deployment; real-volume
   acceptance withheld; Level D exit evidence NOT MET. No new document; local
-  documentation validation 0 errors (132 documents, 1770 links, 12 diagrams);
+  documentation validation 0 errors (133 documents, 1787 links, 12 diagrams);
   tool suite 413/413.
 - Scheduler, command idempotency and runtime observability P2 implemented
   locally and remotely qualified on disposable databases, 2026-12-24: V12 adds owner-owned

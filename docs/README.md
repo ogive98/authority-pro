@@ -293,7 +293,8 @@ marketplace installer. JSON validity does not establish trust or grant permissio
 - [0033 — Accepted AI Gateway and tool authorization boundary](adr/ADR-0033-ai-gateway-tool-authorization.md)
 - [0034 — Accepted business-module composition root and manifest dialect](adr/ADR-0034-business-module-composition-root.md)
 - [0035 — Accepted Level C extensibility contracts (design baseline only)](adr/ADR-0035-level-c-extensibility-contracts.md)
-- [0036 — Proposed Control Center runtime bootstrap client library (unwired)](adr/ADR-0036-control-center-runtime-bootstrap-client.md)
+- [0036 — Accepted Control Center runtime bootstrap client library (unwired)](adr/ADR-0036-control-center-runtime-bootstrap-client.md)
+- [0038 — Accepted Control Center runtime bootstrap production operating model (design baseline only)](adr/ADR-0038-control-center-runtime-bootstrap-production-operations.md)
 
 ## Reference
 

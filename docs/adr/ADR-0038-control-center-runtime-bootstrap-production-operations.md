@@ -1,0 +1,321 @@
+# ADR-0038 — Control Center runtime bootstrap production operating model
+
+**Decision status:** ACCEPTED AS DESIGN BASELINE 2026-12-25 — the owner
+instruction "termine tt ca" closes the residual design list of the L17 client
+lot; this record selects the operating model only and authorizes no wiring,
+activation, gate, configuration setting, schema change or production action.  
+**Capability status:** NOT IMPLEMENTED — design only; the inert protocol
+library of [ADR-0036](ADR-0036-control-center-runtime-bootstrap-client.md) is
+unchanged and no component reads this model.  
+**Proposal date:** 2026-12-25.  
+**Proposal owner:** Architecture governance maintainers.  
+**Decision authority:** Project owner (N1 architecture; design instruction of
+2026-12-25).  
+**Governance level:** N1.  
+**Source principles:** [Platform Constitution](../00-GOVERNANCE/PLATFORM-CONSTITUTION.md);
+[ADR-0032](ADR-0032-entitlement-license-flag-permission.md) (four independent
+gates, permission always decisive, no gate code authorized);
+[ADR-0036](ADR-0036-control-center-runtime-bootstrap-client.md) (inert
+protocol library).  
+**Related decisions:** [ADR-0005](ADR-0005-sessions.md),
+[ADR-0013](ADR-0013-production-http-profile.md) (fail-closed production HTTP),
+[ADR-0028](ADR-0028-backup-passphrase-escrow.md) (offline passphrase vault),
+[ADR-0016](ADR-0016-backup-recovery-targets.md) (recovery targets);
+Control Center CC-ADR-026 and CC-ADR-027 (external repository, runtime
+bootstrap protocol L17).  
+**Dependencies:** Control Center L17 signed bootstrap contract, key history,
+installation enrollment and key rotation endpoints; production hosting,
+domain, TLS, clock service, OS keystore and observability stack decisions
+outside this repository.
+
+## 1. Context and problem
+
+The L17 protocol library in `com.authoritypro.controlcenter` verifies signed
+bootstrap responses, fetches key history, signs installation requests,
+maintains an atomic cache and evaluates offline licence/entitlement facts.
+It is deliberately inert. Before any later wiring or activation, seven
+operating questions had to be designed: private-key custody, installation
+enrollment, key rotation and backup, refresh scheduling, historical key-status
+policy, logging/metrics/audit, and domain/TLS/clock operations. Production
+acceptance must also be made an explicit gate rather than inferred from
+library tests or CI.
+
+## 2. Scope, non-scope and ownership
+
+In scope: the operating model, invariants, failure modes and acceptance
+criteria for those seven subjects.
+
+Out of scope and not authorized by this record: Spring beans, environment or
+system-property settings, startup or scheduled refresh, API endpoints, schema
+or migration changes, private-key storage implementation, enrollment UI,
+feature flags, mapping evaluated states into ADR-0032 gates, licence or
+entitlement enforcement, release, deployment or production activation. The
+five closed platform roots, single approved edge, manifest `0.1.0` and
+ADR-0032 gates remain unchanged and the gates remain NOT IMPLEMENTED.
+
+Owners: Control Center owns signing keys, installation records, enrollment
+tokens, rotation audit and revocation responses. Authority Pro runtime owns
+local key custody, scheduling and local audit once separately authorized.
+Access remains the sole permission authority; the bootstrap model grants
+nothing. Operations owns OS platform, keystore, domain, TLS, NTP/clock,
+outbound network, monitoring and backups.
+
+## 3. Decision summary
+
+| Subject | Accepted operating decision | State |
+|---|---|---|
+| Private-key storage | Generate the installation Ed25519 key locally in an OS-protected keystore (CNG/DPAPI or PKCS#11/TPM when available); never in repository, environment variables, database, cache, logs or plain files | DESIGN ONLY |
+| Enrollment | Operator issues a one-time expiring `CCENR-` token for an instance; local client generates its key and posts the public key, token, machine fingerprint, version, platform and hostname; local state stores only installation id and expected binding | DESIGN ONLY |
+| Rotation and backup | Installation key rotation is operator-initiated with a client-generated new key staged locally; old key is rejected immediately after registration; cache is disposable; private-key backup is optional offline owner custody or absent for hardware-bound keys | DESIGN ONLY |
+| Refresh scheduling | Refresh at startup before first use, then at `refreshAfter` with jitter, bounded backoff, single-flight execution and fail-closed offline evaluation up to `offlineCacheUntil` | DESIGN ONLY |
+| Historical key status | `ACTIVE` and `RETIRED` keys remain trust anchors for verification; unknown, missing or revoked-like statuses fail closed once enforced; key history is transported over authenticated TLS | DESIGN ONLY |
+| Logging, metrics, audit | Structured non-secret logs, bounded-label metrics, alerts on refresh/key-history/purge/clock failures, and local audit events for enrollment, rotation, manual refresh and revocation purge | DESIGN ONLY |
+| Domain, TLS, clock | Separate HTTPS Control Center base URL with system trust, TLS 1.2+ preferred 1.3, hostname verification, no redirects or user info, outbound allowlist, UTC/NTP discipline and a 5-minute server skew window | DESIGN ONLY |
+| Production acceptance | Explicit Go/No-Go gate with staging evidence, drills and owner sign-off; currently NOT MET and no production test is authorized | NOT MET |
+
+## 4. Private-key storage (OS, TPM, keystore)
+
+Option A is selected: the installation private key is generated locally and
+held by an OS-protected keystore, non-exportable where hardware supports it.
+
+- Preferred backend per deployment OS: Windows CNG/DPAPI-backed key store or
+  PKCS#11 provider backed by TPM/HSM; on Linux an OS key store or PKCS#11/TPM
+  provider. A plain PKCS#12 file with a local passphrase is a fallback only
+  for development or a named, owner-approved deployment constraint.
+- The key never enters the repository, environment variables, database,
+  configuration files, JSON cache, logs, metrics, audit payloads or support
+  bundles. The cache already stores public keys and accepted responses only.
+- Signing is performed through a key handle; the key material is not read
+  into application fields or serialized. Startup fails closed if the selected
+  provider, key or required hardware protection is unavailable.
+- Development and tests keep using caller-supplied ephemeral JDK keys. No
+  production key is created by this design.
+- Implementation requires a provider abstraction, a CI-safe fake provider and
+  a platform qualification on the chosen hosting OS; none is created here.
+
+## 5. Enrollment and installation identity
+
+The Control Center flow remains the source of record:
+
+1. An operator creates or selects an instance and issues a single-use,
+   expiring `CCENR-` enrollment token (session, CSRF, step-up, reason).
+2. The local administrator starts an explicit enrollment command; the client
+   generates the installation key pair in the selected keystore.
+3. The client posts `token`, `machineFingerprint`, SPKI `publicKey`,
+   `appVersion`, `platform` and optional `hostname` to
+   `POST /control/v1/installations/enroll`. The request is unsigned because
+   the installation identity does not exist yet; possession of the one-time
+   token is the enrollment credential.
+4. The Control Center consumes the token, creates the installation, activates
+   a pending instance and returns `installationId`, `instanceId`, customer,
+   edition and environment. These values form the local `ExpectedBinding`
+   used on every refresh.
+5. Local state persists only the public binding, installation id, key handle
+   reference and non-secret metadata. The token is never logged, cached or
+   stored after enrollment; the private key never leaves the keystore.
+
+Re-enrollment requires a new operator-issued token and, when applicable,
+revocation of the old installation. Enrollment is never automatic on startup
+and never uses a shared default token. A failed enrollment leaves no
+installation id and no trusted cache. Machine fingerprint is an operational
+correlation value, not a secret or a cryptographic identity.
+
+## 6. Rotation, backup and recovery
+
+Two different key classes are kept separate:
+
+- **Control Center signing keys.** The Control Center rotates its own signing
+  key server-side. `/control/v1/keys/history` keeps both the `ACTIVE` key and
+  `RETIRED` keys needed to verify previously issued bundles and documents.
+  The client refreshes history before accepting a bundle and never accepts a
+  bundle whose signing key is absent from the history.
+- **Installation request keys.** To rotate an installation key, the client
+  first generates a new Ed25519 pair in the keystore and stages it locally as
+  pending while retrying its existing key. The operator registers the new
+  public key through
+  `POST /control/v1/operator/installations/{id}/rotate-key` with operator
+  session, CSRF, step-up, idempotency key, reason and a different public key
+  (Control Center records `INSTALLATION_KEY_ROTATED`). The old key is refused
+  immediately with `403 CC.SIGNATURE_INVALID`; the client switches atomically
+  to the staged key, refreshes once to prove the binding, and only then
+  destroys the old key. If rotation is interrupted, the client retries with
+  the staged key and never reverts to the old key after operator confirmation.
+  Operators must approve the staged public key after verifying its
+  fingerprint out of band; the client prints or displays only the public
+  key fingerprint.
+
+Backup and recovery decisions:
+
+- The local cache is disposable state and is never backed up as a trust
+  anchor; a restore rebuilds it by a fresh signed refresh.
+- The expected binding and installation id are non-secret metadata and are
+  included in normal operational backup.
+- Private-key backup is optional and owner-controlled. If the platform
+  cannot export the key, the recovery path is operator revocation and a new
+  enrollment (new installation id). If export is allowed, backup must stay
+  encrypted under offline owner custody in the style of
+  [ADR-0028](ADR-0028-backup-passphrase-escrow.md); no passphrase or key is
+  stored in this repository or in Control Center.
+- Restoring a key backup without a valid installation record fails at the
+  first signed request and is handled as an enrollment incident. No recovery
+  path bypasses signature or binding verification.
+
+## 7. Refresh scheduling and cache lifecycle
+
+A future scheduler observes these rules:
+
+- Refresh once on startup before licence or entitlement facts are consulted
+  by any consumer, then schedule the next attempt at `refreshAfter` from the
+  last accepted bundle, with 0–60 s positive jitter and a floor of 60 s to
+  avoid tight loops on clock anomalies.
+- Retry a failed refresh with bounded backoff (1 min, 5 min, 15 min, then
+  60 min), capped before `offlineCacheUntil`. Backoff is not a new licence
+  grant: offline evaluation remains fail-closed at `offlineCacheUntil`.
+- Only one refresh runs at a time. Concurrent triggers coalesce into one
+  in-flight refresh; shutdown interrupts pending waits without deleting the
+  cache.
+- `NETWORK_ERROR`, `HTTP_<status>`, `KEY_HISTORY_UNAVAILABLE` and verifier
+  rejections retain the previous valid cache and evaluate offline. Purge
+  codes `CC.INSTALLATION_REVOKED`, `CC.INSTALLATION_UNKNOWN`,
+  `CC.INSTANCE_INACTIVE` and `CC.CUSTOMER_INACTIVE` purge the cache
+  best-effort, stop automatic refresh and surface a local alert until an
+  operator re-enrolls or reactivates the installation.
+- `403 CC.SIGNATURE_TIMESTAMP_SKEW` is a clock incident, not a revocation;
+  it does not purge the cache, stops retries until time synchronization is
+  confirmed, and then resumes normal refresh.
+- A successful refresh replaces the cache atomically only after full bundle,
+  key-history, binding, document, freshness and anti-replay verification.
+  The client does not refresh more often than once per minute and never
+  evaluates an expired offline window as usable.
+
+## 8. Historical signing-key status policy
+
+Control Center exposes signing keys with status `ACTIVE` (current signing
+key) and `RETIRED` (historical key kept for verifying earlier documents).
+The future enforcing layer applies:
+
+- Both `ACTIVE` and `RETIRED` keys may verify bundles and licence/entitlement
+  documents; a retired key never triggers issuance or grants a fresh trust
+  extension beyond the bundle timestamps.
+- Any entry with a missing, non-textual or unrecognized status, or an
+  explicitly revoked/disabled status if one is introduced later, is not a
+  trust anchor and causes a fail-closed key-history or signature rejection
+  once the policy is wired. The inert library currently stores status without
+  enforcing it; this gap is named and must close before enforcement use.
+- Absence of a signing key from fetched history is a rejection, not a reason
+  to fall back to a previously cached key during an online refresh. Offline
+  verification uses the trusted key list stored with the accepted cache and
+  remains bounded by `offlineCacheUntil`.
+- Key history is fetched unsigned over the validated HTTPS base URL; trust in
+  history derives from TLS server authentication and the configured base URL.
+  Certificate or SPKI pinning is not selected here and requires a separate
+  owner decision if the threat model demands it.
+
+## 9. Logging, metrics and audit
+
+No logging, metric or audit event is emitted by the inert library. A future
+wired adapter must follow these boundaries:
+
+- Structured logs contain timestamp, outcome (`ok`/`failure`), reason code,
+  HTTP status, `installationId`, `keyId`, `issuedAt`, `refreshAfter` and
+  `offlineCacheUntil` when present. They never contain enrollment tokens,
+  private keys, signatures, full response payloads, licence or entitlement
+  documents, customer personal data or cache file contents.
+- Metrics use bounded labels only (`result`, `reason`, HTTP class); they never
+  use installation, customer, tenant or key identifiers as labels. Proposed
+  families: refresh attempts and failures by reason, cache age and remaining
+  offline seconds, last successful refresh timestamp, key-history result, and
+  purge count by code. Alert on repeated refresh failures, key-history
+  unavailability, any revocation purge, remaining offline window below 2 h,
+  and clock-skew refusals.
+- Local audit events, owned by the platform Audit boundary once wiring is
+  authorized, cover enrollment completed/failed, key rotation staged/confirmed,
+  manual refresh triggered, cache purge on revocation and recovery restore.
+  Events record outcome, reason code, installation id, key fingerprint (never
+  key material) and actor; no payload or secret. Control Center already
+  audits `INSTALLATION_ENROLLED`, `INSTALLATION_KEY_ROTATED` and
+  `RUNTIME_BOOTSTRAP_PULLED`; local events complement rather than replace them.
+
+## 10. Domain, TLS and clock operations
+
+- The Control Center base URL is an HTTPS origin selected per deployment; no
+  value is committed in this repository or accepted from unscoped
+  environment settings. Loopback HTTP remains local-development-only and is
+  refused outside it once configuration is wired.
+- TLS requires a valid certificate chain under the OS trust store, hostname
+  verification, TLS 1.2 minimum with TLS 1.3 preferred, no redirect following
+  (already enforced by the library transport), no user info, query or
+  fragment, and outbound 443 allowlisting to the Control Center host or an
+  explicitly approved proxy using the same trust rules. Custom trust managers
+  and hostname verifiers are forbidden.
+- Hosts run UTC with a managed NTP/time service. The Control Center rejects
+  signed requests outside a ±5 minute window (`CC.SIGNATURE_TIMESTAMP_SKEW`).
+  Alerts fire when observed server time differs from local time by more than
+  60 s or when skew refusals occur. The client never steps the system clock
+  from a network response; operators correct time synchronization.
+- Clock rollback does not erase the cache or lower `lastIssuedAt`; offline
+  eligibility is still bounded by the stored timestamps. A machine whose
+  clock is unreliable is treated as an availability incident until fixed.
+
+## 11. Production acceptance
+
+Production acceptance is NOT MET. No production deployment, host, database,
+secret or test exists in this lot, and inspecting local files or green CI is
+not production evidence. The later Go/No-Go gate requires, at minimum:
+
+1. Accepted implementation lot wiring the selected OS keystore provider,
+   enrollment, scheduler, key-status policy, observability and tests into the
+   approved composition root without changing the five closed roots or the
+   single-edge manifest unless separately approved.
+2. A non-production staging Control Center over the approved domain and TLS
+   topology, with a signed bundle, key rotation, revocation purge and offline
+   window exercised end to end.
+3. Drills proving: enrollment success and token refusal/reuse refusal; key
+   rotation with staged key and old-key refusal; revocation purge stopping
+   refresh; offline expiry fail-closed; clock-skew refusal and recovery;
+   key-history failure; backup/restore or re-enrollment recovery.
+4. Evidence that logs and metrics contain no secrets or payloads, alerts
+   route to an owner, TLS/hostname/redirect checks pass in staging, NTP
+   discipline is monitored and local audit records are emitted.
+5. Explicit owner approval of the production target, credentials/key custody,
+   domain/TLS/clock operations, monitoring ownership, gate mapping if any,
+   and a separate production go. Tests and installs are never run on a
+   production workstation or production database as acceptance evidence.
+
+Until all items are evidenced, the capability remains IMPLEMENTED IN PART for
+the inert library only; requests for activation, feature flags, licence or
+entitlement enforcement and ADR-0032 gate mapping stay refused.
+
+## 12. Tests, acceptance and evidence
+
+This is a documentation-only design record. No source, test, configuration,
+schema, migration, manifest, dependency, container or workflow changes; the
+backend count remains 483 unit/architecture/contract tests and 8 packaged
+integration tests, with the earlier L17 remote evidence unchanged. No new
+test is claimed. Documentation validation is recorded in
+[current state](../15-FOUNDATION-9.5/CURRENT-STATE.md) and the
+[evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md).
+
+## 13. Migration, rollout and reversal
+
+No migration, rollout or activation. The design can be amended or removed
+with no runtime effect. ADR-0032 gates remain NOT IMPLEMENTED and main database
+stays at V1.
+
+## 14. Decision and approval record
+
+- **Decision date:** 2026-12-25.
+- **Approver:** Project owner (instruction "termine tt ca" completing the
+  residual design list reported after the L17 client lot).
+- **Scope approved:** this operating-model baseline only — private-key
+  storage, enrollment, rotation/backup, refresh scheduling, historical key
+  status policy, observability/audit, domain/TLS/clock and the production
+  acceptance gate.
+- **Residual owner inputs before implementation:** hosting OS and keystore
+  backend (TPM/CNG/PKCS#11), deployment domain/TLS/proxy topology,
+  private-key backup or non-exportable policy, observability stack and alert
+  routing, whether licence/entitlement facts ever feed ADR-0032 gates, and a
+  separate implementation/wiring authorization.
+- **Not authorized by this record:** code or configuration changes, Spring
+  wiring, environment settings, activation, gates, schema or migration,
+  deployment, production testing or acceptance.
