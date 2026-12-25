@@ -202,8 +202,8 @@ contracts):
   statements, 86.06% branches, 99.57% functions, 93.87% lines; thresholds
   unchanged) and `npm run build` green. No backend, schema, migration,
   dependency, container or database change; the main database stays at V1.
-  Remote verification is recorded in the status snapshot only once a run is
-  observed.
+  Remote verification: CI run 51759226074 at `6613af9` passed all five jobs on
+  2026-12-25 (remote frontend log: 167 tests across 23 files).
 - Still open: the Input/Field, Table, Tenant selector, Navigation and Dialog
   contracts remain unimplemented; no rendered browser acceptance, screenshot,
   contrast measurement, zoom or target-size check exists, so the screenshot

@@ -1072,8 +1072,10 @@ acceptance, screenshot, contrast measurement, zoom or target-size check exists,
 so rendered visual acceptance stays open. No backend, dependency, schema,
 migration, container or database change; the main database stays at V1;
 `frontend/package-lock.json` unchanged. Design-system, evidence matrix and
-status snapshot updated with dated additive notes. Remote verification is not
-claimed here until a CI run is observed.
+status snapshot updated with dated additive notes. Remote verification:
+Foundation run 51759226074 at `6613af9` passed all five jobs on 2026-12-25
+(confirmed with `gh run watch --exit-status`; the remote frontend log reports
+167 tests across 23 files, overall 93.32% / 86.06% / 99.57% / 93.87%).
 
 **Level D entry decision brief — prepared 2026-12-24 (documentation only, no
 decision, no code):** `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md`

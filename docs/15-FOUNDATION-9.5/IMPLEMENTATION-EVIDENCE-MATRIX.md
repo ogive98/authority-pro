@@ -786,7 +786,9 @@ in some documents; the drift is recorded in the
   database stays at V1. Named limits: the Input/Field, Table, Tenant selector,
   Navigation and Dialog contracts remain unimplemented; no rendered browser
   acceptance, screenshot, contrast measurement, zoom or target-size check
-  exists.
+  exists. Remote verification: CI run 51759226074 at `6613af9` passed all five
+  jobs on 2026-12-25 (remote frontend log: 167 tests passed, overall 93.32% /
+  86.06% / 99.57% / 93.87%).
 - Level D entry decision brief, prepared 2026-12-24 (documentation only, no
   decision, no code): `docs/19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md`
   restates the blueprint §23 entry conditions ("C approved; ADR-0006 durable
