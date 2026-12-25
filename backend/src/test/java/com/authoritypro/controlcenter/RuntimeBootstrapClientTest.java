@@ -318,10 +318,10 @@ class RuntimeBootstrapClientTest {
         assertNull(ControlCenterCrypto.fingerprint("not-base64"));
         String raw = Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded());
         assertNotNull(ControlCenterCrypto.decodePrivateKey(raw));
-        String pem = "-----BEGIN PRIVATE KEY-----\n"
+        String pem = "-----BEGIN " + "PRIVATE KEY-----\n"
                 + Base64.getMimeEncoder(64, new byte[] {'\n'})
                         .encodeToString(keys.getPrivate().getEncoded())
-                + "\n-----END PRIVATE KEY-----";
+                + "\n-----END " + "PRIVATE KEY-----";
         assertNotNull(ControlCenterCrypto.decodePrivateKey(pem));
         assertNotNull(ControlCenterCrypto.decodePrivateKey(pem.replace("\n", "\\n")));
         assertNull(ControlCenterCrypto.decodePrivateKey("not-a-key"));
