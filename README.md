@@ -8,8 +8,10 @@ identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (the L06 rerun
 on 2026-12-03 used its retained V1–V10 history with the V5 script pinned).
-The backend verifies 446 unit/architecture/contract tests and 8 packaged
-integration tests locally (clean verify 2026-12-24, adding six P3 durable
+The backend verifies 483 unit/architecture/contract tests and 8 packaged
+integration tests locally (clean verify 2026-12-25, adding thirty-seven L17
+Control Center runtime bootstrap client tests; 446 before that, clean verify
+2026-12-24, adding six P3 durable
 workflow runtime tests; 440 before that, adding twenty P2 scheduler,
 command idempotency and runtime observability tests; 420 before that, adding
 fifteen P1 durable publication runtime tests; 405 before that, clean verify
@@ -99,7 +101,7 @@ owning `work_schedule`, `WorkerIdentity` and coalescing misfire policy,
 atomic minimal result, conflict/fail-closed/rollback/retention semantics), and
 bounded `RuntimeMetrics` without tenant labels plus ten runtime alert rules
 (16 total, all present in the loopback scrape); local backend clean verify
-passes 446 unit/architecture/contract tests and 8 packaged integration tests,
+passes 446 unit, architecture and contract tests and 8 packaged integration tests,
 with guarded `OutboxQualification` (16 tests) and `CiMigrationQualification`
 (V1–V12) passing in remote Foundation CI run `51622161106` at `bba6878` (all
 five jobs passed on 2026-12-24, after two fixture-only fixes recorded in the
@@ -133,7 +135,17 @@ final audit and release record in
 Level D is exited at bounded-implementation level only, not a production
 release or deployment, with H09 excluded and real-volume acceptance withheld.
 The main database stays at V1 and was never opened; no deployment or
-installation exists.
+installation exists. The Control Center runtime bootstrap client (L17 /
+CC-ADR-027, 2026-12-25) is implemented in Authority Pro as an inert pure Java
+library package `com.authoritypro.controlcenter` outside the five closed roots:
+caller-supplied configuration only, Ed25519 envelope and canonical document
+verification, signed installation GET, key history, atomic cache and
+fail-closed offline licence/entitlement evaluation, with 37 new unit tests
+(483 unit/architecture/contract tests and 8 packaged integration tests in local
+clean verify). It has no Spring bean, no environment or system-property read,
+no scheduled refresh and no wiring into the ADR-0032 gates, which remain NOT
+IMPLEMENTED; ADR-0036 is PROPOSED, not accepted, and no schema, migration,
+manifest, API, dependency or deployment change exists.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),

@@ -1,0 +1,214 @@
+# ADR-0036 — Control Center runtime bootstrap client library (unwired)
+
+**Decision status:** PROPOSED 2026-12-25 — the library is implemented as inert
+code under the owner instruction "suite logique puis on implement le necessaire
+dans legacy et pro"; this record does not accept the ADR and authorizes no
+wiring, gate, entitlement, licence, feature flag, Spring bean, environment
+variable or production activation.  
+**Capability status:** IMPLEMENTED IN PART — pure Java library
+`com.authoritypro.controlcenter` outside the five closed platform roots, with
+37 unit tests; no Spring bean, no environment or system-property read, no
+scheduled refresh, no startup hook and no integration into the ADR-0032 gates,
+which stay NOT IMPLEMENTED.  
+**Proposal date:** 2026-12-25.  
+**Proposal owner:** Architecture governance maintainers.  
+**Decision authority:** Project owner (N1 architecture; implementation
+instruction of 2026-12-25; ADR acceptance not recorded).  
+**Governance level:** N1.  
+**Source principles:** [Platform Constitution](../00-GOVERNANCE/PLATFORM-CONSTITUTION.md)
+(closed roots, fail-closed configuration);
+[ADR-0032](ADR-0032-entitlement-license-flag-permission.md) (four independent
+gates, no code authorized).  
+**Related decisions:** [ADR-0002](ADR-0002-modular-monolith.md) (modular
+monolith and closed roots); Control Center CC-ADR-027 (external repository,
+runtime bootstrap protocol L17; not linked from this repository).  
+**Dependencies:** Control Center L17 signed bootstrap contract: enrollment
+binding, Ed25519 bundle envelope v1, key history array, signed installation GET,
+offline cache window and purgeable revocation codes.
+
+## 1. Context and problem
+
+Control Center L17 defines a signed runtime bootstrap response that an edition
+should verify locally: an Ed25519 envelope over a canonical JSON payload, a
+trusted key history, installation/instance/customer/edition/environment binding,
+document hashes, issue/refresh/offline timestamps, anti-replay, atomic caching
+and fail-closed offline evaluation of licence and entitlement state. A legacy
+edition now carries a verified TypeScript client. Authority Pro needs the
+Java-side protocol library so a later, separately authorized tranche can wire
+it without re-implementing cryptographic and cache rules ad hoc.
+
+Authority Pro has five closed Modulith roots under `com.authoritypro.platform`,
+one approved dependency edge, a frozen manifest and no licensing, entitlement
+or feature-flag capability: ADR-0032 records those four gates as NOT
+IMPLEMENTED and states that no code is authorized. Adding a Spring component,
+reading environment variables, scheduling refreshes or consulting the library
+from Access or Runtime would silently cross those boundaries.
+
+## 2. Scope, non-scope and ownership
+
+In scope: a dependency-free Java 21 library package, placed outside the five
+closed roots following the existing `com.authoritypro.release` precedent, that
+verifies the Control Center bootstrap response, fetches key history, signs the
+installation GET request, maintains an atomic caller-supplied cache and
+evaluates offline licence/entitlement states from that cache.
+
+Out of scope: Spring configuration or beans; HTTP or admin endpoints; startup,
+scheduled or background refresh; enrollment UI or automatic enrollment; OS
+keystore, TPM or hardware key storage; private-key generation, distribution or
+rotation; mapping the evaluated states into ERP permissions, feature flags or
+any ADR-0032 gate; database schema or migration; frontend code; dependency,
+manifest, container or CI change; activation or deployment.
+
+Owners: Control Center owns key issuance, rotation, signing and the L17
+contract semantics. The Authority Pro owner owns the eventual wiring decision
+and any change to ADR-0032. Operations owns deployment configuration, domain,
+TLS, clock quality and backups. Access remains the sole permission authority;
+this library grants nothing.
+
+## 3. Options and trade-offs
+
+### Option A — Inert pure package outside the closed roots (chosen for this lot)
+
+Place `com.authoritypro.controlcenter` beside the platform roots, with no
+Spring annotations and no reads of environment, system properties, default
+clock, default paths or network without a caller-supplied configuration.
+
+Benefits: zero effect on the running application and on the closed-root and
+single-edge architecture tests; the protocol can be unit-tested deterministically
+with ephemeral keys, fixed clocks and a fake transport; a later tranche can
+decide wiring separately. Costs: no product behavior changes yet; the caller
+must supply the base URL, installation identity, private key, cache path,
+expected binding, timeout, clock and transport.
+
+### Option B — New Runtime subpackage or Modulith module
+
+Rejected: the five roots are closed and `PlatformArchitectureTest` enforces
+them; adding a root or a new edge would require an architecture decision and
+owner approval not present in this lot.
+
+### Option C — Wire the library into existing gates immediately
+
+Rejected: ADR-0032 states that no entitlement, licensing, feature-flag or
+metering code is authorized, the packaged configuration guard forbids new
+`AUTHORITY_PRO_*` environment settings, and no owner decision selects an
+edition client, a refresh schedule or a denial mapping. Wiring would also make
+a library-only review impossible.
+
+## 4. Decision
+
+Add the inert package `com.authoritypro.controlcenter` with these
+responsibilities:
+
+- `ControlCenterCrypto`: JDK-only Ed25519 and SHA-256, canonical JSON (sorted
+  keys, UTF-8, compact), SPKI key decoding, fingerprinting and installation
+  request signatures (`METHOD\npath\ntimestampMs\nsha256hex(rawBody)`).
+- `BootstrapVerifier`: pure verification of bundle envelope v1, issuer,
+  signing key agreement, canonical document hashes, licence and entitlement
+  states and binding, response consistency, timestamps, freshness and strict
+  anti-replay.
+- `RuntimeBootstrapClient`: caller-configured refresh (`GET
+  /control/v1/installations/current/bootstrap` with `X-Installation-Id`,
+  `X-Request-Timestamp` and `X-Request-Signature`), unsigned key-history fetch
+  (`GET /control/v1/keys/history`), atomic cache write, offline evaluation and
+  cache purge on `403` codes `CC.INSTALLATION_REVOKED`,
+  `CC.INSTALLATION_UNKNOWN`, `CC.INSTANCE_INACTIVE` or
+  `CC.CUSTOMER_INACTIVE`.
+- `CacheStore`: atomic JSON cache of the last verified response and trusted
+  key list; it never writes a private key.
+- `OfflineEvaluator`: fail-closed evaluation from cache (freshness, signature,
+  binding, licence ACTIVE/GRACE/EXPIRED/REVOKED/NONE and entitlement
+  ACTIVE/SCHEDULED/EXPIRED/REVOKED/NONE, effective dates, modules and limits).
+
+The library never reads configuration implicitly. Base URLs require HTTPS,
+except loopback HTTP for local development; user info, query, fragment,
+redirect following and port zero are refused. Callers supply the clock,
+timeout, transport and cache path. Errors stay explicit (`BUNDLE_*`,
+`LICENSE_*`, `ENTITLEMENT_*`, `NETWORK_ERROR`, `KEY_HISTORY_UNAVAILABLE`,
+`CACHE_EXPIRED`, `NO_CACHE`, `HTTP_<status>`, `FORBIDDEN`,
+`CACHE_WRITE_FAILED`).
+
+## 5. Interfaces, contracts and data
+
+Public surface: `ControlCenterProtocol`, `TrustedKey`, `ExpectedBinding`,
+`ControlCenterCrypto`, `BootstrapVerifier`, `RuntimeBootstrapClient` (with
+nested `Config`, `HttpTransport`, `TransportResponse` and `SignedResponse`),
+`RefreshResult`, `CacheStore`, `OfflineEvaluation` and `OfflineEvaluator`.
+`RuntimeBootstrapClient.Config.of(...)` supplies the minimal inputs; the full
+constructor accepts timeout, clock supplier and transport for tests or explicit
+composition. No API contract operation, manifest capability, permission,
+schema table or migration changes; cache format is version 1 local JSON owned
+by the caller-supplied path.
+
+## 6. Security, privacy and trust boundaries
+
+The verifier checks the Ed25519 signature over canonical JSON and refuses
+unknown keys, signing-key disagreement, altered payloads or documents, binding
+mismatches, stale timestamps and non-increasing `issuedAt` replays. Offline
+evaluation re-verifies the cached envelope and documents before returning
+licence or entitlement facts and denies everything once the offline window is
+past. The cache stores public data and trusted public keys only.
+
+Named limits: key history is fetched unsigned over the validated base URL and
+relies on transport authentication; trusted key `status` is stored but no
+separate revocation or pinning policy is enforced; the library does not manage
+private-key storage, OS keystore/TPM, enrollment, key rotation or backup; local
+clock integrity is assumed; offline results are facts only and grant no
+permission; no audit event, metric, log or alert is emitted; no refresh runs
+unless a caller invokes `refresh()`.
+
+## 7. Failure, recovery and operations
+
+Network, interrupted, non-200, key-history and cache-write failures return a
+structured failure without replacing the previous cache. A valid response is
+written through a temporary sibling file and atomic move (falling back to a
+replace move when the filesystem refuses atomic moves). Revocation purge
+codes delete the cache best-effort and report `purged`. Corrupt or incompatible
+cache files read as absent, and offline evaluation then denies with `NO_CACHE`.
+Because the package is unreferenced by `AuthorityProApplication`, none of these
+paths execute in the running service.
+
+## 8. Observability
+
+None wired: the library emits no logs, metrics or audit events, and no runtime
+configuration exposes it. Any future wiring must decide logging of non-secret
+refresh outcomes, alerting on key-history failures and audit of revocation
+purges in a separate approved change.
+
+## 9. Tests, acceptance and evidence
+
+37 new JUnit 5 tests in `RuntimeBootstrapClientTest` cover canonical JSON and
+hash vectors, key loading and fingerprints, request signature verification,
+verifier acceptance and every rejection family, all offline licence and
+entitlement states, cache atomic round-trip and tamper rejection, signed
+refresh against a fake transport, key-history failures, all four purge codes,
+non-purge statuses, network and interruption failures, cache-write failure and
+base-URL validation. Local full backend verification reports 483
+unit, architecture and contract tests plus 8 packaged integration tests, with
+Spotless and JaCoCo thresholds passing. This is local automated evidence only,
+not remote CI qualification or production acceptance; the remote CI run for
+this lot and dated evidence are recorded in the
+[evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md) and
+[current state](../15-FOUNDATION-9.5/CURRENT-STATE.md) after push.
+
+## 10. Migration, rollout and reversal
+
+No migration, rollout or activation: the package is not referenced by the
+application, configuration, manifest, database or CI workflow. Removing the
+package and this ADR reverses the lot with no operational effect. Wiring,
+activation and any gate use remain separate owner decisions.
+
+## 11. Decision and approval record
+
+Proposed on 2026-12-25 by architecture governance maintainers under the owner
+instruction to implement what is necessary in Authority Pro after the Control
+Center and legacy client tranches. Implementation of the inert library is
+recorded; ADR acceptance is not recorded. Open items before any production or
+gate use: owner acceptance of this ADR or its replacement; OS/keystore private
+key storage; enrollment UX and installation identity; refresh scheduling and
+startup behavior; a decision on whether and how licence/entitlement facts feed
+ADR-0032 gates, or remain informational; key-history authenticity and status
+policy; domain, TLS and clock operations; monitoring and alerting; actual
+Control Center base URL and credentials outside this repository. Not authorized
+by this record: wiring, activation, entitlement or licence enforcement,
+feature flags, new environment settings, schema or migration, release or
+deployment.
