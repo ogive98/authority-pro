@@ -39,9 +39,9 @@
     "pitr:validate": "node tools/pitr-validation.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "ajv": "8.20.0",
-    "jsdom": "31.0.1",
+    "jsdom": "31.3.0",
     "mermaid": "12.4.1",
     "pg": "8.23.1"
   }
