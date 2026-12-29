@@ -47,7 +47,7 @@ unit and simulated-runner evidence only, not PostgreSQL or remote CI qualificati
 | Level D exit evidence and release record (P5) | Bounded Level D exit recorded from dated P1–P5 evidence: blueprint §23 exit items mapped to P1 durable publication runtime, P2 scheduler/worker identity/command idempotency/observability, P3 Runtime-root durable workflow runtime with simulation, recovery and lifecycle events, P4 prepared deployment templates and disposable Standard/PITR validation; final audit records architecture invariants unchanged, no post-P3 backend/frontend source change, main database V1 untouched, no secret or production host/container action; release record explicitly BOUNDED, NOT DEPLOYED and not a published production artifact | [Level D exit evidence and release record](../19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md), [production hardening runbook](../19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md), P1–P3 remote CI runs `51605181175`, `51622161106`, `51643442784`, P4/PITR remote CI run `51657387481` at `7ff5c2e`, local PITR validation 2026-12-24 | E1/E4 record (local audit and dated evidence) | Bounded-implementation exit only; no production release, deployment or activation; H09 excluded and deferred; real-volume acceptance and RTO/RPO unproven; Standard inactive; no COMMANDER PBC/UI or builder; ADR-0015 option B and main database V1 guard remain; Level E not started |
 | Control Center runtime bootstrap client (ADR-0036) | Inert pure Java library `com.authoritypro.controlcenter` outside the five closed roots (no Spring bean, environment/system-property read, scheduled refresh, API or gate wiring): JDK Ed25519/SHA-256 and canonical JSON, envelope v1 and document verification, binding/freshness/anti-replay, signed installation GET, unsigned key history, atomic cache without private key, purge on four 403 revocation codes and fail-closed offline licence/entitlement evaluation; ADR-0036 ACCEPTED 2026-12-25 for the inert library only and ADR-0032 gates remain NOT IMPLEMENTED | `RuntimeBootstrapClientTest` 37 tests; local clean verify 2026-12-25 with 483 unit/architecture/contract tests and 8 packaged integration tests, Spotless clean and JaCoCo met (68.82% line / 65.66% branch); remote Foundation run `51770587616` at `2ed8762` passed all five jobs on 2026-12-25 | E3 local/remote | Unwired library only; no OS keystore/TPM, enrollment, key rotation, scheduling, logging or gate mapping; key history unsigned over TLS; key status not separately enforced; no schema, manifest, API or deployment change |
 | Control Center runtime bootstrap operating model (ADR-0038) | Design-only baseline accepted 2026-12-25: OS keystore/TPM private-key custody, one-time token enrollment, staged installation-key rotation and backup/recovery, jittered single-flight refresh scheduling with bounded backoff and purge, `ACTIVE`/`RETIRED` historical key status policy, non-secret logs/metrics/alerts/local audit, HTTPS domain/TLS/NTP clock operations and a production acceptance Go/No-Go gate; no code, config, schema, Spring wiring, activation, gate or production action authorized | Documentation-only record; no new test claimed; prior L17 library evidence remains 483 earlier unit/architecture/contract tests and 8 packaged integration tests; production acceptance NOT MET | E1 design record | No implementation or activation; owner inputs remain for hosting OS/keystore, domain/TLS/proxy, key backup policy, observability stack, gate mapping and separate wiring go; production acceptance requires staging drills and explicit owner approval |
-| Authority Control Center OIDC federation (ADR-0037) | Confidential backend client in the existing `identity` root: issuer discovery under `/control/v1/oidc`, Authorization Code + PKCE S256, five-minute single-use session-bound transaction, EdDSA JWT/JWKS verification with `authority_edition=pro` and audience `authority-control-center`, V14 `identity.oidc_identities` links to existing active local accounts without auto-provisioning, shared session rotation, best-effort logout revocation, fail-closed `AUTHORITY_PRO_OIDC_*` settings and Angular login entry; ADR-0037 ACCEPTED 2026-12-25 | 71 new JUnit tests (`OidcSettingsTest` 8, `OidcTokenRulesTest` 11, `OidcLoginServiceTest` 12, `EdDsaJwtVerifierTest` 9, `ControlCenterOidcProviderTest` 11, `OidcAuthControllerTest` 11, `JdbcFederatedIdentityStoreTest` 9) plus updated contract/allowlist/logout tests; local clean verify 557 unit/architecture/contract tests and 8 packaged tests; V1–V14 on disposable `authority_pro_l07_ui_test`; unconfigured availability `{"enabled":false}`; live local Control Center exchange and Playwright journey 25/25 PASS on 2026-12-26 against disposable `authority_cc_oidc_local` and `authority_pro_l07_ui_test` with a locally built Control Center | E3/E4 local | No key-rotation drill, production/HTTPS/HSTS or real Control Center qualification (the 2026-12-26 live exchange is loopback HTTP only against a locally built Control Center and used a two-click workaround for a pre-existing Control Center `safePortalRedirect` defect); no OIDC audit writer, metric or log (ADR-0026 unchanged); provider role mapping and login-success audit out of scope; remote CI run `52504436604` at `62a989f` passed all five jobs on 2026-12-29; main database stays at V1 |
+| Authority Control Center OIDC federation (ADR-0037) | Confidential backend client in the existing `identity` root: issuer discovery under `/control/v1/oidc`, Authorization Code + PKCE S256, five-minute single-use session-bound transaction, EdDSA JWT/JWKS verification with `authority_edition=pro` and audience `authority-control-center`, V14 `identity.oidc_identities` links to existing active local accounts without auto-provisioning, shared session rotation, best-effort logout revocation, fail-closed `AUTHORITY_PRO_OIDC_*` settings and Angular login entry; ADR-0037 ACCEPTED 2026-12-25 | 71 new JUnit tests (`OidcSettingsTest` 8, `OidcTokenRulesTest` 11, `OidcLoginServiceTest` 12, `EdDsaJwtVerifierTest` 9, `ControlCenterOidcProviderTest` 11, `OidcAuthControllerTest` 11, `JdbcFederatedIdentityStoreTest` 9) plus updated contract/allowlist/logout tests; local clean verify 557 unit/architecture/contract tests and 8 packaged tests; V1–V14 on disposable `authority_pro_l07_ui_test`; unconfigured availability `{"enabled":false}`; live local Control Center exchange and Playwright journey 25/25 PASS on 2026-12-26 against disposable `authority_cc_oidc_local` and `authority_pro_l07_ui_test` with a locally built Control Center; one-click local re-qualification 29/29 PASS on 2026-12-29 after Control Center fix `02fbf38` | E3/E4 local | No key-rotation drill, production/HTTPS/HSTS or real Control Center qualification (the 2026-12-26 live exchange is loopback HTTP only against a locally built Control Center and used a two-click workaround for a pre-existing Control Center `safePortalRedirect` defect, superseded at local disposable level by the 2026-12-29 one-click re-qualification); no OIDC audit writer, metric or log (ADR-0026 unchanged); provider role mapping and login-success audit out of scope; remote CI run `52504436604` at `62a989f` passed all five jobs on 2026-12-29; main database stays at V1 |
 | Frontend shell | Login, scope selection, overview, inventory, audit, preferences, i18n, RTL, Control Center OIDC entry when available | 174 unit tests at this revision; two browser journeys (one anonymous, one authenticated) passed in Chromium against the disposable `authority_pro_l07_ui_test` database on 2026-12-01 and again after V8, V9 and V10 on 2026-12-03 (`L07_UI_JOURNEYS_OK journeys=2`); eleven journeys (L08 item 13) passed in Chromium on 2026-12-11 on the same disposable database (`L07_UI_JOURNEYS_OK journeys=11`, 0 skipped/unexpected/flaky) | E3/E4 local | Journeys are owner-gated, local-only, run on a dedicated disposable database and never run in CI |
 | Public screens | Login, not-found, responsive and accessibility checks | Earlier browser qualification, commit `4573701` | E4 local | Not reproducible in CI |
 | Observability | Correlation ID, structured JSON access logs, bounded request counter; runtime metrics with bounded `consumer`/`contract` labels and no tenant labels (9 counters, 5 gauges); a Prometheus scrape exposed read-only and reachable only by a direct loopback GET without forwarding headers; eighteen alert rules (six original plus twelve runtime rules) that may reference only families the scrape emits | Source inspection, unit coverage, `RuntimeMetricsTest`, `HttpBoundaryTest` scrape tests (loopback 200, other peer/method/header 403, rules consistency, runtime alert families present), [observability gate](phase-3/01-OBSERVABILITY-GATE.md) | E3 local | No Prometheus server, Alertmanager, delivery channel or representative database-backed latency baseline; pool rule verified structurally only |
@@ -763,6 +763,44 @@ in some documents; the drift is recorded in the
   51357653288 at `ec6cc79` passed all five jobs on 2026-12-23 (remote
   frontend log: 152 tests passed, overall 93.09% / 85.26% / 99.57% /
   94.85%).
+- Authority Control Center OIDC federation one-click local re-qualification,
+  2026-12-29 (local validation only; no production): after Control Center fix
+  `02fbf38` (`safePortalRedirect` same-origin absolute redirection
+  normalization and full-page redirect for `/control/` targets), the exchange
+  was replayed against Control Center `main` at `02fbf38` (left unmodified) on
+  disposable `authority_cc_oidc_local` (loopback 5441, V1–V21 applied at
+  startup) and disposable `authority_pro_l07_ui_test` (main databases
+  untouched), with the local jar and rebuilt frontend dist on loopback
+  `http://127.0.0.1:4300` (`CC_ENV=development`, non-Secure cookie, rate limit
+  100) and the existing Authority Pro jar/dist on 4200. New Playwright Chromium
+  journey (`tmp/oidc-local/oidc-one-click-test.mjs`) passed 29/29 checks: one
+  click on "Continuer avec Authority Control Center" from `/login` and one
+  portal login submit completed `302 /api/v1/auth/oidc/start` → `302
+  /control/v1/oidc/authorize` → `/connexion` → full-page
+  `/control/v1/oidc/authorize` → `302 /api/v1/auth/oidc/callback` (with `code`
+  and `state`) → `302 /app/tenants` without ever visiting `/portail`; scope
+  selection showed tenant `UI tenant`, roles `TENANT_ADMIN` and `TENANT_OWNER`,
+  user `OIDC Operator`; `/api/v1/auth/me` 200 with
+  `login=oidc.operator@authority.local`, `AUTHORITY_PRO_SESSION` HttpOnly;
+  logout returned `/login`, `/me` no longer 200, `/app/tenants` redirected to
+  `/login`; unlinked and disabled accounts ended in one click on
+  `/login?oidcError=unlinked` and `/login?oidcError=locked` with localized
+  messages and no session. No secret, token or JWT in captured URLs, `Location`
+  headers, final DOM or logs (`backend.log` 0 bytes, `cc-backend.log` 4288
+  bytes); the single-use code appeared only in the callback navigation with
+  `code` and `state`. Evidence:
+  `tmp/oidc-local/evidence-one-click-2026-12-29/oidc-one-click-evidence.json`,
+  five screenshots (`cc-login-active.png`, `active-tenants.png`,
+  `unlinked.png`, `locked.png`, `logged-out.png`) and
+  `tmp/oidc-local/RAPPORT-OIDC-UN-CLIC-2026-12-29.md` (ignored); local stacks
+  and disposable PostgreSQL container stopped afterwards. Supersedes the
+  two-click workaround limitation of the 2026-12-26 local exchange at local
+  disposable level only. Named limits: loopback HTTP, `CC_ENV=development`,
+  non-Secure cookie, rate limit 100; not a production, HTTPS/HSTS,
+  TLS-cookie, key-rotation or real Control Center qualification; ignored local
+  harness only added the CSP hash of the Control Center inline script; no test
+  count changes, no OIDC audit writer, metric or log; main databases stay at
+  V1.
 - Authority Control Center OIDC federation committed and remote CI
   qualified, 2026-12-29: commit `62a989f` (`feat(identity): add Control Center
   OIDC federation (ADR-0037)`, 55 files, 4613 insertions, 117 deletions) was
@@ -830,7 +868,9 @@ in some documents; the drift is recorded in the
   Pro) and the Control Center repository was not modified; existing Authority
   Pro backend jar reused without rebuild; fixtures only in the disposable
   database; no test count changes; no OIDC audit writer, metric or log; main
-  database stays at V1; no commit and no remote CI run. Documentation
+  database stays at V1; no commit and no remote CI run. This redirect
+  limitation was removed on 2026-12-29 by Control Center fix `02fbf38` and the
+  one-click re-qualification recorded above. Documentation
   validation 0 errors (134 documents, 1800 links, 12 diagrams).
 - Authority Control Center OIDC federation, implemented locally and
   documented on 2026-12-25 under the owner instruction "il faut implementer le

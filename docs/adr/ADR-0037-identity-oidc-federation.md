@@ -13,9 +13,11 @@ reporting. Local full clean verify passes with 557 unit/architecture/contract
 tests and 8 packaged integration tests; frontend passes 174 tests across 23
 files. A live local exchange against a locally built Control Center on
 disposable databases passed 25/25 browser checks on 2026-12-26 (loopback HTTP
-only), and remote CI run `52504436604` at `62a989f` passed all five jobs on
-2026-12-29. No production, signing-key rotation or HTTPS/HSTS qualification is
-claimed.  
+only); after Control Center fix `02fbf38`, a one-click local re-qualification
+passed 29/29 browser checks on 2026-12-29 (loopback HTTP only), superseding
+the two-click workaround; remote CI run `52504436604` at `62a989f` passed all
+five jobs on 2026-12-29. No production, signing-key rotation or HTTPS/HSTS
+qualification is claimed.  
 **Proposal date:** 2026-12-25.  
 **Decision authority:** Project owner (instruction of 2026-12-25).  
 **Governance level:** N1.  
@@ -285,7 +287,8 @@ qualified with a two-click workaround (portal sign-in, then relaunch from
 Authority Pro) and the Control Center repository was not modified; the existing
 Authority Pro backend jar was reused without rebuild; fixtures were injected
 only into the disposable database; no commit and no remote CI run existed at
-that local step.
+that local step. This redirect limitation was removed on 2026-12-29 by Control
+Center fix `02fbf38` and the one-click re-qualification recorded below.
 
 **Remote CI qualification — 2026-12-29:** commit `62a989f`
 (`feat(identity): add Control Center OIDC federation (ADR-0037)`, 55 files,
@@ -306,6 +309,46 @@ changed here. Named limits: this run qualifies the committed snapshot only,
 not a live/production Control Center, HTTPS/HSTS, key rotation or production
 activation; the main database was not contacted.
 
+**One-click local re-qualification — 2026-12-29 (local validation only; no
+production):** Control Center fix `02fbf38` (`fix: redirection OIDC portail en
+un seul clic`) makes `safePortalRedirect` accept and normalize the same-origin
+absolute redirect and makes `navigateAfterLogin` perform a full-page
+`window.location.assign` for `/control/` targets. Against Control Center
+`main` at `02fbf38` (left unmodified) on disposable `authority_cc_oidc_local`
+(loopback 5441, migrations V1–V21 applied at startup) and disposable
+`authority_pro_l07_ui_test` (main databases untouched), with the Control Center
+local jar and rebuilt frontend dist on loopback `http://127.0.0.1:4300`
+(`CC_ENV=development`, non-Secure cookie, local harness authentication rate
+limit 100) and the existing Authority Pro jar/dist on 4200, a new Playwright
+Chromium journey (`tmp/oidc-local/oidc-one-click-test.mjs`) passed 29/29
+checks: from `/login`, one click on "Continuer avec Authority Control Center"
+and one portal login submit completed `302 /api/v1/auth/oidc/start` → `302
+/control/v1/oidc/authorize` → `/connexion` → full-page
+`/control/v1/oidc/authorize` → `302 /api/v1/auth/oidc/callback` (with `code`
+and `state`) → `302 /app/tenants` without ever visiting `/portail`; the
+scope-selection screen showed tenant `UI tenant`, roles `TENANT_ADMIN` and
+`TENANT_OWNER`, user `OIDC Operator`, `/api/v1/auth/me` returned 200 with
+`login=oidc.operator@authority.local`, `AUTHORITY_PRO_SESSION` was HttpOnly;
+logout returned `/login`, `/me` was no longer 200 and `/app/tenants` redirected
+to `/login`; the unlinked and disabled portal accounts ended in one click on
+`/login?oidcError=unlinked` and `/login?oidcError=locked` with their localized
+messages and no session. No secret, token or JWT appeared in captured URLs,
+`Location` headers, final DOM or local logs (`backend.log` 0 bytes,
+`cc-backend.log` 4288 bytes); the single-use code appeared only in the callback
+navigation with `code` and `state`. Evidence:
+`tmp/oidc-local/evidence-one-click-2026-12-29/oidc-one-click-evidence.json`,
+five screenshots (`cc-login-active.png`, `active-tenants.png`,
+`unlinked.png`, `locked.png`, `logged-out.png`) and
+`tmp/oidc-local/RAPPORT-OIDC-UN-CLIC-2026-12-29.md` (ignored); local stacks and
+the disposable PostgreSQL container were stopped afterwards. This supersedes
+the two-click workaround limitation of the 2026-12-26 local exchange at local
+disposable level only. Named limits: loopback HTTP, `CC_ENV=development`,
+non-Secure cookie and rate limit 100; not a production, HTTPS/HSTS,
+TLS-cookie, key-rotation or real Control Center qualification; the ignored
+local harness only added the CSP hash of the Control Center inline script; no
+test count changes, no OIDC audit writer, metric or log; main databases stay
+at V1.
+
 ## 10. Migration, rollout and reversal
 
 V14 adds the link table and is applied by the normal `migrate-local` path on
@@ -325,9 +368,9 @@ module authentification complet qui sera liées avec control center".
 local OIDC federation client, V14 link table and frontend login entry
 described above. Open items before production use: real Control Center client
 registration and production-scope end-to-end exchange qualification (the
-2026-12-26 exchange ran only against a locally built Control Center on loopback
-disposable databases, with a two-click workaround for a pre-existing Control
-Center frontend redirect defect); signing-key rotation drill; decision on
+2026-12-26 exchange, and its 2026-12-29 one-click re-qualification after
+Control Center fix `02fbf38`, ran only against a locally built Control Center
+on loopback disposable databases); signing-key rotation drill; decision on
 provider role mapping, login-success audit and OIDC observability;
 TLS/domain/clock operations; explicit reopening of the main-database migration
 and deployment gates. Remote CI run `52504436604` at `62a989f` passed all five
