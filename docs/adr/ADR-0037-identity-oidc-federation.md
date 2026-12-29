@@ -13,8 +13,9 @@ reporting. Local full clean verify passes with 557 unit/architecture/contract
 tests and 8 packaged integration tests; frontend passes 174 tests across 23
 files. A live local exchange against a locally built Control Center on
 disposable databases passed 25/25 browser checks on 2026-12-26 (loopback HTTP
-only). No production, signing-key rotation, HTTPS/HSTS or remote CI
-qualification is claimed for this uncommitted worktree.  
+only), and remote CI run `52504436604` at `62a989f` passed all five jobs on
+2026-12-29. No production, signing-key rotation or HTTPS/HSTS qualification is
+claimed.  
 **Proposal date:** 2026-12-25.  
 **Decision authority:** Project owner (instruction of 2026-12-25).  
 **Governance level:** N1.  
@@ -188,8 +189,8 @@ membership and Access evaluation. Idle/absolute session lifetimes, the
 three-session cap and throttling keep their existing behavior; federated login
 is not separately throttled beyond the existing session cap. Local loopback
 HTTP is allowed for development only, and TLS cookies/deployment remain
-subject to the existing production gates. No production activation, main
-database migration, browser E2E or remote CI qualification is claimed.
+subject to the existing production gates. No production activation or main
+database migration is claimed.
 
 ## 7. Failure, recovery and operations
 
@@ -283,7 +284,27 @@ defect `safePortalRedirect` rejects the absolute `redirect` URL in
 qualified with a two-click workaround (portal sign-in, then relaunch from
 Authority Pro) and the Control Center repository was not modified; the existing
 Authority Pro backend jar was reused without rebuild; fixtures were injected
-only into the disposable database; no commit and no remote CI run exist.
+only into the disposable database; no commit and no remote CI run existed at
+that local step.
+
+**Remote CI qualification — 2026-12-29:** commit `62a989f`
+(`feat(identity): add Control Center OIDC federation (ADR-0037)`, 55 files,
+4613 insertions, 117 deletions) was pushed to `origin main` after recording
+the 2026-12-26 evidence; the Foundation workflow run `52504436604` at
+`62a989f` passed all five jobs on 2026-12-29 (confirmed with `gh run watch
+--exit-status`): documentation 0 errors (134 documents, 1800 links,
+12 diagrams); frontend 174 tests across 23 files with coverage 93.28% /
+86.26% / 98.77% / 93.85%; backend 557 unit/architecture/contract tests and
+8 packaged tests, BUILD SUCCESS; security passed (gitleaks, Trivy blocking
+scan, license report, SBOM); migrations passed (V1–V14 applied and validated
+on the disposable database with `CiMigrationQualification` 1/1,
+`OutboxQualification` 16/16, `WorkflowQualification` 12/12 and
+`PITR_VALIDATION_OK`). Observation: the workflow migrations step label still
+reads "Apply and validate V1-V13 on the disposable database" although the
+qualification test asserts the V1–V14 chain; label-only discrepancy, not
+changed here. Named limits: this run qualifies the committed snapshot only,
+not a live/production Control Center, HTTPS/HSTS, key rotation or production
+activation; the main database was not contacted.
 
 ## 10. Migration, rollout and reversal
 
@@ -308,8 +329,9 @@ registration and production-scope end-to-end exchange qualification (the
 disposable databases, with a two-click workaround for a pre-existing Control
 Center frontend redirect defect); signing-key rotation drill; decision on
 provider role mapping, login-success audit and OIDC observability;
-TLS/domain/clock operations; remote CI qualification of the committed worktree;
-explicit reopening of the main-database migration and deployment gates. Not authorized
+TLS/domain/clock operations; explicit reopening of the main-database migration
+and deployment gates. Remote CI run `52504436604` at `62a989f` passed all five
+jobs on 2026-12-29. Not authorized
 by this record: production activation, main-database migration, account
 auto-provisioning, new audit writers, new Modulith roots or exports, or any
 change to ADR-0015/ADR-0032 gates.
