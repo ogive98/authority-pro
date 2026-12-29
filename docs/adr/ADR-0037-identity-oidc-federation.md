@@ -28,6 +28,7 @@ qualification is claimed.
 identity adapters may write control-plane audit records).  
 **Related evidence:** [Identity and Access §10.17](../04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1017-oidc-federation-evidence--2026-12-25),
 [OpenAPI contract](../15-FOUNDATION-9.5/phase-2/openapi/authority-pro-v1.yaml),
+[OIDC staging qualification runbook — prepared, not executed](../19-LEVEL-D-EXECUTION/05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md),
 [Local quickstart](../LOCAL-QUICKSTART.md).
 
 ## 1. Context and problem
@@ -374,7 +375,10 @@ on loopback disposable databases); signing-key rotation drill; decision on
 provider role mapping, login-success audit and OIDC observability;
 TLS/domain/clock operations; explicit reopening of the main-database migration
 and deployment gates. Remote CI run `52504436604` at `62a989f` passed all five
-jobs on 2026-12-29. Not authorized
+jobs on 2026-12-29. The staging / production-scope qualification runbook and
+checklist is prepared in
+[05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md](../19-LEVEL-D-EXECUTION/05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md)
+(preparation only; not executed; readiness gates S0–S5 are NOT MET). Not authorized
 by this record: production activation, main-database migration, account
 auto-provisioning, new audit writers, new Modulith roots or exports, or any
 change to ADR-0015/ADR-0032 gates.

@@ -238,13 +238,15 @@ run `51657387481` at `7ff5c2e` (all five jobs passed); P5 is recorded in the Lev
 evidence and release record: Level D exit evidence is recorded at
 bounded-implementation level (not a production release, deployment or
 activation; H09 excluded; real-volume acceptance withheld); the main database
-stays at V1.
+stays at V1. A separate OIDC staging qualification runbook and checklist is
+prepared (preparation only, not executed).
 
 - [Level D entry decision brief — owner decision recorded 2026-12-24 (option A)](19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
 - [ADR-0006 spike evidence record — executed 2026-12-24](19-LEVEL-D-EXECUTION/01-ADR-0006-SPIKE-EVIDENCE-RECORD.md)
 - [ADR-0006 decision record — option 2 selected 2026-12-24, production programme authorized](19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)
 - [Production hardening runbook — prepared, not deployed (P4)](19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md)
 - [Level D exit evidence and release record — P5 bounded exit (not deployed)](19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md)
+- [OIDC staging qualification runbook and checklist — prepared, not executed](19-LEVEL-D-EXECUTION/05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md)
 
 ## Templates and fixtures
 
