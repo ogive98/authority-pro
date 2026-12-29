@@ -8,15 +8,18 @@ entitlement, licence, feature flag, Spring bean, environment variable or
 production activation.  
 **Capability status:** IMPLEMENTED IN PART — pure Java library
 `com.authoritypro.controlcenter` outside the five closed platform roots, with
-37 unit tests; the library itself remains inert and its original acceptance
-authorized no Spring bean, environment read, scheduled refresh or gate. A
-separately authorized W1 wiring increment (2026-12-29, recorded in
-[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md) §15)
-adds fail-closed `BootstrapSettings`, an `InstallationKeyProvider` abstraction
-with a development-only PKCS#12 provider and a conditional
-`RuntimeBootstrapClient` bean disabled by default with no caller; no
-enrollment, scheduling, observability/audit or integration into the ADR-0032
-gates, which stay NOT IMPLEMENTED.  
+39 unit tests in `RuntimeBootstrapClientTest`; the library remains inert and
+its original acceptance authorized no Spring bean, environment read, scheduled
+refresh or gate. Two bounded wiring increments (2026-12-29, recorded in
+[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md) §15
+and §16) add fail-closed `BootstrapSettings`, an `InstallationKeyProvider`
+abstraction with a development-only PKCS#12 provider, a conditional
+`RuntimeBootstrapClient` bean disabled by default with no caller, explicit
+`ACTIVE`/`RETIRED` trust-anchor enforcement for key history, pure refresh
+policy rules, a non-secret observability adapter and an inert single-flight
+`BootstrapRefreshScheduler` bean that is never started; no enrollment, key
+rotation, audit writer, live scheduling caller or integration into the
+ADR-0032 gates, which stay NOT IMPLEMENTED.  
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; implementation
@@ -240,3 +243,14 @@ Commit `b38c396` was pushed to `origin main` on 2026-12-29, and Foundation run
 `52531523668` at `b38c396` passed all five jobs on 2026-12-29 (confirmed with
 `gh run watch --exit-status`; remote backend log reports 580
 unit/architecture/contract tests and 8 packaged integration tests).
+
+**W2 refresh, key-status and observability slice — 2026-12-29.** Under the
+owner instruction "go pour tt ces etapes", the library now enforces the
+explicit `ACTIVE`/`RETIRED` trust-anchor policy across the verifier and the
+refresh key history (`KEY_HISTORY_INVALID`, cache kept), and the runtime root
+gains `BootstrapRefreshPolicy`, `BootstrapRefreshObservability` and an inert
+`BootstrapRefreshScheduler`, as recorded in ADR-0038 §16. The client bean is
+still disabled by default with no caller and no activation; the limits above
+remain. Local clean verify on 2026-12-29 reports 601
+unit/architecture/contract tests and 8 packaged integration tests; remote
+verification is recorded after push.

@@ -1,10 +1,12 @@
 package com.authoritypro.platform.runtime.infrastructure.bootstrap;
 
 import com.authoritypro.controlcenter.RuntimeBootstrapClient;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -61,5 +63,14 @@ public class RuntimeBootstrapConfiguration {
                 bootstrapSettings.timeout(),
                 () -> Instant.now(),
                 null));
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = CONFIGURED_PROPERTY, havingValue = "true")
+    BootstrapRefreshScheduler bootstrapRefreshScheduler(
+            RuntimeBootstrapClient runtimeBootstrapClient, ObjectProvider<MeterRegistry> meterRegistry) {
+        BootstrapRefreshObservability observability =
+                new BootstrapRefreshObservability(meterRegistry.getIfAvailable(), null, () -> Instant.now());
+        return new BootstrapRefreshScheduler(runtimeBootstrapClient, observability, () -> Instant.now(), null, null);
     }
 }

@@ -11,6 +11,11 @@ public record TrustedKey(String keyId, String publicKey, String status) {
         Objects.requireNonNull(publicKey, "publicKey");
     }
 
+    /** Only an explicit ACTIVE or RETIRED signing key is a trust anchor (ADR-0038 section 8). */
+    public boolean trustAnchor() {
+        return status != null && ControlCenterProtocol.TRUST_ANCHOR_STATUSES.contains(status);
+    }
+
     public static List<TrustedKey> parseList(JsonNode entries) {
         if (entries == null || !entries.isArray()) return null;
         List<TrustedKey> keys = new ArrayList<>();

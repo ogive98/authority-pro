@@ -6,13 +6,17 @@ lot; this record selects the operating model only and authorizes no wiring,
 activation, gate, configuration setting, schema change or production action.  
 **Capability status:** IMPLEMENTED IN PART — the operating model stays
 design-only (library of
-[ADR-0036](ADR-0036-control-center-runtime-bootstrap-client.md) unchanged as a
-protocol library), and a first bounded wiring slice (W1, 2026-12-29) implements only
-fail-closed `BootstrapSettings`, the `InstallationKeyProvider` abstraction with
-a development-only PKCS#12 provider and a conditional `RuntimeBootstrapClient`
-bean disabled by default; no OS keystore/TPM, enrollment, scheduler,
-observability or audit is implemented, no caller invokes the client, and
-production acceptance is NOT MET. See §15.  
+[ADR-0036](ADR-0036-control-center-runtime-bootstrap-client.md)), and two bounded
+wiring slices were delivered on 2026-12-29: W1 implements fail-closed
+`BootstrapSettings`, the `InstallationKeyProvider` abstraction with a
+development-only PKCS#12 provider and a conditional `RuntimeBootstrapClient`
+bean disabled by default; W2 adds explicit `ACTIVE`/`RETIRED` trust-anchor
+enforcement for key history, pure refresh/backoff rules, a non-secret
+observability adapter (logs, bounded metrics, in-process alerts) and an inert
+single-flight `BootstrapRefreshScheduler` bean that is never started and has no
+caller. No OS keystore/TPM, enrollment, key rotation, audit writer,
+domain/TLS/clock operations or ADR-0032 gate mapping is implemented, and
+production acceptance is NOT MET. See §15 and §16.  
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; design instruction of
@@ -289,7 +293,7 @@ not production evidence. The later Go/No-Go gate requires, at minimum:
    production workstation or production database as acceptance evidence.
 
 Until all items are evidenced, the capability remains IMPLEMENTED IN PART for
-the inert library and the W1 wiring slice only; requests for activation,
+the inert library and the W1/W2 wiring slices only; requests for activation,
 feature flags, licence or entitlement enforcement and ADR-0032 gate mapping
 stay refused.
 
@@ -371,3 +375,63 @@ JaCoCo met (71.11% line / 67.57% branch). Remote verification: commit
 `52531523668` at `b38c396` passed all five jobs on 2026-12-29 (confirmed with
 `gh run watch --exit-status`; remote backend log reports 580
 unit/architecture/contract tests and 8 packaged integration tests).
+
+## 16. W2 refresh, key-status and observability slice — 2026-12-29
+
+Separately authorized under the owner instruction "go pour tt ces etapes", this
+second bounded slice implements the ADR-0038 §7 refresh scheduling, §8 key
+status policy and §9 observability rules without activation, feature flag,
+licence/entitlement enforcement or ADR-0032 gate mapping:
+
+- Key-status policy (§8): `ControlCenterProtocol.TRUST_ANCHOR_STATUSES`
+  accepts only explicit `ACTIVE` and `RETIRED` signing keys;
+  `TrustedKey.trustAnchor()` exposes the rule; `BootstrapVerifier` ignores
+  null, missing, unknown or invalid-status keys as anchors; and
+  `RuntimeBootstrapClient.refresh()` refuses a key history containing any
+  null or non-trust-anchor key with `KEY_HISTORY_INVALID` (key id as detail),
+  keeps the existing cache and changes no local permission.
+- Refresh policy (§7): the pure `BootstrapRefreshPolicy` class classifies
+  outcomes into schedule, stop on the four revocation purge codes and pause on
+  `CC.SIGNATURE_TIMESTAMP_SKEW`; a successful refresh schedules the next
+  attempt at `refreshAfter` with a 60-second floor and 0–60-second jitter; a
+  failed refresh uses bounded backoff 1, 5, 15 then 60 minutes, capped to the
+  remaining open `offlineCacheUntil` window when one exists.
+- Observability (§9): `BootstrapRefreshObservability` emits one allowlisted
+  SLF4J structured line on logger
+  `com.authoritypro.platform.runtime.bootstrap` from a sanitized event
+  (outcome, normalized reason, HTTP class, identifiers and ISO timestamps
+  only — no token, key material, signature, payload or cache content),
+  bounded-label Micrometer counters (`authority.bootstrap.refresh.attempts`
+  with result/reason/http_class, `refresh.failures`, `key.history`,
+  `purges`), in-memory gauges (`cache.age.seconds`,
+  `offline.remaining.seconds`, `last.success.epoch.seconds`) and local alerts
+  (`REVOCATION_PURGE`, `CLOCK_SKEW`, `KEY_HISTORY_UNAVAILABLE`,
+  `REPEATED_REFRESH_FAILURES` at three consecutive failures,
+  `OFFLINE_WINDOW_BELOW_2H` below 7 200 seconds). No audit writer or audit
+  root edge is added (ADR-0026 writer inventory unchanged); alerts stay
+  in-process with a pluggable sink.
+- Scheduler (§7): `BootstrapRefreshScheduler` performs one immediate attempt
+  at startup, schedules the next attempt from the policy, coalesces
+  concurrent triggers into one in-flight refresh, stops scheduling and raises
+  a local alert on revocation purge codes, pauses until an explicit
+  `confirmTimeSynchronized()` call on clock skew, and on `stop()` interrupts
+  a pending wait without deleting the cache. `RuntimeBootstrapConfiguration`
+  exposes it as a conditional bean only when bootstrap is configured, but
+  the bean is inert: nothing calls `start()` or `requestRefresh()`, no
+  thread exists before `start()`, and no gate, permission or activation
+  depends on it.
+
+Named limits: no OS keystore/TPM custody, one-time token enrollment, key
+rotation/backup, audit writer, domain/TLS/NTP operations, production launcher
+or ADR-0032 gate mapping; the scheduler has no caller and is never started by
+Spring; `pkcs12-dev` remains development/test only; licence and entitlement
+facts stay informational; production acceptance stays NOT MET; ADR-0032 gates
+remain NOT IMPLEMENTED; main database stays at V1; no schema, migration,
+manifest, dependency, container or deployment change. Tests: 21 new backend
+tests (`BootstrapRefreshPolicyTest` 5, `BootstrapRefreshObservabilityTest` 5,
+`BootstrapRefreshSchedulerTest` 9, `RuntimeBootstrapClientTest` extended to
+39 with two key-status cases) plus extended
+`RuntimeBootstrapConfigurationTest` cases, for 601
+unit/architecture/contract tests and 8 packaged integration tests in local
+clean verify on 2026-12-29, Spotless clean (401 Java files) and JaCoCo met
+(71.95% line / 68.21% branch). Remote verification is recorded after push.

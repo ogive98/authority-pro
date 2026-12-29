@@ -146,6 +146,16 @@ public final class RuntimeBootstrapClient {
         if (trustedKeys == null) {
             return RefreshResult.failure("KEY_HISTORY_UNAVAILABLE", "", response.status(), false, response.body());
         }
+        for (TrustedKey key : trustedKeys) {
+            if (key == null || !key.trustAnchor()) {
+                return RefreshResult.failure(
+                        "KEY_HISTORY_INVALID",
+                        key == null ? "null" : key.keyId(),
+                        response.status(),
+                        false,
+                        response.body());
+            }
+        }
         Instant lastIssuedAt = CacheStore.read(config.cachePath())
                 .map(CacheStore.Cache::lastIssuedAt)
                 .map(ControlCenterCrypto::instant)

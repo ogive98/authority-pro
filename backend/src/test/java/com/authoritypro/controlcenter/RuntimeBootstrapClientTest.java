@@ -102,7 +102,7 @@ class RuntimeBootstrapClientTest {
         final ObjectNode licensePayload = MAPPER.createObjectNode();
         final ObjectNode entitlementPayload = MAPPER.createObjectNode();
         final ObjectNode bundlePayload = MAPPER.createObjectNode();
-        final List<TrustedKey> trustedKeys;
+        List<TrustedKey> trustedKeys;
         String licenseState = "ACTIVE";
         String entitlementState = "ACTIVE";
         boolean includeLicenseDocument = true;
@@ -356,6 +356,33 @@ class RuntimeBootstrapClientTest {
         assertEquals("customer-001", verified.licensePayload().get("customerId").asString());
         assertEquals(
                 "instance-001", verified.entitlementPayload().get("instanceId").asString());
+    }
+
+    @Test
+    void verifierEnforcesSigningKeyStatusPolicy() {
+        Fixture fixture = new Fixture(tempDir.resolve("cache.json"));
+        fixture.trustedKeys = List.of(new TrustedKey(fixture.bundleKeyId, spki(fixture.bundleKeys), null));
+        assertRejected(verify(fixture), "BUNDLE_KEY_UNKNOWN");
+        fixture.trustedKeys = List.of(new TrustedKey(fixture.bundleKeyId, spki(fixture.bundleKeys), "DISABLED"));
+        assertRejected(verify(fixture), "BUNDLE_KEY_UNKNOWN");
+        fixture.trustedKeys = List.of(new TrustedKey(fixture.bundleKeyId, spki(fixture.bundleKeys), "active"));
+        assertRejected(verify(fixture), "BUNDLE_KEY_UNKNOWN");
+        fixture.trustedKeys = List.of(
+                new TrustedKey(fixture.bundleKeyId, spki(fixture.bundleKeys), "RETIRED"),
+                new TrustedKey(fixture.otherKeyId, spki(fixture.otherKeys), "DISABLED"));
+        assertTrue(verify(fixture) instanceof BootstrapVerifier.Verified);
+        fixture.trustedKeys = List.of(new TrustedKey(fixture.bundleKeyId, spki(fixture.bundleKeys), "ACTIVE"));
+        OfflineEvaluation cacheWithUnknownStatus = OfflineEvaluator.evaluate(
+                new CacheStore.Cache(
+                        ControlCenterProtocol.CACHE_VERSION,
+                        NOW.toString(),
+                        fixture.expected,
+                        List.of(new TrustedKey(fixture.bundleKeyId, spki(fixture.bundleKeys), "REVOKED")),
+                        fixture.bundlePayload.get("issuedAt").asString(),
+                        fixture.body),
+                fixture.expected,
+                NOW);
+        assertDenied(cacheWithUnknownStatus, "BUNDLE_KEY_UNKNOWN");
     }
 
     @Test
@@ -732,6 +759,27 @@ class RuntimeBootstrapClientTest {
         assertNull(tolerated.acceptedAt());
         assertNull(tolerated.expected());
         assertNotNull(fixture);
+    }
+
+    @Test
+    void clientRefreshRejectsKeyHistoryWithInvalidStatusAndKeepsCache() {
+        Fixture fixture = new Fixture(tempDir.resolve("cache.json"));
+        RuntimeBootstrapClient client = fixture.client(serving(fixture, null));
+        assertTrue(client.refresh().ok());
+        String cachedIssuedAt = client.readCache().orElseThrow().lastIssuedAt();
+        fixture.trustedKeys = List.of(
+                new TrustedKey(fixture.bundleKeyId, spki(fixture.bundleKeys), "ACTIVE"),
+                new TrustedKey("cc-signing-revoked", spki(fixture.otherKeys), "REVOKED"));
+        fixture.clock = NOW.plusSeconds(600);
+        fixture.bundlePayload.put("issuedAt", NOW.plusSeconds(590).toString());
+        fixture.reissue();
+        RefreshResult refused = client.refresh();
+        assertFalse(refused.ok());
+        assertEquals("KEY_HISTORY_INVALID", refused.reason());
+        assertEquals("cc-signing-revoked", refused.detail());
+        assertFalse(refused.purged());
+        assertTrue(client.cacheExists());
+        assertEquals(cachedIssuedAt, client.readCache().orElseThrow().lastIssuedAt());
     }
 
     @Test

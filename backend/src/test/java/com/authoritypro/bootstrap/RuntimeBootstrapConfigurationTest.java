@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.authoritypro.controlcenter.RuntimeBootstrapClient;
+import com.authoritypro.platform.runtime.infrastructure.bootstrap.BootstrapRefreshScheduler;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.BootstrapSettings;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.InstallationKeyProvider;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.RuntimeBootstrapConfiguration;
@@ -79,6 +80,7 @@ class RuntimeBootstrapConfigurationTest {
             assertThat(context.getBean(BootstrapSettings.class).enabled()).isFalse();
             assertThat(context).doesNotHaveBean(RuntimeBootstrapClient.class);
             assertThat(context).doesNotHaveBean(InstallationKeyProvider.class);
+            assertThat(context).doesNotHaveBean(BootstrapRefreshScheduler.class);
         });
     }
 
@@ -90,6 +92,15 @@ class RuntimeBootstrapConfigurationTest {
             assertThat(context).hasSingleBean(BootstrapSettings.class);
             assertThat(context).hasSingleBean(InstallationKeyProvider.class);
             assertThat(context).hasSingleBean(RuntimeBootstrapClient.class);
+            assertThat(context).hasSingleBean(BootstrapRefreshScheduler.class);
+            assertThat(context.getBean(BootstrapRefreshScheduler.class)
+                            .snapshot()
+                            .mode())
+                    .isEqualTo(BootstrapRefreshScheduler.Mode.IDLE);
+            assertThat(context.getBean(BootstrapRefreshScheduler.class)
+                            .snapshot()
+                            .inFlight())
+                    .isFalse();
             InstallationKeyProvider provider = context.getBean(InstallationKeyProvider.class);
             RuntimeBootstrapClient client = context.getBean(RuntimeBootstrapClient.class);
             RuntimeBootstrapClient.Config config = client.config();

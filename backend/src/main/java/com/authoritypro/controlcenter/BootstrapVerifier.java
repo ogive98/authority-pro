@@ -42,7 +42,7 @@ public final class BootstrapVerifier {
         Map<String, TrustedKey> anchors = new LinkedHashMap<>();
         if (trustedKeys != null) {
             for (TrustedKey key : trustedKeys) {
-                if (key != null) anchors.put(key.keyId(), key);
+                if (key != null && key.trustAnchor()) anchors.put(key.keyId(), key);
             }
         }
         JsonNode body = object(input);
