@@ -8,8 +8,10 @@ identity/access surface, the L06 protected inventory and the L07 Angular
 application are locally implemented and tested.** Main V1 has four empty technical
 tables; L04–L06 run only against their isolated test databases (the L06 rerun
 on 2026-12-03 used its retained V1–V10 history with the V5 script pinned).
-The backend verifies 557 unit/architecture/contract tests and 8 packaged
-integration tests locally (clean verify 2026-12-25, adding seventy-one
+The backend verifies 580 unit/architecture/contract tests and 8 packaged
+integration tests locally (clean verify 2026-12-29, adding twenty-three
+Control Center runtime bootstrap wiring (W1) tests; 557 before that, clean
+verify 2026-12-25, adding seventy-one
 Authority Control Center OIDC federation tests; 483 earlier tests, adding
 thirty-seven L17 Control Center runtime bootstrap client tests; 446 before
 that, clean verify 2026-12-24, adding six P3 durable
@@ -137,22 +139,26 @@ Level D is exited at bounded-implementation level only, not a production
 release or deployment, with H09 excluded and real-volume acceptance withheld.
 The main database stays at V1 and was never opened; no deployment or
 installation exists. The Control Center runtime bootstrap client (L17 /
-CC-ADR-027, 2026-12-25) is implemented in Authority Pro as an inert pure Java
+CC-ADR-027, 2026-12-25) is implemented in Authority Pro as a pure Java
 library package `com.authoritypro.controlcenter` outside the five closed roots:
 caller-supplied configuration only, Ed25519 envelope and canonical document
 verification, signed installation GET, key history, atomic cache and
 fail-closed offline licence/entitlement evaluation, with 37 new unit tests
-(the current backend clean verify reports 557 unit/architecture/contract tests
-and 8 packaged integration tests after the OIDC federation lot). It has no
-Spring bean, no environment or system-property read,
-no scheduled refresh and no wiring into the ADR-0032 gates, which remain NOT
-IMPLEMENTED; ADR-0036 is ACCEPTED 2026-12-25 for the inert library only, the
-residual operating model is recorded as a design-only baseline in ADR-0038
-(private-key storage, enrollment, rotation/backup, refresh scheduling,
-historical key status, observability/audit, domain/TLS/clock and a production
-acceptance gate that is NOT MET), and no schema, migration, manifest, API,
-dependency or deployment change exists. Remote verification: initial Foundation run `51769582712` at `88af284` failed only the security job on a gitleaks false positive in a test-only PEM header literal; the fixture-only fix commit `2ed8762` splits that literal, and Foundation run `51770587616` at `2ed8762` passed all five jobs on 2026-12-25 (confirmed with `gh run watch --exit-status`; remote backend log reports 483 earlier unit, architecture and contract tests plus 8 packaged integration tests).
-The Authority Control Center OIDC federation (ADR-0037, 2026-12-25) is implemented locally as a confidential backend client inside the existing `identity` root: Authorization Code + PKCE S256, discovery under `{issuer}/control/v1/oidc`, EdDSA JWT/JWKS validation with `authority_edition=pro` and audience `authority-control-center`, V14 `identity.oidc_identities` links to existing active local accounts without auto-provisioning, shared session rotation, best-effort logout revocation, fail-closed `AUTHORITY_PRO_OIDC_*` configuration and the Angular login entry with FR/EN/IT/AR errors. Local clean verify passes 557 unit/architecture/contract tests and 8 packaged integration tests; frontend passes 174 tests across 23 files. A live local exchange against a locally built Control Center on disposable databases and loopback HTTP passed 25/25 browser checks on 2026-12-26; after the Control Center redirect fix `02fbf38`, a one-click local re-qualification against the fixed Control Center passed 29/29 browser checks on 2026-12-29 (no `/portail` landing). Commit `62a989f` was pushed to `origin main` and Foundation run `52504436604` at `62a989f` passed all five jobs on 2026-12-29 (confirmed with `gh run watch --exit-status`). Remaining limits: no signing-key rotation drill, OIDC audit writer (ADR-0026 unchanged), production activation or main-database migration is claimed.
+(the current backend clean verify reports 580 unit/architecture/contract tests
+and 8 packaged integration tests after the W1 wiring increment). A bounded W1
+wiring increment (2026-12-29, ADR-0038 §15) adds fail-closed
+`BootstrapSettings` over allowlisted `AUTHORITY_PRO_BOOTSTRAP_*` keys, an
+`InstallationKeyProvider` abstraction with a development-only PKCS#12 provider
+and a conditional `RuntimeBootstrapClient` bean disabled by default; nothing
+invokes it yet, there is no startup or scheduled refresh, and there is no
+wiring into the ADR-0032 gates, which remain NOT IMPLEMENTED. ADR-0036 is
+ACCEPTED 2026-12-25 for the inert library, the residual operating model is
+recorded in ADR-0038 (OS keystore/TPM key custody, enrollment,
+rotation/backup, scheduling, historical key status, observability/audit,
+domain/TLS/clock and a production acceptance gate that is NOT MET), and no
+schema, migration, manifest, API, dependency or deployment change exists.
+Remote verification: initial Foundation run `51769582712` at `88af284` failed only the security job on a gitleaks false positive in a test-only PEM header literal; the fixture-only fix commit `2ed8762` splits that literal, and Foundation run `51770587616` at `2ed8762` passed all five jobs on 2026-12-25 (confirmed with `gh run watch --exit-status`; remote backend log reports 483 earlier unit, architecture and contract tests plus 8 packaged integration tests).
+The Authority Control Center OIDC federation (ADR-0037, 2026-12-25) is implemented locally as a confidential backend client inside the existing `identity` root: Authorization Code + PKCE S256, discovery under `{issuer}/control/v1/oidc`, EdDSA JWT/JWKS validation with `authority_edition=pro` and audience `authority-control-center`, V14 `identity.oidc_identities` links to existing active local accounts without auto-provisioning, shared session rotation, best-effort logout revocation, fail-closed `AUTHORITY_PRO_OIDC_*` configuration and the Angular login entry with FR/EN/IT/AR errors. Local clean verify passes 580 unit/architecture/contract tests and 8 packaged integration tests (557 at the OIDC lot); frontend passes 174 tests across 23 files. A live local exchange against a locally built Control Center on disposable databases and loopback HTTP passed 25/25 browser checks on 2026-12-26; after the Control Center redirect fix `02fbf38`, a one-click local re-qualification against the fixed Control Center passed 29/29 browser checks on 2026-12-29 (no `/portail` landing). Commit `62a989f` was pushed to `origin main` and Foundation run `52504436604` at `62a989f` passed all five jobs on 2026-12-29 (confirmed with `gh run watch --exit-status`). Remaining limits: no signing-key rotation drill, OIDC audit writer (ADR-0026 unchanged), production activation or main-database migration is claimed.
 See the [recovery evidence and retained failure](docs/PACK-INVENTORY.md#l03-main-recovery-evidence--2026-11-20),
 the [L05 implementation evidence](docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1013-isolated-implementation-evidence--2026-11-23),
 the [L06 evidence](docs/PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24),
@@ -221,9 +227,9 @@ earlier Angular 21 fallback remains the historical L01 finding.
 [Execution evidence](docs/PACK-INVENTORY.md#l02-execution-evidence--2026-11-18) records
 65 unit/HTTP/architecture/contract tests and four packaged-JAR integration tests,
 all passing both a clean build and an offline clean repeat with the same JAR hash.
-These are the historical L02 counts; the current backend verifies 283
+These are the historical L02 counts; the current backend verifies 580
 unit/architecture/contract tests and 8 packaged integration tests in the same clean
-verify locally (2026-12-16; 281 on 2026-12-05). This is
+verify locally (2026-12-29; 557 on 2026-12-25; 281 on 2026-12-05). This is
 a closed technical skeleton, not a usable tenant application.
 
 Requirements: Node.js 24 and publisher-verified **Temurin 21.0.13+9** (release 21).

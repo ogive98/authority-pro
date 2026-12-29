@@ -4,9 +4,15 @@
 instruction "termine tt ca" closes the residual design list of the L17 client
 lot; this record selects the operating model only and authorizes no wiring,
 activation, gate, configuration setting, schema change or production action.  
-**Capability status:** NOT IMPLEMENTED — design only; the inert protocol
-library of [ADR-0036](ADR-0036-control-center-runtime-bootstrap-client.md) is
-unchanged and no component reads this model.  
+**Capability status:** IMPLEMENTED IN PART — the operating model stays
+design-only (library of
+[ADR-0036](ADR-0036-control-center-runtime-bootstrap-client.md) unchanged as a
+protocol library), and a first bounded wiring slice (W1, 2026-12-29) implements only
+fail-closed `BootstrapSettings`, the `InstallationKeyProvider` abstraction with
+a development-only PKCS#12 provider and a conditional `RuntimeBootstrapClient`
+bean disabled by default; no OS keystore/TPM, enrollment, scheduler,
+observability or audit is implemented, no caller invokes the client, and
+production acceptance is NOT MET. See §15.  
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; design instruction of
@@ -283,8 +289,9 @@ not production evidence. The later Go/No-Go gate requires, at minimum:
    production workstation or production database as acceptance evidence.
 
 Until all items are evidenced, the capability remains IMPLEMENTED IN PART for
-the inert library only; requests for activation, feature flags, licence or
-entitlement enforcement and ADR-0032 gate mapping stay refused.
+the inert library and the W1 wiring slice only; requests for activation,
+feature flags, licence or entitlement enforcement and ADR-0032 gate mapping
+stay refused.
 
 ## 12. Tests, acceptance and evidence
 
@@ -319,3 +326,44 @@ stays at V1.
 - **Not authorized by this record:** code or configuration changes, Spring
   wiring, environment settings, activation, gates, schema or migration,
   deployment, production testing or acceptance.
+
+## 15. W1 wiring increment — 2026-12-29
+
+Separately authorized under the owner instruction "go perimetre w1", this
+first bounded slice implements only the composition-root wiring of the
+ADR-0036 client:
+
+- `BootstrapSettings` fail-closed all-or-none configuration over twelve
+  allowlisted `AUTHORITY_PRO_BOOTSTRAP_*` environment keys mapped by the
+  application entrypoint (base URL HTTPS except loopback, installation id,
+  expected instance/customer/edition/environment binding, absolute cache path,
+  key provider selector, keystore path and password, optional alias and
+  bounded timeout); any partial or invalid configuration refuses with
+  `BOOTSTRAP_CONFIGURATION_INVALID` and the password is never echoed or
+  rendered.
+- `InstallationKeyProvider` abstraction (provider id, public key, opaque
+  in-process signing key, SPKI base64 and fingerprint; no key serialization)
+  with the owner-approved development-only `pkcs12-dev` implementation
+  storing raw PKCS#8 and SPKI as two PKCS#12 secret entries and validating
+  the pair at load time; missing or corrupt material refuses with
+  `BOOTSTRAP_KEY_UNAVAILABLE`. OS-protected keystore/TPM custody remains
+  unimplemented.
+- `RuntimeBootstrapConfiguration`, conditional on the runtime `DataSource`
+  like the OIDC configuration, exposes `BootstrapSettings` and, only when at
+  least one bootstrap key is configured, the `InstallationKeyProvider` and
+  `RuntimeBootstrapClient` beans. The client uses a bounded clock and the
+  default transport; nothing invokes it yet, there is no startup or
+  scheduled refresh, and licence/entitlement facts remain informational with
+  no audit writer, metric, log or ADR-0032 gate mapping.
+
+Named limits: `pkcs12-dev` is for development and tests only and is never a
+production keystore; enrollment, key rotation, scheduling, key-status policy,
+observability/audit, TLS/clock operations and gate mapping remain
+design-only; production acceptance stays NOT MET; ADR-0032 gates remain NOT
+IMPLEMENTED; main database stays at V1; no schema, migration, manifest,
+dependency, container or deployment change. Tests: 23 new backend tests
+(`BootstrapSettingsTest` 9, `Pkcs12DevInstallationKeyProviderTest` 8,
+`RuntimeBootstrapConfigurationTest` 5, one `SkeletonSettingsTest` allowlist
+case) for 580 unit/architecture/contract tests and 8 packaged integration
+tests in local clean verify on 2026-12-29, Spotless clean (395 Java files) and
+JaCoCo met (71.11% line / 67.57% branch).

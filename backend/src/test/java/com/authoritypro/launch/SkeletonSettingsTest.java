@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.authoritypro.platform.AuthorityProApplication.SkeletonSettings;
 import com.authoritypro.platform.identity.application.OidcSettings;
+import com.authoritypro.platform.runtime.infrastructure.bootstrap.BootstrapSettings;
 import com.authoritypro.platform.runtime.infrastructure.persistence.LocalDatabase;
 import java.util.HashMap;
 import java.util.Map;
@@ -113,6 +114,21 @@ class SkeletonSettingsTest {
         }
         var unknown = new HashMap<>(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"));
         unknown.put("AUTHORITY_PRO_OIDC_UNKNOWN", "private-input");
+        assertThatThrownBy(() -> SkeletonSettings.from(unknown, new Properties(), new String[0]))
+                .hasMessage("ENVIRONMENT_OVERRIDE_FORBIDDEN");
+    }
+
+    @Test
+    void allowsBootstrapEnvironmentKeysInSkeletonMode() {
+        for (String key : BootstrapSettings.ENVIRONMENT_KEYS) {
+            var environment = new HashMap<>(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"));
+            environment.put(key, "private-input");
+            assertThat(SkeletonSettings.from(environment, new Properties(), new String[0])
+                            .mode())
+                    .isEqualTo(SkeletonSettings.Mode.SKELETON_LOCAL);
+        }
+        var unknown = new HashMap<>(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"));
+        unknown.put("AUTHORITY_PRO_BOOTSTRAP_UNKNOWN", "private-input");
         assertThatThrownBy(() -> SkeletonSettings.from(unknown, new Properties(), new String[0]))
                 .hasMessage("ENVIRONMENT_OVERRIDE_FORBIDDEN");
     }

@@ -8,11 +8,15 @@ entitlement, licence, feature flag, Spring bean, environment variable or
 production activation.  
 **Capability status:** IMPLEMENTED IN PART — pure Java library
 `com.authoritypro.controlcenter` outside the five closed platform roots, with
-37 unit tests; no Spring bean, no environment or system-property read, no
-scheduled refresh, no startup hook and no integration into the ADR-0032 gates,
-which stay NOT IMPLEMENTED. The residual operating model is recorded as a
-design-only baseline in
-[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md).  
+37 unit tests; the library itself remains inert and its original acceptance
+authorized no Spring bean, environment read, scheduled refresh or gate. A
+separately authorized W1 wiring increment (2026-12-29, recorded in
+[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md) §15)
+adds fail-closed `BootstrapSettings`, an `InstallationKeyProvider` abstraction
+with a development-only PKCS#12 provider and a conditional
+`RuntimeBootstrapClient` bean disabled by default with no caller; no
+enrollment, scheduling, observability/audit or integration into the ADR-0032
+gates, which stay NOT IMPLEMENTED.  
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; implementation
@@ -225,3 +229,10 @@ Control Center base URL and credentials outside this repository; production
 acceptance. Not authorized by this record: wiring, activation, entitlement or
 licence enforcement, feature flags, new environment settings, schema or
 migration, release or deployment.
+
+**W1 wiring increment — 2026-12-29.** Under the separate owner instruction
+"go perimetre w1", the runtime root now conditionally exposes
+`RuntimeBootstrapClient` through the allowlisted `AUTHORITY_PRO_BOOTSTRAP_*`
+environment keys and a development-only PKCS#12 key provider, as recorded in
+ADR-0038 §15. The bean is disabled by default, nothing invokes it, and the limits above
+remain except for the library package being referenced by that wiring.

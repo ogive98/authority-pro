@@ -133,7 +133,9 @@ public class AuthorityProApplication {
                 throw new IllegalArgumentException("COMMAND_LINE_DISABLED");
             }
             for (String key : environment.keySet()) {
-                if (key.equals("AUTHORITY_PRO_DATABASE") || OIDC_PROPERTIES.containsKey(key)) continue;
+                if (key.equals("AUTHORITY_PRO_DATABASE")
+                        || OIDC_PROPERTIES.containsKey(key)
+                        || BOOTSTRAP_PROPERTIES.containsKey(key)) continue;
                 if (key.startsWith("SPRING_")
                         || key.startsWith("SERVER_")
                         || key.startsWith("MANAGEMENT_")
@@ -342,6 +344,20 @@ public class AuthorityProApplication {
             "AUTHORITY_PRO_OIDC_EDITION", "authority.oidc.edition",
             "AUTHORITY_PRO_OIDC_AUDIENCE", "authority.oidc.audience");
 
+    private static final Map<String, String> BOOTSTRAP_PROPERTIES = Map.ofEntries(
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_BASE_URL", "authority.bootstrap.base-url"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_INSTALLATION_ID", "authority.bootstrap.installation-id"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_INSTANCE_ID", "authority.bootstrap.instance-id"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_CUSTOMER_ID", "authority.bootstrap.customer-id"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_EDITION", "authority.bootstrap.edition"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_ENVIRONMENT", "authority.bootstrap.environment"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_CACHE_PATH", "authority.bootstrap.cache-path"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_KEY_PROVIDER", "authority.bootstrap.key-provider"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_KEYSTORE_PATH", "authority.bootstrap.keystore-path"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_KEYSTORE_PASSWORD", "authority.bootstrap.keystore-password"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_KEY_ALIAS", "authority.bootstrap.key-alias"),
+            Map.entry("AUTHORITY_PRO_BOOTSTRAP_TIMEOUT_MS", "authority.bootstrap.timeout-ms"));
+
     public static SpringApplication application(SkeletonSettings settings) {
         if (settings.mode() == SkeletonSettings.Mode.MIGRATE_LOCAL) {
             throw new IllegalArgumentException("MIGRATION_CONTEXT_FORBIDDEN");
@@ -361,6 +377,15 @@ public class AuthorityProApplication {
             String value = System.getenv(entry.getKey());
             if (value != null && !value.isBlank()) locked.put(entry.getValue(), value);
         }
+        boolean bootstrapConfigured = false;
+        for (var entry : BOOTSTRAP_PROPERTIES.entrySet()) {
+            String value = System.getenv(entry.getKey());
+            if (value != null && !value.isBlank()) {
+                locked.put(entry.getValue(), value);
+                bootstrapConfigured = true;
+            }
+        }
+        if (bootstrapConfigured) locked.put("authority.bootstrap.configured", "true");
         environment.getPropertySources().addFirst(new MapPropertySource("locked-skeleton", locked));
         var application = new SpringApplication(AuthorityProApplication.class);
         application.setEnvironment(environment);
