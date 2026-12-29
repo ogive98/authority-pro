@@ -83,6 +83,12 @@ public class AuthSecurityConfiguration {
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
                         .permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/auth/oidc/availability",
+                                "/api/v1/auth/oidc/start",
+                                "/api/v1/auth/oidc/callback")
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)

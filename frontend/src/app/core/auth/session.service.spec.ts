@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { OwnProfile } from '../models';
-import { SessionService } from './session.service';
+import { oidcStartUrl, SessionService } from './session.service';
 
 const profile: OwnProfile = {
   userId: '11111111-1111-4111-8111-111111111111',
@@ -54,6 +54,15 @@ describe('SessionService', () => {
     expect(service.state()).toBe('denied');
   });
 
+  it('treats the skeleton boundary ACCESS_DENIED as an unavailable auth surface', async () => {
+    const restored = service.restore();
+    http
+      .expectOne('/api/v1/auth/me')
+      .flush({ code: 'ACCESS_DENIED' }, { status: 403, statusText: 'Forbidden' });
+    await expect(restored).resolves.toBe(false);
+    expect(service.state()).toBe('unavailable');
+  });
+
   it('reports 503 as unavailable', async () => {
     const restored = service.restore();
     http
@@ -102,6 +111,33 @@ describe('SessionService', () => {
     const value = await result;
     expect(value.ok).toBe(false);
     if (!value.ok) expect(value.failure.kind).toBe('throttled');
+  });
+
+  it('reports whether Control Center federation is available', async () => {
+    const available = service.oidcAvailable();
+    http.expectOne('/api/v1/auth/oidc/availability').flush({ enabled: true });
+    await expect(available).resolves.toBe(true);
+    const disabled = service.oidcAvailable();
+    http
+      .expectOne('/api/v1/auth/oidc/availability')
+      .flush({ enabled: false }, { status: 200, statusText: 'OK' });
+    await expect(disabled).resolves.toBe(false);
+    const failing = service.oidcAvailable();
+    http
+      .expectOne('/api/v1/auth/oidc/availability')
+      .flush({ code: 'OIDC_UNAVAILABLE' }, { status: 503, statusText: 'Unavailable' });
+    await expect(failing).resolves.toBe(false);
+  });
+
+  it('builds the OIDC start URL only for in-app return paths', () => {
+    expect(oidcStartUrl('/app/tenants?tab=users')).toBe(
+      '/api/v1/auth/oidc/start?returnUrl=%2Fapp%2Ftenants%3Ftab%3Dusers',
+    );
+    expect(oidcStartUrl(null)).toBe('/api/v1/auth/oidc/start?returnUrl=%2Fapp%2Ftenants');
+    expect(oidcStartUrl('https://evil.example.test/app')).toBe(
+      '/api/v1/auth/oidc/start?returnUrl=%2Fapp%2Ftenants',
+    );
+    expect(oidcStartUrl('/apple')).toBe('/api/v1/auth/oidc/start?returnUrl=%2Fapp%2Ftenants');
   });
 
   it('clears the local session on logout even when the service fails', async () => {

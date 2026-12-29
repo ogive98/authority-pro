@@ -49,6 +49,19 @@ export const it = {
     hideAria: 'Nascondi la password',
     submitting: 'Accesso…',
     submit: 'Accedi',
+    oidcContinue: 'Continua con Authority Control Center',
+    oidcDivider: 'oppure',
+    oidcErrors: {
+      state: 'La richiesta di accesso non ha potuto essere verificata. Riprova.',
+      expired: 'La richiesta di accesso è scaduta. Riprova.',
+      provider: 'Authority Control Center ha rifiutato l’accesso. Riprova.',
+      unlinked:
+        'Nessun account Authority Pro attivo è associato a questa identità. Contatta l’amministratore.',
+      locked: 'L’account associato a questa identità è disattivato.',
+      conflict: 'Questa identità è già associata a un altro account. Contatta l’amministratore.',
+      unavailable: 'Il servizio di accesso non è temporaneamente disponibile. Riprova più tardi.',
+      disabled: 'L’accesso tramite Authority Control Center non è attivo su questo servizio.',
+    },
     hint: 'Nessun account predefinito. Le credenziali sono fornite dall’amministratore.',
   },
   tenants: {

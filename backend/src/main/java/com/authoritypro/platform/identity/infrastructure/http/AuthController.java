@@ -2,6 +2,7 @@ package com.authoritypro.platform.identity.infrastructure.http;
 
 import com.authoritypro.platform.identity.application.AuthenticationService;
 import com.authoritypro.platform.identity.application.AuthenticationService.AuthenticatedUser;
+import com.authoritypro.platform.identity.application.FederatedSessionRevoker;
 import com.authoritypro.platform.identity.application.IdentityAccessException;
 import com.authoritypro.platform.identity.application.OwnProfile;
 import com.authoritypro.platform.identity.application.OwnProfileReader;
@@ -17,22 +18,19 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,6 +56,7 @@ public final class AuthController {
     private final CookieCsrfTokenRepository csrfTokens;
     private final AuthProblems problems;
     private final Clock clock;
+    private final FederatedSessionRevoker federatedRevoker;
 
     public AuthController(
             AuthenticationService authentication,
@@ -69,6 +68,31 @@ public final class AuthController {
             CookieCsrfTokenRepository csrfTokens,
             AuthProblems problems,
             Clock clock) {
+        this(
+                authentication,
+                profiles,
+                sessions,
+                revocations,
+                directory,
+                contextRepository,
+                csrfTokens,
+                problems,
+                clock,
+                token -> {});
+    }
+
+    @Autowired
+    public AuthController(
+            AuthenticationService authentication,
+            OwnProfileReader profiles,
+            SessionLimiter sessions,
+            SessionRevocation revocations,
+            SessionDirectory directory,
+            @Qualifier("authSecurityContextRepository") HttpSessionSecurityContextRepository contextRepository,
+            CookieCsrfTokenRepository csrfTokens,
+            AuthProblems problems,
+            Clock clock,
+            FederatedSessionRevoker federatedRevoker) {
         this.authentication = authentication;
         this.profiles = profiles;
         this.sessions = sessions;
@@ -78,6 +102,7 @@ public final class AuthController {
         this.csrfTokens = csrfTokens;
         this.problems = problems;
         this.clock = clock;
+        this.federatedRevoker = federatedRevoker;
     }
 
     @GetMapping("/csrf")
@@ -113,7 +138,17 @@ public final class AuthController {
     @PostMapping("/logout")
     ResponseEntity<Void> logout(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
-        if (session != null) session.invalidate();
+        if (session != null) {
+            Object refreshToken = session.getAttribute(OidcSessionAttributes.REFRESH_TOKEN);
+            session.invalidate();
+            if (refreshToken instanceof String token && !token.isBlank()) {
+                try {
+                    federatedRevoker.revoke(token);
+                } catch (RuntimeException ignored) {
+                    // The local session is already gone; revocation stays best-effort.
+                }
+            }
+        }
         SecurityContextHolder.clearContext();
         return ResponseEntity.noContent().build();
     }
@@ -200,17 +235,7 @@ public final class AuthController {
 
     private void startAuthenticatedSession(
             AuthenticatedUser user, HttpServletRequest request, HttpServletResponse response) {
-        request.getSession(true);
-        // Fixation protection: the pre-authentication identifier never survives login.
-        request.changeSessionId();
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(user.userId().toString(), null, List.of()));
-        request.getSession(false)
-                .setAttribute(
-                        FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME,
-                        user.userId().toString());
-        contextRepository.saveContext(context, request, response);
+        AuthenticatedSession.start(user.userId(), request, response, contextRepository);
     }
 
     private boolean absoluteLifetimeExceeded(HttpSession session) {

@@ -44,14 +44,14 @@ class CiMigrationQualification {
                 .load();
 
         MigrateResult first = flyway.migrate();
-        assertEquals(13, first.migrationsExecuted, "V1-V13 must apply on an empty database");
+        assertEquals(14, first.migrationsExecuted, "V1-V14 must apply on an empty database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A second migrate must be a no-op");
 
         try (Connection connection = DriverManager.getConnection(url, user, password);
                 Statement statement = connection.createStatement()) {
             assertEquals(
-                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"),
+                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"),
                     versions(statement),
                     "Every migration must be recorded as successful");
             assertEquals(

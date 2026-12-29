@@ -465,6 +465,10 @@ public final class LocalDatabase {
                 && exists(
                         connection,
                         "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '13' AND success)");
+        boolean oidcFederation = identity
+                && exists(
+                        connection,
+                        "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '14' AND success)");
         require(
                 connection,
                 switch (profile) {
@@ -519,7 +523,7 @@ public final class LocalDatabase {
                             AND ((c.relname = 'tenant_records' AND c.relrowsecurity AND c.relforcerowsecurity)
                                 OR (c.relname <> 'tenant_records' AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity))) OR
                         (n.nspname = 'identity' AND c.relname IN ('users','password_credentials','provisioning_guard',
-                            'spring_session','spring_session_attributes','login_throttle')
+                            'spring_session','spring_session_attributes','login_throttle','oidc_identities')
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity) OR
                         (n.nspname = 'access' AND c.relname IN ('roles','role_permissions','membership_roles')
                             AND NOT c.relrowsecurity AND NOT c.relforcerowsecurity) OR
@@ -537,7 +541,8 @@ public final class LocalDatabase {
                                             + (durableThrottle ? 1 : 0)
                                             + (runtimePublication ? 5 : 0)
                                             + (commandIdempotency ? 1 : 0)
-                                            + (workflowRuntime ? 6 : 0),
+                                            + (workflowRuntime ? 6 : 0)
+                                            + (oidcFederation ? 1 : 0),
                                     runtimePublication ? ", 'runtime'" : "");
                 });
         require(
@@ -578,14 +583,18 @@ public final class LocalDatabase {
                         = count(*) FILTER (WHERE version = '12')
                     AND count(*) FILTER (WHERE version = '13' AND script LIKE 'V13\\_\\_%' ESCAPE '\\')
                         = count(*) FILTER (WHERE version = '13')
+                    AND count(*) FILTER (WHERE version = '14' AND script LIKE 'V14\\_\\_%' ESCAPE '\\')
+                        = count(*) FILTER (WHERE version = '14')
                 FROM public.flyway_schema_history
                 """
                             .replace(
                                     "{max}",
                                     Integer.toString(
-                                            workflowRuntime
-                                                    ? 13
-                                                    : commandIdempotency ? 12 : runtimePublication ? 11 : 10));
+                                            oidcFederation
+                                                    ? 14
+                                                    : workflowRuntime
+                                                            ? 13
+                                                            : commandIdempotency ? 12 : runtimePublication ? 11 : 10));
                 });
         require(
                 connection,
@@ -623,7 +632,7 @@ public final class LocalDatabase {
         String workflowColumns = workflowRuntime
                 ? "\n                    WHEN 'workflow_definition' THEN 'created_at,definition_version,published_at,published_by,tenant_id,workflow_key'"
                         + "\n                    WHEN 'workflow_definition_step' THEN 'compensation_contract,compensation_version,contract,contract_version,definition_version,max_attempts,mode,step_key,step_order,tenant_id,timeout_seconds,workflow_key'"
-                        + "\n                    WHEN 'workflow_instance' THEN 'attempt_count,compensation_target,completed_at,correlation_id,created_at,current_step_order,definition_version,failure_code,history_count,input_payload,initiator_actor_id,instance_id,lease_claimed_at,lease_expires_at,lease_owner,lease_token,next_action_at,status,tenant_id,updated_at,version,workflow_key'"
+                        + "\n                    WHEN 'workflow_instance' THEN 'attempt_count,compensation_target,completed_at,correlation_id,created_at,current_step_order,definition_version,failure_code,history_count,initiator_actor_id,input_payload,instance_id,lease_claimed_at,lease_expires_at,lease_owner,lease_token,next_action_at,status,tenant_id,updated_at,version,workflow_key'"
                         + "\n                    WHEN 'workflow_history' THEN 'actor_id,detail_code,event_type,history_order,instance_id,occurred_at,step_order,tenant_id'"
                         + "\n                    WHEN 'workflow_compensation' THEN 'attempt_count,completed_at,contract,contract_version,instance_id,last_error_code,max_attempts,started_at,status,step_key,step_order,tenant_id,timeout_seconds'"
                         + "\n                    WHEN 'workflow_step_receipt' THEN 'attempt_count,contract,contract_version,executed_at,instance_id,phase,step_order,tenant_id'"
@@ -843,6 +852,9 @@ public final class LocalDatabase {
         boolean durableThrottle = exists(
                 connection,
                 "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '6' AND success)");
+        boolean oidcFederation = exists(
+                connection,
+                "SELECT EXISTS (SELECT 1 FROM public.flyway_schema_history WHERE version = '14' AND success)");
         require(
                 connection,
                 """
@@ -865,7 +877,9 @@ public final class LocalDatabase {
                     WHEN 'roles' THEN 'role_code'
                     WHEN 'role_permissions' THEN 'permission_code,role_code'
                     WHEN 'membership_roles' THEN
-                        'authorization_revision,company_id,role_code,site_id,tenant_id,user_id' END)
+                        'authorization_revision,company_id,role_code,site_id,tenant_id,user_id'
+                    WHEN 'oidc_identities' THEN
+                        'email_normalized,issuer,last_login_at,linked_at,subject,user_id' END)
                 FROM (
                     SELECT c.relname, string_agg(a.attname, ',' ORDER BY a.attname) AS columns
                     FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
@@ -875,7 +889,7 @@ public final class LocalDatabase {
                     GROUP BY c.relname
                 ) expected
                 """
-                        .formatted(durableThrottle ? 9 : 8));
+                        .formatted((durableThrottle ? 9 : 8) + (oidcFederation ? 1 : 0)));
         require(
                 connection,
                 """
@@ -930,6 +944,22 @@ public final class LocalDatabase {
                     AND c.relname IN ('spring_session', 'spring_session_attributes', 'login_throttle')
                 """
                         .formatted(durableThrottle ? 3 : 2));
+        if (oidcFederation) {
+            require(
+                    connection,
+                    """
+                    SELECT has_table_privilege('authority_pro_runtime', 'identity.oidc_identities', 'SELECT')
+                        AND has_table_privilege('authority_pro_runtime', 'identity.oidc_identities', 'INSERT')
+                        AND has_table_privilege('authority_pro_runtime', 'identity.oidc_identities', 'UPDATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'identity.oidc_identities', 'DELETE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'identity.oidc_identities', 'TRUNCATE')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'identity.oidc_identities', 'REFERENCES')
+                        AND NOT has_table_privilege('authority_pro_runtime', 'identity.oidc_identities', 'TRIGGER')
+                        AND NOT has_table_privilege('authority_pro_provisioner', 'identity.oidc_identities', 'SELECT')
+                        AND NOT has_table_privilege('authority_pro_provisioner', 'identity.oidc_identities', 'INSERT')
+                        AND NOT has_table_privilege('authority_pro_provisioner', 'identity.oidc_identities', 'UPDATE')
+                    """);
+        }
         require(
                 connection,
                 """
@@ -1076,7 +1106,8 @@ public final class LocalDatabase {
                 WHERE n.nspname IN ('identity', 'access')
                     AND a.grantee = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'authority_pro_runtime')
                     AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')
-                    AND c.relname NOT IN ('spring_session', 'spring_session_attributes', 'login_throttle')
+                    AND c.relname NOT IN ('spring_session', 'spring_session_attributes', 'login_throttle',
+                        'oidc_identities')
                 """);
         require(
                 connection,

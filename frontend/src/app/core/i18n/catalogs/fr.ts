@@ -48,6 +48,20 @@ export const fr = {
     hideAria: 'Masquer le mot de passe',
     submitting: 'Connexion…',
     submit: 'Se connecter',
+    oidcContinue: 'Continuer avec Authority Control Center',
+    oidcDivider: 'ou',
+    oidcErrors: {
+      state: 'La demande de connexion n’a pas pu être vérifiée. Réessayez.',
+      expired: 'La demande de connexion a expiré. Réessayez.',
+      provider: 'Authority Control Center a refusé la connexion. Réessayez.',
+      unlinked:
+        'Aucun compte Authority Pro actif n’est associé à cette identité. Contactez votre administrateur.',
+      locked: 'Le compte associé à cette identité est désactivé.',
+      conflict:
+        'Cette identité est déjà associée à un autre compte. Contactez votre administrateur.',
+      unavailable: 'Le service de connexion est temporairement indisponible. Réessayez plus tard.',
+      disabled: 'La connexion via Authority Control Center n’est pas activée sur ce service.',
+    },
     hint: 'Aucun compte par défaut. Les identifiants sont fournis par votre administrateur.',
   },
   tenants: {

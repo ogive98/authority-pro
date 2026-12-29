@@ -33,7 +33,9 @@ public final class AuthProblems implements AuthenticationEntryPoint, AccessDenie
         SESSION_STORE_UNAVAILABLE(
                 HttpStatus.SERVICE_UNAVAILABLE, "session-store-unavailable", "The session service is unavailable."),
         SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "session-not-found", "The session is not part of this account."),
-        SESSION_CURRENT(HttpStatus.CONFLICT, "session-current", "The current session cannot be revoked here.");
+        SESSION_CURRENT(HttpStatus.CONFLICT, "session-current", "The current session cannot be revoked here."),
+        OIDC_UNAVAILABLE(
+                HttpStatus.SERVICE_UNAVAILABLE, "oidc-unavailable", "The Control Center sign-in is not available.");
 
         private final HttpStatus status;
         private final String type;

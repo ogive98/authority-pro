@@ -48,6 +48,18 @@ export const ar = {
     hideAria: 'إخفاء كلمة المرور',
     submitting: 'جارٍ تسجيل الدخول…',
     submit: 'تسجيل الدخول',
+    oidcContinue: 'المتابعة مع Authority Control Center',
+    oidcDivider: 'أو',
+    oidcErrors: {
+      state: 'تعذّر التحقق من طلب تسجيل الدخول. أعد المحاولة.',
+      expired: 'انتهت صلاحية طلب تسجيل الدخول. أعد المحاولة.',
+      provider: 'رفض Authority Control Center تسجيل الدخول. أعد المحاولة.',
+      unlinked: 'لا يوجد حساب Authority Pro نشط مرتبط بهذه الهوية. تواصل مع المسؤول.',
+      locked: 'الحساب المرتبط بهذه الهوية معطّل.',
+      conflict: 'هذه الهوية مرتبطة بالفعل بحساب آخر. تواصل مع المسؤول.',
+      unavailable: 'خدمة تسجيل الدخول غير متاحة مؤقتًا. أعد المحاولة لاحقًا.',
+      disabled: 'تسجيل الدخول عبر Authority Control Center غير مفعّل على هذه الخدمة.',
+    },
     hint: 'لا يوجد حساب افتراضي. يوفّر المسؤول بيانات الدخول.',
   },
   tenants: {

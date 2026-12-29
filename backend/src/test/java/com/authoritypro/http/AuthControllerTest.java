@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.authoritypro.platform.identity.application.AuthenticationService;
 import com.authoritypro.platform.identity.application.CredentialReader;
+import com.authoritypro.platform.identity.application.FederatedSessionRevoker;
 import com.authoritypro.platform.identity.application.IdentityAccessException;
 import com.authoritypro.platform.identity.application.OwnProfile;
 import com.authoritypro.platform.identity.application.OwnProfileReader;
@@ -26,10 +27,12 @@ import com.authoritypro.platform.identity.domain.LoginThrottle;
 import com.authoritypro.platform.identity.domain.PasswordVerifier;
 import com.authoritypro.platform.identity.infrastructure.http.AuthController;
 import com.authoritypro.platform.identity.infrastructure.http.AuthProblems;
+import com.authoritypro.platform.identity.infrastructure.http.OidcSessionAttributes;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -97,6 +100,14 @@ class AuthControllerTest {
     }
 
     private MockMvc mvc(OwnProfileReader profiles, SessionRevocation revocations, SessionDirectory directory) {
+        return mvc(profiles, revocations, directory, token -> {});
+    }
+
+    private MockMvc mvc(
+            OwnProfileReader profiles,
+            SessionRevocation revocations,
+            SessionDirectory directory,
+            FederatedSessionRevoker federatedRevoker) {
         CredentialReader credentials = login -> "operator".equals(login)
                 ? Optional.of(new CredentialReader.Credential(USER, "Operator", true, "stored-hash", "bcrypt"))
                 : Optional.empty();
@@ -111,10 +122,27 @@ class AuthControllerTest {
                 contextRepository,
                 csrfRepository,
                 problems,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                federatedRevoker);
         return MockMvcBuilders.standaloneSetup(controller)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(MAPPER))
                 .build();
+    }
+
+    private MockMvc mvcWithRevoker(FederatedSessionRevoker federatedRevoker) {
+        return mvc(
+                userId -> Optional.of(new OwnProfile(
+                        USER,
+                        "Operator",
+                        "operator",
+                        List.of(new OwnProfile.Membership(
+                                TENANT,
+                                "Tenant A",
+                                List.of("TENANT_OWNER"),
+                                List.of(new OwnProfile.Company(COMPANY, "Company A")))))),
+                (userId, currentSessionId) -> 0,
+                emptyDirectory(),
+                federatedRevoker);
     }
 
     private static String body(String login, String password) {
@@ -219,6 +247,47 @@ class AuthControllerTest {
         authenticate();
         MockHttpSession session = new MockHttpSession();
         mvc().perform(post("/api/v1/auth/logout").session(session)).andExpect(status().isNoContent());
+        assertTrue(session.isInvalid());
+    }
+
+    @Test
+    void logoutRevokesTheFederatedGrantWhenTheSessionCarriesOne() throws Exception {
+        authenticate();
+        List<String> revoked = new ArrayList<>();
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(OidcSessionAttributes.REFRESH_TOKEN, "refresh-token-value");
+        mvcWithRevoker(revoked::add)
+                .perform(post("/api/v1/auth/logout").session(session))
+                .andExpect(status().isNoContent());
+        assertEquals(List.of("refresh-token-value"), revoked);
+        assertTrue(session.isInvalid());
+    }
+
+    @Test
+    void logoutStaysLocalWhenNoGrantIsStoredOrRevocationFails() throws Exception {
+        authenticate();
+        List<String> revoked = new ArrayList<>();
+        MockHttpSession plain = new MockHttpSession();
+        mvcWithRevoker(revoked::add)
+                .perform(post("/api/v1/auth/logout").session(plain))
+                .andExpect(status().isNoContent());
+        assertTrue(revoked.isEmpty());
+        assertTrue(plain.isInvalid());
+        MockHttpSession blank = new MockHttpSession();
+        blank.setAttribute(OidcSessionAttributes.REFRESH_TOKEN, " ");
+        mvcWithRevoker(revoked::add)
+                .perform(post("/api/v1/auth/logout").session(blank))
+                .andExpect(status().isNoContent());
+        assertTrue(revoked.isEmpty());
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(OidcSessionAttributes.REFRESH_TOKEN, "refresh-token-value");
+        mvcWithRevoker(token -> {
+                    revoked.add(token);
+                    throw new IllegalStateException("provider down");
+                })
+                .perform(post("/api/v1/auth/logout").session(session))
+                .andExpect(status().isNoContent());
+        assertEquals(List.of("refresh-token-value"), revoked);
         assertTrue(session.isInvalid());
     }
 

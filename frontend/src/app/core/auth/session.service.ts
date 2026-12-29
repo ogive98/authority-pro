@@ -98,6 +98,21 @@ export class SessionService {
     return { ok: true };
   }
 
+  async oidcAvailable(): Promise<boolean> {
+    try {
+      const result = await firstValueFrom(
+        this.http.get<{ enabled: boolean }>('/api/v1/auth/oidc/availability'),
+      );
+      return result.enabled === true;
+    } catch {
+      return false;
+    }
+  }
+
+  oidcStart(returnUrl: string | null): void {
+    window.location.assign(oidcStartUrl(returnUrl));
+  }
+
   async logout(): Promise<void> {
     try {
       await this.ensureCsrf();
@@ -166,8 +181,15 @@ export class SessionService {
   }
 }
 
+export function oidcStartUrl(returnUrl: string | null | undefined): string {
+  const safe = returnUrl && /^\/app(\/|$)/.test(returnUrl) ? returnUrl : '/app/tenants';
+  return `/api/v1/auth/oidc/start?returnUrl=${encodeURIComponent(safe)}`;
+}
+
 function stateForFailure(failure: ApiFailure): SessionState {
   if (failure.status === 401) return 'anonymous';
-  if (failure.status === 403) return 'denied';
+  // The closed skeleton boundary answers every non-probe route with ACCESS_DENIED; that is a
+  // service that is not serving the auth surface, not a refusal of this browser's session.
+  if (failure.status === 403 && failure.code !== 'ACCESS_DENIED') return 'denied';
   return 'unavailable';
 }

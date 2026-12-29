@@ -157,8 +157,8 @@ class WorkflowQualification {
         flyway.validate();
         MigrateResult migrated = flyway.migrate();
         assertTrue(
-                migrated.migrationsExecuted == 0 || migrated.migrationsExecuted == 13,
-                "Qualification runs on an empty or V13 disposable database");
+                migrated.migrationsExecuted == 0 || migrated.migrationsExecuted == 14,
+                "Qualification runs on an empty or V14 disposable database");
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted, "A repeat migrate must be a no-op");
         try (Connection connection = owner.getConnection();
@@ -173,9 +173,9 @@ class WorkflowQualification {
                 versions.add(version);
             }
             assertEquals(
-                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"),
+                    List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"),
                     versions,
-                    "Only the production V1-V13 migration chain may be installed");
+                    "Only the production V1-V14 migration chain may be installed");
         }
     }
 

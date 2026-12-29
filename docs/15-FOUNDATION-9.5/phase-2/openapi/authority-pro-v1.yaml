@@ -4,7 +4,8 @@ info:
   version: 0.1.0
   description: >
     Observed contract of the implemented /api/v1 surface at revision 27e9b14,
-    documented as a proposal for the Foundation 9.5 Phase 2 blueprint. This file
+    extended on 2026-12-25 with the Authority Control Center OIDC operations
+    (ADR-0037), documented as a proposal for the Foundation 9.5 Phase 2 blueprint. This file
     describes what the code does today, not a target for new capabilities.
     Paths and HTTP methods are compared at build time with a document regenerated
     from the controllers by OpenApiContractDriftTest; adding, moving or removing an
@@ -179,6 +180,70 @@ paths:
           $ref: '#/components/responses/CsrfRejected'
         '503':
           $ref: '#/components/responses/SessionStoreUnavailable'
+  /api/v1/auth/oidc/availability:
+    get:
+      tags: [auth]
+      summary: Report whether Control Center federated sign-in is configured
+      operationId: oidcAvailability
+      security: []
+      responses:
+        '200':
+          description: Availability flag; configuration values and secrets are never exposed
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OidcAvailability'
+  /api/v1/auth/oidc/start:
+    get:
+      tags: [auth]
+      summary: Begin Authorization Code + PKCE S256 sign-in against the Authority Control Center
+      operationId: oidcStart
+      security: []
+      parameters:
+        - name: returnUrl
+          in: query
+          required: false
+          description: Relative application route under /app; anything else falls back to /app/tenants
+          schema: { type: string, maxLength: 512 }
+      responses:
+        '302':
+          description: Redirect to the discovered authorization endpoint with state, nonce and S256 challenge bound to the browser session
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+        '503':
+          $ref: '#/components/responses/OidcUnavailable'
+  /api/v1/auth/oidc/callback:
+    get:
+      tags: [auth]
+      summary: Complete federated sign-in from the provider redirect
+      operationId: oidcCallback
+      security: []
+      parameters:
+        - name: code
+          in: query
+          schema: { type: string, maxLength: 1024 }
+        - name: state
+          in: query
+          schema: { type: string }
+        - name: error
+          in: query
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redirect to the configured web origin, either an application route after session rotation or /login with a sanitized oidcError code
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+        '503':
+          $ref: '#/components/responses/OidcUnavailable'
   /api/v1/access/bootstrap:
     get:
       tags: [access]
@@ -370,6 +435,12 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    OidcUnavailable:
+      description: Control Center federated sign-in is not configured or the provider is unavailable
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
     Problem:
       type: object
@@ -392,6 +463,7 @@ components:
             - SESSION_STORE_UNAVAILABLE
             - SESSION_NOT_FOUND
             - SESSION_CURRENT
+            - OIDC_UNAVAILABLE
             - ACCESS_UNAVAILABLE
             - INVENTORY_UNAVAILABLE
             - AUDIT_QUERY_INVALID
@@ -427,6 +499,11 @@ components:
         created: { type: string, format: date-time }
         lastAccessed: { type: string, format: date-time }
         current: { type: boolean }
+    OidcAvailability:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
     RevokeSessionRequest:
       type: object
       required: [reference]

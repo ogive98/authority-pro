@@ -101,6 +101,23 @@ input[aria-invalid='true'] {
   word-break: break-all;
 }
 
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
 .hint {
   margin: 20px 0 0;
   font-size: 13px;

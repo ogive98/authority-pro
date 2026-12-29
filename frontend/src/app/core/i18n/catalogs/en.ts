@@ -48,6 +48,19 @@ export const en = {
     hideAria: 'Hide the password',
     submitting: 'Signing in…',
     submit: 'Sign in',
+    oidcContinue: 'Continue with Authority Control Center',
+    oidcDivider: 'or',
+    oidcErrors: {
+      state: 'The sign-in request could not be verified. Try again.',
+      expired: 'The sign-in request expired. Try again.',
+      provider: 'Authority Control Center refused the sign-in. Try again.',
+      unlinked:
+        'No active Authority Pro account is linked to this identity. Contact your administrator.',
+      locked: 'The account linked to this identity is disabled.',
+      conflict: 'This identity is already linked to another account. Contact your administrator.',
+      unavailable: 'The sign-in service is temporarily unavailable. Try again later.',
+      disabled: 'Sign-in through Authority Control Center is not enabled on this service.',
+    },
     hint: 'No default account. Credentials are provided by your administrator.',
   },
   tenants: {

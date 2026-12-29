@@ -133,7 +133,7 @@ public class AuthorityProApplication {
                 throw new IllegalArgumentException("COMMAND_LINE_DISABLED");
             }
             for (String key : environment.keySet()) {
-                if (key.equals("AUTHORITY_PRO_DATABASE")) continue;
+                if (key.equals("AUTHORITY_PRO_DATABASE") || OIDC_PROPERTIES.containsKey(key)) continue;
                 if (key.startsWith("SPRING_")
                         || key.startsWith("SERVER_")
                         || key.startsWith("MANAGEMENT_")
@@ -333,6 +333,15 @@ public class AuthorityProApplication {
         }
     }
 
+    private static final Map<String, String> OIDC_PROPERTIES = Map.of(
+            "AUTHORITY_PRO_OIDC_ISSUER", "authority.oidc.issuer",
+            "AUTHORITY_PRO_OIDC_CLIENT_ID", "authority.oidc.client-id",
+            "AUTHORITY_PRO_OIDC_CLIENT_SECRET", "authority.oidc.client-secret",
+            "AUTHORITY_PRO_OIDC_REDIRECT_URI", "authority.oidc.redirect-uri",
+            "AUTHORITY_PRO_OIDC_WEB_ORIGIN", "authority.oidc.web-origin",
+            "AUTHORITY_PRO_OIDC_EDITION", "authority.oidc.edition",
+            "AUTHORITY_PRO_OIDC_AUDIENCE", "authority.oidc.audience");
+
     public static SpringApplication application(SkeletonSettings settings) {
         if (settings.mode() == SkeletonSettings.Mode.MIGRATE_LOCAL) {
             throw new IllegalArgumentException("MIGRATION_CONTEXT_FORBIDDEN");
@@ -347,6 +356,10 @@ public class AuthorityProApplication {
                 "server.port", "8080"));
         if (settings.mode() == SkeletonSettings.Mode.DATA_LOCAL) {
             locked.put("logging.level.root", "OFF");
+        }
+        for (var entry : OIDC_PROPERTIES.entrySet()) {
+            String value = System.getenv(entry.getKey());
+            if (value != null && !value.isBlank()) locked.put(entry.getValue(), value);
         }
         environment.getPropertySources().addFirst(new MapPropertySource("locked-skeleton", locked));
         var application = new SpringApplication(AuthorityProApplication.class);

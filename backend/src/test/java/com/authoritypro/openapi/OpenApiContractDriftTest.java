@@ -70,7 +70,7 @@ class OpenApiContractDriftTest {
         }
 
         assertThat(committed)
-                .hasSize(10)
+                .hasSize(13)
                 .contains(
                         "GET /api/v1/auth/csrf",
                         "POST /api/v1/auth/login",
@@ -79,6 +79,9 @@ class OpenApiContractDriftTest {
                         "GET /api/v1/auth/sessions",
                         "POST /api/v1/auth/sessions/revoke",
                         "POST /api/v1/auth/sessions/revoke-others",
+                        "GET /api/v1/auth/oidc/availability",
+                        "GET /api/v1/auth/oidc/start",
+                        "GET /api/v1/auth/oidc/callback",
                         "GET /api/v1/access/bootstrap",
                         "GET /api/v1/platform/inventory",
                         "GET /api/v1/audit/tenant-records");

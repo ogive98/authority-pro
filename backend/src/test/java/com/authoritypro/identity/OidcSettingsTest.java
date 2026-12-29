@@ -1,0 +1,168 @@
+package com.authoritypro.identity;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.authoritypro.platform.identity.application.OidcSettings;
+import java.net.URI;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class OidcSettingsTest {
+    private static Map<String, String> valid() {
+        Map<String, String> values = new HashMap<>();
+        values.put(OidcSettings.ISSUER_ENV, "https://control.example.test/");
+        values.put(OidcSettings.CLIENT_ID_ENV, "authority-pro-local");
+        values.put(OidcSettings.CLIENT_SECRET_ENV, "client-secret-value");
+        values.put(OidcSettings.REDIRECT_URI_ENV, "https://pro.example.test/api/v1/auth/oidc/callback");
+        values.put(OidcSettings.WEB_ORIGIN_ENV, "https://pro.example.test/");
+        return values;
+    }
+
+    @Test
+    void staysDisabledWhenNoOidcKeyIsPresent() {
+        assertFalse(OidcSettings.from(Map.of()).enabled());
+        Map<String, String> blank = new HashMap<>();
+        for (String key : OidcSettings.ENVIRONMENT_KEYS) blank.put(key, "  ");
+        assertFalse(OidcSettings.from(blank).enabled());
+        OidcSettings disabled = OidcSettings.disabled();
+        assertFalse(disabled.enabled());
+        assertNull(disabled.issuer());
+        assertEquals(OidcSettings.DEFAULT_EDITION, disabled.edition());
+        assertEquals(OidcSettings.DEFAULT_AUDIENCE, disabled.audience());
+    }
+
+    @Test
+    void acceptsAFullConfigurationAndAppliesDefaults() {
+        OidcSettings settings = OidcSettings.from(valid());
+        assertTrue(settings.enabled());
+        assertEquals("https://control.example.test", settings.issuer());
+        assertEquals("authority-pro-local", settings.clientId());
+        assertEquals("client-secret-value", settings.clientSecret());
+        assertEquals(URI.create("https://pro.example.test/api/v1/auth/oidc/callback"), settings.redirectUri());
+        assertEquals("https://pro.example.test", settings.webOrigin());
+        assertEquals("pro", settings.edition());
+        assertEquals("authority-control-center", settings.audience());
+    }
+
+    @Test
+    void acceptsLoopbackHttpForLocalDevelopmentAndExplicitEditionAndAudience() {
+        Map<String, String> values = valid();
+        values.put(OidcSettings.ISSUER_ENV, "http://127.0.0.1:4310");
+        values.put(OidcSettings.REDIRECT_URI_ENV, "http://localhost:8080/api/v1/auth/oidc/callback");
+        values.put(OidcSettings.WEB_ORIGIN_ENV, "http://[::1]:4200");
+        values.put(OidcSettings.EDITION_ENV, "pro-eu");
+        values.put(OidcSettings.AUDIENCE_ENV, "authority-pro-audience");
+        OidcSettings settings = OidcSettings.from(values);
+        assertTrue(settings.enabled());
+        assertEquals("http://127.0.0.1:4310", settings.issuer());
+        assertEquals("pro-eu", settings.edition());
+        assertEquals("authority-pro-audience", settings.audience());
+        assertEquals("http://[::1]:4200", settings.webOrigin());
+    }
+
+    @Test
+    void refusesAPartialConfiguration() {
+        Map<String, String> partial = new HashMap<>();
+        partial.put(OidcSettings.ISSUER_ENV, "https://control.example.test");
+        assertInvalid(partial);
+        Map<String, String> missingSecret = valid();
+        missingSecret.remove(OidcSettings.CLIENT_SECRET_ENV);
+        assertInvalid(missingSecret);
+    }
+
+    @Test
+    void refusesUnsafeIssuerRedirectAndOriginValues() {
+        for (String issuer : new String[] {
+            "http://control.example.test",
+            "ftp://control.example.test",
+            "https://user:pass@control.example.test",
+            "https://control.example.test?x=1",
+            "https://control.example.test#frag",
+            "https://control.example.test/*",
+            "relative/path",
+            "https:///missing-host"
+        }) {
+            Map<String, String> values = valid();
+            values.put(OidcSettings.ISSUER_ENV, issuer);
+            assertInvalid(values);
+        }
+        for (String redirect : new String[] {
+            "http://pro.example.test/api/v1/auth/oidc/callback",
+            "https://pro.example.test",
+            "https://pro.example.test/",
+            "https://pro.example.test/callback?next=1",
+            "https://pro.example.test/callback#frag",
+            "https://user@pro.example.test/callback",
+            "/api/v1/auth/oidc/callback"
+        }) {
+            Map<String, String> values = valid();
+            values.put(OidcSettings.REDIRECT_URI_ENV, redirect);
+            assertInvalid(values);
+        }
+        for (String origin : new String[] {
+            "http://pro.example.test",
+            "https://pro.example.test/app",
+            "https://pro.example.test?x=1",
+            "https://pro.example.test#frag",
+            "null"
+        }) {
+            Map<String, String> values = valid();
+            values.put(OidcSettings.WEB_ORIGIN_ENV, origin);
+            assertInvalid(values);
+        }
+    }
+
+    @Test
+    void refusesInvalidClientIdentitySecretEditionAndAudience() {
+        for (String clientId : new String[] {"ab", "Authority-Pro", "authority_pro", "-authority", "a".repeat(65)}) {
+            Map<String, String> values = valid();
+            values.put(OidcSettings.CLIENT_ID_ENV, clientId);
+            assertInvalid(values);
+        }
+        for (String secret : new String[] {"has space", "has\ttab", "line\nbreak", "s".repeat(513)}) {
+            Map<String, String> values = valid();
+            values.put(OidcSettings.CLIENT_SECRET_ENV, secret);
+            IllegalArgumentException failure = assertInvalid(values);
+            assertFalse(failure.getMessage().contains(secret), "Refusal must never echo the secret");
+        }
+        for (String edition : new String[] {"PRO", "p", "pro_1", "pro edition", "a".repeat(33)}) {
+            Map<String, String> values = valid();
+            values.put(OidcSettings.EDITION_ENV, edition);
+            assertInvalid(values);
+        }
+        for (String audience : new String[] {"has space", "a".repeat(129)}) {
+            Map<String, String> values = valid();
+            values.put(OidcSettings.AUDIENCE_ENV, audience);
+            assertInvalid(values);
+        }
+    }
+
+    @Test
+    void trimsSurroundingWhitespaceOnValues() {
+        Map<String, String> values = valid();
+        values.put(OidcSettings.CLIENT_ID_ENV, "  authority-pro-local  ");
+        values.put(OidcSettings.CLIENT_SECRET_ENV, "  client-secret-value  ");
+        OidcSettings settings = OidcSettings.from(values);
+        assertEquals("authority-pro-local", settings.clientId());
+        assertEquals("client-secret-value", settings.clientSecret());
+    }
+
+    @Test
+    void doesNotEchoConfigurationValuesInRefusals() {
+        Map<String, String> values = valid();
+        values.put(OidcSettings.ISSUER_ENV, "http://control.example.test");
+        IllegalArgumentException failure = assertInvalid(values);
+        assertEquals("OIDC_CONFIGURATION_INVALID", failure.getMessage());
+        assertFalse(failure.getMessage().contains("control.example.test"));
+        assertFalse(failure.getMessage().contains("client-secret-value"));
+    }
+
+    private static IllegalArgumentException assertInvalid(Map<String, String> values) {
+        return assertThrows(IllegalArgumentException.class, () -> OidcSettings.from(values));
+    }
+}

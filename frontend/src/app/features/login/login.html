@@ -18,6 +18,11 @@
         {{ 'login.denied' | translate }}
       </app-status>
     }
+    @if (oidcError(); as code) {
+      <app-status class="notice" tone="warning" role="alert">
+        {{ oidcErrorKey(code) | translate }}
+      </app-status>
+    }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="field">
@@ -74,6 +79,15 @@
         {{ (submitting() ? 'login.submitting' : 'login.submit') | translate }}
       </app-button>
     </form>
+
+    @if (oidcAvailable()) {
+      <div class="divider">
+        <span>{{ 'login.oidcDivider' | translate }}</span>
+      </div>
+      <app-button variant="secondary" [block]="true" (click)="startOidc()">
+        {{ 'login.oidcContinue' | translate }}
+      </app-button>
+    }
 
     <p class="hint">{{ 'login.hint' | translate }}</p>
   </section>

@@ -158,15 +158,15 @@ test('requires a passed restore evidence record carrying the copy marker', () =>
 });
 
 test('computes the remaining migrations from the copy Flyway history', () => {
-  assert.equal(EXPECTED_MIGRATIONS, 10);
-  assert.equal(expectedMigrationCount(1), 9);
-  assert.equal(expectedMigrationCount(5), 5);
-  assert.equal(expectedMigrationCount(10), 0);
-  for (const value of [0, 11, -1, 1.5, '1', null]) {
+  assert.equal(EXPECTED_MIGRATIONS, 14);
+  assert.equal(expectedMigrationCount(1), 13);
+  assert.equal(expectedMigrationCount(5), 9);
+  assert.equal(expectedMigrationCount(14), 0);
+  for (const value of [0, 15, -1, 1.5, '1', null]) {
     assert.throws(() => expectedMigrationCount(value), /COPY_HISTORY_INVALID/);
   }
   assert.equal(copyHistoryCount(mainHistory), 1);
-  const ten = [
+  const fourteen = [
     ...mainHistory,
     '2|2|V2__audit_foundation.sql|true',
     '3|3|V3__identity_access_foundation.sql|true',
@@ -177,10 +177,14 @@ test('computes the remaining migrations from the copy Flyway history', () => {
     '8|8|V8__identity_password_reset.sql|true',
     '9|9|V9__audit_retention_tenant_enumeration.sql|true',
     '10|10|V10__audit_orphan_tenant_enumeration.sql|true',
+    '11|11|V11__runtime_durable_publication.sql|true',
+    '12|12|V12__runtime_command_idempotency.sql|true',
+    '13|13|V13__runtime_workflow.sql|true',
+    '14|14|V14__identity_oidc_federation.sql|true',
   ];
-  assert.equal(copyHistoryCount(ten), 10);
+  assert.equal(copyHistoryCount(fourteen), 14);
   assert.throws(() => copyHistoryCount([]), /COPY_HISTORY_INVALID/);
-  assert.throws(() => copyHistoryCount([...ten, '11|11|V11__extra.sql|true']), /COPY_HISTORY_INVALID/);
+  assert.throws(() => copyHistoryCount([...fourteen, '15|15|V15__extra.sql|true']), /COPY_HISTORY_INVALID/);
   assert.throws(() => copyHistoryCount(['1|2|V2__audit_foundation.sql|true']), /COPY_HISTORY_INVALID/);
   assert.throws(() => copyHistoryCount(['1|1|V1__tenancy_foundation.sql|false']), /COPY_HISTORY_INVALID/);
 });

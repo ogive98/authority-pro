@@ -6,24 +6,30 @@ import { LoginResult, SessionService } from '../../core/auth/session.service';
 import { initI18nTesting, provideI18nTesting } from '../../core/i18n/i18n.testing';
 import { LoginPage } from './login';
 
-function sessionStub(login: (login: string, password: string) => Promise<LoginResult>) {
+function sessionStub(
+  login: (login: string, password: string) => Promise<LoginResult>,
+  oidcAvailable = false,
+) {
   return {
     state: signal<'anonymous' | 'unavailable' | 'denied'>('anonymous'),
     profile: signal(null),
     login: vi.fn(login),
     logout: vi.fn(async () => undefined),
     restore: vi.fn(async () => false),
+    oidcAvailable: vi.fn(async () => oidcAvailable),
+    oidcStart: vi.fn(),
   };
 }
 
 async function render(
   login: (login: string, password: string) => Promise<LoginResult>,
-  options: { returnUrl?: string } = {},
+  options: { returnUrl?: string; oidcError?: string; oidcAvailable?: boolean } = {},
 ) {
-  const session = sessionStub(login);
-  const queryParamMap = convertToParamMap(
-    options.returnUrl ? { returnUrl: options.returnUrl } : {},
-  );
+  const session = sessionStub(login, options.oidcAvailable ?? false);
+  const params: Record<string, string> = {};
+  if (options.returnUrl) params['returnUrl'] = options.returnUrl;
+  if (options.oidcError) params['oidcError'] = options.oidcError;
+  const queryParamMap = convertToParamMap(params);
   await TestBed.configureTestingModule({
     imports: [LoginPage],
     providers: [
@@ -165,6 +171,46 @@ describe('LoginPage', () => {
     component.submit();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(navigate).toHaveBeenCalledWith('/app/tenants');
+  });
+
+  it('hides the Control Center button when federation is unavailable', async () => {
+    const { fixture, session } = await render(async () => ({ ok: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(session.oidcAvailable).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).not.toContain('Authority Control Center');
+  });
+
+  it('starts Control Center sign-in with the sanitized return URL when available', async () => {
+    const { fixture, session } = await render(async () => ({ ok: true }), {
+      returnUrl: '/app/inventory',
+      oidcAvailable: true,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const button = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((candidate) => candidate.textContent?.includes('Authority Control Center'));
+    expect(button).toBeDefined();
+    button?.click();
+    expect(session.oidcStart).toHaveBeenCalledWith('/app/inventory');
+    expect(session.login).not.toHaveBeenCalled();
+  });
+
+  it('shows the mapped notice for a whitelisted OIDC error code', async () => {
+    const { fixture } = await render(async () => ({ ok: true }), {
+      oidcError: 'unlinked',
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Aucun compte Authority Pro actif');
+  });
+
+  it('ignores an unknown OIDC error code', async () => {
+    const { fixture } = await render(async () => ({ ok: true }), {
+      oidcError: 'raw-provider-detail',
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('raw-provider-detail');
   });
 
   it('falls back to the tenants screen for a lookalike return URL prefix', async () => {

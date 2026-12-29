@@ -31,7 +31,7 @@ const markerPattern = /^copy-rehearsal-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89a
 const sha = value => createHash('sha256').update(value).digest('hex');
 
 export const COPY_DATABASE = copyDatabase;
-export const EXPECTED_MIGRATIONS = 10;
+export const EXPECTED_MIGRATIONS = 14;
 
 export function parseArguments(args) {
   assert.ok(Array.isArray(args) && ['restore', 'migrate', 'drop'].includes(args[0]),
@@ -106,7 +106,7 @@ export function markerHasEvidence(marker, directory = evidenceDirectory) {
 
 export function expectedMigrationCount(appliedBefore) {
   assert.ok(Number.isInteger(appliedBefore) && appliedBefore >= 1 && appliedBefore <= EXPECTED_MIGRATIONS,
-    'COPY_HISTORY_INVALID the copy must record between V1 and V10');
+    'COPY_HISTORY_INVALID the copy must record between V1 and V14');
   return EXPECTED_MIGRATIONS - appliedBefore;
 }
 
@@ -122,7 +122,7 @@ export function validateMainHistory(lines) {
 
 export function copyHistoryCount(lines) {
   assert.ok(Array.isArray(lines) && lines.length >= 1 && lines.length <= EXPECTED_MIGRATIONS,
-    'COPY_HISTORY_INVALID the copy Flyway history is not between V1 and V10');
+    'COPY_HISTORY_INVALID the copy Flyway history is not between V1 and V14');
   const [rank, version, , success] = String(lines[0]).split('|');
   assert.deepEqual([rank, version, success], ['1', '1', 'true'],
     'COPY_HISTORY_INVALID the copy is not a V1-derived database');
