@@ -786,7 +786,7 @@ in some documents; the drift is recorded in the
   credential files). No staging host, DNS, certificate, OIDC client, secret,
   key, backup, database, container, source or configuration was created,
   changed or contacted; production is NOT APPROVED and no staging, HTTPS/HSTS,
-  Secure-cookie or key-rotation qualification is claimed.
+  Secure-cookie or key-rotation qualification is claimed. Local validation before commit: `npm run check:docs` 0 errors (135 documents, 1819 links, 12 diagrams) and `npm test` 428/428 tool tests green. Remote verification: Foundation run 52525456709 at `48282f4` passed all five jobs on 2026-12-29 (confirmed with `gh run watch --exit-status`).
 - Authority Control Center OIDC federation one-click local re-qualification,
   2026-12-29 (local validation only; no production): after Control Center fix
   `02fbf38` (`safePortalRedirect` same-origin absolute redirection
