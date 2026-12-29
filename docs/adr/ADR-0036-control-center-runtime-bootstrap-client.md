@@ -253,4 +253,4 @@ gains `BootstrapRefreshPolicy`, `BootstrapRefreshObservability` and an inert
 still disabled by default with no caller and no activation; the limits above
 remain. Local clean verify on 2026-12-29 reports 601
 unit/architecture/contract tests and 8 packaged integration tests; remote
-verification is recorded after push.
+verification: commit `c7f94d8` was pushed to `origin main` on 2026-12-29 and Foundation run `52545604860` at `c7f94d8` passed all five jobs on 2026-12-29 (confirmed with `gh run watch --exit-status`; remote backend log reports 601 unit/architecture/contract tests and 8 packaged integration tests).

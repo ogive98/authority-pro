@@ -964,8 +964,7 @@ in some documents; the drift is recorded in the
   production launcher or ADR-0032 gate mapping; `pkcs12-dev` development/test
   only; production acceptance NOT MET; main database stays at V1; no schema,
   migration, manifest, dependency, container or deployment change. ADR-0036
-  and ADR-0038 (§16) record the slice; remote verification is recorded after
-  push.
+  and ADR-0038 (§16) record the slice; remote verification: commit `c7f94d8` was pushed to `origin main` on 2026-12-29 and Foundation run `52545604860` at `c7f94d8` passed all five jobs on 2026-12-29 (confirmed with `gh run watch --exit-status`; remote backend log reports 601 unit/architecture/contract tests and 8 packaged integration tests).
 - Control Center runtime bootstrap wiring W1, 2026-12-29 (owner instruction
   "go perimetre w1"; local validation only, no activation): runtime root
   `com.authoritypro.platform.runtime.infrastructure.bootstrap` adds

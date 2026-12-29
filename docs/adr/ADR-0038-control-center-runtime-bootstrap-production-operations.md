@@ -434,4 +434,4 @@ tests (`BootstrapRefreshPolicyTest` 5, `BootstrapRefreshObservabilityTest` 5,
 `RuntimeBootstrapConfigurationTest` cases, for 601
 unit/architecture/contract tests and 8 packaged integration tests in local
 clean verify on 2026-12-29, Spotless clean (401 Java files) and JaCoCo met
-(71.95% line / 68.21% branch). Remote verification is recorded after push.
+(71.95% line / 68.21% branch). Remote verification: commit `c7f94d8` was pushed to `origin main` on 2026-12-29 and Foundation run `52545604860` at `c7f94d8` passed all five jobs on 2026-12-29 (confirmed with `gh run watch --exit-status`; remote backend log reports 601 unit/architecture/contract tests and 8 packaged integration tests).
