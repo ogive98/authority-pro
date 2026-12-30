@@ -247,6 +247,7 @@ prepared (preparation only, not executed).
 - [Production hardening runbook — prepared, not deployed (P4)](19-LEVEL-D-EXECUTION/03-PRODUCTION-HARDENING-RUNBOOK.md)
 - [Level D exit evidence and release record — P5 bounded exit (not deployed)](19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md)
 - [OIDC staging qualification runbook and checklist — prepared, not executed](19-LEVEL-D-EXECUTION/05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md)
+- [Staging S0 owner decision dossier for hosted staging — prepared, not signed](19-LEVEL-D-EXECUTION/06-STAGING-S0-OWNER-DECISION-BRIEF.md)
 
 ## Templates and fixtures
 
