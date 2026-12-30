@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpRequest;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,6 +27,9 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -1145,5 +1150,86 @@ class RuntimeBootstrapClientTest {
                 () -> new RuntimeBootstrapClient.Config(
                         baseUrl, "i", keys.getPrivate(), cache, expected, Duration.ofSeconds(-1), null, null));
         assertThrows(NullPointerException.class, () -> new RuntimeBootstrapClient(null));
+    }
+
+    private static String requestBody(HttpRequest request) throws Exception {
+        HttpRequest.BodyPublisher publisher = request.bodyPublisher().orElse(null);
+        if (publisher == null || publisher.contentLength() == 0) return "";
+        ByteArrayOutputStream collected = new ByteArrayOutputStream();
+        CountDownLatch done = new CountDownLatch(1);
+        publisher.subscribe(new Flow.Subscriber<>() {
+            @Override
+            public void onSubscribe(Flow.Subscription subscription) {
+                subscription.request(Long.MAX_VALUE);
+            }
+
+            @Override
+            public void onNext(ByteBuffer buffer) {
+                byte[] chunk = new byte[buffer.remaining()];
+                buffer.get(chunk);
+                collected.writeBytes(chunk);
+            }
+
+            @Override
+            public void onError(Throwable failure) {
+                done.countDown();
+            }
+
+            @Override
+            public void onComplete() {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(1, TimeUnit.SECONDS));
+        return collected.toString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void clientSignedPostSignsMethodPathTimestampAndRawBody() throws Exception {
+        Fixture fixture = new Fixture(tempDir.resolve("cache.json"));
+        List<HttpRequest> seen = new ArrayList<>();
+        RuntimeBootstrapClient client = fixture.client(request -> {
+            seen.add(request);
+            return json(objectNode("replayed", "false"));
+        });
+        ObjectNode payload = MAPPER.createObjectNode();
+        payload.put("status", "SUCCEEDED");
+        String rawBody = payload.toString();
+        RuntimeBootstrapClient.SignedResponse response =
+                client.signedPost(ControlCenterProtocol.TELEMETRY_PATH, rawBody);
+        assertEquals(200, response.status());
+        assertEquals(1, seen.size());
+        HttpRequest request = seen.get(0);
+        assertEquals("POST", request.method());
+        assertEquals(
+                "https://control.example.test" + ControlCenterProtocol.TELEMETRY_PATH,
+                request.uri().toString());
+        assertEquals(
+                fixture.expected.installationId(),
+                request.headers().firstValue("X-Installation-Id").orElseThrow());
+        assertEquals(
+                Long.toString(NOW.toEpochMilli()),
+                request.headers().firstValue("X-Request-Timestamp").orElseThrow());
+        assertEquals(
+                "application/json", request.headers().firstValue("Content-Type").orElseThrow());
+        assertEquals(rawBody, requestBody(request));
+        String signature = request.headers().firstValue("X-Request-Signature").orElseThrow();
+        Signature verifier = Signature.getInstance("Ed25519");
+        verifier.initVerify(fixture.installationKeys.getPublic());
+        verifier.update(("POST\n" + ControlCenterProtocol.TELEMETRY_PATH + "\n" + NOW.toEpochMilli() + "\n"
+                        + ControlCenterCrypto.sha256Hex(rawBody))
+                .getBytes(StandardCharsets.UTF_8));
+        assertTrue(verifier.verify(Base64.getDecoder().decode(signature)));
+        RuntimeBootstrapClient.SignedResponse nullBody = client.signedPost(ControlCenterProtocol.TELEMETRY_PATH, null);
+        assertEquals(200, nullBody.status());
+        HttpRequest second = seen.get(1);
+        assertEquals("", requestBody(second));
+        Signature emptyVerifier = Signature.getInstance("Ed25519");
+        emptyVerifier.initVerify(fixture.installationKeys.getPublic());
+        emptyVerifier.update(("POST\n" + ControlCenterProtocol.TELEMETRY_PATH + "\n" + NOW.toEpochMilli() + "\n"
+                        + ControlCenterCrypto.sha256Hex(""))
+                .getBytes(StandardCharsets.UTF_8));
+        assertTrue(emptyVerifier.verify(Base64.getDecoder()
+                .decode(second.headers().firstValue("X-Request-Signature").orElseThrow())));
     }
 }

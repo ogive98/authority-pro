@@ -99,18 +99,32 @@ public final class RuntimeBootstrapClient {
     }
 
     public SignedResponse signedGet(String path) throws IOException, InterruptedException {
+        return signedRequest("GET", path, "");
+    }
+
+    /** Signed POST with the exact raw JSON body transmitted (L28 contract). */
+    public SignedResponse signedPost(String path, String rawBody) throws IOException, InterruptedException {
+        return signedRequest("POST", path, rawBody == null ? "" : rawBody);
+    }
+
+    private SignedResponse signedRequest(String method, String path, String rawBody)
+            throws IOException, InterruptedException {
         long timestampMs = config.clock().get().toEpochMilli();
         String signature =
-                ControlCenterCrypto.signInstallationRequest(config.privateKey(), "GET", path, timestampMs, "");
-        HttpRequest request = HttpRequest.newBuilder(uri(path))
+                ControlCenterCrypto.signInstallationRequest(config.privateKey(), method, path, timestampMs, rawBody);
+        HttpRequest.Builder builder = HttpRequest.newBuilder(uri(path))
                 .timeout(config.timeout())
                 .header("Accept", "application/json")
                 .header("X-Installation-Id", config.installationId())
                 .header("X-Request-Timestamp", Long.toString(timestampMs))
-                .header("X-Request-Signature", signature)
-                .GET()
-                .build();
-        TransportResponse response = config.transport().send(request);
+                .header("X-Request-Signature", signature);
+        if ("GET".equals(method)) {
+            builder.GET();
+        } else {
+            builder.header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofString(rawBody, StandardCharsets.UTF_8));
+        }
+        TransportResponse response = config.transport().send(builder.build());
         JsonNode parsed = parseJsonOrNull(response.body());
         return new SignedResponse(response.status(), parsed == null ? EMPTY_OBJECT : parsed);
     }

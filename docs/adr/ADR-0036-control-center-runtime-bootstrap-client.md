@@ -254,3 +254,13 @@ still disabled by default with no caller and no activation; the limits above
 remain. Local clean verify on 2026-12-29 reports 601
 unit/architecture/contract tests and 8 packaged integration tests; remote
 verification: commit `c7f94d8` was pushed to `origin main` on 2026-12-29 and Foundation run `52545604860` at `c7f94d8` passed all five jobs on 2026-12-29 (confirmed with `gh run watch --exit-status`; remote backend log reports 601 unit/architecture/contract tests and 8 packaged integration tests).
+
+**W3 command and telemetry library slice — 2026-12-30.** Continuing the L28
+CC-ADR-038 contract, the library adds signed POST
+(`RuntimeBootstrapClient.signedPost`), delivered-command verification and
+execution (`RuntimeCommandProcessor`), the atomic idempotency ledger
+(`CommandLedger`) and the closed telemetry snapshot/send path, as recorded in
+ADR-0038 §17. No Spring bean, scheduler, caller or activation is added; the
+limits above remain. Local clean verify on 2026-12-30 reports 628
+unit/architecture/contract tests and 8 packaged integration tests; remote
+verification is recorded after observation.

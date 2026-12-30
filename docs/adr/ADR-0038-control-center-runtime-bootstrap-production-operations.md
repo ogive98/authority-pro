@@ -14,9 +14,12 @@ bean disabled by default; W2 adds explicit `ACTIVE`/`RETIRED` trust-anchor
 enforcement for key history, pure refresh/backoff rules, a non-secret
 observability adapter (logs, bounded metrics, in-process alerts) and an inert
 single-flight `BootstrapRefreshScheduler` bean that is never started and has no
-caller. No OS keystore/TPM, enrollment, key rotation, audit writer,
-domain/TLS/clock operations or ADR-0032 gate mapping is implemented, and
-production acceptance is NOT MET. See §15 and §16.  
+caller; W3 adds the inert delivered-command verification/execution library,
+atomic idempotency ledger, closed telemetry snapshot/send and signed POST. No
+OS keystore/TPM, enrollment, key rotation, audit writer, domain/TLS/clock
+operations or ADR-0032 gate mapping is implemented, and production acceptance
+is NOT MET. See §15, §16 and §17.
+
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; design instruction of
@@ -293,7 +296,7 @@ not production evidence. The later Go/No-Go gate requires, at minimum:
    production workstation or production database as acceptance evidence.
 
 Until all items are evidenced, the capability remains IMPLEMENTED IN PART for
-the inert library and the W1/W2 wiring slices only; requests for activation,
+the inert library and the W1/W2/W3 slices only; requests for activation,
 feature flags, licence or entitlement enforcement and ADR-0032 gate mapping
 stay refused.
 
@@ -435,3 +438,53 @@ tests (`BootstrapRefreshPolicyTest` 5, `BootstrapRefreshObservabilityTest` 5,
 unit/architecture/contract tests and 8 packaged integration tests in local
 clean verify on 2026-12-29, Spotless clean (401 Java files) and JaCoCo met
 (71.95% line / 68.21% branch). Remote verification: commit `c7f94d8` was pushed to `origin main` on 2026-12-29 and Foundation run `52545604860` at `c7f94d8` passed all five jobs on 2026-12-29 (confirmed with `gh run watch --exit-status`; remote backend log reports 601 unit/architecture/contract tests and 8 packaged integration tests).
+
+## 17. W3 command and telemetry library slice — 2026-12-30
+
+Continuation of the L28 CC-ADR-038 contract on the authority-pro side without
+activation, Spring bean, scheduler, caller, feature flag, licence enforcement
+or ADR-0032 gate mapping:
+
+- Signed installation requests: `RuntimeBootstrapClient.signedPost(path, rawBody)`
+  reuses the L17/L28 request signature (`METHOD\npath\ntimestampMs\nsha256Hex(rawBody)`,
+  Ed25519 base64) and sends `Content-Type: application/json`; GET keeps its
+  existing signature path.
+- Command verification (`RuntimeCommandProcessor.verifyDeliveredCommand`):
+  envelope format (`COMMAND_FORMAT_INVALID`), `ACTIVE`/`RETIRED` trust anchor
+  (`COMMAND_KEY_UNKNOWN`), Ed25519 canonical payload
+  (`COMMAND_SIGNATURE_INVALID`), binding to the delivered command id, agent
+  id, target instance id, command type, schema version, non-blank idempotency
+  key and optional object parameters (`COMMAND_BINDING_MISMATCH`), allowlist
+  `HEALTH_CHECK`/`SYNC_NOW`/`COLLECT_TELEMETRY` (`COMMAND_UNKNOWN_TYPE`) and
+  expiry (`COMMAND_EXPIRED`; invalid date `COMMAND_FORMAT_INVALID`). Rejected
+  commands are skipped only — never executed, reported or ledgered.
+- Execution: `HEALTH_CHECK` evaluates the local cache and returns
+  `cache_present`/`usable`/`rights`/`key_protection`; `SYNC_NOW` validates
+  `scope` (`ALL`/`LICENSE`/`ENTITLEMENTS`), runs `refresh()` and reports
+  license/entitlement/usable facts; `COLLECT_TELEMETRY` sends the closed
+  telemetry snapshot inside the command result.
+- Ledger (`CommandLedger`): atomic `commands-ledger.json` v1 keyed by command
+  id with `idempotencyKey`, `executedAt`, bounded `result`, `reportedAt` and
+  outcome (`PENDING`, `REPORTED`, `REPLAYED`, `CC.COMMAND_EXPIRED`,
+  `CC.CONFLICT`, `RESULT_REJECTED`, `RESULT_NOT_REPORTED`); redeliveries are
+  skipped with `COMMAND_ALREADY_REPORTED`, idempotency mismatches with
+  `COMMAND_IDEMPOTENCY_MISMATCH`, unreported entries re-POST their stored
+  result without re-execution, HTTP 409 terminal codes mark the entry reported
+  while other failures stay retryable, and 403 purge codes purge the cache.
+- Telemetry (`collectTelemetry`, `sendTelemetry`): closed payload limited to
+  `appVersion` (64), `health` (`OK`/`DEGRADED`), `collectedAt`, `components`
+  (`runtime` `UP`/`DEGRADED`) and metrics `cache_present`/`rights_usable` —
+  no installation, instance, customer token, signature or key material; other
+  HTTP statuses report `HTTP_<status>` and network failures `NETWORK_ERROR`.
+
+Named limits: inert library only — no Spring bean, scheduler, poller, caller,
+activation, OS keystore/TPM, enrollment, key rotation, audit writer or
+ADR-0032 gate mapping; licence and entitlement facts remain informational;
+production acceptance stays NOT MET; ADR-0032 gates remain NOT IMPLEMENTED;
+main database stays at V1; no schema, migration, manifest, dependency,
+container or deployment change. Tests: 16 new backend tests
+(`RuntimeCommandProcessorTest` 15, `RuntimeBootstrapClientTest` extended to 40
+with signed POST), for 628 unit/architecture/contract tests and 8 packaged
+integration tests in local clean verify on 2026-12-30, Spotless clean (406
+Java files) and JaCoCo met (72.72% line / 69.08% branch). Remote verification
+is recorded after observation.
