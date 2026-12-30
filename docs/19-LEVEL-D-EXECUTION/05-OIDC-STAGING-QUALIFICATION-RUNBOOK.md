@@ -23,6 +23,11 @@ the owner selection "Implémenter S1 + S2 (Recommandé)", the S1 staging
 launcher/datasource path and the S2 OIDC client-secret file mechanism were
 implemented and locally tested without contacting any staging host, the main
 database or production; the runbook checklist itself remains unexecuted.
+Commit `ec3adce` was pushed to `origin main` on 2026-12-30 and Foundation run
+`52695091948` at `ec3adce` passed all five jobs on 2026-12-30 (confirmed with
+`gh run watch --exit-status`); this remote run validates the committed local
+S1/S2 snapshot only and neither executes this runbook nor qualifies any staging
+gate.
 
 **Execution status:** NOT EXECUTED — S1 and S2 are implemented locally on
 2026-12-30, but no gate is qualified for staging execution: live on-staging

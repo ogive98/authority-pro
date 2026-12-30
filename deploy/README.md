@@ -20,6 +20,12 @@ and the OIDC client secret can be delivered via
 templates here are unchanged, no staging execution occurred,
 `AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID`, and
 hardening gates G1–G8 remain NOT MET/DEFERRED under ADR-0015 option B.
+Remote CI evidence for this local precursor: commit `ec3adce` was pushed to
+`origin main` on 2026-12-30 and Foundation run `52695091948` at `ec3adce`
+passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`;
+backend log reports 610 unit, architecture and contract tests and 8 packaged
+integration tests); this remote run does not deploy, execute staging or change
+any gate.
 
 ## File map
 

@@ -441,5 +441,13 @@ no staging database migration/bootstrap mode exists, so the staging database
 must already be migrated and configured by a separate approved procedure;
 hardening gate G2 remains NOT MET and ADR-0015 option B keeps the main
 database `authority_pro` at V1; no production activation, key-rotation drill,
-OIDC audit writer, metric or log is added; no commit or remote CI run exists
-for this worktree at the time of this record.
+OIDC audit writer, metric or log is added. Remote CI evidence: commit `ec3adce`
+was pushed to `origin main` on 2026-12-30 and Foundation run `52695091948` at
+`ec3adce` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 610 unit,
+architecture and contract tests and 8 packaged integration tests with BUILD
+SUCCESS and coverage checks met, remote frontend 174 tests across 23 files,
+remote documentation 0 errors with 135 documents, 1819 links, 12 diagrams and
+428/428 tool tests, remote migrations V1–V14 with OutboxQualification 16/16,
+WorkflowQualification 12/12 and PITR_VALIDATION_OK, and security passed); this
+remote run qualifies the committed local S1/S2 snapshot only and does not
+execute staging or change the limits above.
