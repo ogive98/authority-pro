@@ -234,6 +234,70 @@ class SkeletonSettingsTest {
     }
 
     @Test
+    void acceptsStagingBootstrapModesOnlyWithFixedLoopbackCoordinatesAndNoSelection() {
+        for (String mode : new String[] {"migrate-staging-local", "verify-staging-local"}) {
+            Map<String, String> environment = Map.of(
+                    "AUTHORITY_PRO_MODE",
+                    mode,
+                    "AUTHORITY_PRO_DB_HOST",
+                    LocalDatabase.STAGING_HOST,
+                    "AUTHORITY_PRO_DB_PORT",
+                    "5434");
+            assertThat(SkeletonSettings.from(environment, new Properties(), new String[0])
+                            .mode()
+                            .name()
+                            .toLowerCase()
+                            .replace('_', '-'))
+                    .isEqualTo(mode);
+            Map<String, String> selected = new HashMap<>(environment);
+            selected.put("AUTHORITY_PRO_DATABASE", LocalDatabase.STAGING_DATABASE);
+            assertThatThrownBy(() -> SkeletonSettings.from(selected, new Properties(), new String[0]))
+                    .hasMessage("DATABASE_SELECTION_INVALID");
+            Map<String, String> selectedMain = new HashMap<>(environment);
+            selectedMain.put("AUTHORITY_PRO_DATABASE", "authority_pro");
+            assertThatThrownBy(() -> SkeletonSettings.from(selectedMain, new Properties(), new String[0]))
+                    .hasMessage("DATABASE_SELECTION_INVALID");
+            for (String host : new String[] {null, "", "localhost", "10.0.0.1", "::1"}) {
+                Map<String, String> invalidHost = new HashMap<>(environment);
+                if (host == null) invalidHost.remove("AUTHORITY_PRO_DB_HOST");
+                else invalidHost.put("AUTHORITY_PRO_DB_HOST", host);
+                assertThatThrownBy(() -> SkeletonSettings.from(invalidHost, new Properties(), new String[0]))
+                        .hasMessage("STAGING_DATABASE_INVALID");
+            }
+            for (String port : new String[] {null, "", "0", "65536", "05434", "-1", "abc"}) {
+                Map<String, String> invalidPort = new HashMap<>(environment);
+                if (port == null) invalidPort.remove("AUTHORITY_PRO_DB_PORT");
+                else invalidPort.put("AUTHORITY_PRO_DB_PORT", port);
+                assertThatThrownBy(() -> SkeletonSettings.from(invalidPort, new Properties(), new String[0]))
+                        .hasMessage("STAGING_DATABASE_INVALID");
+            }
+            for (String key : new String[] {
+                "AUTHORITY_PRO_RUNTIME_PASSWORD_FILE",
+                "AUTHORITY_PRO_PUBLIC_URL",
+                "AUTHORITY_PRO_TRUSTED_PROXIES",
+                "AUTHORITY_PRO_WORKER_ID",
+                "AUTHORITY_PRO_OIDC_ISSUER",
+                "AUTHORITY_PRO_BOOTSTRAP_BASE_URL"
+            }) {
+                Map<String, String> override = new HashMap<>(environment);
+                override.put(key, "private-input");
+                assertThatThrownBy(() -> SkeletonSettings.from(override, new Properties(), new String[0]))
+                        .hasMessage("ENVIRONMENT_OVERRIDE_FORBIDDEN")
+                        .message()
+                        .doesNotContain("private-input");
+            }
+            for (String key : new String[] {OidcSettings.CLIENT_SECRET_ENV, BootstrapSettings.KEYSTORE_PASSWORD_ENV}) {
+                Map<String, String> secret = new HashMap<>(environment);
+                secret.put(key, "private-input");
+                assertThatThrownBy(() -> SkeletonSettings.from(secret, new Properties(), new String[0]))
+                        .hasMessage("SECRET_ENVIRONMENT_FORBIDDEN")
+                        .message()
+                        .doesNotContain("private-input");
+            }
+        }
+    }
+
+    @Test
     void acceptsStagingModeAndKeepsProductionModeRefused() {
         assertThat(SkeletonSettings.from(stagingEnvironment(), new Properties(), new String[0])
                         .mode())

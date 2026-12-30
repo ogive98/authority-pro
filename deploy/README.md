@@ -71,8 +71,13 @@ any gate.
   staging launcher already follows this credential-file contract for the
   runtime database password and OIDC client secret and refuses environment
   secrets in staging mode; it is locally tested only and remains unqualified on
-  staging. Local development modes keep their existing bounded-stdin secret
-  path and main-database guard.
+  staging. On 2026-12-30 the local-only staging bootstrap tool
+  (`npm run staging:bootstrap` / `npm run staging:verify`) was executed on the
+  fixed local `authority_pro_staging` database only (V1–V14,
+  runtime-verified); it targets only the `postgres` catalog and
+  `authority_pro_staging`, never `authority_pro`, and does not provide a
+  hosted staging procedure. Local development modes keep their existing
+  bounded-stdin secret path and main-database guard.
 
 ## Deployment gates
 

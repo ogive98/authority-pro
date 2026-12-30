@@ -214,6 +214,44 @@ public final class LocalDatabase {
         return migrate(selection, password);
     }
 
+    /** Runs Flyway and the runtime-profile schema checks against the fixed local staging database only. */
+    public static int migrateStaging(int port, String password) {
+        if (port < 1 || port > 65535) throw refused();
+        try (HikariDataSource source = stagingMigrationDataSource(port, password)) {
+            Flyway migration = flyway(source);
+            migration.validate();
+            int count = migration.migrate().migrationsExecuted;
+            verifySchema(source, Profile.IDENTITY);
+            return count;
+        } catch (RuntimeException exception) {
+            throw refused();
+        }
+    }
+
+    /** Verifies the fixed local staging database with the least-privilege runtime role. */
+    public static void verifyStaging(int port, String password) {
+        if (port < 1 || port > 65535) throw refused();
+        HikariDataSource source = pool(STAGING_DATABASE, password, RUNTIME, false, STAGING_HOST, port, "staging");
+        try {
+            verifyRuntime(source, STAGING_DATABASE);
+        } catch (RuntimeException exception) {
+            throw refused();
+        } finally {
+            source.close();
+        }
+    }
+
+    private static HikariDataSource stagingMigrationDataSource(int port, String password) {
+        HikariDataSource source = pool(STAGING_DATABASE, password, MIGRATOR, true, STAGING_HOST, port, "staging");
+        try {
+            verifyMigration(source);
+            return source;
+        } catch (RuntimeException exception) {
+            source.close();
+            throw refused();
+        }
+    }
+
     public static int migrateAuditTest(String password) {
         return migrate(AUDIT_TEST_DATABASE, password);
     }

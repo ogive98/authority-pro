@@ -207,6 +207,44 @@ class PackagedSkeletonIT {
         Map<String, String> stagingKeyInLocalMode = new HashMap<>(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"));
         stagingKeyInLocalMode.put("AUTHORITY_PRO_PUBLIC_URL", "private-input");
         assertRefused(stagingKeyInLocalMode, List.of(), List.of(), "ENVIRONMENT_OVERRIDE_FORBIDDEN");
+        Map<String, String> stagingBootstrap = new HashMap<>(Map.of(
+                "AUTHORITY_PRO_MODE",
+                "migrate-staging-local",
+                "AUTHORITY_PRO_DB_HOST",
+                LocalDatabase.STAGING_HOST,
+                "AUTHORITY_PRO_DB_PORT",
+                "5434"));
+        assertRefused(
+                Map.of("AUTHORITY_PRO_MODE", "migrate-staging-local"),
+                List.of(),
+                List.of(),
+                "STAGING_DATABASE_INVALID");
+        Map<String, String> stagingBootstrapSelection = new HashMap<>(stagingBootstrap);
+        stagingBootstrapSelection.put("AUTHORITY_PRO_DATABASE", "authority_pro");
+        assertRefused(stagingBootstrapSelection, List.of(), List.of(), "DATABASE_SELECTION_INVALID");
+        Map<String, String> stagingBootstrapSecret = new HashMap<>(stagingBootstrap);
+        stagingBootstrapSecret.put("AUTHORITY_PRO_OIDC_CLIENT_SECRET", "private-input");
+        assertRefused(stagingBootstrapSecret, List.of(), List.of(), "SECRET_ENVIRONMENT_FORBIDDEN");
+        Map<String, String> stagingBootstrapOverride = new HashMap<>(stagingBootstrap);
+        stagingBootstrapOverride.put("AUTHORITY_PRO_PUBLIC_URL", "private-input");
+        assertRefused(stagingBootstrapOverride, List.of(), List.of(), "ENVIRONMENT_OVERRIDE_FORBIDDEN");
+        Map<String, String> stagingVerify = new HashMap<>(stagingBootstrap);
+        stagingVerify.put("AUTHORITY_PRO_MODE", "verify-staging-local");
+        stagingVerify.put("AUTHORITY_PRO_DB_HOST", "10.0.0.1");
+        assertRefused(stagingVerify, List.of(), List.of(), "STAGING_DATABASE_INVALID");
+        assertRefused(
+                Map.of(
+                        "AUTHORITY_PRO_MODE",
+                        "migrate-staging-local",
+                        "AUTHORITY_PRO_DB_HOST",
+                        LocalDatabase.STAGING_HOST,
+                        "AUTHORITY_PRO_DB_PORT",
+                        "5434",
+                        "PGPASSWORD",
+                        "private-input"),
+                List.of(),
+                List.of(),
+                "ENVIRONMENT_OVERRIDE_FORBIDDEN");
     }
 
     @Test
@@ -278,6 +316,36 @@ class PackagedSkeletonIT {
                         assertThat(run.process().waitFor(15, TimeUnit.SECONDS)).isTrue();
                         assertThat(run.process().exitValue()).isEqualTo(2);
                         assertThat(Files.readString(run.log()).strip()).isEqualTo("DATABASE_STARTUP_REFUSED");
+                        assertThat(socket.isClosed()).isFalse();
+                    } finally {
+                        stop(run.process());
+                    }
+                }
+            }
+            for (String mode : List.of("migrate-staging-local", "verify-staging-local")) {
+                for (String input : List.of("", "\n", "x".repeat(257) + "\n", "private-input\nextra\n")) {
+                    var run = start(
+                            Map.of(
+                                    "AUTHORITY_PRO_MODE",
+                                    mode,
+                                    "AUTHORITY_PRO_DB_HOST",
+                                    LocalDatabase.STAGING_HOST,
+                                    "AUTHORITY_PRO_DB_PORT",
+                                    "5434"),
+                            List.of(),
+                            List.of(),
+                            false);
+                    try {
+                        try (var stdin = run.process().getOutputStream()) {
+                            stdin.write(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                        assertThat(run.process().waitFor(15, TimeUnit.SECONDS)).isTrue();
+                        assertThat(run.process().exitValue()).isEqualTo(2);
+                        assertThat(Files.readString(run.log()).strip())
+                                .isEqualTo(
+                                        mode.equals("verify-staging-local")
+                                                ? "STAGING_STARTUP_REFUSED"
+                                                : "DATABASE_STARTUP_REFUSED");
                         assertThat(socket.isClosed()).isFalse();
                     } finally {
                         stop(run.process());

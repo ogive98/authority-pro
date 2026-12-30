@@ -21,6 +21,16 @@ public final class LocalDatabaseBootstrap implements DatabaseBootstrap {
     }
 
     @Override
+    public int migrateStaging(int port, InputStream input) {
+        return LocalDatabase.migrateStaging(port, LocalDatabase.readPassword(input));
+    }
+
+    @Override
+    public void verifyStaging(int port, InputStream input) {
+        LocalDatabase.verifyStaging(port, LocalDatabase.readPassword(input));
+    }
+
+    @Override
     public String[] provisionerSecrets(InputStream input) {
         return LocalDatabase.readSecrets(input, 3);
     }

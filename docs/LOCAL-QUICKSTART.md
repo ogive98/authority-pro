@@ -81,6 +81,30 @@ Pro account; OIDC never auto-provisions accounts. See
 [ADR-0037](adr/ADR-0037-identity-oidc-federation.md) and the
 [identity contract](04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md#1017-oidc-federation-evidence--2026-12-25).
 
+## Local staging database bootstrap (local only)
+
+The staging launcher contract uses the fixed local database
+`authority_pro_staging` on loopback `127.0.0.1:5434`. After
+`npm run check:backend` (which builds the packaged JAR and its receipt) and with
+the local `authority-pro-postgres` container running, run:
+
+```bash
+npm run staging:bootstrap
+npm run staging:verify
+```
+
+`staging:bootstrap` creates the fixed database when absent, applies the local
+owner/marker/PUBLIC/connection-limit/schema hardening, runs the packaged
+`migrate-staging-local` mode (Flyway V1–V14 and IDENTITY schema verification)
+and then runs `verify-staging-local` with the least-privilege runtime role. Both
+commands accept only the `postgres` catalog and `authority_pro_staging`
+connections, never open `authority_pro`, use local DPAPI-verified credentials
+through stdin without echo and withhold raw Docker output. This tool is local
+database tooling only: it does not qualify a hosted staging environment, and
+staging execution, gates S0–S5 and hardening gate G2 remain NOT MET. See
+`docs/19-LEVEL-D-EXECUTION/05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md` and
+`docs/15-FOUNDATION-9.5/CURRENT-STATE.md`.
+
 ## Stop
 
 Press `Ctrl+C` once. `dev:up` sends each child a termination request, waits up to

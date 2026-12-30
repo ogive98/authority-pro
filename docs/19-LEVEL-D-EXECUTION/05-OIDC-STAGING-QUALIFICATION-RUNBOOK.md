@@ -27,11 +27,17 @@ Commit `ec3adce` was pushed to `origin main` on 2026-12-30 and Foundation run
 `52695091948` at `ec3adce` passed all five jobs on 2026-12-30 (confirmed with
 `gh run watch --exit-status`); this remote run validates the committed local
 S1/S2 snapshot only and neither executes this runbook nor qualifies any staging
-gate.
+gate. Later on 2026-12-30 the local-only dedicated staging bootstrap
+(`npm run staging:bootstrap` and `npm run staging:verify`, fixed local
+`authority_pro_staging` on loopback `127.0.0.1:5434`) was executed locally
+with V1–V14 and runtime verification; it never opened `authority_pro` and did
+not provision or contact a hosted staging environment.
 
 **Execution status:** NOT EXECUTED — S1 and S2 are implemented locally on
-2026-12-30, but no gate is qualified for staging execution: live on-staging
-qualification of S1/S2 and gates S0/S3/S4/S5 remain NOT MET. A future execution
+2026-12-30, and the local-only fixed `authority_pro_staging` bootstrap was
+executed and verified locally the same day, but no gate is qualified for
+staging execution: live on-staging qualification of S1/S2 and gates S0/S3/S4/S5
+remain NOT MET. A future execution
 needs a separate explicit owner go, a dedicated staging environment that is not
 production, and resolution of the gaps in §3. This document must not be cited
 as evidence that staging, HTTPS/HSTS, Secure cookies, a real Control Center
@@ -107,7 +113,7 @@ a dated owner decision. Preparing this document satisfies none of them.
 | Gate | Requirement | State on 2026-12-30 |
 |---|---|---|
 | S0 — Staging authorization | Separate explicit owner go naming the dedicated staging hosts, domains, DNS/TLS, staging databases, synthetic data, secret handling and staging-only key-rotation drill; explicitly not production and not the production host | NOT MET — preparation only |
-| S1 — Authority Pro staging runtime path | A separately authorized increment implements and qualifies a staging-capable production-profile launcher/datasource path under the credential-file contract, without contacting the main database; production activation remains unlaunchable through the packaged launcher (`AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`), and ADR-0015 option B still blocks activation | NOT MET for staging execution — local implementation and tests 2026-12-30 (`AUTHORITY_PRO_MODE=staging`, loopback host and explicit port, absolute DB runtime credential file, fixed `authority_pro_staging`, pre-Spring runtime verification, locked production Spring profile); no staging host contact or live qualification, no staging DB migration/bootstrap procedure; hardening gate G2 NOT MET; option B in force |
+| S1 — Authority Pro staging runtime path | A separately authorized increment implements and qualifies a staging-capable production-profile launcher/datasource path under the credential-file contract, without contacting the main database; production activation remains unlaunchable through the packaged launcher (`AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`), and ADR-0015 option B still blocks activation | NOT MET for staging execution — local implementation and tests 2026-12-30 (`AUTHORITY_PRO_MODE=staging`, loopback host and explicit port, absolute DB runtime credential file, fixed `authority_pro_staging`, pre-Spring runtime verification, locked production Spring profile), plus local-only staging bootstrap (`migrate-staging-local`/`verify-staging-local` via `npm run staging:bootstrap`/`staging:verify`) executed locally with V1–V14 and runtime verification; no hosted staging host contact or live qualification, no hosted staging DB migration/bootstrap procedure; hardening gate G2 NOT MET; option B in force |
 | S2 — OIDC client-secret delivery under the secret contract | Authority Pro must accept the OIDC client secret from a credential file under the P4 secret contract, with exactly one secret source, no secret material in environment variables in staging, and no echoed value or path | NOT MET for staging execution — local implementation and tests 2026-12-30 (`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`, absolute regular non-symlink bounded UTF-8 file contract, exactly one of `CLIENT_SECRET`/`CLIENT_SECRET_FILE`, `SECRET_ENVIRONMENT_FORBIDDEN` for environment secrets in staging, `OIDC_CONFIGURATION_INVALID` without echo); no staging secret delivered or qualified |
 | S3 — Dedicated staging topology | Two dedicated staging public origins (Control Center and Authority Pro) with DNS, trusted browser-valid TLS certificates, NTP-synchronized clocks, reverse proxies forwarding only `/control/` or `/api/` to loopback backends, and no production host or data | NOT MET — no host, certificate or DNS exists |
 | S4 — Control Center staging production safety | Staging Control Center starts with `CC_ENV=production`, `CC_COOKIE_SECURE=true`, native forwarded headers, non-default database credentials with non-superuser app role owning no tables and no audit mutation grants, opaque secret references, distinct keys, an active `pro` edition, a staging `ADMIN` with TOTP and synthetic portal accounts; `ProductionSafety` accepts the configuration | NOT MET — no staging Control Center or secret exists |
@@ -202,9 +208,18 @@ Production HTTP profile coordinates (prepared templates under
   schema; failures refuse with `STAGING_STARTUP_REFUSED` without echoing paths
   or secrets. Spring then runs the locked `production` profile properties
   (`__Host-authority_pro_session`, Secure cookies, HSTS, forwarded headers,
-  trusted proxies) on loopback port 8080. No staging database migration or
-  bootstrap mode is implemented: the staging database must already be migrated
-  and configured by a separate approved procedure. `AUTHORITY_PRO_MODE=production`
+  trusted proxies) on loopback port 8080. Local-only staging bootstrap modes
+  `migrate-staging-local` and `verify-staging-local` (added and executed
+  locally on 2026-12-30 through `npm run staging:bootstrap` /
+  `npm run staging:verify`) target only the fixed local
+  `authority_pro_staging` database on `127.0.0.1:5434`: the tool restricts
+  psql to the `postgres` catalog and `authority_pro_staging` (never
+  `authority_pro`), sends local DPAPI-verified credentials via stdin without
+  echo, hardens the database, runs packaged Flyway V1–V14 with the migrator
+  role and verifies with the least-privilege runtime role. This local tool is
+  not a hosted staging procedure: a real staging database must still be
+  provisioned, migrated and verified on the approved staging host by a
+  separate owner-gated procedure and secret store. `AUTHORITY_PRO_MODE=production`
   still fails closed with `MODE_INVALID`, and local modes are not staging
   runtimes; ADR-0015 option B still blocks activation.
 

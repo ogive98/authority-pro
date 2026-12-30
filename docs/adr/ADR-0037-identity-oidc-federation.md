@@ -9,19 +9,24 @@ existing Authority Pro accounts.
 Authorization Code + PKCE S256, EdDSA JWT/JWKS verification, V14
 `identity.oidc_identities`, account resolution/linking, session start and
 best-effort logout revocation, plus the login-page federation entry and error
-reporting. Local full clean verify passes with 610 unit/architecture/contract
-tests and 8 packaged integration tests (2026-12-30, after the local S1 staging
-launcher and S2 OIDC client-secret file increments; 557 at the OIDC lot);
-frontend passes 174 tests across 23 files. A live local exchange against a
+reporting. Local full clean verify passes with 612 unit/architecture/contract
+tests and 8 packaged integration tests (2026-12-30, after the local staging
+bootstrap, S1 staging launcher and S2 OIDC client-secret file increments; 610
+before the bootstrap increment; 557 at the OIDC lot); frontend passes 174 tests
+across 23 files. A live local exchange against a
 locally built Control Center on disposable databases passed 25/25 browser
 checks on 2026-12-26 (loopback HTTP only); after Control Center fix `02fbf38`,
 a one-click local re-qualification passed 29/29 browser checks on 2026-12-29
 (loopback HTTP only), superseding the two-click workaround; remote CI run
 `52504436604` at `62a989f` passed all five jobs on 2026-12-29. On 2026-12-30
 the OIDC client secret may be delivered through
-`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` and a fail-closed
-`AUTHORITY_PRO_MODE=staging` launcher/datasource path exists locally, both
-tested locally only; staging execution and readiness gates S0–S5 remain NOT
+`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`, a fail-closed
+`AUTHORITY_PRO_MODE=staging` launcher/datasource path exists locally and the
+local-only dedicated staging bootstrap (`migrate-staging-local` /
+`verify-staging-local` via `npm run staging:bootstrap` /
+`npm run staging:verify`) was executed locally on fixed
+`authority_pro_staging` (V1–V14, runtime verified, never `authority_pro`);
+all are local only and staging execution and readiness gates S0–S5 remain NOT
 MET. No production, signing-key rotation or HTTPS/HSTS qualification is
 claimed.  
 **Proposal date:** 2026-12-25.  
@@ -134,7 +139,12 @@ Implement the following backend components inside the `identity` root:
   overrides, fixes the database to `authority_pro_staging`, prevalidates OIDC
   settings and verifies the runtime datasource before starting Spring with
   locked production profile properties. `AUTHORITY_PRO_MODE=production` still
-  fails closed with `MODE_INVALID`; no staging migration/bootstrap path exists.
+  fails closed with `MODE_INVALID`; at the S1/S2 snapshot no staging
+  migration/bootstrap path existed. Later on 2026-12-30, local-only
+  `migrate-staging-local` / `verify-staging-local` modes and
+  `tools/staging-bootstrap.mjs` were added and executed locally against the
+  fixed `authority_pro_staging` database only; a hosted staging database
+  still requires a separate approved procedure.
 - `OidcLoginService` creates a 5-minute single-use pending transaction with a
   high-entropy state, nonce and PKCE verifier, computes the S256 challenge,
   sanitizes `returnUrl` to `/app` or `/app/...` (default `/app/tenants`),
@@ -251,12 +261,19 @@ Existing tests are extended for the three contract operations, the new
 environment allowlist and logout revocation. Local full backend clean verify
 on 2026-12-25 passes with 557 unit/architecture/contract tests plus 8 packaged
 integration tests, Spotless formatting and JaCoCo thresholds. On 2026-12-30,
-nine further tests cover the client-secret file contract and staging settings
+nine tests cover the client-secret file contract and staging settings
 (`OidcSettingsTest` +3, `LocalDatabaseInputTest` +3, `SkeletonSettingsTest`
 +3), and `PackagedSkeletonIT` adds packaged staging and secret-file refusal
-assertions; local clean verify reports 610 unit/architecture/contract tests and
+assertions. Later on 2026-12-30, two further tests cover the local-only staging
+bootstrap (`LocalDatabaseInputTest` +1, `SkeletonSettingsTest` +1) with
+extended packaged `migrate-staging-local`/`verify-staging-local` refusal
+assertions; local clean verify reports 612 unit/architecture/contract tests and
 8 packaged integration tests, Spotless clean (403 Java files) and JaCoCo
-72.01% line / 68.49% branch. Frontend `session.service` and login specs cover
+71.89% line / 68.60% branch (610 and 72.01% / 68.49% at the S1/S2 snapshot).
+The local staging bootstrap run against fixed `authority_pro_staging`
+reported `STAGING_BOOTSTRAP_OK target=authority_pro_staging created=false
+migrations=14 history=14` and `STAGING_VERIFY_OK target=authority_pro_staging
+history=14`; main `authority_pro` was not opened. Frontend `session.service` and login specs cover
 availability, redirect sanitization, error mapping and localized strings; the
 frontend passes 174 tests across 23 files with coverage 93.28% statements,
 86.26% branches, 98.77% functions and 93.85% lines.
@@ -387,8 +404,11 @@ ADR-0015. Rollout requires a registered confidential client in the Control
 Center, the eight allowlisted environment keys with exactly one secret source
 (`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` in staging) and a restart; without
 them federation stays disabled and local password login is unchanged. The
-local `AUTHORITY_PRO_MODE=staging` launcher is unqualified on staging;
-production rollout remains blocked by ADR-0015 and hardening gates G1–G8. Reversal removes the
+local `AUTHORITY_PRO_MODE=staging` launcher is unqualified on staging; the
+local-only staging bootstrap was executed only against the fixed local
+`authority_pro_staging` database, and hosted staging migration remains
+unqualified. Production rollout remains blocked by ADR-0015 and hardening
+gates G1–G8. Reversal removes the
 routes, controller/configuration, client package and V14 table in a separately
 approved migration; existing local accounts and sessions are unaffected
 because linking never changes credentials or permissions.
@@ -437,8 +457,10 @@ clean (403 Java files), JaCoCo 72.01% line / 68.49% branch; no staging host,
 DNS, TLS certificate, database, secret, container or production system was
 contacted. Named limits: staging execution is NOT EXECUTED; on-staging
 qualification of S1/S2 and readiness gates S0, S3, S4 and S5 remain NOT MET;
-no staging database migration/bootstrap mode exists, so the staging database
-must already be migrated and configured by a separate approved procedure;
+no staging database migration/bootstrap mode existed at that S1/S2 snapshot
+(local-only bootstrap added later the same day, below), so a hosted staging
+database must still be migrated and configured by a separate approved
+procedure;
 hardening gate G2 remains NOT MET and ADR-0015 option B keeps the main
 database `authority_pro` at V1; no production activation, key-rotation drill,
 OIDC audit writer, metric or log is added. Remote CI evidence: commit `ec3adce`
@@ -451,3 +473,36 @@ remote documentation 0 errors with 135 documents, 1819 links, 12 diagrams and
 WorkflowQualification 12/12 and PITR_VALIDATION_OK, and security passed); this
 remote run qualifies the committed local S1/S2 snapshot only and does not
 execute staging or change the limits above.
+
+**Local-only dedicated staging bootstrap — 2026-12-30 local execution only.**
+Under the owner instruction "go pour le bootstrap staging dédié local, sans
+toucher à authority_pro ni à la prod mais comment", the packaged launcher adds
+fail-closed `migrate-staging-local` and `verify-staging-local` modes over the
+fixed loopback coordinates and fixed `authority_pro_staging` database, and
+`tools/staging-bootstrap.mjs` adds `npm run staging:bootstrap` /
+`npm run staging:verify`. The tool verifies the packaged JAR/receipt SHA-256,
+uses local DPAPI-verified credentials, restricts psql to the `postgres` catalog
+and `authority_pro_staging` (never `authority_pro`), sends passwords through
+stdin without echo and withholds raw Docker output. It creates/hardens the
+fixed database (owner `authority_pro_owner`, recognized marker, PUBLIC revoked,
+CONNECT restricted to migrator/runtime, connection limit 8, schema grants and
+default privileges), runs packaged Flyway V1–V14 with the migrator role and
+verifies the IDENTITY schema profile, then verifies with the least-privilege
+runtime role. Local execution: `STAGING_BOOTSTRAP_OK
+target=authority_pro_staging created=false migrations=14 history=14` and
+`STAGING_VERIFY_OK target=authority_pro_staging history=14`, artifact SHA-256
+`950ae1c7623aed5e7de02715144cfb4e60a9f0bad53a4a09dc4b71486bfedf53`, ignored
+evidence `tmp/staging-bootstrap/prepare-1798615323753.json` and
+`verify-1798615353282.json`. Tests: seven new tool tests, two new backend tests
+and extended packaged refusal assertions; local clean verify 612
+unit/architecture/contract tests and 8 packaged integration tests, Spotless
+clean (403 Java files), JaCoCo 71.89% line / 68.60% branch; root `npm test`
+435/435 and documentation validation 0 errors (135 documents, 1819 links, 12
+diagrams). Named limits: local database only; no hosted staging host, DNS, TLS,
+secret, staging database or production system was contacted; main
+`authority_pro` was not opened or migrated and stays at V1; staging execution
+is NOT EXECUTED; on-staging S1/S2 qualification and readiness gates S0, S3, S4
+and S5 remain NOT MET; `AUTHORITY_PRO_MODE=production` still fails closed with
+`MODE_INVALID`, hardening gate G2 remains NOT MET and ADR-0015 option B stays
+in force. Commit, push and remote CI evidence are recorded separately once
+qualified.

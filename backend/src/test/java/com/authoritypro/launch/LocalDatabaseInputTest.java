@@ -198,10 +198,35 @@ class LocalDatabaseInputTest {
     }
 
     @Test
+    void stagingBootstrapRefusesUnsafeCoordinatesAndSecretsBeforeConnecting() {
+        for (int port : new int[] {-1, 0, 65536, Integer.MAX_VALUE}) {
+            assertThatThrownBy(() -> LocalDatabase.migrateStaging(port, "private-input"))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+            assertThatThrownBy(() -> LocalDatabase.verifyStaging(port, "private-input"))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+        }
+        for (String password : new String[] {"", null, "x".repeat(257), "private-input\n", "private-input\r", "\0"}) {
+            assertThatThrownBy(() -> LocalDatabase.migrateStaging(5434, password))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+            assertThatThrownBy(() -> LocalDatabase.verifyStaging(5434, password))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+        }
+    }
+
+    @Test
     void migrationCannotBeStartedAsASpringApplication() {
-        assertThatThrownBy(() ->
-                        AuthorityProApplication.application(new SkeletonSettings(SkeletonSettings.Mode.MIGRATE_LOCAL)))
-                .hasMessage("MIGRATION_CONTEXT_FORBIDDEN");
+        for (SkeletonSettings.Mode mode : new SkeletonSettings.Mode[] {
+            SkeletonSettings.Mode.MIGRATE_LOCAL,
+            SkeletonSettings.Mode.MIGRATE_STAGING_LOCAL,
+            SkeletonSettings.Mode.VERIFY_STAGING_LOCAL
+        }) {
+            assertThatThrownBy(() -> AuthorityProApplication.application(new SkeletonSettings(mode)))
+                    .hasMessage("MIGRATION_CONTEXT_FORBIDDEN");
+        }
     }
 
     private static InputStream input(String value) {

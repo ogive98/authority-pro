@@ -33,6 +33,10 @@ public class AuthorityProApplication {
 
         int migrate(InputStream input);
 
+        int migrateStaging(int port, InputStream input);
+
+        void verifyStaging(int port, InputStream input);
+
         String[] provisionerSecrets(InputStream input);
 
         String[] lifecycleSecrets(InputStream input);
@@ -144,6 +148,8 @@ public class AuthorityProApplication {
             SKELETON_LOCAL,
             DATA_LOCAL,
             MIGRATE_LOCAL,
+            MIGRATE_STAGING_LOCAL,
+            VERIFY_STAGING_LOCAL,
             PROVISION_LOCAL,
             DISABLE_LOCAL,
             ENABLE_LOCAL,
@@ -204,6 +210,8 @@ public class AuthorityProApplication {
                         case "skeleton-local" -> Mode.SKELETON_LOCAL;
                         case "data-local" -> Mode.DATA_LOCAL;
                         case "migrate-local" -> Mode.MIGRATE_LOCAL;
+                        case "migrate-staging-local" -> Mode.MIGRATE_STAGING_LOCAL;
+                        case "verify-staging-local" -> Mode.VERIFY_STAGING_LOCAL;
                         case "provision-local" -> Mode.PROVISION_LOCAL;
                         case "disable-local" -> Mode.DISABLE_LOCAL;
                         case "enable-local" -> Mode.ENABLE_LOCAL;
@@ -214,6 +222,10 @@ public class AuthorityProApplication {
                     };
             if (parsed == Mode.STAGING) {
                 StagingConfiguration.from(environment);
+                return new SkeletonSettings(parsed);
+            }
+            if (parsed == Mode.MIGRATE_STAGING_LOCAL || parsed == Mode.VERIFY_STAGING_LOCAL) {
+                stagingLocalPort(environment);
                 return new SkeletonSettings(parsed);
             }
             if (STAGING_PROPERTY_KEYS.stream().anyMatch(key -> present(environment, key))) {
@@ -246,6 +258,12 @@ public class AuthorityProApplication {
             if (settings.mode() == SkeletonSettings.Mode.MIGRATE_LOCAL) {
                 int count = databaseBootstrap().migrate(System.in);
                 System.out.println("MIGRATION_OK count=" + count);
+            } else if (settings.mode() == SkeletonSettings.Mode.MIGRATE_STAGING_LOCAL) {
+                int count = databaseBootstrap().migrateStaging(stagingLocalPort(System.getenv()), System.in);
+                System.out.println("MIGRATION_OK count=" + count);
+            } else if (settings.mode() == SkeletonSettings.Mode.VERIFY_STAGING_LOCAL) {
+                databaseBootstrap().verifyStaging(stagingLocalPort(System.getenv()), System.in);
+                System.out.println("STAGING_DATABASE_OK");
             } else if (settings.mode() == SkeletonSettings.Mode.PROVISION_LOCAL) {
                 provisionOperator();
             } else if (settings.mode() == SkeletonSettings.Mode.DISABLE_LOCAL) {
@@ -271,7 +289,7 @@ public class AuthorityProApplication {
             case DISABLE_LOCAL, ENABLE_LOCAL -> "LIFECYCLE_REFUSED";
             case RESET_LOCAL -> "PASSWORD_RESET_REFUSED";
             case REVOKE_SESSIONS_LOCAL -> "SESSIONS_REVOKE_REFUSED";
-            case STAGING -> "STAGING_STARTUP_REFUSED";
+            case STAGING, VERIFY_STAGING_LOCAL -> "STAGING_STARTUP_REFUSED";
             default -> "DATABASE_STARTUP_REFUSED";
         };
     }
@@ -454,6 +472,42 @@ public class AuthorityProApplication {
         }
     }
 
+    private static int stagingLocalPort(Map<String, String> environment) {
+        if (present(environment, "AUTHORITY_PRO_OIDC_CLIENT_SECRET")
+                || present(environment, "AUTHORITY_PRO_BOOTSTRAP_KEYSTORE_PASSWORD")) {
+            throw new IllegalArgumentException("SECRET_ENVIRONMENT_FORBIDDEN");
+        }
+        if (present(environment, "AUTHORITY_PRO_DATABASE")) {
+            throw new IllegalArgumentException("DATABASE_SELECTION_INVALID");
+        }
+        for (String key : List.of(
+                "AUTHORITY_PRO_RUNTIME_PASSWORD_FILE",
+                "AUTHORITY_PRO_PUBLIC_URL",
+                "AUTHORITY_PRO_TRUSTED_PROXIES",
+                "AUTHORITY_PRO_WORKER_ID")) {
+            if (present(environment, key)) throw new IllegalArgumentException("ENVIRONMENT_OVERRIDE_FORBIDDEN");
+        }
+        if (OIDC_PROPERTIES.keySet().stream().anyMatch(key -> present(environment, key))
+                || BOOTSTRAP_PROPERTIES.keySet().stream().anyMatch(key -> present(environment, key))) {
+            throw new IllegalArgumentException("ENVIRONMENT_OVERRIDE_FORBIDDEN");
+        }
+        if (!LocalDatabase.STAGING_HOST.equals(environment.get("AUTHORITY_PRO_DB_HOST"))) {
+            throw new IllegalArgumentException("STAGING_DATABASE_INVALID");
+        }
+        String rawPort = environment.get("AUTHORITY_PRO_DB_PORT");
+        if (rawPort == null || !rawPort.matches("[1-9][0-9]{0,4}")) {
+            throw new IllegalArgumentException("STAGING_DATABASE_INVALID");
+        }
+        int port;
+        try {
+            port = Integer.parseInt(rawPort);
+        } catch (NumberFormatException failure) {
+            throw new IllegalArgumentException("STAGING_DATABASE_INVALID");
+        }
+        if (port < 1 || port > 65535) throw new IllegalArgumentException("STAGING_DATABASE_INVALID");
+        return port;
+    }
+
     private static boolean present(Map<String, String> environment, String key) {
         String value = environment.get(key);
         return value != null && !value.isBlank();
@@ -480,7 +534,9 @@ public class AuthorityProApplication {
             Map.entry("AUTHORITY_PRO_BOOTSTRAP_TIMEOUT_MS", "authority.bootstrap.timeout-ms"));
 
     public static SpringApplication application(SkeletonSettings settings) {
-        if (settings.mode() == SkeletonSettings.Mode.MIGRATE_LOCAL) {
+        if (settings.mode() == SkeletonSettings.Mode.MIGRATE_LOCAL
+                || settings.mode() == SkeletonSettings.Mode.MIGRATE_STAGING_LOCAL
+                || settings.mode() == SkeletonSettings.Mode.VERIFY_STAGING_LOCAL) {
             throw new IllegalArgumentException("MIGRATION_CONTEXT_FORBIDDEN");
         }
         Map<String, String> configuredEnvironment = System.getenv();
