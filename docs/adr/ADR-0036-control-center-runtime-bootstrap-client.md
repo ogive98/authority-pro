@@ -274,4 +274,4 @@ only when bootstrap is configured with a runtime datasource, as recorded in
 ADR-0038 §18. Both beans have no caller; no activation, enrollment, audit
 writer or gate mapping is added and the limits above remain. Local clean verify
 on 2026-12-30 reports 634 unit/architecture/contract tests and 8 packaged
-integration tests.
+integration tests. Remote verification: commit `2a9fba1` was pushed to `origin main` on 2026-12-30 and Foundation run `52733153281` at `2a9fba1` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 634 unit/architecture/contract tests and 8 packaged integration tests).

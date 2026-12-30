@@ -517,4 +517,4 @@ migration, manifest, dependency, container or deployment change. Tests: 6 new
 backend tests (`RuntimeCommandSchedulerTest` 6) plus extended
 `RuntimeBootstrapConfigurationTest` cases, for 634 unit/architecture/contract
 tests and 8 packaged integration tests in local clean verify on 2026-12-30,
-Spotless clean (408 Java files) and JaCoCo met (73.00% line / 69.15% branch).
+Spotless clean (408 Java files) and JaCoCo met (73.00% line / 69.15% branch). Remote verification: commit `2a9fba1` was pushed to `origin main` on 2026-12-30 and Foundation run `52733153281` at `2a9fba1` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 634 unit/architecture/contract tests and 8 packaged integration tests).
