@@ -29,7 +29,10 @@ local-only dedicated staging bootstrap (`migrate-staging-local` /
 all are local only and staging execution and readiness gates S0–S5 remain NOT
 MET. Commit `eb43e1b` was pushed to `origin main` on 2026-12-30 and Foundation
 run `52709552854` at `eb43e1b` passed all five jobs on 2026-12-30 (confirmed
-with `gh run watch --exit-status`). No production, signing-key rotation or
+with `gh run watch --exit-status`). The packaged staging launcher was then
+started locally against fixed `authority_pro_staging` in a startup smoke test
+(liveness 200, expected readiness 503, OIDC disabled, HSTS/Secure cookie
+headers, no hosted contact). No production, signing-key rotation or
 HTTPS/HSTS qualification is claimed.
 **Proposal date:** 2026-12-25.  
 **Decision authority:** Project owner (instruction of 2026-12-25).  
@@ -514,4 +517,4 @@ SUCCESS and coverage checks met, remote frontend reports 174 tests across 23
 files, remote documentation reports 0 errors with 135 documents, 1819 links,
 12 diagrams and 435/435 tool tests, and remote security passed); this remote
 run qualifies the committed local bootstrap snapshot only and does not execute
-staging or change the named limits above.
+staging or change the named limits above. On 2026-12-30 the packaged staging launcher was also started locally against `authority_pro_staging` in a startup smoke test (no external network contact): `AUTHORITY_PRO_MODE=staging` with fixed loopback `127.0.0.1:5434`, an absolute DPAPI-derived runtime credential file removed after the run, `AUTHORITY_PRO_PUBLIC_URL=https://authority-pro.staging.local`, trusted proxy `127.0.0.1/32`, worker `authority-pro-staging-smoke`, and OIDC unconfigured. Observed: liveness 200 `UP`, readiness 503 `OUT_OF_SERVICE` (existing closed-nucleus readiness), `/api/v1/auth/oidc/availability` 200 `{"enabled":false}` with `Cache-Control: no-store` and `Strict-Transport-Security: max-age=15768000` via the trusted loopback forwarded-HTTPS path, `/api/v1/auth/csrf` 204 with `XSRF-TOKEN` cookie attributes `Secure`/`SameSite=Lax`/`Path=/` and HSTS, unauthenticated `/api/v1/auth/me` 401 `AUTHENTICATION_REQUIRED`, and `/` 403 `application/problem+json`; the runtime password and any generated password were absent from the log; the process was stopped and the credential file was removed. Evidence: `tmp/staging-smoke/smoke-1798620277889.json` (ignored). This is local startup validation only; no hosted staging host, DNS, TLS, secret or production system was contacted, and hosted staging execution and gates S0–S5/G2 remain NOT MET.

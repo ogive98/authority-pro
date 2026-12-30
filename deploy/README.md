@@ -28,7 +28,11 @@ integration tests); this remote run does not deploy, execute staging or change
 any gate. The local-only bootstrap commit `eb43e1b` also passed Foundation run
 `52709552854` at `eb43e1b` on 2026-12-30 (all five jobs; backend log reports
 612 unit, architecture and contract tests and 8 packaged integration tests),
-without deploying or executing staging.
+without deploying or executing staging. The packaged staging launcher was
+also smoke-tested locally against fixed `authority_pro_staging` on 2026-12-30
+(liveness 200, expected readiness 503, OIDC disabled, HSTS/Secure cookie
+headers via a trusted loopback proxy; runtime credential file removed after
+the run), with no hosted staging contact; these templates are unchanged.
 
 ## File map
 

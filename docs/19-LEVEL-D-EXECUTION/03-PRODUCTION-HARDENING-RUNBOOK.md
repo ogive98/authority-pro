@@ -168,7 +168,10 @@ an evidence file.
   2026-12-30 (never `authority_pro`); no hosted staging database was
   provisioned or qualified. Remote CI run `52709552854` at `eb43e1b` passed
   all five jobs on 2026-12-30 for the committed local bootstrap snapshot
-  (confirmed with `gh run watch --exit-status`). The existing local modes keep
+  (confirmed with `gh run watch --exit-status`), and the packaged staging
+  launcher was smoke-tested locally against fixed `authority_pro_staging` on
+  2026-12-30 (liveness 200, readiness 503 expected, OIDC disabled,
+  HSTS/Secure cookie headers, no hosted contact). The existing local modes keep
   their bounded-stdin secret path and main-database guard.
 - **Rotation:** replace the credential file or source secret, then restart
   only the consuming service; never rotate by writing secrets into a unit
@@ -340,7 +343,7 @@ by itself.
 | Gate | Requirement | State on 2026-12-30 |
 |---|---|---|
 | G1 — Owner reopening | ADR-0015 option B is explicitly reopened by a signed owner decision that satisfies all five X-01 preconditions (restore drill, Flyway validate/checksum audit, migration on a copy plus full security suite, timed rollback plan, signed approval) | NOT MET — option B in force; main database at V1; no reopening requested |
-| G2 — Production launcher activation | A separately authorized increment implements and qualifies a production launcher/datasource path with the credential-file contract and fail-closed startup; current launcher has no production mode | NOT MET — production activation intentionally not implemented under ADR-0015 option B; a local staging precursor (`AUTHORITY_PRO_MODE=staging`) and local-only staging bootstrap were implemented and tested/executed locally only on 2026-12-30 (`authority_pro_staging` on loopback, never `authority_pro`), with remote Foundation runs `52695091948` at `ec3adce` and `52709552854` at `eb43e1b` passed all five jobs on 2026-12-30, not staging-qualified; `AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID` |
+| G2 — Production launcher activation | A separately authorized increment implements and qualifies a production launcher/datasource path with the credential-file contract and fail-closed startup; current launcher has no production mode | NOT MET — production activation intentionally not implemented under ADR-0015 option B; a local staging precursor (`AUTHORITY_PRO_MODE=staging`) and local-only staging bootstrap were implemented and tested/executed locally only on 2026-12-30 (`authority_pro_staging` on loopback, never `authority_pro`), with local-only startup smoke of the packaged staging launcher against fixed `authority_pro_staging` executed on 2026-12-30 and remote Foundation runs `52695091948` at `ec3adce`, `52709552854` at `eb43e1b` and `52711031696` at `63b38a8` passed all five jobs on 2026-12-30, not staging-qualified; `AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID` |
 | G3 — Hosted staging rehearsal | Install templates on a disposable staging host (not the production host); run `nginx -t`, certificate/TLS check, proxy-trust check, production-profile cookie/HSTS/CSP browser check, systemd unit verification, and generated CSP hash replacement | NOT MET — templates assert-tested only; no nginx, systemd, TLS or browser rehearsal |
 | G4 — Secret provisioning and rotation | Generate distinct secrets off-host, install root-owned `0600` source files and `LoadCredential` units, prove least-privilege roles and rotation; confirm no secret enters repo, env, argv, logs or evidence | NOT MET — contract prepared; no secret generated or installed |
 | G5 — PostgreSQL PITR target | Provision the dedicated PostgreSQL 16.16 cluster, install `wal-push.sh`/`wal-fetch.sh` and `wal-health.sql`, enable archiving and the base-backup timer, verify archive health and off-host transfer receipts on a disposable target | NOT MET — design and disposable validation only |
