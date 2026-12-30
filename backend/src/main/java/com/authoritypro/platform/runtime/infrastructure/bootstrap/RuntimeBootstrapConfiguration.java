@@ -88,7 +88,11 @@ public class RuntimeBootstrapConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = CONFIGURED_PROPERTY, havingValue = "true")
-    RuntimeCommandScheduler runtimeCommandScheduler(RuntimeCommandProcessor runtimeCommandProcessor) {
-        return new RuntimeCommandScheduler(runtimeCommandProcessor, () -> Instant.now(), null, null, null);
+    RuntimeCommandScheduler runtimeCommandScheduler(
+            RuntimeCommandProcessor runtimeCommandProcessor, ObjectProvider<MeterRegistry> meterRegistry) {
+        RuntimeCommandObservability observability =
+                new RuntimeCommandObservability(meterRegistry.getIfAvailable(), null, () -> Instant.now());
+        return new RuntimeCommandScheduler(
+                runtimeCommandProcessor, () -> Instant.now(), null, null, null, observability);
     }
 }

@@ -17,9 +17,12 @@ single-flight `BootstrapRefreshScheduler` bean that is never started and has no
 caller; W3 adds the inert delivered-command verification/execution library,
 atomic idempotency ledger, closed telemetry snapshot/send and signed POST; W4
 wires `RuntimeCommandProcessor` as a conditional inert bean and adds an inert
-never-started `RuntimeCommandScheduler`. No OS keystore/TPM, enrollment, key
+never-started `RuntimeCommandScheduler`; W5 adds non-secret observability for
+those inert command and telemetry streams (sanitized structured logs,
+bounded-label counters, last-success gauges and local alerts) without activation;
+no OS keystore/TPM, enrollment, key
 rotation, audit writer, domain/TLS/clock operations or ADR-0032 gate mapping is
-implemented, and production acceptance is NOT MET. See §15, §16, §17 and §18.
+implemented, and production acceptance is NOT MET. See §15, §16, §17, §18 and §19.
 
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
@@ -297,7 +300,7 @@ not production evidence. The later Go/No-Go gate requires, at minimum:
    production workstation or production database as acceptance evidence.
 
 Until all items are evidenced, the capability remains IMPLEMENTED IN PART for
-the inert library and the W1/W2/W3/W4 slices only; requests for activation,
+the inert library and the W1/W2/W3/W4/W5 slices only; requests for activation,
 feature flags, licence or entitlement enforcement and ADR-0032 gate mapping
 stay refused.
 
@@ -517,4 +520,49 @@ migration, manifest, dependency, container or deployment change. Tests: 6 new
 backend tests (`RuntimeCommandSchedulerTest` 6) plus extended
 `RuntimeBootstrapConfigurationTest` cases, for 634 unit/architecture/contract
 tests and 8 packaged integration tests in local clean verify on 2026-12-30,
-Spotless clean (408 Java files) and JaCoCo met (73.00% line / 69.15% branch). Remote verification: commit `2a9fba1` was pushed to `origin main` on 2026-12-30 and Foundation run `52733153281` at `2a9fba1` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 634 unit/architecture/contract tests and 8 packaged integration tests).
+Spotless clean (408 Java files) and JaCoCo met (73.00% line / 69.15% branch). Remote verification: commit `2a9fba1` was pushed to `origin main` on 2026-12-30 and Foundation run `52733153281` at `2a9fba1` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 634 unit, architecture and contract tests and 8 packaged integration tests).
+
+## 19. W5 command and telemetry observability slice — 2026-12-30
+
+Continuation of the L28 CC-ADR-038 contract and ADR-0038 §9 on the
+authority-pro side without activation, caller, poller, feature flag,
+licence/entitlement enforcement or ADR-0032 gate mapping:
+
+- Adapter (`RuntimeCommandObservability`): sanitized allowlisted structured
+  SLF4J events on `com.authoritypro.platform.runtime.bootstrap` (command and
+  telemetry outcome, normalized reason, HTTP status, purge flag, counts,
+  health), bounded-label Micrometer counters
+  (`authority.bootstrap.commands.attempts`, `commands.failures`,
+  `commands.pulled`, `commands.reported`, `commands.skipped`,
+  `commands.purges`, `authority.bootstrap.telemetry.attempts`,
+  `telemetry.failures`, `telemetry.purges`), last-success epoch gauges
+  (`authority.bootstrap.commands.last.success.epoch.seconds`,
+  `telemetry.last.success.epoch.seconds`) and a local in-process alert sink
+  (`REVOCATION_PURGE` on the four purge codes,
+  `REPEATED_COMMAND_FAILURES`/`REPEATED_TELEMETRY_FAILURES` at three
+  consecutive failures). Reasons are restricted to an allowlist
+  (`CC.*`, `INTERNAL_ERROR:*`, uppercase codes) and otherwise normalized to
+  `OTHER`; HTTP tags are reduced to status classes; health values are
+  allowlisted; negative counters are clamped.
+- Scheduler integration (`RuntimeCommandScheduler`): after scheduling the next
+  fixed-delay tick, the scheduler reports the bounded command/telemetry event
+  and the current consecutive failure count to the adapter; any runtime
+  exception from observability is contained so the inert schedule is never
+  disturbed. The scheduler remains never started by Spring and has no caller.
+- Wiring (`RuntimeBootstrapConfiguration`): the conditional scheduler bean
+  receives the observability adapter backed by the optional `MeterRegistry`
+  and an in-process alert sink; no secret, command id, payload, signature,
+  token, key material or cache content has a channel into the adapter.
+- No activation, startup caller, poller, OS keystore/TPM, enrollment, key
+  rotation, audit writer (ADR-0026 unchanged), domain/TLS/NTP operations,
+  production launcher or ADR-0032 gate mapping is added; `pkcs12-dev` remains
+  development/test only; licence and entitlement facts remain informational;
+  production acceptance stays NOT MET; ADR-0032 gates remain NOT IMPLEMENTED;
+  main database stays at V1; no schema, migration, manifest, dependency,
+  container or deployment change.
+
+Tests: 8 new backend tests (6 `RuntimeCommandObservabilityTest` plus 2
+`RuntimeCommandSchedulerTest`, scheduler now 8), for 642
+unit/architecture/contract tests and 8 packaged integration tests in local clean
+verify on 2026-12-30, Spotless clean (410 Java files) and JaCoCo met (73.34%
+line / 69.45% branch). Remote verification pending at the local slice record.

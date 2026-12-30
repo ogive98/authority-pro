@@ -2,9 +2,12 @@ package com.authoritypro.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -14,6 +17,7 @@ import com.authoritypro.controlcenter.RuntimeCommandProcessor;
 import com.authoritypro.controlcenter.RuntimeCommandProcessor.CommandSkip;
 import com.authoritypro.controlcenter.RuntimeCommandProcessor.ProcessResult;
 import com.authoritypro.controlcenter.RuntimeCommandProcessor.TelemetryResult;
+import com.authoritypro.platform.runtime.infrastructure.bootstrap.RuntimeCommandObservability;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.RuntimeCommandScheduler;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.RuntimeCommandScheduler.Mode;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.RuntimeCommandScheduler.Snapshot;
@@ -27,6 +31,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class RuntimeCommandSchedulerTest {
     private static final Instant NOW = Instant.parse("2026-12-30T10:00:00Z");
@@ -235,5 +240,65 @@ class RuntimeCommandSchedulerTest {
         assertThatThrownBy(scheduler::start)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("COMMAND_SCHEDULER_STOPPED");
+    }
+
+    @Test
+    void observabilityRecordsStreamOutcomesAndCountsConsecutiveFailures() {
+        RuntimeCommandObservability observability = mock(RuntimeCommandObservability.class);
+        when(processor.processCommands())
+                .thenReturn(commandFailure("NETWORK_ERROR"), commandFailure("NETWORK_ERROR"), commandSuccess());
+        when(processor.sendTelemetry())
+                .thenReturn(telemetryFailure("HTTP_503"), telemetrySuccess(), telemetryFailure("HTTP_500"));
+        RuntimeCommandScheduler scheduler =
+                new RuntimeCommandScheduler(processor, () -> NOW, null, null, executor, observability);
+        scheduler.start();
+        runScheduled();
+        runScheduled();
+        runScheduled();
+        runScheduled();
+        runScheduled();
+        runScheduled();
+        ArgumentCaptor<RuntimeCommandObservability.CommandEvent> commands =
+                ArgumentCaptor.forClass(RuntimeCommandObservability.CommandEvent.class);
+        ArgumentCaptor<Integer> commandFailures = ArgumentCaptor.forClass(Integer.class);
+        verify(observability, times(3)).recordCommands(commands.capture(), commandFailures.capture());
+        assertThat(commands.getAllValues())
+                .extracting(
+                        RuntimeCommandObservability.CommandEvent::outcome,
+                        RuntimeCommandObservability.CommandEvent::reason)
+                .containsExactly(
+                        tuple("failure", "NETWORK_ERROR"), tuple("failure", "NETWORK_ERROR"), tuple("ok", null));
+        assertThat(commandFailures.getAllValues()).containsExactly(1, 2, 0);
+        ArgumentCaptor<RuntimeCommandObservability.TelemetryEvent> telemetry =
+                ArgumentCaptor.forClass(RuntimeCommandObservability.TelemetryEvent.class);
+        ArgumentCaptor<Integer> telemetryFailures = ArgumentCaptor.forClass(Integer.class);
+        verify(observability, times(3)).recordTelemetry(telemetry.capture(), telemetryFailures.capture());
+        assertThat(telemetry.getAllValues())
+                .extracting(
+                        RuntimeCommandObservability.TelemetryEvent::outcome,
+                        RuntimeCommandObservability.TelemetryEvent::reason)
+                .containsExactly(tuple("failure", "HTTP_503"), tuple("ok", null), tuple("failure", "HTTP_500"));
+        assertThat(telemetryFailures.getAllValues()).containsExactly(1, 0, 1);
+        assertThat(delays).containsExactly(0L, 0L, 60_000L, 300_000L, 60_000L, 300_000L, 60_000L, 300_000L);
+    }
+
+    @Test
+    void observabilityFailureDoesNotPreventRescheduling() {
+        RuntimeCommandObservability observability = mock(RuntimeCommandObservability.class);
+        doThrow(new IllegalStateException("metrics down")).when(observability).recordCommands(any(), anyInt());
+        doThrow(new IllegalStateException("metrics down")).when(observability).recordTelemetry(any(), anyInt());
+        when(processor.processCommands()).thenReturn(commandSuccess());
+        when(processor.sendTelemetry()).thenReturn(telemetrySuccess());
+        RuntimeCommandScheduler scheduler =
+                new RuntimeCommandScheduler(processor, () -> NOW, null, null, executor, observability);
+        scheduler.start();
+        runScheduled();
+        runScheduled();
+        Snapshot snapshot = scheduler.snapshot();
+        assertThat(snapshot.lastCommands().ok()).isTrue();
+        assertThat(snapshot.lastTelemetry().ok()).isTrue();
+        assertThat(snapshot.nextCommandsAt()).isEqualTo(NOW.plusSeconds(60));
+        assertThat(snapshot.nextTelemetryAt()).isEqualTo(NOW.plusSeconds(300));
+        assertThat(delays).containsExactly(0L, 0L, 60_000L, 300_000L);
     }
 }

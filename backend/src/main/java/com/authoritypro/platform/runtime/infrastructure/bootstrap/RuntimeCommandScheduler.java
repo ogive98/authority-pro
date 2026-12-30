@@ -13,8 +13,9 @@ import java.util.function.Supplier;
 /**
  * Inert command and telemetry orchestrator for the runtime command processor (L28 / CC-ADR-038,
  * ADR-0038). It schedules the two independent streams at fixed intervals after completion, keeps
- * one in-flight call per stream and stops cleanly without touching the cache. It is never started
- * by Spring, has no caller and activates no licence, entitlement or ADR-0032 gate.
+ * one in-flight call per stream, reports bounded non-secret outcomes to the observability adapter
+ * and stops cleanly without touching the cache. It is never started by Spring, has no caller and
+ * activates no licence, entitlement or ADR-0032 gate.
  */
 public final class RuntimeCommandScheduler implements AutoCloseable {
     public enum Mode {
@@ -44,6 +45,7 @@ public final class RuntimeCommandScheduler implements AutoCloseable {
     private final Duration commandInterval;
     private final Duration telemetryInterval;
     private final ScheduledExecutorService injectedExecutor;
+    private final RuntimeCommandObservability observability;
     private final Object lock = new Object();
 
     private Mode mode = Mode.IDLE;
@@ -55,6 +57,8 @@ public final class RuntimeCommandScheduler implements AutoCloseable {
     private Thread telemetryThread;
     private boolean commandsInFlight;
     private boolean telemetryInFlight;
+    private int consecutiveCommandFailures;
+    private int consecutiveTelemetryFailures;
     private CommandsSnapshot lastCommands;
     private TelemetrySnapshot lastTelemetry;
     private Instant nextCommandsAt;
@@ -66,11 +70,22 @@ public final class RuntimeCommandScheduler implements AutoCloseable {
             Duration commandInterval,
             Duration telemetryInterval,
             ScheduledExecutorService executor) {
+        this(processor, clock, commandInterval, telemetryInterval, executor, RuntimeCommandObservability.noop());
+    }
+
+    public RuntimeCommandScheduler(
+            RuntimeCommandProcessor processor,
+            Supplier<Instant> clock,
+            Duration commandInterval,
+            Duration telemetryInterval,
+            ScheduledExecutorService executor,
+            RuntimeCommandObservability observability) {
         this.processor = processor;
         this.clock = clock == null ? Instant::now : clock;
         this.commandInterval = interval(commandInterval, DEFAULT_COMMANDS_INTERVAL);
         this.telemetryInterval = interval(telemetryInterval, DEFAULT_TELEMETRY_INTERVAL);
         this.injectedExecutor = executor;
+        this.observability = observability == null ? RuntimeCommandObservability.noop() : observability;
     }
 
     public void start() {
@@ -184,16 +199,28 @@ public final class RuntimeCommandScheduler implements AutoCloseable {
                 commandsInFlight = false;
             }
         }
+        int skipped = result.skipped() == null ? 0 : result.skipped().size();
         CommandsSnapshot snapshot = new CommandsSnapshot(
-                clock.get(),
-                result.ok(),
-                result.reason(),
-                result.pulled(),
-                result.reported(),
-                result.skipped() == null ? 0 : result.skipped().size());
+                clock.get(), result.ok(), result.reason(), result.pulled(), result.reported(), skipped);
+        int failures;
         synchronized (lock) {
             lastCommands = snapshot;
+            consecutiveCommandFailures = result.ok() ? 0 : consecutiveCommandFailures + 1;
+            failures = consecutiveCommandFailures;
             if (mode == Mode.RUNNING) scheduleCommands(commandInterval);
+        }
+        RuntimeCommandObservability.CommandEvent event = new RuntimeCommandObservability.CommandEvent(
+                result.ok() ? "ok" : "failure",
+                result.reason(),
+                result.status(),
+                result.purged(),
+                result.pulled(),
+                result.reported(),
+                skipped);
+        try {
+            observability.recordCommands(event, failures);
+        } catch (RuntimeException ignored) {
+            // Observability must not disturb the inert schedule.
         }
     }
 
@@ -224,9 +251,19 @@ public final class RuntimeCommandScheduler implements AutoCloseable {
             }
         }
         TelemetrySnapshot snapshot = new TelemetrySnapshot(clock.get(), result.ok(), result.reason(), result.health());
+        int failures;
         synchronized (lock) {
             lastTelemetry = snapshot;
+            consecutiveTelemetryFailures = result.ok() ? 0 : consecutiveTelemetryFailures + 1;
+            failures = consecutiveTelemetryFailures;
             if (mode == Mode.RUNNING) scheduleTelemetry(telemetryInterval);
+        }
+        RuntimeCommandObservability.TelemetryEvent event = new RuntimeCommandObservability.TelemetryEvent(
+                result.ok() ? "ok" : "failure", result.reason(), result.status(), result.purged(), result.health());
+        try {
+            observability.recordTelemetry(event, failures);
+        } catch (RuntimeException ignored) {
+            // Observability must not disturb the inert schedule.
         }
     }
 

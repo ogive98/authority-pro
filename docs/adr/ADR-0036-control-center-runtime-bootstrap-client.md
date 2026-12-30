@@ -9,20 +9,22 @@ production activation.
 **Capability status:** IMPLEMENTED IN PART — pure Java library
 `com.authoritypro.controlcenter` outside the five closed platform roots, with
 40 unit tests in `RuntimeBootstrapClientTest` plus 15 command/telemetry tests
-in `RuntimeCommandProcessorTest`; the library remains inert and its original
+in `RuntimeCommandProcessorTest` and 6 W5 command/telemetry observability tests
+in `RuntimeCommandObservabilityTest`; the library remains inert and its original
 acceptance authorized no Spring bean, environment read, scheduled refresh or
 gate. Bounded slices recorded in
-[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md) §15–§18
+[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md) §15–§19
 add fail-closed `BootstrapSettings`, an `InstallationKeyProvider` abstraction
 with a development-only PKCS#12 provider, a conditional `RuntimeBootstrapClient`
 bean disabled by default with no caller, explicit `ACTIVE`/`RETIRED` trust-anchor
 enforcement for key history, pure refresh policy rules, a non-secret
 observability adapter, an inert never-started `BootstrapRefreshScheduler` bean,
 the inert L28 signed-POST/command/telemetry library (`RuntimeCommandProcessor`,
-`CommandLedger`) and, in W4, conditional inert `RuntimeCommandProcessor` and
-never-started `RuntimeCommandScheduler` beans; no startup or scheduled caller,
-activation, enrollment, key rotation, audit writer or integration into the
-ADR-0032 gates, which stay NOT IMPLEMENTED.  
+`CommandLedger`), in W4 conditional inert `RuntimeCommandProcessor` and
+never-started `RuntimeCommandScheduler` beans, and in W5 a non-secret
+command/telemetry observability adapter for that inert scheduler; no startup or
+scheduled caller, activation, enrollment, key rotation, audit writer or
+integration into the ADR-0032 gates, which stay NOT IMPLEMENTED.
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
 **Decision authority:** Project owner (N1 architecture; implementation
@@ -273,5 +275,21 @@ CC-ADR-038 contract, `RuntimeBootstrapConfiguration` exposes
 only when bootstrap is configured with a runtime datasource, as recorded in
 ADR-0038 §18. Both beans have no caller; no activation, enrollment, audit
 writer or gate mapping is added and the limits above remain. Local clean verify
-on 2026-12-30 reports 634 unit/architecture/contract tests and 8 packaged
-integration tests. Remote verification: commit `2a9fba1` was pushed to `origin main` on 2026-12-30 and Foundation run `52733153281` at `2a9fba1` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 634 unit/architecture/contract tests and 8 packaged integration tests).
+on 2026-12-30 reports 634 unit, architecture and contract tests and 8 packaged
+integration tests. Remote verification: commit `2a9fba1` was pushed to `origin main` on 2026-12-30 and Foundation run `52733153281` at `2a9fba1` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 634 unit, architecture and contract tests and 8 packaged integration tests).
+
+**W5 command and telemetry observability slice — 2026-12-30.** Continuing the
+L28 CC-ADR-038 contract, `RuntimeCommandObservability` adds non-secret
+observability for the inert command and telemetry streams (ADR-0038 §19):
+sanitized allowlisted structured SLF4J events, bounded-label Micrometer
+counters, last-success epoch gauges and local alerts (`REVOCATION_PURGE`,
+repeated failures at three consecutive failures), with reason allowlist
+normalization and HTTP class tags. `RuntimeCommandScheduler` records bounded
+events with consecutive failure counts and contains observability exceptions so
+rescheduling is never disturbed; command ids, payloads, signatures, tokens, key
+material and cache contents never reach logs or tags. The scheduler remains
+never started by Spring with no caller; no activation, enrollment, audit writer
+or gate mapping is added and the limits above remain. Local clean verify on
+2026-12-30 reports 642 unit/architecture/contract tests and 8 packaged
+integration tests, Spotless clean (410 Java files) and JaCoCo met (73.34% line /
+69.45% branch).
