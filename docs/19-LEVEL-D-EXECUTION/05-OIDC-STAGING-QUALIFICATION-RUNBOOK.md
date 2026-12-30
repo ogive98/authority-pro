@@ -31,7 +31,12 @@ gate. Later on 2026-12-30 the local-only dedicated staging bootstrap
 (`npm run staging:bootstrap` and `npm run staging:verify`, fixed local
 `authority_pro_staging` on loopback `127.0.0.1:5434`) was executed locally
 with V1–V14 and runtime verification; it never opened `authority_pro` and did
-not provision or contact a hosted staging environment.
+not provision or contact a hosted staging environment. Commit `eb43e1b` was
+pushed to `origin main` on 2026-12-30 and Foundation run `52709552854` at
+`eb43e1b` passed all five jobs on 2026-12-30 (confirmed with
+`gh run watch --exit-status`); this remote run validates the committed local
+bootstrap snapshot only and neither executes this runbook nor qualifies any
+staging gate.
 
 **Execution status:** NOT EXECUTED — S1 and S2 are implemented locally on
 2026-12-30, and the local-only fixed `authority_pro_staging` bootstrap was

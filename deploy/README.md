@@ -25,7 +25,10 @@ Remote CI evidence for this local precursor: commit `ec3adce` was pushed to
 passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`;
 backend log reports 610 unit, architecture and contract tests and 8 packaged
 integration tests); this remote run does not deploy, execute staging or change
-any gate.
+any gate. The local-only bootstrap commit `eb43e1b` also passed Foundation run
+`52709552854` at `eb43e1b` on 2026-12-30 (all five jobs; backend log reports
+612 unit, architecture and contract tests and 8 packaged integration tests),
+without deploying or executing staging.
 
 ## File map
 
