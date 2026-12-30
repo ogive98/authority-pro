@@ -292,4 +292,4 @@ never started by Spring with no caller; no activation, enrollment, audit writer
 or gate mapping is added and the limits above remain. Local clean verify on
 2026-12-30 reports 642 unit/architecture/contract tests and 8 packaged
 integration tests, Spotless clean (410 Java files) and JaCoCo met (73.34% line /
-69.45% branch).
+69.45% branch). Remote verification: commit `b5329e2` was pushed to `origin main` on 2026-12-30 and Foundation run `52739620534` at `b5329e2` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 642 unit/architecture/contract tests and 8 packaged integration tests).
