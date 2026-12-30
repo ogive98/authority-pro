@@ -20,7 +20,8 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Inert L28 (CC-ADR-038) runtime command and telemetry handler for authority-pro. It verifies
  * signed Control Center commands, executes the allowlist locally, keeps an idempotent ledger and
- * builds a closed telemetry payload. It is never activated by a Spring bean or scheduler here.
+ * builds a closed telemetry payload. It is inert: wired only as a conditional bean with no caller
+ * and never activated by a scheduler or gate here.
  */
 public final class RuntimeCommandProcessor {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();

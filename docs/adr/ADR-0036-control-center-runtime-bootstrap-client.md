@@ -8,17 +8,20 @@ entitlement, licence, feature flag, Spring bean, environment variable or
 production activation.  
 **Capability status:** IMPLEMENTED IN PART — pure Java library
 `com.authoritypro.controlcenter` outside the five closed platform roots, with
-39 unit tests in `RuntimeBootstrapClientTest`; the library remains inert and
-its original acceptance authorized no Spring bean, environment read, scheduled
-refresh or gate. Two bounded wiring increments (2026-12-29, recorded in
-[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md) §15
-and §16) add fail-closed `BootstrapSettings`, an `InstallationKeyProvider`
-abstraction with a development-only PKCS#12 provider, a conditional
-`RuntimeBootstrapClient` bean disabled by default with no caller, explicit
-`ACTIVE`/`RETIRED` trust-anchor enforcement for key history, pure refresh
-policy rules, a non-secret observability adapter and an inert single-flight
-`BootstrapRefreshScheduler` bean that is never started; no enrollment, key
-rotation, audit writer, live scheduling caller or integration into the
+40 unit tests in `RuntimeBootstrapClientTest` plus 15 command/telemetry tests
+in `RuntimeCommandProcessorTest`; the library remains inert and its original
+acceptance authorized no Spring bean, environment read, scheduled refresh or
+gate. Bounded slices recorded in
+[ADR-0038](ADR-0038-control-center-runtime-bootstrap-production-operations.md) §15–§18
+add fail-closed `BootstrapSettings`, an `InstallationKeyProvider` abstraction
+with a development-only PKCS#12 provider, a conditional `RuntimeBootstrapClient`
+bean disabled by default with no caller, explicit `ACTIVE`/`RETIRED` trust-anchor
+enforcement for key history, pure refresh policy rules, a non-secret
+observability adapter, an inert never-started `BootstrapRefreshScheduler` bean,
+the inert L28 signed-POST/command/telemetry library (`RuntimeCommandProcessor`,
+`CommandLedger`) and, in W4, conditional inert `RuntimeCommandProcessor` and
+never-started `RuntimeCommandScheduler` beans; no startup or scheduled caller,
+activation, enrollment, key rotation, audit writer or integration into the
 ADR-0032 gates, which stay NOT IMPLEMENTED.  
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
@@ -260,6 +263,15 @@ CC-ADR-038 contract, the library adds signed POST
 (`RuntimeBootstrapClient.signedPost`), delivered-command verification and
 execution (`RuntimeCommandProcessor`), the atomic idempotency ledger
 (`CommandLedger`) and the closed telemetry snapshot/send path, as recorded in
-ADR-0038 §17. No Spring bean, scheduler, caller or activation is added; the
-limits above remain. Local clean verify on 2026-12-30 reports 628
+ADR-0038 §17. At W3 no Spring bean, scheduler or caller was added; the limits
+above remain. Local clean verify on 2026-12-30 reports 628
 unit/architecture/contract tests and 8 packaged integration tests; Remote verification: commit `804c6dd` was pushed to `origin main` on 2026-12-30 and Foundation run `52722333337` at `804c6dd` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 628 unit/architecture/contract tests and 8 packaged integration tests).
+
+**W4 command and telemetry wiring slice — 2026-12-30.** Continuing the L28
+CC-ADR-038 contract, `RuntimeBootstrapConfiguration` exposes
+`RuntimeCommandProcessor` and an inert never-started `RuntimeCommandScheduler`
+only when bootstrap is configured with a runtime datasource, as recorded in
+ADR-0038 §18. Both beans have no caller; no activation, enrollment, audit
+writer or gate mapping is added and the limits above remain. Local clean verify
+on 2026-12-30 reports 634 unit/architecture/contract tests and 8 packaged
+integration tests.

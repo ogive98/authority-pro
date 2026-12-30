@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.authoritypro.controlcenter.RuntimeBootstrapClient;
+import com.authoritypro.controlcenter.RuntimeCommandProcessor;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.BootstrapRefreshScheduler;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.BootstrapSettings;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.InstallationKeyProvider;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.RuntimeBootstrapConfiguration;
+import com.authoritypro.platform.runtime.infrastructure.bootstrap.RuntimeCommandScheduler;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -81,6 +83,8 @@ class RuntimeBootstrapConfigurationTest {
             assertThat(context).doesNotHaveBean(RuntimeBootstrapClient.class);
             assertThat(context).doesNotHaveBean(InstallationKeyProvider.class);
             assertThat(context).doesNotHaveBean(BootstrapRefreshScheduler.class);
+            assertThat(context).doesNotHaveBean(RuntimeCommandProcessor.class);
+            assertThat(context).doesNotHaveBean(RuntimeCommandScheduler.class);
         });
     }
 
@@ -93,6 +97,8 @@ class RuntimeBootstrapConfigurationTest {
             assertThat(context).hasSingleBean(InstallationKeyProvider.class);
             assertThat(context).hasSingleBean(RuntimeBootstrapClient.class);
             assertThat(context).hasSingleBean(BootstrapRefreshScheduler.class);
+            assertThat(context).hasSingleBean(RuntimeCommandProcessor.class);
+            assertThat(context).hasSingleBean(RuntimeCommandScheduler.class);
             assertThat(context.getBean(BootstrapRefreshScheduler.class)
                             .snapshot()
                             .mode())
@@ -101,6 +107,16 @@ class RuntimeBootstrapConfigurationTest {
                             .snapshot()
                             .inFlight())
                     .isFalse();
+            RuntimeCommandScheduler commandScheduler = context.getBean(RuntimeCommandScheduler.class);
+            assertThat(commandScheduler.snapshot().mode()).isEqualTo(RuntimeCommandScheduler.Mode.IDLE);
+            assertThat(commandScheduler.snapshot().commandsInFlight()).isFalse();
+            assertThat(commandScheduler.snapshot().telemetryInFlight()).isFalse();
+            assertThat(commandScheduler.snapshot().nextCommandsAt()).isNull();
+            assertThat(commandScheduler.snapshot().nextTelemetryAt()).isNull();
+            Path ledgerPath = context.getBean(RuntimeCommandProcessor.class).ledgerPath();
+            assertThat(ledgerPath)
+                    .isEqualTo(directory.resolve("commands-ledger.json").normalize());
+            assertThat(Files.exists(ledgerPath)).isFalse();
             InstallationKeyProvider provider = context.getBean(InstallationKeyProvider.class);
             RuntimeBootstrapClient client = context.getBean(RuntimeBootstrapClient.class);
             RuntimeBootstrapClient.Config config = client.config();
@@ -153,6 +169,8 @@ class RuntimeBootstrapConfigurationTest {
                     assertThat(context).hasNotFailed();
                     assertThat(context).doesNotHaveBean(BootstrapSettings.class);
                     assertThat(context).doesNotHaveBean(RuntimeBootstrapClient.class);
+                    assertThat(context).doesNotHaveBean(RuntimeCommandProcessor.class);
+                    assertThat(context).doesNotHaveBean(RuntimeCommandScheduler.class);
                 });
     }
 }

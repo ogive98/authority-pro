@@ -1,6 +1,7 @@
 package com.authoritypro.platform.runtime.infrastructure.bootstrap;
 
 import com.authoritypro.controlcenter.RuntimeBootstrapClient;
+import com.authoritypro.controlcenter.RuntimeCommandProcessor;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -16,7 +17,8 @@ import org.springframework.core.env.Environment;
 /**
  * Wires the Control Center runtime bootstrap client only when the runtime datasource is installed.
  * Settings come from the locked property source; absent properties leave bootstrap disabled and a
- * partial configuration refuses startup. Nothing in the application calls the client yet.
+ * partial configuration refuses startup. Nothing in the application calls the client, command
+ * processor or command scheduler yet.
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnBean(DataSource.class)
@@ -72,5 +74,21 @@ public class RuntimeBootstrapConfiguration {
         BootstrapRefreshObservability observability =
                 new BootstrapRefreshObservability(meterRegistry.getIfAvailable(), null, () -> Instant.now());
         return new BootstrapRefreshScheduler(runtimeBootstrapClient, observability, () -> Instant.now(), null, null);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = CONFIGURED_PROPERTY, havingValue = "true")
+    RuntimeCommandProcessor runtimeCommandProcessor(
+            RuntimeBootstrapClient runtimeBootstrapClient, InstallationKeyProvider installationKeyProvider) {
+        return new RuntimeCommandProcessor(
+                runtimeBootstrapClient,
+                RuntimeCommandProcessor.DEFAULT_APP_VERSION,
+                installationKeyProvider.providerId());
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = CONFIGURED_PROPERTY, havingValue = "true")
+    RuntimeCommandScheduler runtimeCommandScheduler(RuntimeCommandProcessor runtimeCommandProcessor) {
+        return new RuntimeCommandScheduler(runtimeCommandProcessor, () -> Instant.now(), null, null, null);
     }
 }

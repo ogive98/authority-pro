@@ -6,19 +6,20 @@ lot; this record selects the operating model only and authorizes no wiring,
 activation, gate, configuration setting, schema change or production action.  
 **Capability status:** IMPLEMENTED IN PART — the operating model stays
 design-only (library of
-[ADR-0036](ADR-0036-control-center-runtime-bootstrap-client.md)), and two bounded
-wiring slices were delivered on 2026-12-29: W1 implements fail-closed
-`BootstrapSettings`, the `InstallationKeyProvider` abstraction with a
-development-only PKCS#12 provider and a conditional `RuntimeBootstrapClient`
+[ADR-0036](ADR-0036-control-center-runtime-bootstrap-client.md)), and bounded
+wiring slices were delivered on 2026-12-29 and 2026-12-30: W1 implements
+fail-closed `BootstrapSettings`, the `InstallationKeyProvider` abstraction with
+a development-only PKCS#12 provider and a conditional `RuntimeBootstrapClient`
 bean disabled by default; W2 adds explicit `ACTIVE`/`RETIRED` trust-anchor
 enforcement for key history, pure refresh/backoff rules, a non-secret
 observability adapter (logs, bounded metrics, in-process alerts) and an inert
 single-flight `BootstrapRefreshScheduler` bean that is never started and has no
 caller; W3 adds the inert delivered-command verification/execution library,
-atomic idempotency ledger, closed telemetry snapshot/send and signed POST. No
-OS keystore/TPM, enrollment, key rotation, audit writer, domain/TLS/clock
-operations or ADR-0032 gate mapping is implemented, and production acceptance
-is NOT MET. See §15, §16 and §17.
+atomic idempotency ledger, closed telemetry snapshot/send and signed POST; W4
+wires `RuntimeCommandProcessor` as a conditional inert bean and adds an inert
+never-started `RuntimeCommandScheduler`. No OS keystore/TPM, enrollment, key
+rotation, audit writer, domain/TLS/clock operations or ADR-0032 gate mapping is
+implemented, and production acceptance is NOT MET. See §15, §16, §17 and §18.
 
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
@@ -296,7 +297,7 @@ not production evidence. The later Go/No-Go gate requires, at minimum:
    production workstation or production database as acceptance evidence.
 
 Until all items are evidenced, the capability remains IMPLEMENTED IN PART for
-the inert library and the W1/W2/W3 slices only; requests for activation,
+the inert library and the W1/W2/W3/W4 slices only; requests for activation,
 feature flags, licence or entitlement enforcement and ADR-0032 gate mapping
 stay refused.
 
@@ -487,3 +488,33 @@ container or deployment change. Tests: 16 new backend tests
 with signed POST), for 628 unit/architecture/contract tests and 8 packaged
 integration tests in local clean verify on 2026-12-30, Spotless clean (406
 Java files) and JaCoCo met (72.72% line / 69.08% branch). Remote verification: commit `804c6dd` was pushed to `origin main` on 2026-12-30 and Foundation run `52722333337` at `804c6dd` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 628 unit/architecture/contract tests and 8 packaged integration tests).
+
+## 18. W4 command and telemetry wiring slice — 2026-12-30
+
+Continuation of the L28 CC-ADR-038 contract on the authority-pro side without
+activation, feature flag, licence/entitlement enforcement or ADR-0032 gate
+mapping:
+
+- Conditional wiring (`RuntimeBootstrapConfiguration`): only when bootstrap is
+  configured with a runtime `DataSource`, the runtime root exposes a
+  `RuntimeCommandProcessor` bean (default app version, configured key-provider
+  id, ledger beside the cache path) and a `RuntimeCommandScheduler` bean; both
+  are absent when bootstrap is disabled or the datasource is absent.
+- Scheduler (`RuntimeCommandScheduler`): inert two-stream orchestrator with
+  default command (60 s) and telemetry (5 min) intervals, immediate first tick
+  per stream, one in-flight call per stream, rescheduling after completion,
+  snapshots of last command/telemetry outcome and next times, `IDLE`/`RUNNING`/
+  `STOPPED` modes, unexpected exceptions contained as
+  `INTERNAL_ERROR:<exception>` and a clean stop that interrupts the streams
+  without touching the cache. It is never started by Spring and has no caller.
+
+Named limits: inert wiring only — no startup or scheduled caller, poller,
+activation, OS keystore/TPM, enrollment, key rotation, audit writer or
+ADR-0032 gate mapping; `pkcs12-dev` remains development/test only; licence and
+entitlement facts remain informational; production acceptance stays NOT MET;
+ADR-0032 gates remain NOT IMPLEMENTED; main database stays at V1; no schema,
+migration, manifest, dependency, container or deployment change. Tests: 6 new
+backend tests (`RuntimeCommandSchedulerTest` 6) plus extended
+`RuntimeBootstrapConfigurationTest` cases, for 634 unit/architecture/contract
+tests and 8 packaged integration tests in local clean verify on 2026-12-30,
+Spotless clean (408 Java files) and JaCoCo met (73.00% line / 69.15% branch).
