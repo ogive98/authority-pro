@@ -262,5 +262,4 @@ execution (`RuntimeCommandProcessor`), the atomic idempotency ledger
 (`CommandLedger`) and the closed telemetry snapshot/send path, as recorded in
 ADR-0038 §17. No Spring bean, scheduler, caller or activation is added; the
 limits above remain. Local clean verify on 2026-12-30 reports 628
-unit/architecture/contract tests and 8 packaged integration tests; remote
-verification is recorded after observation.
+unit/architecture/contract tests and 8 packaged integration tests; Remote verification: commit `804c6dd` was pushed to `origin main` on 2026-12-30 and Foundation run `52722333337` at `804c6dd` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 628 unit/architecture/contract tests and 8 packaged integration tests).

@@ -486,5 +486,4 @@ container or deployment change. Tests: 16 new backend tests
 (`RuntimeCommandProcessorTest` 15, `RuntimeBootstrapClientTest` extended to 40
 with signed POST), for 628 unit/architecture/contract tests and 8 packaged
 integration tests in local clean verify on 2026-12-30, Spotless clean (406
-Java files) and JaCoCo met (72.72% line / 69.08% branch). Remote verification
-is recorded after observation.
+Java files) and JaCoCo met (72.72% line / 69.08% branch). Remote verification: commit `804c6dd` was pushed to `origin main` on 2026-12-30 and Foundation run `52722333337` at `804c6dd` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 628 unit/architecture/contract tests and 8 packaged integration tests).
