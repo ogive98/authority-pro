@@ -1000,7 +1000,11 @@ in some documents; the drift is recorded in the
   generated or changed; S0 stays NOT MET until a dated owner decision answers
   the dossier fields; S0–S5 and G2 remain NOT MET, hosted staging execution
   NOT EXECUTED, production NOT APPROVED, ADR-0015 option B stays in force and
-  `authority_pro` stays at V1.
+  `authority_pro` stays at V1. Remote verification: commit `4916368` was
+  pushed to `origin main` on 2026-12-30 and Foundation run `52729350347` at
+  `4916368` passed all five jobs on 2026-12-30 (confirmed with
+  `gh run watch --exit-status`; remote documentation 0 errors with 136
+  documents, 1849 links, 12 diagrams).
 - Authority Control Center OIDC federation local S1 staging launcher and S2
   client-secret file implemented and tested locally, 2026-12-30 (no staging
   execution or production): `AUTHORITY_PRO_MODE=staging` is a fail-closed local

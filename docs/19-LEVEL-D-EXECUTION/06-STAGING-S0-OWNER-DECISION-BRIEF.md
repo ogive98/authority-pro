@@ -18,6 +18,10 @@ deployment remains NOT APPROVED,
 (`authority_pro` stays at V1, `authority_cc` stays untouched), hosted staging
 execution stays NOT EXECUTED, gates S0–S5 and hardening gate G2 stay NOT MET,
 and `AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID`.
+Commit `4916368` was pushed to `origin main` on 2026-12-30 and Foundation run
+`52729350347` at `4916368` passed all five jobs on 2026-12-30 (confirmed with
+`gh run watch --exit-status`; remote documentation 0 errors with 136 documents,
+1849 links, 12 diagrams and 435/435 tooling tests).
 
 **How to use this dossier:** Part A (§2) records the staging contracts already
 fixed by the OIDC staging qualification runbook, the deploy secret-handling
