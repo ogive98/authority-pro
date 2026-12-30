@@ -3,10 +3,13 @@ package com.authoritypro.platform;
 import com.authoritypro.platform.runtime.infrastructure.persistence.LocalDatabase;
 import com.zaxxer.hikari.HikariDataSource;
 import java.io.InputStream;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
@@ -26,6 +29,8 @@ public class AuthorityProApplication {
     public interface DatabaseBootstrap {
         HikariDataSource runtime(InputStream input);
 
+        HikariDataSource stagingRuntime(String host, int port, String credentialFile);
+
         int migrate(InputStream input);
 
         String[] provisionerSecrets(InputStream input);
@@ -37,6 +42,24 @@ public class AuthorityProApplication {
         String[] sessionRevocationSecrets(InputStream input);
 
         HikariDataSource provisioner(String password);
+    }
+
+    /** Identity owns the OIDC settings contract; the entrypoint only asks for fail-closed prevalidation. */
+    public interface StagingOidcValidator {
+        void validate(Map<String, String> environment);
+    }
+
+    /** Runtime owns HTTP profile and worker-id rules; the entrypoint only consumes validated values. */
+    public interface StagingRuntimeValidator {
+        StagingRuntimeSettings validate(String publicUrl, String trustedProxies, String workerId);
+    }
+
+    public record StagingRuntimeSettings(String publicUrl, String trustedProxies, String workerId) {
+        public StagingRuntimeSettings {
+            Objects.requireNonNull(publicUrl);
+            Objects.requireNonNull(trustedProxies);
+            Objects.requireNonNull(workerId);
+        }
     }
 
     /** Identity owns the bootstrap use case; the entrypoint only supplies the provisioner transaction. */
@@ -125,7 +148,8 @@ public class AuthorityProApplication {
             DISABLE_LOCAL,
             ENABLE_LOCAL,
             RESET_LOCAL,
-            REVOKE_SESSIONS_LOCAL
+            REVOKE_SESSIONS_LOCAL,
+            STAGING
         }
 
         public static SkeletonSettings from(Map<String, String> environment, Properties system, String[] arguments) {
@@ -134,6 +158,7 @@ public class AuthorityProApplication {
             }
             for (String key : environment.keySet()) {
                 if (key.equals("AUTHORITY_PRO_DATABASE")
+                        || STAGING_PROPERTY_KEYS.contains(key)
                         || OIDC_PROPERTIES.containsKey(key)
                         || BOOTSTRAP_PROPERTIES.containsKey(key)) continue;
                 if (key.startsWith("SPRING_")
@@ -184,8 +209,16 @@ public class AuthorityProApplication {
                         case "enable-local" -> Mode.ENABLE_LOCAL;
                         case "reset-local" -> Mode.RESET_LOCAL;
                         case "revoke-sessions-local" -> Mode.REVOKE_SESSIONS_LOCAL;
+                        case "staging" -> Mode.STAGING;
                         default -> throw new IllegalArgumentException("MODE_INVALID");
                     };
+            if (parsed == Mode.STAGING) {
+                StagingConfiguration.from(environment);
+                return new SkeletonSettings(parsed);
+            }
+            if (STAGING_PROPERTY_KEYS.stream().anyMatch(key -> present(environment, key))) {
+                throw new IllegalArgumentException("ENVIRONMENT_OVERRIDE_FORBIDDEN");
+            }
             if (parsed != Mode.SKELETON_LOCAL && selection == null) {
                 throw new IllegalArgumentException("MAIN_DATABASE_NOT_QUALIFIED");
             }
@@ -238,6 +271,7 @@ public class AuthorityProApplication {
             case DISABLE_LOCAL, ENABLE_LOCAL -> "LIFECYCLE_REFUSED";
             case RESET_LOCAL -> "PASSWORD_RESET_REFUSED";
             case REVOKE_SESSIONS_LOCAL -> "SESSIONS_REVOKE_REFUSED";
+            case STAGING -> "STAGING_STARTUP_REFUSED";
             default -> "DATABASE_STARTUP_REFUSED";
         };
     }
@@ -335,14 +369,101 @@ public class AuthorityProApplication {
         }
     }
 
+    private static final List<String> STAGING_PROPERTY_KEYS = List.of(
+            "AUTHORITY_PRO_DB_HOST",
+            "AUTHORITY_PRO_DB_PORT",
+            "AUTHORITY_PRO_RUNTIME_PASSWORD_FILE",
+            "AUTHORITY_PRO_PUBLIC_URL",
+            "AUTHORITY_PRO_TRUSTED_PROXIES",
+            "AUTHORITY_PRO_WORKER_ID");
+
     private static final Map<String, String> OIDC_PROPERTIES = Map.of(
             "AUTHORITY_PRO_OIDC_ISSUER", "authority.oidc.issuer",
             "AUTHORITY_PRO_OIDC_CLIENT_ID", "authority.oidc.client-id",
             "AUTHORITY_PRO_OIDC_CLIENT_SECRET", "authority.oidc.client-secret",
+            "AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE", "authority.oidc.client-secret-file",
             "AUTHORITY_PRO_OIDC_REDIRECT_URI", "authority.oidc.redirect-uri",
             "AUTHORITY_PRO_OIDC_WEB_ORIGIN", "authority.oidc.web-origin",
             "AUTHORITY_PRO_OIDC_EDITION", "authority.oidc.edition",
             "AUTHORITY_PRO_OIDC_AUDIENCE", "authority.oidc.audience");
+
+    private record StagingConfiguration(
+            String host,
+            int port,
+            String runtimePasswordFile,
+            String publicUrl,
+            String trustedProxies,
+            String workerId) {
+        static StagingConfiguration from(Map<String, String> environment) {
+            if (present(environment, "AUTHORITY_PRO_OIDC_CLIENT_SECRET")
+                    || present(environment, "AUTHORITY_PRO_BOOTSTRAP_KEYSTORE_PASSWORD")) {
+                throw new IllegalArgumentException("SECRET_ENVIRONMENT_FORBIDDEN");
+            }
+            if (present(environment, "AUTHORITY_PRO_DATABASE")) {
+                throw new IllegalArgumentException("DATABASE_SELECTION_INVALID");
+            }
+            String host = environment.get("AUTHORITY_PRO_DB_HOST");
+            if (!LocalDatabase.STAGING_HOST.equals(host)) {
+                throw new IllegalArgumentException("STAGING_DATABASE_INVALID");
+            }
+            String rawPort = environment.get("AUTHORITY_PRO_DB_PORT");
+            if (rawPort == null || !rawPort.matches("[1-9][0-9]{0,4}")) {
+                throw new IllegalArgumentException("STAGING_DATABASE_INVALID");
+            }
+            int port;
+            try {
+                port = Integer.parseInt(rawPort);
+            } catch (NumberFormatException failure) {
+                throw new IllegalArgumentException("STAGING_DATABASE_INVALID");
+            }
+            if (port < 1 || port > 65535) throw new IllegalArgumentException("STAGING_DATABASE_INVALID");
+            String credentialFile = credentialFile(environment.get("AUTHORITY_PRO_RUNTIME_PASSWORD_FILE"));
+            StagingRuntimeSettings runtimeSettings;
+            try {
+                runtimeSettings = singleService(StagingRuntimeValidator.class, "STAGING_RUNTIME_POLICY_UNAVAILABLE")
+                        .validate(
+                                environment.get("AUTHORITY_PRO_PUBLIC_URL"),
+                                environment.get("AUTHORITY_PRO_TRUSTED_PROXIES"),
+                                environment.get("AUTHORITY_PRO_WORKER_ID"));
+            } catch (IllegalArgumentException failure) {
+                String message = failure.getMessage();
+                throw new IllegalArgumentException(message == null ? "STAGING_RUNTIME_POLICY_UNAVAILABLE" : message);
+            } catch (RuntimeException failure) {
+                throw new IllegalArgumentException("STAGING_RUNTIME_POLICY_UNAVAILABLE");
+            }
+            return new StagingConfiguration(
+                    host,
+                    port,
+                    credentialFile,
+                    runtimeSettings.publicUrl(),
+                    runtimeSettings.trustedProxies(),
+                    runtimeSettings.workerId());
+        }
+
+        private static String credentialFile(String raw) {
+            if (raw == null || raw.isBlank()) {
+                throw new IllegalArgumentException("STAGING_CREDENTIAL_FILE_INVALID");
+            }
+            try {
+                Path path = Path.of(raw.trim());
+                if (!path.isAbsolute()) throw new IllegalArgumentException("STAGING_CREDENTIAL_FILE_INVALID");
+                return path.toString();
+            } catch (InvalidPathException failure) {
+                throw new IllegalArgumentException("STAGING_CREDENTIAL_FILE_INVALID");
+            }
+        }
+    }
+
+    private static boolean present(Map<String, String> environment, String key) {
+        String value = environment.get(key);
+        return value != null && !value.isBlank();
+    }
+
+    private static Map<String, String> oidcEnvironment(Map<String, String> environment) {
+        Map<String, String> oidc = new LinkedHashMap<>();
+        for (String key : OIDC_PROPERTIES.keySet()) oidc.put(key, environment.get(key));
+        return oidc;
+    }
 
     private static final Map<String, String> BOOTSTRAP_PROPERTIES = Map.ofEntries(
             Map.entry("AUTHORITY_PRO_BOOTSTRAP_BASE_URL", "authority.bootstrap.base-url"),
@@ -362,6 +483,13 @@ public class AuthorityProApplication {
         if (settings.mode() == SkeletonSettings.Mode.MIGRATE_LOCAL) {
             throw new IllegalArgumentException("MIGRATION_CONTEXT_FORBIDDEN");
         }
+        Map<String, String> configuredEnvironment = System.getenv();
+        StagingConfiguration staging = null;
+        if (settings.mode() == SkeletonSettings.Mode.STAGING) {
+            staging = StagingConfiguration.from(configuredEnvironment);
+            singleService(StagingOidcValidator.class, "STAGING_STARTUP_REFUSED")
+                    .validate(oidcEnvironment(configuredEnvironment));
+        }
         var environment = new StandardServletEnvironment();
         var names = new ArrayList<String>();
         environment.getPropertySources().forEach(source -> names.add(source.getName()));
@@ -373,13 +501,23 @@ public class AuthorityProApplication {
         if (settings.mode() == SkeletonSettings.Mode.DATA_LOCAL) {
             locked.put("logging.level.root", "OFF");
         }
+        if (settings.mode() == SkeletonSettings.Mode.STAGING) {
+            locked.put("spring.profiles.active", "production");
+            locked.put("spring.config.additional-location", "classpath:/authority-skeleton-production.properties");
+            locked.put("AUTHORITY_PRO_PUBLIC_URL", staging.publicUrl());
+            locked.put("AUTHORITY_PRO_TRUSTED_PROXIES", staging.trustedProxies());
+            locked.put("AUTHORITY_PRO_WORKER_ID", staging.workerId());
+            locked.put("authority.http.public-url", staging.publicUrl());
+            locked.put("authority.http.trusted-proxies", staging.trustedProxies());
+            locked.put("authority.runtime.worker-id", staging.workerId());
+        }
         for (var entry : OIDC_PROPERTIES.entrySet()) {
-            String value = System.getenv(entry.getKey());
+            String value = configuredEnvironment.get(entry.getKey());
             if (value != null && !value.isBlank()) locked.put(entry.getValue(), value);
         }
         boolean bootstrapConfigured = false;
         for (var entry : BOOTSTRAP_PROPERTIES.entrySet()) {
-            String value = System.getenv(entry.getKey());
+            String value = configuredEnvironment.get(entry.getKey());
             if (value != null && !value.isBlank()) {
                 locked.put(entry.getValue(), value);
                 bootstrapConfigured = true;
@@ -392,6 +530,12 @@ public class AuthorityProApplication {
         application.setAddCommandLineProperties(false);
         application.setBannerMode(Banner.Mode.OFF);
         application.setLogStartupInfo(false);
+        HikariDataSource stagingSource = null;
+        if (settings.mode() == SkeletonSettings.Mode.STAGING) {
+            stagingSource =
+                    databaseBootstrap().stagingRuntime(staging.host(), staging.port(), staging.runtimePasswordFile());
+        }
+        final HikariDataSource stagingDatasource = stagingSource;
         application.addInitializers(context -> {
             var beans = (DefaultListableBeanFactory) context.getBeanFactory();
             beans.registerSingleton("skeletonSettings", settings);
@@ -404,6 +548,9 @@ public class AuthorityProApplication {
                     source.close();
                     throw exception;
                 }
+            } else if (settings.mode() == SkeletonSettings.Mode.STAGING) {
+                beans.registerSingleton("dataSource", stagingDatasource);
+                beans.registerDisposableBean("dataSource", stagingDatasource::close);
             }
         });
         return application;

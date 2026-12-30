@@ -11,6 +11,11 @@ public final class LocalDatabaseBootstrap implements DatabaseBootstrap {
     }
 
     @Override
+    public HikariDataSource stagingRuntime(String host, int port, String credentialFile) {
+        return LocalDatabase.stagingRuntime(host, port, credentialFile);
+    }
+
+    @Override
     public int migrate(InputStream input) {
         return LocalDatabase.migrate(LocalDatabase.readPassword(input));
     }

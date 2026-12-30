@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -118,6 +119,7 @@ class PackagedSkeletonIT {
     void packagedLauncherRefusesMissingModeAndSecurityOverrides() throws Exception {
         assertRefused(Map.of(), List.of(), List.of(), "MODE_REQUIRED");
         assertRefused(Map.of("AUTHORITY_PRO_MODE", "private-input"), List.of(), List.of(), "MODE_INVALID");
+        assertRefused(Map.of("AUTHORITY_PRO_MODE", "production"), List.of(), List.of(), "MODE_INVALID");
         assertRefused(
                 Map.of("AUTHORITY_PRO_MODE", "skeleton-local", "SPRING_APPLICATION_JSON", "private-input"),
                 List.of(),
@@ -157,6 +159,54 @@ class PackagedSkeletonIT {
                 List.of(),
                 List.of(),
                 "DATABASE_SELECTION_INVALID");
+        Path stagingDirectory = Files.createTempDirectory(Path.of("target"), "packaged-staging-")
+                .toAbsolutePath();
+        Path missingCredential = stagingDirectory.resolve("missing-credential");
+        Path oidcSecret = Files.writeString(stagingDirectory.resolve("oidc-secret.txt"), "staging-oidc-secret\n");
+        Map<String, String> staging = stagingEnvironment(missingCredential);
+        assertRefused(staging, List.of(), List.of(), "STAGING_STARTUP_REFUSED", missingCredential.toString());
+        Map<String, String> secretInEnvironment = new HashMap<>(staging);
+        secretInEnvironment.put("AUTHORITY_PRO_OIDC_CLIENT_SECRET", "private-input");
+        assertRefused(secretInEnvironment, List.of(), List.of(), "SECRET_ENVIRONMENT_FORBIDDEN");
+        Map<String, String> missingPublicUrl = new HashMap<>(staging);
+        missingPublicUrl.remove("AUTHORITY_PRO_PUBLIC_URL");
+        assertRefused(missingPublicUrl, List.of(), List.of(), "PRODUCTION_HTTPS_URL_REQUIRED");
+        Map<String, String> broadProxy = new HashMap<>(staging);
+        broadProxy.put("AUTHORITY_PRO_TRUSTED_PROXIES", ".*");
+        assertRefused(broadProxy, List.of(), List.of(), "PRODUCTION_PROXY_TRUST_TOO_BROAD");
+        Map<String, String> invalidWorker = new HashMap<>(staging);
+        invalidWorker.put("AUTHORITY_PRO_WORKER_ID", "bad worker");
+        assertRefused(invalidWorker, List.of(), List.of(), "STAGING_WORKER_ID_INVALID");
+        Map<String, String> invalidHost = new HashMap<>(staging);
+        invalidHost.put("AUTHORITY_PRO_DB_HOST", "10.0.0.1");
+        assertRefused(invalidHost, List.of(), List.of(), "STAGING_DATABASE_INVALID");
+        Map<String, String> relativeCredential = new HashMap<>(staging);
+        relativeCredential.put("AUTHORITY_PRO_RUNTIME_PASSWORD_FILE", "private-input");
+        assertRefused(relativeCredential, List.of(), List.of(), "STAGING_CREDENTIAL_FILE_INVALID");
+        Map<String, String> stagingSelection = new HashMap<>(staging);
+        stagingSelection.put("AUTHORITY_PRO_DATABASE", LocalDatabase.DISPOSABLE_TEST_DATABASE);
+        assertRefused(stagingSelection, List.of(), List.of(), "DATABASE_SELECTION_INVALID");
+        Map<String, String> invalidOidcSecretFile = new HashMap<>(staging);
+        invalidOidcSecretFile.put("AUTHORITY_PRO_OIDC_ISSUER", "https://cc.example.test");
+        invalidOidcSecretFile.put("AUTHORITY_PRO_OIDC_CLIENT_ID", "authority-pro-staging");
+        invalidOidcSecretFile.put("AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE", "private-input");
+        invalidOidcSecretFile.put(
+                "AUTHORITY_PRO_OIDC_REDIRECT_URI", "https://pro.example.test/api/v1/auth/oidc/callback");
+        invalidOidcSecretFile.put("AUTHORITY_PRO_OIDC_WEB_ORIGIN", "https://pro.example.test");
+        assertRefused(invalidOidcSecretFile, List.of(), List.of(), "STAGING_STARTUP_REFUSED", "private-input");
+        Map<String, String> validOidcMissingCredential = new HashMap<>(invalidOidcSecretFile);
+        validOidcMissingCredential.put("AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE", oidcSecret.toString());
+        assertRefused(
+                validOidcMissingCredential,
+                List.of(),
+                List.of(),
+                "STAGING_STARTUP_REFUSED",
+                oidcSecret.toString(),
+                "staging-oidc-secret",
+                missingCredential.toString());
+        Map<String, String> stagingKeyInLocalMode = new HashMap<>(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"));
+        stagingKeyInLocalMode.put("AUTHORITY_PRO_PUBLIC_URL", "private-input");
+        assertRefused(stagingKeyInLocalMode, List.of(), List.of(), "ENVIRONMENT_OVERRIDE_FORBIDDEN");
     }
 
     @Test
@@ -449,14 +499,40 @@ class PackagedSkeletonIT {
     private static void assertRefused(
             Map<String, String> environment, List<String> vmOptions, List<String> arguments, String category)
             throws Exception {
+        assertRefused(environment, vmOptions, arguments, category, new String[0]);
+    }
+
+    private static void assertRefused(
+            Map<String, String> environment,
+            List<String> vmOptions,
+            List<String> arguments,
+            String category,
+            String... forbidden)
+            throws Exception {
         var run = start(environment, vmOptions, arguments, false);
         try {
             assertThat(run.process().waitFor(15, TimeUnit.SECONDS)).isTrue();
             assertThat(run.process().exitValue()).isEqualTo(2);
-            assertThat(Files.readString(run.log())).contains(category).doesNotContain("private-input");
+            String log = Files.readString(run.log());
+            assertThat(log).contains(category).doesNotContain("private-input");
+            for (String marker : forbidden) {
+                assertThat(log).as("refusal must not echo " + marker).doesNotContain(marker);
+            }
         } finally {
             stop(run.process());
         }
+    }
+
+    private static Map<String, String> stagingEnvironment(Path credentialFile) {
+        Map<String, String> environment = new HashMap<>();
+        environment.put("AUTHORITY_PRO_MODE", "staging");
+        environment.put("AUTHORITY_PRO_DB_HOST", LocalDatabase.STAGING_HOST);
+        environment.put("AUTHORITY_PRO_DB_PORT", "5432");
+        environment.put("AUTHORITY_PRO_RUNTIME_PASSWORD_FILE", credentialFile.toString());
+        environment.put("AUTHORITY_PRO_PUBLIC_URL", "https://pro.example.test");
+        environment.put("AUTHORITY_PRO_TRUSTED_PROXIES", "10.0.0.10");
+        environment.put("AUTHORITY_PRO_WORKER_ID", "authority-pro-staging");
+        return environment;
     }
 
     private static Run start(

@@ -29,6 +29,7 @@ public class OidcFederationConfiguration {
         values.put(OidcSettings.ISSUER_ENV, environment.getProperty("authority.oidc.issuer"));
         values.put(OidcSettings.CLIENT_ID_ENV, environment.getProperty("authority.oidc.client-id"));
         values.put(OidcSettings.CLIENT_SECRET_ENV, environment.getProperty("authority.oidc.client-secret"));
+        values.put(OidcSettings.CLIENT_SECRET_FILE_ENV, environment.getProperty("authority.oidc.client-secret-file"));
         values.put(OidcSettings.REDIRECT_URI_ENV, environment.getProperty("authority.oidc.redirect-uri"));
         values.put(OidcSettings.WEB_ORIGIN_ENV, environment.getProperty("authority.oidc.web-origin"));
         values.put(OidcSettings.EDITION_ENV, environment.getProperty("authority.oidc.edition"));

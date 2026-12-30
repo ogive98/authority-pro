@@ -155,11 +155,16 @@ an evidence file.
 - **Backup passphrase:** follows the existing backup runbook — masked prompt,
   owner password manager and one sealed off-site escrow copy; never written
   to the server, repository, logs or evidence.
-- **Future production launcher contract:** when a later approved increment
-  implements production launcher activation, it must read credentials only
-  from absolute regular files (no symlinks, bounded UTF-8, no echoed values)
-  referenced by configuration or credential directories. The existing local
-  modes keep their bounded-stdin secret path and main-database guard.
+- **Production launcher contract:** a later approved increment implementing
+  production launcher activation must read credentials only from absolute
+  regular files (no symlinks, bounded UTF-8, no echoed values) referenced by
+  configuration or credential directories. The local staging path implemented
+  and tested on 2026-12-30 already follows this credential-file contract for
+  the runtime database password and OIDC client secret
+  (`AUTHORITY_PRO_MODE=staging` refuses environment secrets), but it is
+  unqualified on staging and does not implement production activation. The
+  existing local modes keep their bounded-stdin secret path and main-database
+  guard.
 - **Rotation:** replace the credential file or source secret, then restart
   only the consuming service; never rotate by writing secrets into a unit
   file, environment file, command line or log. No secret was generated or
@@ -327,10 +332,10 @@ gate below is satisfied and separately recorded. Any unchecked item is a
 NO-GO; this P4 preparation satisfies none of the production activation gates
 by itself.
 
-| Gate | Requirement | State after P4 preparation |
+| Gate | Requirement | State on 2026-12-30 |
 |---|---|---|
 | G1 — Owner reopening | ADR-0015 option B is explicitly reopened by a signed owner decision that satisfies all five X-01 preconditions (restore drill, Flyway validate/checksum audit, migration on a copy plus full security suite, timed rollback plan, signed approval) | NOT MET — option B in force; main database at V1; no reopening requested |
-| G2 — Production launcher activation | A separately authorized increment implements and qualifies a production launcher/datasource path with the credential-file contract and fail-closed startup; current launcher has no production mode | NOT MET — intentionally not implemented under ADR-0015 option B |
+| G2 — Production launcher activation | A separately authorized increment implements and qualifies a production launcher/datasource path with the credential-file contract and fail-closed startup; current launcher has no production mode | NOT MET — production activation intentionally not implemented under ADR-0015 option B; a local staging precursor (`AUTHORITY_PRO_MODE=staging`) is implemented and tested locally only on 2026-12-30, not staging-qualified; `AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID` |
 | G3 — Hosted staging rehearsal | Install templates on a disposable staging host (not the production host); run `nginx -t`, certificate/TLS check, proxy-trust check, production-profile cookie/HSTS/CSP browser check, systemd unit verification, and generated CSP hash replacement | NOT MET — templates assert-tested only; no nginx, systemd, TLS or browser rehearsal |
 | G4 — Secret provisioning and rotation | Generate distinct secrets off-host, install root-owned `0600` source files and `LoadCredential` units, prove least-privilege roles and rotation; confirm no secret enters repo, env, argv, logs or evidence | NOT MET — contract prepared; no secret generated or installed |
 | G5 — PostgreSQL PITR target | Provision the dedicated PostgreSQL 16.16 cluster, install `wal-push.sh`/`wal-fetch.sh` and `wal-health.sql`, enable archiving and the base-backup timer, verify archive health and off-host transfer receipts on a disposable target | NOT MET — design and disposable validation only |

@@ -7,6 +7,10 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Arrays;
@@ -26,13 +30,20 @@ public final class LocalDatabase {
     private static final String AUDIT_TEST_DATABASE = "authority_pro_l04_audit_test";
     private static final String IDENTITY_TEST_DATABASE = "authority_pro_l05_identity_test";
     private static final String INVENTORY_TEST_DATABASE = "authority_pro_l06_inventory_test";
+    /** Dedicated staging runtime database, reachable only through the fail-closed staging mode. */
+    public static final String STAGING_DATABASE = "authority_pro_staging";
+
+    public static final String STAGING_HOST = "127.0.0.1";
     /** Disposable database for authenticated browser evidence; selected only through AUTHORITY_PRO_DATABASE. */
     public static final String DISPOSABLE_TEST_DATABASE = "authority_pro_l07_ui_test";
     /** Disposable copy of the sealed main V1 archive; selected only through AUTHORITY_PRO_DATABASE for migrate-local. */
     public static final String COPY_REHEARSAL_DATABASE = "authority_pro_copy_rehearsal";
 
+    private static final int MAX_CREDENTIAL_FILE_BYTES = 4096;
+
     private static final Set<String> DATABASES = Set.of(
             DATABASE,
+            STAGING_DATABASE,
             "authority_pro_l03_app_test",
             "authority_pro_l03_app_restore",
             AUDIT_TEST_DATABASE,
@@ -96,6 +107,46 @@ public final class LocalDatabase {
         }
     }
 
+    public static String readCredentialFile(String file) {
+        byte[] bytes = null;
+        try {
+            if (file == null || file.isBlank()) throw refused();
+            Path path = Path.of(file.trim());
+            if (!path.isAbsolute()) throw refused();
+            BasicFileAttributes attributes =
+                    Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            if (attributes.isSymbolicLink()
+                    || !attributes.isRegularFile()
+                    || attributes.size() <= 0
+                    || attributes.size() > MAX_CREDENTIAL_FILE_BYTES) {
+                throw refused();
+            }
+            try (InputStream input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
+                bytes = input.readNBytes(MAX_CREDENTIAL_FILE_BYTES + 1);
+            }
+            if (bytes.length == 0 || bytes.length > MAX_CREDENTIAL_FILE_BYTES) throw refused();
+            int length = bytes.length;
+            if (bytes[length - 1] == '\n') {
+                length--;
+                if (length > 0 && bytes[length - 1] == '\r') length--;
+            }
+            if (length == 0) throw refused();
+            for (int index = 0; index < length; index++) {
+                if (bytes[index] == 0 || bytes[index] == '\r' || bytes[index] == '\n') throw refused();
+            }
+            return StandardCharsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes, 0, length))
+                    .toString();
+        } catch (IOException | RuntimeException exception) {
+            throw refused();
+        } finally {
+            if (bytes != null) Arrays.fill(bytes, (byte) 0);
+        }
+    }
+
     public static HikariDataSource createRuntime(String password) {
         return runtimeDataSource(selectedDatabase(), password);
     }
@@ -112,6 +163,19 @@ public final class LocalDatabase {
         HikariDataSource source = pool(database, password, RUNTIME, false);
         try {
             verifyRuntime(source);
+            return source;
+        } catch (RuntimeException exception) {
+            source.close();
+            throw refused();
+        }
+    }
+
+    public static HikariDataSource stagingRuntime(String host, int port, String credentialFile) {
+        if (!STAGING_HOST.equals(host) || port < 1 || port > 65535) throw refused();
+        String password = readCredentialFile(credentialFile);
+        HikariDataSource source = pool(STAGING_DATABASE, password, RUNTIME, false, STAGING_HOST, port, "staging");
+        try {
+            verifyRuntime(source, STAGING_DATABASE);
             return source;
         } catch (RuntimeException exception) {
             source.close();
@@ -218,8 +282,15 @@ public final class LocalDatabase {
     }
 
     public static void verifyRuntime(DataSource source) {
+        verifyRuntime(source, null);
+    }
+
+    private static void verifyRuntime(DataSource source, String requiredDatabase) {
         silenceDependencies();
         try (Connection connection = source.getConnection()) {
+            if (requiredDatabase != null) {
+                require(connection, "SELECT current_database() = '" + requiredDatabase + "'");
+            }
             verifyIdentity(connection, false, RUNTIME);
             require(
                     connection,
@@ -265,7 +336,18 @@ public final class LocalDatabase {
     }
 
     private static HikariDataSource pool(String database, String password, String user, boolean migration) {
+        if (STAGING_DATABASE.equals(database)) throw refused();
+        return pool(database, password, user, migration, STAGING_HOST, 5434, "local");
+    }
+
+    private static HikariDataSource pool(
+            String database, String password, String user, boolean migration, String host, int port, String scope) {
         if (!DATABASES.contains(database == null ? "" : database)
+                || host == null
+                || !STAGING_HOST.equals(host)
+                || port < 1
+                || port > 65535
+                || scope == null
                 || password == null
                 || password.isEmpty()
                 || password.getBytes(StandardCharsets.UTF_8).length > 256
@@ -277,8 +359,8 @@ public final class LocalDatabase {
         silenceDependencies();
         try {
             var postgres = new PGSimpleDataSource();
-            postgres.setServerNames(new String[] {"127.0.0.1"});
-            postgres.setPortNumbers(new int[] {5434});
+            postgres.setServerNames(new String[] {host});
+            postgres.setPortNumbers(new int[] {port});
             postgres.setDatabaseName(database);
             postgres.setUser(user);
             postgres.setPassword(password);
@@ -290,11 +372,12 @@ public final class LocalDatabase {
             postgres.setLogServerErrorDetail(false);
             postgres.setOptions(
                     "-c statement_timeout=5000 -c lock_timeout=3000 -c row_security=on -c search_path=pg_catalog,public");
+            String role = user.substring("authority_pro_".length());
             postgres.setApplicationName(
-                    "authority-pro-" + (migration ? "migration" : user.substring("authority_pro_".length())));
+                    "authority-pro-" + ("local".equals(scope) ? "" : scope + "-") + (migration ? "migration" : role));
             var config = new HikariConfig();
             config.setDataSource(postgres);
-            config.setPoolName("local-" + (migration ? "migration" : user.substring("authority_pro_".length())));
+            config.setPoolName(scope + "-" + (migration ? "migration" : role));
             config.setMaximumPoolSize(PROVISIONER.equals(user) ? 1 : 2);
             config.setMinimumIdle(0);
             config.setConnectionTimeout(5000);
@@ -428,7 +511,8 @@ public final class LocalDatabase {
 
     private static Profile profile(Connection connection) throws SQLException {
         String database = textValue(connection, "SELECT current_database()");
-        if (IDENTITY_TEST_DATABASE.equals(database)
+        if (STAGING_DATABASE.equals(database)
+                || IDENTITY_TEST_DATABASE.equals(database)
                 || INVENTORY_TEST_DATABASE.equals(database)
                 || DISPOSABLE_TEST_DATABASE.equals(database)
                 || COPY_REHEARSAL_DATABASE.equals(database)) {

@@ -7,7 +7,9 @@ import com.authoritypro.platform.AuthorityProApplication.SkeletonSettings;
 import com.authoritypro.platform.identity.application.OidcSettings;
 import com.authoritypro.platform.runtime.infrastructure.bootstrap.BootstrapSettings;
 import com.authoritypro.platform.runtime.infrastructure.persistence.LocalDatabase;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
@@ -229,5 +231,139 @@ class SkeletonSettingsTest {
             assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
                     .hasMessage("DATABASE_SELECTION_INVALID");
         }
+    }
+
+    @Test
+    void acceptsStagingModeAndKeepsProductionModeRefused() {
+        assertThat(SkeletonSettings.from(stagingEnvironment(), new Properties(), new String[0])
+                        .mode())
+                .isEqualTo(SkeletonSettings.Mode.STAGING);
+        assertThatThrownBy(() -> SkeletonSettings.from(
+                        Map.of("AUTHORITY_PRO_MODE", "production"), new Properties(), new String[0]))
+                .hasMessage("MODE_INVALID");
+        Map<String, String> withSecretFile = stagingEnvironment();
+        withSecretFile.put(OidcSettings.CLIENT_SECRET_FILE_ENV, "private-input");
+        assertThat(SkeletonSettings.from(withSecretFile, new Properties(), new String[0])
+                        .mode())
+                .isEqualTo(SkeletonSettings.Mode.STAGING);
+        Map<String, String> blankSecret = stagingEnvironment();
+        blankSecret.put(OidcSettings.CLIENT_SECRET_ENV, "  ");
+        assertThat(SkeletonSettings.from(blankSecret, new Properties(), new String[0])
+                        .mode())
+                .isEqualTo(SkeletonSettings.Mode.STAGING);
+        for (String key : new String[] {OidcSettings.CLIENT_SECRET_ENV, BootstrapSettings.KEYSTORE_PASSWORD_ENV}) {
+            Map<String, String> environment = stagingEnvironment();
+            environment.put(key, "private-input");
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("SECRET_ENVIRONMENT_FORBIDDEN")
+                    .message()
+                    .doesNotContain("private-input");
+        }
+    }
+
+    @Test
+    void refusesInvalidStagingConfigurationWithFixedCategoriesAndNoEcho() {
+        for (String url : new String[] {null, "", "  ", "http://pro.example.test", "not a url"}) {
+            Map<String, String> environment = stagingEnvironment();
+            if (url == null) environment.remove("AUTHORITY_PRO_PUBLIC_URL");
+            else environment.put("AUTHORITY_PRO_PUBLIC_URL", url);
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("PRODUCTION_HTTPS_URL_REQUIRED")
+                    .message()
+                    .doesNotContain("pro.example.test");
+        }
+        for (String proxy : new String[] {null, "", "   "}) {
+            Map<String, String> environment = stagingEnvironment();
+            if (proxy == null) environment.remove("AUTHORITY_PRO_TRUSTED_PROXIES");
+            else environment.put("AUTHORITY_PRO_TRUSTED_PROXIES", proxy);
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("PRODUCTION_PROXY_TRUST_REQUIRED");
+        }
+        for (String proxy : new String[] {".*", ".+", "^$", "10.0.0.10,,10.0.0.11", ",10.0.0.10"}) {
+            Map<String, String> environment = stagingEnvironment();
+            environment.put("AUTHORITY_PRO_TRUSTED_PROXIES", proxy);
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("PRODUCTION_PROXY_TRUST_TOO_BROAD")
+                    .message()
+                    .doesNotContain(proxy);
+        }
+        for (String worker : new String[] {null, "", "bad worker", "-bad", "a".repeat(129)}) {
+            Map<String, String> environment = stagingEnvironment();
+            if (worker == null) environment.remove("AUTHORITY_PRO_WORKER_ID");
+            else environment.put("AUTHORITY_PRO_WORKER_ID", worker);
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("STAGING_WORKER_ID_INVALID");
+        }
+        for (String host : new String[] {null, "", "localhost", "10.0.0.1", "::1"}) {
+            Map<String, String> environment = stagingEnvironment();
+            if (host == null) environment.remove("AUTHORITY_PRO_DB_HOST");
+            else environment.put("AUTHORITY_PRO_DB_HOST", host);
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("STAGING_DATABASE_INVALID");
+        }
+        for (String port : new String[] {null, "", "0", "65536", "05432", "abc", "-1"}) {
+            Map<String, String> environment = stagingEnvironment();
+            if (port == null) environment.remove("AUTHORITY_PRO_DB_PORT");
+            else environment.put("AUTHORITY_PRO_DB_PORT", port);
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("STAGING_DATABASE_INVALID");
+        }
+        for (String credential : new String[] {null, "", "  ", "private-input", "relative/path"}) {
+            Map<String, String> environment = stagingEnvironment();
+            if (credential == null) environment.remove("AUTHORITY_PRO_RUNTIME_PASSWORD_FILE");
+            else environment.put("AUTHORITY_PRO_RUNTIME_PASSWORD_FILE", credential);
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("STAGING_CREDENTIAL_FILE_INVALID")
+                    .message()
+                    .doesNotContain("private-input");
+        }
+        for (String selection : new String[] {
+            LocalDatabase.DISPOSABLE_TEST_DATABASE,
+            LocalDatabase.COPY_REHEARSAL_DATABASE,
+            LocalDatabase.STAGING_DATABASE,
+            "authority_pro",
+            "private-input"
+        }) {
+            Map<String, String> environment = stagingEnvironment();
+            environment.put("AUTHORITY_PRO_DATABASE", selection);
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("DATABASE_SELECTION_INVALID");
+        }
+    }
+
+    @Test
+    void rejectsStagingKeysOutsideStagingMode() {
+        for (String key : List.of(
+                "AUTHORITY_PRO_DB_HOST",
+                "AUTHORITY_PRO_DB_PORT",
+                "AUTHORITY_PRO_RUNTIME_PASSWORD_FILE",
+                "AUTHORITY_PRO_PUBLIC_URL",
+                "AUTHORITY_PRO_TRUSTED_PROXIES",
+                "AUTHORITY_PRO_WORKER_ID")) {
+            Map<String, String> environment = new HashMap<>(Map.of("AUTHORITY_PRO_MODE", "skeleton-local"));
+            environment.put(key, "private-input");
+            assertThatThrownBy(() -> SkeletonSettings.from(environment, new Properties(), new String[0]))
+                    .hasMessage("ENVIRONMENT_OVERRIDE_FORBIDDEN");
+        }
+        Map<String, String> dataLocal = new HashMap<>(Map.of(
+                "AUTHORITY_PRO_MODE", "data-local",
+                "AUTHORITY_PRO_DATABASE", LocalDatabase.DISPOSABLE_TEST_DATABASE,
+                "AUTHORITY_PRO_PUBLIC_URL", "https://pro.example.test"));
+        assertThatThrownBy(() -> SkeletonSettings.from(dataLocal, new Properties(), new String[0]))
+                .hasMessage("ENVIRONMENT_OVERRIDE_FORBIDDEN");
+    }
+
+    private static Map<String, String> stagingEnvironment() {
+        Map<String, String> environment = new HashMap<>();
+        environment.put("AUTHORITY_PRO_MODE", "staging");
+        environment.put("AUTHORITY_PRO_DB_HOST", LocalDatabase.STAGING_HOST);
+        environment.put("AUTHORITY_PRO_DB_PORT", "5432");
+        environment.put(
+                "AUTHORITY_PRO_RUNTIME_PASSWORD_FILE",
+                Path.of("runtime-password").toAbsolutePath().toString());
+        environment.put("AUTHORITY_PRO_PUBLIC_URL", "https://pro.example.test");
+        environment.put("AUTHORITY_PRO_TRUSTED_PROXIES", "10.0.0.10");
+        environment.put("AUTHORITY_PRO_WORKER_ID", "authority-pro-staging");
+        return environment;
     }
 }

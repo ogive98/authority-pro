@@ -12,11 +12,17 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class LocalDatabaseInputTest {
+    @TempDir
+    Path tempDir;
+
     @Test
     void acceptsOneBoundedUtf8LineAndEofWithoutTrimming() {
         for (String terminator : new String[] {"\n", "\r\n"}) {
@@ -91,6 +97,89 @@ class LocalDatabaseInputTest {
                     .hasMessage("DATABASE_STARTUP_REFUSED")
                     .hasNoCause();
             assertThatThrownBy(() -> LocalDatabase.migrate(password))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+        }
+    }
+
+    @Test
+    void acceptsBoundCredentialFilesWithOptionalSingleLineEnding() throws Exception {
+        int index = 0;
+        for (String content : new String[] {" private-input ", "x".repeat(256), "é".repeat(128)}) {
+            for (String ending : new String[] {"", "\n", "\r\n"}) {
+                Path file = Files.writeString(
+                        tempDir.resolve("credential-" + (index++) + ".txt"), content + ending, StandardCharsets.UTF_8);
+                assertThat(LocalDatabase.readCredentialFile(file.toString())).isEqualTo(content);
+            }
+        }
+    }
+
+    @Test
+    void refusesMissingRelativeDirectoryMalformedOrOversizedCredentialFilesWithoutEcho() throws Exception {
+        Path missing = tempDir.resolve("private-input-missing.txt");
+        Path directory = Files.createDirectory(tempDir.resolve("private-input-dir"));
+        Path badUtf8 = tempDir.resolve("bad-utf8.txt");
+        Files.write(badUtf8, new byte[] {(byte) 0xc3, 10});
+        Path multiline =
+                Files.writeString(tempDir.resolve("multiline.txt"), "private-input\nsecond", StandardCharsets.UTF_8);
+        Path carriage =
+                Files.writeString(tempDir.resolve("carriage.txt"), "private-input\rsecond", StandardCharsets.UTF_8);
+        Path nul = Files.writeString(tempDir.resolve("nul.txt"), "private-input\0", StandardCharsets.UTF_8);
+        Path overlong = Files.writeString(tempDir.resolve("overlong.txt"), "x".repeat(4097), StandardCharsets.UTF_8);
+        Path empty = Files.writeString(tempDir.resolve("empty.txt"), "", StandardCharsets.UTF_8);
+        Path blank = Files.writeString(tempDir.resolve("blank.txt"), "\n", StandardCharsets.UTF_8);
+        for (String value : new String[] {
+            null,
+            "",
+            "  ",
+            "private-input",
+            missing.toString(),
+            directory.toString(),
+            badUtf8.toString(),
+            multiline.toString(),
+            carriage.toString(),
+            nul.toString(),
+            overlong.toString(),
+            empty.toString(),
+            blank.toString()
+        }) {
+            assertThatThrownBy(() -> LocalDatabase.readCredentialFile(value))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+        }
+    }
+
+    @Test
+    void stagingRuntimeRefusesUnsafeCoordinatesAndLocalPoolsRefuseTheStagingDatabase() throws Exception {
+        Path credential =
+                Files.writeString(tempDir.resolve("runtime-password.txt"), "private-input\n", StandardCharsets.UTF_8);
+        for (String host : new String[] {"10.0.0.1", "localhost", "", null}) {
+            assertThatThrownBy(() -> LocalDatabase.stagingRuntime(host, 5432, credential.toString()))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+        }
+        for (int port : new int[] {-1, 0, 65536, Integer.MAX_VALUE}) {
+            assertThatThrownBy(
+                            () -> LocalDatabase.stagingRuntime(LocalDatabase.STAGING_HOST, port, credential.toString()))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+        }
+        for (String file : new String[] {
+            null, "", "private-input", tempDir.resolve("missing").toString()
+        }) {
+            assertThatThrownBy(() -> LocalDatabase.stagingRuntime(LocalDatabase.STAGING_HOST, 5432, file))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+        }
+        for (String password : new String[] {"private-input", "x".repeat(257)}) {
+            assertThatThrownBy(() -> LocalDatabase.runtimeDataSource(LocalDatabase.STAGING_DATABASE, password))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+            assertThatThrownBy(() -> LocalDatabase.provisionerDataSource(LocalDatabase.STAGING_DATABASE, password))
+                    .hasMessage("DATABASE_STARTUP_REFUSED")
+                    .hasNoCause();
+            assertThatThrownBy(() -> LocalDatabase.migrationDataSource(LocalDatabase.STAGING_DATABASE, password))
                     .hasMessage("DATABASE_STARTUP_REFUSED")
                     .hasNoCause();
         }

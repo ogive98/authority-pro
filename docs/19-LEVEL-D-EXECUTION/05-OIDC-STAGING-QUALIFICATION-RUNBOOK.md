@@ -1,4 +1,4 @@
-# OIDC staging qualification runbook and checklist — prepared, not executed
+# OIDC staging qualification runbook and checklist — S1/S2 implemented locally, not executed
 
 **Decision status:** PREPARATION ONLY — no new decision is taken here. The
 production deployment remains NOT APPROVED and
@@ -18,13 +18,19 @@ restarted, rotated or contacted for it. No Authority Pro or Control Center
 source, configuration or runbook was changed. The only executed OIDC evidence
 remains the local loopback qualification of 2026-12-29 recorded in
 [Identity and Access](../04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md) and
-[ADR-0037](../adr/ADR-0037-identity-oidc-federation.md).
+[ADR-0037](../adr/ADR-0037-identity-oidc-federation.md). On 2026-12-30, under
+the owner selection "Implémenter S1 + S2 (Recommandé)", the S1 staging
+launcher/datasource path and the S2 OIDC client-secret file mechanism were
+implemented and locally tested without contacting any staging host, the main
+database or production; the runbook checklist itself remains unexecuted.
 
-**Execution status:** NOT EXECUTED — every readiness gate in §3 is NOT MET. A
-future execution needs a separate explicit owner go, a dedicated staging
-environment that is not production, and resolution of the gaps in §3. This
-document must not be cited as evidence that staging, HTTPS/HSTS, Secure cookies,
-a real Control Center client or a key-rotation drill was run.
+**Execution status:** NOT EXECUTED — S1 and S2 are implemented locally on
+2026-12-30, but no gate is qualified for staging execution: live on-staging
+qualification of S1/S2 and gates S0/S3/S4/S5 remain NOT MET. A future execution
+needs a separate explicit owner go, a dedicated staging environment that is not
+production, and resolution of the gaps in §3. This document must not be cited
+as evidence that staging, HTTPS/HSTS, Secure cookies, a real Control Center
+client or a key-rotation drill was run.
 
 ## 1. Purpose, scope and guardrails
 
@@ -93,17 +99,18 @@ evidence:
 No item in §5–§7 may be executed until every gate below is met and recorded in
 a dated owner decision. Preparing this document satisfies none of them.
 
-| Gate | Requirement | State on 2026-12-29 |
+| Gate | Requirement | State on 2026-12-30 |
 |---|---|---|
 | S0 — Staging authorization | Separate explicit owner go naming the dedicated staging hosts, domains, DNS/TLS, staging databases, synthetic data, secret handling and staging-only key-rotation drill; explicitly not production and not the production host | NOT MET — preparation only |
-| S1 — Authority Pro staging runtime path | A separately authorized increment implements and qualifies a staging-capable production-profile launcher/datasource path under the credential-file contract, without contacting the main database; production profile exists only as Spring configuration and is not launchable through the packaged launcher (`AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`), and ADR-0015 option B still blocks activation | NOT MET — hardening gate G2 NOT MET; option B in force |
-| S2 — OIDC client-secret delivery under the secret contract | Authority Pro currently accepts the OIDC client secret only through the `AUTHORITY_PRO_OIDC_CLIENT_SECRET` environment variable, while the P4 contract prohibits secret material in environment variables and expects credential files. A separate authorized increment or explicit, bounded owner exception must define how the staging secret is supplied; a staging exception would not qualify production | NOT MET — contract gap identified here, no change authorized |
+| S1 — Authority Pro staging runtime path | A separately authorized increment implements and qualifies a staging-capable production-profile launcher/datasource path under the credential-file contract, without contacting the main database; production activation remains unlaunchable through the packaged launcher (`AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`), and ADR-0015 option B still blocks activation | NOT MET for staging execution — local implementation and tests 2026-12-30 (`AUTHORITY_PRO_MODE=staging`, loopback host and explicit port, absolute DB runtime credential file, fixed `authority_pro_staging`, pre-Spring runtime verification, locked production Spring profile); no staging host contact or live qualification, no staging DB migration/bootstrap procedure; hardening gate G2 NOT MET; option B in force |
+| S2 — OIDC client-secret delivery under the secret contract | Authority Pro must accept the OIDC client secret from a credential file under the P4 secret contract, with exactly one secret source, no secret material in environment variables in staging, and no echoed value or path | NOT MET for staging execution — local implementation and tests 2026-12-30 (`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`, absolute regular non-symlink bounded UTF-8 file contract, exactly one of `CLIENT_SECRET`/`CLIENT_SECRET_FILE`, `SECRET_ENVIRONMENT_FORBIDDEN` for environment secrets in staging, `OIDC_CONFIGURATION_INVALID` without echo); no staging secret delivered or qualified |
 | S3 — Dedicated staging topology | Two dedicated staging public origins (Control Center and Authority Pro) with DNS, trusted browser-valid TLS certificates, NTP-synchronized clocks, reverse proxies forwarding only `/control/` or `/api/` to loopback backends, and no production host or data | NOT MET — no host, certificate or DNS exists |
 | S4 — Control Center staging production safety | Staging Control Center starts with `CC_ENV=production`, `CC_COOKIE_SECURE=true`, native forwarded headers, non-default database credentials with non-superuser app role owning no tables and no audit mutation grants, opaque secret references, distinct keys, an active `pro` edition, a staging `ADMIN` with TOTP and synthetic portal accounts; `ProductionSafety` accepts the configuration | NOT MET — no staging Control Center or secret exists |
 | S5 — Evidence, teardown and secret custody approval | Named owner for staging secrets and backups, approved secret store/credential paths, non-secret evidence location and retention, and teardown/destruction plan accepted before the first secret is generated | NOT MET — no staging secret or evidence location approved |
 
-Execution stops at S0–S5 today; the remaining sections are the future procedure,
-not an authorization to run it.
+Execution stops at S0–S5 today; the local S1/S2 implementation changes no
+staging, main-database or production authorization, and the remaining sections
+are the future procedure, not an authorization to run it.
 
 ## 4. Staging topology and configuration
 
@@ -128,23 +135,27 @@ headers and allow only the proxy peer to assert forwarded headers.
 
 ### 4.2 Authority Pro staging settings
 
-The seven allowlisted OIDC keys are all-or-none: setting none disables
+The eight allowlisted OIDC keys are all-or-none: setting none disables
 federation; a partial or invalid set refuses startup with
-`OIDC_CONFIGURATION_INVALID` without echoing the secret. HTTPS is mandatory
-outside loopback.
+`OIDC_CONFIGURATION_INVALID` without echoing the secret, file path or value.
+When federation is configured, exactly one of `AUTHORITY_PRO_OIDC_CLIENT_SECRET`
+and `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` must be set (both or neither
+refuses startup). HTTPS is mandatory outside loopback.
 
 | Variable | Staging value or rule |
 |---|---|
 | `AUTHORITY_PRO_OIDC_ISSUER` | `https://<cc-staging-host>` — origin only, no path/query/fragment/userinfo; discovery uses `{issuer}/control/v1/oidc/.well-known/openid-configuration` |
 | `AUTHORITY_PRO_OIDC_CLIENT_ID` | Identifier of the staging client created in §5; matches `^[a-z0-9][a-z0-9-]{2,63}$` |
-| `AUTHORITY_PRO_OIDC_CLIENT_SECRET` | Supplied only by the mechanism authorized under gate S2; never committed, echoed, logged or placed in evidence |
+| `AUTHORITY_PRO_OIDC_CLIENT_SECRET` | Local modes only; refused in staging mode with `SECRET_ENVIRONMENT_FORBIDDEN`. Never committed, echoed, logged or placed in evidence; in staging use the file row instead |
+| `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` | S2 mechanism for staging (and future production): absolute regular non-symlink file, 1–4096 bytes, strict UTF-8 single-line secret with optional single trailing LF/CRLF, no NUL/CR/embedded LF/whitespace/control characters and at most 512 characters; invalid, missing, relative or unreadable files refuse startup without echoing the path or value |
 | `AUTHORITY_PRO_OIDC_REDIRECT_URI` | `https://<ap-staging-host>/api/v1/auth/oidc/callback` — exact match to the client registration; non-root path, no query, no wildcard |
 | `AUTHORITY_PRO_OIDC_WEB_ORIGIN` | `https://<ap-staging-host>` — origin only, no path/query/fragment/userinfo |
 | `AUTHORITY_PRO_OIDC_EDITION` | `pro` (or the explicit edition registered on the staging client) and matching the token `authority_edition` claim |
 | `AUTHORITY_PRO_OIDC_AUDIENCE` | `authority-control-center` — must equal the staging Control Center `CC_OIDC_AUDIENCE` |
 
 Production HTTP profile coordinates (prepared templates under
-[`deploy/`](../../deploy/README.md); the staging launcher remains gate S1):
+[`deploy/`](../../deploy/README.md); the staging launcher exists locally as
+`AUTHORITY_PRO_MODE=staging` but remains unqualified on staging):
 
 - `AUTHORITY_PRO_PUBLIC_URL=https://<ap-staging-host>` and
   `AUTHORITY_PRO_TRUSTED_PROXIES=<staging proxy address/CIDR>` must be set so
@@ -165,8 +176,32 @@ Production HTTP profile coordinates (prepared templates under
 - Proxy denies `/actuator`, dotfiles, source maps, `.env`, `.sql` and `.log`
   paths; TLS 1.2/1.3 only, session tickets off, HTTP port 80 returns `301` to
   HTTPS.
-- Do not start staging through `AUTHORITY_PRO_MODE=production` or local modes;
-  none is an authorized staging runtime (gates S1 and ADR-0015).
+- Local staging launcher contract (implemented and tested on 2026-12-30, not
+  staging-qualified): `AUTHORITY_PRO_MODE=staging` requires
+  `AUTHORITY_PRO_DB_HOST=127.0.0.1` exactly, an explicit decimal
+  `AUTHORITY_PRO_DB_PORT` in 1–65535, an absolute
+  `AUTHORITY_PRO_RUNTIME_PASSWORD_FILE` (regular non-symlink bounded UTF-8
+  credential file under the same 4096-byte contract; pool password at most
+  256 UTF-8 bytes and no CR/LF/NUL), `AUTHORITY_PRO_PUBLIC_URL` (HTTPS),
+  `AUTHORITY_PRO_TRUSTED_PROXIES` (non-empty exact proxy allow-list, never a
+  broad regex or wildcard) and `AUTHORITY_PRO_WORKER_ID` (validated worker
+  identifier). The fixed database is `authority_pro_staging`;
+  `AUTHORITY_PRO_DATABASE` and environment secrets
+  (`AUTHORITY_PRO_OIDC_CLIENT_SECRET`,
+  `AUTHORITY_PRO_BOOTSTRAP_KEYSTORE_PASSWORD`) are refused
+  (`DATABASE_SELECTION_INVALID`, `SECRET_ENVIRONMENT_FORBIDDEN`); staging keys
+  are refused outside staging mode (`ENVIRONMENT_OVERRIDE_FORBIDDEN`). Before
+  Spring starts, OIDC settings are prevalidated and the runtime datasource is
+  opened as the least-privilege runtime role and verified against
+  `current_database() = 'authority_pro_staging'`, role identity, privileges and
+  schema; failures refuse with `STAGING_STARTUP_REFUSED` without echoing paths
+  or secrets. Spring then runs the locked `production` profile properties
+  (`__Host-authority_pro_session`, Secure cookies, HSTS, forwarded headers,
+  trusted proxies) on loopback port 8080. No staging database migration or
+  bootstrap mode is implemented: the staging database must already be migrated
+  and configured by a separate approved procedure. `AUTHORITY_PRO_MODE=production`
+  still fails closed with `MODE_INVALID`, and local modes are not staging
+  runtimes; ADR-0015 option B still blocks activation.
 
 ### 4.3 Control Center staging settings
 
@@ -257,8 +292,10 @@ reason of at least 8 characters.
       type, edition, redirect URI, scopes, status, operator ID, operation ID,
       timestamp and audit event name.
 - [ ] Configure Authority Pro with the client ID and the secret through the
-      S2-authorized mechanism; verify the client list still shows one `ACTIVE`
-      staging client and no secret is retrievable afterwards.
+      S2 credential file (`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`, absolute
+      regular 0600 file; no environment secret in staging); verify the client
+      list still shows one `ACTIVE` staging client and no secret is retrievable
+      afterwards.
 - [ ] For a future client-secret replacement: the Control Center API has no
       in-place client-secret rotation endpoint. Create a replacement client
       with a new secret, switch and verify Authority Pro, then disable the old
@@ -311,10 +348,14 @@ reason of at least 8 characters.
       development/loopback endpoint.
 - [ ] `GET https://<cc-staging-host>/control/v1/oidc/jwks` exposes only
       public Ed25519 OKP keys with bounded `kid` values; no private material.
-- [ ] The seven Authority Pro values match the client registration exactly
+- [ ] The eight allowlisted OIDC keys match the client registration exactly
       (issuer, client ID, HTTPS callback, origin-only web origin, edition,
-      audience); the control-plane OIDC configuration was not bypassed by
-      Spring/system-property overrides (the launcher rejects those).
+      audience), with exactly one secret source using
+      `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` in staging; the staging launcher
+      settings (host, port, runtime credential file, public URL, trusted
+      proxies, worker ID) come from the authorized staging decision; the
+      control-plane OIDC configuration was not bypassed by Spring/system-property
+      overrides (the launcher rejects those).
 - [ ] Confirm no test or operator environment variable weakens the setup
       (e.g. no `CC_ENV=development`, no insecure TLS flag, no raised rate limit
       without an approved staging record).
@@ -518,16 +559,17 @@ the owner. Even then:
   Production hardening gates G1–G8 remain NOT MET/DEFERRED, production remains
   NOT APPROVED, ADR-0015 option B remains in force and the main database stays
   at V1.
-- The S2 client-secret contract gap must be resolved by a separately authorized
-  implementation (or explicitly recorded as a staging-only exception); a
-  staging exception does not close the production secret contract.
+- S2 is implemented locally on 2026-12-30 through
+  `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`, and S1 is implemented locally as
+  `AUTHORITY_PRO_MODE=staging`; neither is staging-qualified and the future
+  production launcher still requires a separate authorized increment.
 - ADR-0037 open items outside this runbook stay open: provider role/group
   mapping, login-success audit, OIDC metrics/logs/observability, production
   TLS/domain/clock operations, production key-rotation policy and the separate
   main-database/deployment reopening.
-- As of 2026-12-29 this runbook is **prepared and not executed**; no staging
-  qualification, HTTPS/HSTS, Secure-cookie or key-rotation evidence exists from
-  it.
+- As of 2026-12-30 S1/S2 are **implemented and locally tested only**, and this
+  runbook remains **prepared and not executed**; no staging qualification,
+  HTTPS/HSTS, Secure-cookie or key-rotation evidence exists from it.
 
 ## Related documents
 

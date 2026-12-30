@@ -50,21 +50,30 @@ Federation is **disabled by default**: `dev:up` runs `skeleton-local`, which has
 runtime datasource and does not expose the OIDC routes. To try federated sign-in
 locally, run the packaged backend in `data-local` against the disposable
 `authority_pro_l07_ui_test` database (never the main `authority_pro` database) and
-set the seven allowlisted variables before starting it:
+set the eight allowlisted keys before starting it:
 
 | Variable | Required | Notes |
 |---|---|---|
 | `AUTHORITY_PRO_OIDC_ISSUER` | yes | Control Center issuer URL; endpoint discovery uses `{issuer}/control/v1/oidc/.well-known/openid-configuration` |
 | `AUTHORITY_PRO_OIDC_CLIENT_ID` | yes | Registered confidential client identifier |
-| `AUTHORITY_PRO_OIDC_CLIENT_SECRET` | yes | Supply from your secret store; never commit or paste it into shared logs |
+| `AUTHORITY_PRO_OIDC_CLIENT_SECRET` | one of two | Alternative to `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`; exactly one secret source must be set; never commit or paste it into shared logs |
+| `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` | one of two | Alternative to `AUTHORITY_PRO_OIDC_CLIENT_SECRET`; absolute regular non-symlink file, 1–4096 bytes, strict UTF-8 single-line secret with optional single trailing LF/CRLF, no NUL/CR/embedded LF/whitespace/control characters and at most 512 characters; never echo path or value |
 | `AUTHORITY_PRO_OIDC_REDIRECT_URI` | yes | Must match the client registration, for example `http://127.0.0.1:8080/api/v1/auth/oidc/callback` |
 | `AUTHORITY_PRO_OIDC_WEB_ORIGIN` | yes | Frontend origin only, for example `http://127.0.0.1:4200` |
 | `AUTHORITY_PRO_OIDC_EDITION` | no | Defaults to `pro` and must match the token `authority_edition` |
 | `AUTHORITY_PRO_OIDC_AUDIENCE` | no | Defaults to `authority-control-center` |
 
-All five required keys are all-or-none: setting none keeps federation disabled, while a
-partial or invalid set refuses startup with `OIDC_CONFIGURATION_INVALID`. HTTPS is
-required except loopback HTTP. The login page shows the Control Center button only when
+All required keys are all-or-none, and when federation is configured exactly one
+secret source (`AUTHORITY_PRO_OIDC_CLIENT_SECRET` or
+`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`) must be set: setting none keeps
+federation disabled, while a partial, invalid or both-sources set refuses
+startup with `OIDC_CONFIGURATION_INVALID` without echoing the secret, file path
+or value. HTTPS is required except loopback HTTP. In
+`AUTHORITY_PRO_MODE=staging`, the environment secret is refused with
+`SECRET_ENVIRONMENT_FORBIDDEN` and only the credential file is accepted;
+`AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID`. The
+local staging launcher is unqualified on staging and is not used by `dev:up`.
+The login page shows the Control Center button only when
 `GET /api/v1/auth/oidc/availability` returns `{"enabled":true}`; without configuration
 it returns `{"enabled":false}` and `GET /api/v1/auth/oidc/start` returns 503
 `OIDC_UNAVAILABLE`. The federated user must already exist as an active local Authority

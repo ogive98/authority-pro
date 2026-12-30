@@ -8,11 +8,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.authoritypro.platform.identity.application.OidcSettings;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class OidcSettingsTest {
+    @TempDir
+    Path tempDir;
+
     private static Map<String, String> valid() {
         Map<String, String> values = new HashMap<>();
         values.put(OidcSettings.ISSUER_ENV, "https://control.example.test/");
@@ -160,6 +168,66 @@ class OidcSettingsTest {
         assertEquals("OIDC_CONFIGURATION_INVALID", failure.getMessage());
         assertFalse(failure.getMessage().contains("control.example.test"));
         assertFalse(failure.getMessage().contains("client-secret-value"));
+    }
+
+    @Test
+    void acceptsClientSecretFromAnAbsoluteCredentialFileWithOptionalSingleLineEnding() throws Exception {
+        int index = 0;
+        for (String content : new String[] {"file-secret-value", "file-secret-value\n", "file-secret-value\r\n"}) {
+            Path file =
+                    Files.writeString(tempDir.resolve("secret-" + (index++) + ".txt"), content, StandardCharsets.UTF_8);
+            Map<String, String> values = valid();
+            values.remove(OidcSettings.CLIENT_SECRET_ENV);
+            values.put(OidcSettings.CLIENT_SECRET_FILE_ENV, file.toString());
+            OidcSettings settings = OidcSettings.from(values);
+            assertTrue(settings.enabled());
+            assertEquals("file-secret-value", settings.clientSecret());
+        }
+    }
+
+    @Test
+    void refusesBothOrNeitherSecretSource() throws Exception {
+        Path file = Files.writeString(tempDir.resolve("secret.txt"), "file-secret-value\n", StandardCharsets.UTF_8);
+        Map<String, String> both = valid();
+        both.put(OidcSettings.CLIENT_SECRET_FILE_ENV, file.toString());
+        assertInvalid(both);
+        Map<String, String> neither = valid();
+        neither.remove(OidcSettings.CLIENT_SECRET_ENV);
+        assertInvalid(neither);
+    }
+
+    @Test
+    void refusesMissingRelativeDirectoryMalformedOversizedOrMultilineCredentialFilesWithoutEcho() throws Exception {
+        Path missing = tempDir.resolve("private-path-marker-missing.txt");
+        Path directory = Files.createDirectory(tempDir.resolve("private-path-marker-dir"));
+        Path badUtf8 = tempDir.resolve("bad-utf8.txt");
+        Files.write(badUtf8, new byte[] {(byte) 0xc3, 10});
+        Path control = Files.writeString(tempDir.resolve("control.txt"), "secret-value\0", StandardCharsets.UTF_8);
+        Path multiline = Files.writeString(tempDir.resolve("multiline.txt"), "secret\nvalue\n", StandardCharsets.UTF_8);
+        Path carriage = Files.writeString(tempDir.resolve("carriage.txt"), "secret\rvalue", StandardCharsets.UTF_8);
+        Path overlong = Files.writeString(tempDir.resolve("overlong.txt"), "x".repeat(4097), StandardCharsets.UTF_8);
+        Path empty = Files.createFile(tempDir.resolve("empty.txt"));
+        Path spaced = Files.writeString(tempDir.resolve("spaced.txt"), "secret with space", StandardCharsets.UTF_8);
+        Map<String, String> values = valid();
+        values.remove(OidcSettings.CLIENT_SECRET_ENV);
+        for (Path path : List.of(
+                Path.of("private-input-relative"),
+                missing,
+                directory,
+                badUtf8,
+                control,
+                multiline,
+                carriage,
+                overlong,
+                empty,
+                spaced)) {
+            values.put(OidcSettings.CLIENT_SECRET_FILE_ENV, path.toString());
+            IllegalArgumentException failure = assertInvalid(values);
+            assertEquals("OIDC_CONFIGURATION_INVALID", failure.getMessage());
+            assertFalse(failure.getMessage().contains("private-input"));
+            assertFalse(failure.getMessage().contains(tempDir.toString()));
+            assertFalse(failure.getMessage().contains("secret"));
+        }
     }
 
     private static IllegalArgumentException assertInvalid(Map<String, String> values) {

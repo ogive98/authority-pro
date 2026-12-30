@@ -10,7 +10,16 @@ signing key) and real-volume acceptance stay excluded and deferred.
 until the X-01 reopening satisfies its five recorded preconditions and is
 separately signed by the owner. The templates fail closed: no launcher mode,
 datasource path or secret passphrase is embedded here, and the example
-environment file deliberately sets no `AUTHORITY_PRO_MODE`.
+environment file deliberately sets no `AUTHORITY_PRO_MODE`. On 2026-12-30 a
+local staging precursor was implemented and tested locally in the Authority Pro
+launcher (`AUTHORITY_PRO_MODE=staging`, fixed `authority_pro_staging` database,
+loopback host and explicit port, credential files, HTTPS public URL and exact
+proxy allow-list, pre-Spring verification, locked production Spring profile)
+and the OIDC client secret can be delivered via
+`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`; these are local tests only, the
+templates here are unchanged, no staging execution occurred,
+`AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID`, and
+hardening gates G1–G8 remain NOT MET/DEFERRED under ADR-0015 option B.
 
 ## File map
 
@@ -52,8 +61,12 @@ environment file deliberately sets no `AUTHORITY_PRO_MODE`.
   (masked prompt, owner password manager, sealed off-site escrow; never on the
   server or in logs).
 - The future production launcher must read credential files only (absolute
-  regular files, no symlinks, bounded UTF-8, no echoed values). Local modes keep
-  their existing bounded-stdin secret path and main-database guard.
+  regular files, no symlinks, bounded UTF-8, no echoed values). The local
+  staging launcher already follows this credential-file contract for the
+  runtime database password and OIDC client secret and refuses environment
+  secrets in staging mode; it is locally tested only and remains unqualified on
+  staging. Local development modes keep their existing bounded-stdin secret
+  path and main-database guard.
 
 ## Deployment gates
 

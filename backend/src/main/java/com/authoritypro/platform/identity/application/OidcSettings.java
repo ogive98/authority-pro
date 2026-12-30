@@ -1,7 +1,17 @@
 package com.authoritypro.platform.identity.application;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,12 +34,20 @@ public record OidcSettings(
     public static final String ISSUER_ENV = "AUTHORITY_PRO_OIDC_ISSUER";
     public static final String CLIENT_ID_ENV = "AUTHORITY_PRO_OIDC_CLIENT_ID";
     public static final String CLIENT_SECRET_ENV = "AUTHORITY_PRO_OIDC_CLIENT_SECRET";
+    public static final String CLIENT_SECRET_FILE_ENV = "AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE";
     public static final String REDIRECT_URI_ENV = "AUTHORITY_PRO_OIDC_REDIRECT_URI";
     public static final String WEB_ORIGIN_ENV = "AUTHORITY_PRO_OIDC_WEB_ORIGIN";
     public static final String EDITION_ENV = "AUTHORITY_PRO_OIDC_EDITION";
     public static final String AUDIENCE_ENV = "AUTHORITY_PRO_OIDC_AUDIENCE";
     public static final List<String> ENVIRONMENT_KEYS = List.of(
-            ISSUER_ENV, CLIENT_ID_ENV, CLIENT_SECRET_ENV, REDIRECT_URI_ENV, WEB_ORIGIN_ENV, EDITION_ENV, AUDIENCE_ENV);
+            ISSUER_ENV,
+            CLIENT_ID_ENV,
+            CLIENT_SECRET_ENV,
+            CLIENT_SECRET_FILE_ENV,
+            REDIRECT_URI_ENV,
+            WEB_ORIGIN_ENV,
+            EDITION_ENV,
+            AUDIENCE_ENV);
     public static final String DEFAULT_EDITION = "pro";
     public static final String DEFAULT_AUDIENCE = "authority-control-center";
     public static final String SCOPE = "openid profile email offline_access";
@@ -37,6 +55,7 @@ public record OidcSettings(
     private static final Pattern CLIENT_ID = Pattern.compile("^[a-z0-9][a-z0-9-]{2,63}$");
     private static final Pattern EDITION = Pattern.compile("^[a-z0-9][a-z0-9-]{1,31}$");
     private static final int MAX_SECRET_CHARS = 512;
+    private static final int MAX_SECRET_FILE_BYTES = 4096;
     private static final int MAX_URI_CHARS = 512;
 
     public static OidcSettings disabled() {
@@ -50,7 +69,10 @@ public record OidcSettings(
         if (!isAllowedAbsolute(issuer, false)) throw invalid();
         String clientId = required(environment, CLIENT_ID_ENV);
         if (!CLIENT_ID.matcher(clientId).matches()) throw invalid();
-        String clientSecret = required(environment, CLIENT_SECRET_ENV);
+        String secretValue = value(environment.get(CLIENT_SECRET_ENV));
+        String secretFile = value(environment.get(CLIENT_SECRET_FILE_ENV));
+        if ((secretValue == null) == (secretFile == null)) throw invalid();
+        String clientSecret = secretValue != null ? secretValue : readSecretFile(secretFile);
         if (clientSecret.length() > MAX_SECRET_CHARS
                 || clientSecret.chars().anyMatch(Character::isWhitespace)
                 || clientSecret.chars().anyMatch(Character::isISOControl)) {
@@ -80,6 +102,45 @@ public record OidcSettings(
         if (audience.length() > 128 || audience.chars().anyMatch(Character::isWhitespace)) throw invalid();
         return new OidcSettings(
                 true, issuer, clientId, clientSecret, redirectUri, parsedOrigin.toString(), edition, audience);
+    }
+
+    private static String readSecretFile(String rawPath) {
+        byte[] bytes = null;
+        try {
+            Path path = Path.of(rawPath);
+            if (!path.isAbsolute()) throw invalid();
+            BasicFileAttributes attributes =
+                    Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            if (attributes.isSymbolicLink()
+                    || !attributes.isRegularFile()
+                    || attributes.size() <= 0
+                    || attributes.size() > MAX_SECRET_FILE_BYTES) {
+                throw invalid();
+            }
+            try (InputStream input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
+                bytes = input.readNBytes(MAX_SECRET_FILE_BYTES + 1);
+            }
+            if (bytes.length == 0 || bytes.length > MAX_SECRET_FILE_BYTES) throw invalid();
+            int length = bytes.length;
+            if (bytes[length - 1] == '\n') {
+                length--;
+                if (length > 0 && bytes[length - 1] == '\r') length--;
+            }
+            if (length == 0) throw invalid();
+            for (int index = 0; index < length; index++) {
+                if (bytes[index] == 0 || bytes[index] == '\r' || bytes[index] == '\n') throw invalid();
+            }
+            return StandardCharsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes, 0, length))
+                    .toString();
+        } catch (IOException | RuntimeException exception) {
+            throw invalid();
+        } finally {
+            if (bytes != null) Arrays.fill(bytes, (byte) 0);
+        }
     }
 
     private static String required(Map<String, String> environment, String key) {

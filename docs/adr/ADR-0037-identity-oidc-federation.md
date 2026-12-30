@@ -9,15 +9,21 @@ existing Authority Pro accounts.
 Authorization Code + PKCE S256, EdDSA JWT/JWKS verification, V14
 `identity.oidc_identities`, account resolution/linking, session start and
 best-effort logout revocation, plus the login-page federation entry and error
-reporting. Local full clean verify passes with 557 unit/architecture/contract
-tests and 8 packaged integration tests; frontend passes 174 tests across 23
-files. A live local exchange against a locally built Control Center on
-disposable databases passed 25/25 browser checks on 2026-12-26 (loopback HTTP
-only); after Control Center fix `02fbf38`, a one-click local re-qualification
-passed 29/29 browser checks on 2026-12-29 (loopback HTTP only), superseding
-the two-click workaround; remote CI run `52504436604` at `62a989f` passed all
-five jobs on 2026-12-29. No production, signing-key rotation or HTTPS/HSTS
-qualification is claimed.  
+reporting. Local full clean verify passes with 610 unit/architecture/contract
+tests and 8 packaged integration tests (2026-12-30, after the local S1 staging
+launcher and S2 OIDC client-secret file increments; 557 at the OIDC lot);
+frontend passes 174 tests across 23 files. A live local exchange against a
+locally built Control Center on disposable databases passed 25/25 browser
+checks on 2026-12-26 (loopback HTTP only); after Control Center fix `02fbf38`,
+a one-click local re-qualification passed 29/29 browser checks on 2026-12-29
+(loopback HTTP only), superseding the two-click workaround; remote CI run
+`52504436604` at `62a989f` passed all five jobs on 2026-12-29. On 2026-12-30
+the OIDC client secret may be delivered through
+`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` and a fail-closed
+`AUTHORITY_PRO_MODE=staging` launcher/datasource path exists locally, both
+tested locally only; staging execution and readiness gates S0–S5 remain NOT
+MET. No production, signing-key rotation or HTTPS/HSTS qualification is
+claimed.  
 **Proposal date:** 2026-12-25.  
 **Decision authority:** Project owner (instruction of 2026-12-25).  
 **Governance level:** N1.  
@@ -103,17 +109,32 @@ be duplicated or weakened.
 
 Implement the following backend components inside the `identity` root:
 
-- `OidcSettings` reads seven allowlisted environment keys through the locked
+- `OidcSettings` reads eight allowlisted environment keys through the locked
   property source: `AUTHORITY_PRO_OIDC_ISSUER`,
   `AUTHORITY_PRO_OIDC_CLIENT_ID`, `AUTHORITY_PRO_OIDC_CLIENT_SECRET`,
+  `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`,
   `AUTHORITY_PRO_OIDC_REDIRECT_URI`, `AUTHORITY_PRO_OIDC_WEB_ORIGIN`,
   `AUTHORITY_PRO_OIDC_EDITION` (default `pro`) and
   `AUTHORITY_PRO_OIDC_AUDIENCE` (default `authority-control-center`). All
   required keys are all-or-none; none disables federation, a partial or
-  invalid set refuses startup with `OIDC_CONFIGURATION_INVALID`; HTTPS is
-  required except loopback HTTP, redirect URI must be absolute without query
-  and not root, web origin must have no path or query, and the client secret
-  is never echoed.
+  invalid set refuses startup with `OIDC_CONFIGURATION_INVALID`. When
+  federation is configured, exactly one of `AUTHORITY_PRO_OIDC_CLIENT_SECRET`
+  and `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` must be set; both or neither
+  refuse startup. The file form requires an absolute regular non-symlink file,
+  1–4096 bytes, strict UTF-8 single-line content with optional single trailing
+  LF/CRLF, no NUL/CR/embedded LF/whitespace/control characters and at most 512
+  characters. HTTPS is required except loopback HTTP, redirect URI must be
+  absolute without query and not root, web origin must have no path or query,
+  and the client secret, file path and file value are never echoed.
+- A local staging launcher mode `AUTHORITY_PRO_MODE=staging` (added 2026-12-30,
+  runbook gate S1) requires loopback `AUTHORITY_PRO_DB_HOST=127.0.0.1`, an
+  explicit port in 1–65535, an absolute runtime credential file, an HTTPS
+  public URL, an exact trusted-proxy allow-list and a valid worker ID; it
+  refuses `AUTHORITY_PRO_DATABASE`, environment secrets and non-staging
+  overrides, fixes the database to `authority_pro_staging`, prevalidates OIDC
+  settings and verifies the runtime datasource before starting Spring with
+  locked production profile properties. `AUTHORITY_PRO_MODE=production` still
+  fails closed with `MODE_INVALID`; no staging migration/bootstrap path exists.
 - `OidcLoginService` creates a 5-minute single-use pending transaction with a
   high-entropy state, nonce and PKCE verifier, computes the S256 challenge,
   sanitizes `returnUrl` to `/app` or `/app/...` (default `/app/tenants`),
@@ -197,8 +218,11 @@ database migration is claimed.
 
 ## 7. Failure, recovery and operations
 
-Federation is disabled when none of the seven keys is set; partial or invalid
-configuration refuses startup. In disabled state the availability probe
+Federation is disabled when none of the eight allowlisted keys is set; a
+partial or invalid configuration refuses startup, and a configured federation
+requires exactly one secret source. In staging mode the environment secret is
+refused (`SECRET_ENVIRONMENT_FORBIDDEN`) and only the credential file is
+accepted. In disabled state the availability probe
 returns `enabled=false`, start returns 503 `OIDC_UNAVAILABLE` and the callback
 redirects to the login page with `oidcError=disabled`. Discovery, network,
 non-200, malformed JWKS or endpoint escapes map to unavailable/refused outcomes
@@ -226,11 +250,16 @@ Backend adds 71 JUnit tests across seven classes: `OidcSettingsTest` (8),
 Existing tests are extended for the three contract operations, the new
 environment allowlist and logout revocation. Local full backend clean verify
 on 2026-12-25 passes with 557 unit/architecture/contract tests plus 8 packaged
-integration tests, Spotless formatting and JaCoCo thresholds. Frontend
-`session.service` and login specs cover availability, redirect sanitization,
-error mapping and localized strings; the frontend passes 174 tests across 23
-files with coverage 93.28% statements, 86.26% branches, 98.77% functions and
-93.85% lines.
+integration tests, Spotless formatting and JaCoCo thresholds. On 2026-12-30,
+nine further tests cover the client-secret file contract and staging settings
+(`OidcSettingsTest` +3, `LocalDatabaseInputTest` +3, `SkeletonSettingsTest`
++3), and `PackagedSkeletonIT` adds packaged staging and secret-file refusal
+assertions; local clean verify reports 610 unit/architecture/contract tests and
+8 packaged integration tests, Spotless clean (403 Java files) and JaCoCo
+72.01% line / 68.49% branch. Frontend `session.service` and login specs cover
+availability, redirect sanitization, error mapping and localized strings; the
+frontend passes 174 tests across 23 files with coverage 93.28% statements,
+86.26% branches, 98.77% functions and 93.85% lines.
 
 Local qualification applied V1–V14 to the disposable
 `authority_pro_l07_ui_test` database through packaged `migrate-local`; the
@@ -355,8 +384,11 @@ at V1.
 V14 adds the link table and is applied by the normal `migrate-local` path on
 the disposable draft; the main database and production remain untouched under
 ADR-0015. Rollout requires a registered confidential client in the Control
-Center, the seven environment keys and a restart; without them federation
-stays disabled and local password login is unchanged. Reversal removes the
+Center, the eight allowlisted environment keys with exactly one secret source
+(`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE` in staging) and a restart; without
+them federation stays disabled and local password login is unchanged. The
+local `AUTHORITY_PRO_MODE=staging` launcher is unqualified on staging;
+production rollout remains blocked by ADR-0015 and hardening gates G1–G8. Reversal removes the
 routes, controller/configuration, client package and V14 table in a separately
 approved migration; existing local accounts and sessions are unaffected
 because linking never changes credentials or permissions.
@@ -378,7 +410,36 @@ and deployment gates. Remote CI run `52504436604` at `62a989f` passed all five
 jobs on 2026-12-29. The staging / production-scope qualification runbook and
 checklist is prepared in
 [05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md](../19-LEVEL-D-EXECUTION/05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md)
-(preparation only; not executed; readiness gates S0–S5 are NOT MET). Not authorized
-by this record: production activation, main-database migration, account
+(preparation only; not executed; readiness gates S0–S5 are NOT MET), with the
+2026-12-30 local S1/S2 implementation recorded below. Not authorized by this
+record: production activation, main-database migration, account
 auto-provisioning, new audit writers, new Modulith roots or exports, or any
 change to ADR-0015/ADR-0032 gates.
+
+**S1 staging launcher and S2 client-secret file — 2026-12-30 local
+implementation only.** Under the owner selection "Implémenter S1 + S2
+(Recommandé)", the identity settings add `AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`
+(exactly one secret source; absolute regular non-symlink file, 1–4096 bytes,
+strict UTF-8 single-line with optional single trailing LF/CRLF, bounded at 512
+characters, no echo of value or path; invalid files still refuse with
+`OIDC_CONFIGURATION_INVALID`), and the packaged launcher adds the fail-closed
+`AUTHORITY_PRO_MODE=staging` path (loopback host and explicit port, absolute
+runtime DB credential file under the same bounded file contract, HTTPS public
+URL, exact trusted-proxy allow-list, valid worker ID, fixed
+`authority_pro_staging` database, `AUTHORITY_PRO_DATABASE` and environment
+secrets refused, `SECRET_ENVIRONMENT_FORBIDDEN`, OIDC prevalidation and
+runtime-role datasource verification before Spring, locked production Spring
+profile, `STAGING_STARTUP_REFUSED` on failure, no value/path echo).
+`AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID`. Local
+verification: backend clean verify 2026-12-30 passed 610
+unit/architecture/contract tests and 8 packaged integration tests, Spotless
+clean (403 Java files), JaCoCo 72.01% line / 68.49% branch; no staging host,
+DNS, TLS certificate, database, secret, container or production system was
+contacted. Named limits: staging execution is NOT EXECUTED; on-staging
+qualification of S1/S2 and readiness gates S0, S3, S4 and S5 remain NOT MET;
+no staging database migration/bootstrap mode exists, so the staging database
+must already be migrated and configured by a separate approved procedure;
+hardening gate G2 remains NOT MET and ADR-0015 option B keeps the main
+database `authority_pro` at V1; no production activation, key-rotation drill,
+OIDC audit writer, metric or log is added; no commit or remote CI run exists
+for this worktree at the time of this record.
