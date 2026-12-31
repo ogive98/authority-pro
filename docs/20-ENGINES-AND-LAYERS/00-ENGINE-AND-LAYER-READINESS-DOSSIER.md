@@ -8,9 +8,12 @@ D-03 recorded on 2026-12-31 in the
 [configuration engine](../03-CORE/CONFIGURATION-ENGINE.md) for the single
 bounded FND-18 read-only increment, and owner decision D-04 recorded on
 2026-12-31 in section 12 of `docs/03-CORE/MODULE-RUNTIME.md` for the single
-bounded FND-13 read-only availability projection increment. This document
+bounded FND-13 read-only availability projection increment, and owner decision
+D-05 recorded on 2026-12-31 in section 11 of
+`docs/04-PLATFORM-ENGINES/IDENTITY-AND-ACCESS.md` for the single bounded
+FND-19 pure policy contract increment. This document
 proposes a dependency order, an owner decision queue and one bounded first-lot
-scope. Apart from those three bounded lots, no ADR, contract, scope or
+scope. Apart from those four bounded lots, no ADR, contract, scope or
 increment becomes authorized by this dossier; every other increment needs a
 separate explicit owner go, and an owner decision where listed.
 
@@ -25,7 +28,9 @@ and implemented locally and remotely qualified (E1 and E3; Foundation run
 Maven wrapper download failure on attempt 1), and the single bounded FND-13
 read-only availability projection increment was authorized by D-04 on
 2026-12-31, implemented locally at E1 and remotely qualified at E3 (Foundation
-run `52941533104` at `bbcdf04`, all five jobs green on attempt 1): no
+run `52941533104` at `bbcdf04`, all five jobs green on attempt 1), and the single
+bounded FND-19 pure policy contract increment was authorized by D-05 on
+2026-12-31 and implemented locally at E1 (remote E3 qualification pending): no
 schema, migration, dependency, manifest, configuration key, HTTP route,
 scheduler, worker, container, database, secret, key, CI workflow, deployment or
 staging action was created, modified or executed for any of those lots.
@@ -36,11 +41,11 @@ remain NOT MET, hosted staging execution remains NOT EXECUTED,
 capability-matrix status value changes.
 
 **Document validation status:** local validation of the documentation after
-this dossier and the bounded FND-14, FND-18 and FND-13 implementation records
-reports `npm run check:docs` 0 errors (138 documents, 1959 links, 13 diagrams)
-and the root tool suite 458/458; local backend validation reports `npm run
-check:backend` `BUILD SUCCESS` with 671 unit, architecture and contract tests
-and 8 packaged integration tests, Spotless 460 files clean and JaCoCo coverage
+this dossier and the bounded FND-14, FND-18, FND-13 and FND-19 implementation
+records reports `npm run check:docs` 0 errors (138 documents, 1959 links, 13
+diagrams) and the root tool suite 458/458; local backend validation reports
+`npm run check:backend` `BUILD SUCCESS` with 681 unit/architecture/contract tests
+and 8 packaged integration tests, Spotless 466 files clean and JaCoCo coverage
 checks met. The remote CI result (E3) and the committed evidence are recorded
 in the
 [implementation evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md)
@@ -51,7 +56,8 @@ FND-18 lot is remotely qualified at E3 in Foundation run `52935419524` at
 `90546d6` (all five jobs green on attempt 2 after a transient Maven wrapper
 download failure on attempt 1). The bounded FND-13 read-only availability
 projection lot is remotely qualified at E3 in Foundation run `52941533104` at
-`bbcdf04` (all five jobs green on attempt 1).
+`bbcdf04` (all five jobs green on attempt 1). The bounded FND-19 pure policy
+contract lot is implemented locally at E1; remote E3 qualification is pending.
 
 ## 1. Purpose
 
@@ -145,7 +151,7 @@ behaviour is in scope.
 | FND-16 durable workflow runtime | `DOCUMENTÉ`; P3 runtime-root durable workflow runtime (V13) implemented and remotely qualified on disposable databases | Separate COMMANDER PBC/UI, operational activation, approved consumers | No new engine lot now; PBC/UI entry is a later owner decision under ADR-0031 | None; keep the runtime-root implementation as the single execution authority | E2/E3 already recorded |
 | FND-17 UAM and visual composition | `DOCUMENTÉ` NOT IMPLEMENTED; Level B/C contracts stay `À CONCEVOIR` as full contracts | Approved UAM dialect and field ownership, persistence and revision model, publication flow, UI contribution projection and loader (absent by ADR-0008) | Owner decision on the UAM/metadata contract and its storage owner; Level C trust and package prerequisites stay open | None executable before the contract decision; prepare a bounded decision brief if the owner opens the subject | E0 only |
 | FND-18 configuration engine | `DOCUMENTÉ`; bounded read-only configuration socle implemented locally 2026-12-31 under D-03 (13 new types in the existing `runtime` domain and application packages; four declared runtime-owned non-secret deployment keys; [CONFIGURATION-ENGINE](../03-CORE/CONFIGURATION-ENGINE.md) updated; E1 local and remote E3 qualified in Foundation run `52935419524` at `90546d6`); typed Spring environment validation also exists | Scoped tenant/company settings; persistence, RLS schema and revisions; write path with atomic critical audit; hot-change lifecycle; drift detection; HTTP status report; startup wiring and caches; secrets or sensitive values; no generic key/value store and no secrets in metadata | D-03 closed 2026-12-31 for the bounded read-only lot only; scoped settings, persistence, write path, audit, HTTP or any further increment need a separate owner decision | None now: the bounded read-only deployment socle is delivered locally; any next increment requires a separate explicit owner go | E1 recorded locally; E3 recorded (run `52935419524` at `90546d6`) |
-| FND-19 policy engine and ABAC | `À CONCEVOIR`; RBAC decisions, permission catalogue and deny-by-default checks exist in `access`; no policy language or decision revision exists; D-05 decision note prepared 2026-12-31 in `IDENTITY-AND-ACCESS.md` section 11 (proposal only, decision unrecorded) | Approved policy contract, decision revision identity, scope of contextual attributes, fail-closed evaluation boundary; discovery and entitlements must not bypass provider checks | Owner decision on the bounded policy contract and whether any contextual attribute is admitted now (D-05) | Pure fail-closed policy decision contract and evaluator behind existing `access` decisions, returning a revisioned allow/deny with safe reason codes, no expression language, no UI, no schema | E1/E3 |
+| FND-19 policy engine and ABAC | `À CONCEVOIR`; RBAC decisions, permission catalogue and deny-by-default checks exist in `access`; D-05 recorded 2026-12-31 in `IDENTITY-AND-ACCESS.md` section 11 and bounded pure policy contract `1.0.0` implemented locally at E1 (four new types in existing `access` domain and application packages; revisioned fail-closed `ALLOW`/`DENY` decision with bounded safe reasons behind existing `AccessDecision`/`PermissionEvaluator`, no contextual attributes, no expression language, no wiring; E3 pending) | Expression language, general ABAC and contextual attributes, policy persistence or decision history, policy UI, route rewiring, cache, decision audit, activation; discovery and entitlements must not bypass provider checks | D-05 closed 2026-12-31 for the bounded pure contract lot only; any further increment needs a separate owner decision | None now beyond the delivered bounded pure decision contract; any next increment requires a separate explicit owner go | E1 recorded locally; E3 pending |
 | FND-20 feature flags and entitlements | `À CONCEVOIR`; [ADR-0032](../adr/ADR-0032-entitlement-license-flag-permission.md) accepted four independent gates but none is implemented; licence and entitlement facts from the inert bootstrap library are informational only | Flag and entitlement definitions, sources, evaluation boundary, explicit rule that a flag or entitlement never grants a permission | Owner decision on the first gate only and its source; licensing stays deferred (D-06) | Deployment-level flag gate evaluator, default off, evaluated separately from permission, licence and entitlement, inert tests only, no schema, no HTTP | E1/E3 |
 | FND-21 observability, health and diagnostics | `EXISTANT` bounded: probes, bounded runtime and bootstrap metrics, 27 alert rules, offline-qualified W7 alert chain, structured logs; no full tracing | Tracing is not implemented; alert delivery is offline-checked only | No engine lot; any future increment extends bounded metrics without tenant labels and rules only for existing metric families | None | Existing E3 |
 | FND-22 AI platform, gateway and agent runtime | `DOCUMENTÉ` NOT IMPLEMENTED; [ADR-0033](../adr/ADR-0033-ai-gateway-tool-authorization.md) accepted the boundary only | Provider selection, gateway, tool registry, agent runtime, governance, metering, evaluation; Core must work without AI | Owner decision selecting a provider and authorizing a bounded gateway contract; not prepared in this wave | None now | E0 only |
@@ -205,7 +211,9 @@ flowchart LR
   qualified at E3 in Foundation run `52935419524` at `90546d6`), then FND-13
   (first bounded read-only availability projection lot delivered 2026-12-31 as
   an E1 socle and remotely qualified at E3 in Foundation run `52941533104` at
-  `bbcdf04`), then FND-19, FND-20. Each stays inside
+  `bbcdf04`), then FND-19 (first bounded pure policy decision contract lot
+  delivered 2026-12-31 as an E1 socle; remote E3 qualification pending), then
+  FND-20. Each stays inside
   the existing five roots, introduces no new Maven module or dependency, no
   manifest dialect change, no hot-loading and no new schema unless a separate
   owner go names a migration. Expected evidence: E1 and E3 per lot.
@@ -220,7 +228,7 @@ flowchart LR
   integration, platform services, builders, AI, marketplace and licensing.
   Each requires its own level entry, ADR and explicit owner authorization.
 
-## 8. Owner decision queue (D-01, D-02, D-03 and D-04 recorded 2026-12-31; others unrecorded)
+## 8. Owner decision queue (D-01, D-02, D-03, D-04 and D-05 recorded 2026-12-31; others unrecorded)
 
 | Ref | Question for the owner | Blocks | Recommended option (proposal only) | Evidence needed to close |
 |---|---|---|---|---|
@@ -228,7 +236,7 @@ flowchart LR
 | D-02 | Approve the FND-14 contract items left open by the engine document: naming/versioning, direct typed APIs versus generic dispatcher, payload/deadline limits, command idempotency rollout, consumer authority | FND-14 implementation | Direct typed APIs first without a generic dispatcher; `runtime` owns catalogue and dispatch metadata; no event consumer; idempotency reuse only for declared commands with approved limits | Closed 2026-12-31 for the bounded lot: direct typed APIs without a generic dispatcher, runtime-owned catalogue metadata, no event consumer, idempotency rollout not activated (deferred to a separate decision with disposable-database evidence); recorded in the engine document; deadlines and any asynchronous consumer authority remain open |
 | D-03 | Approve FND-18 accepted definition contract, smallest key set and runtime versus tenancy ownership | Configuration engine | Read-only typed definitions for a small non-secret key set; `runtime` owns deployment keys, `tenancy` owns future tenant settings | Closed 2026-12-31 for the bounded lot: read-only typed definitions for four declared runtime-owned non-secret deployment keys (`authority.http.hsts-max-age`, `authority.session.cookie-name`, `authority.session.secure`, `authority.runtime.worker-id`); `tenancy` keeps future tenant settings; no schema, no write path before audit-in-transaction is approved, no HTTP; scoped settings, persistence, write path, audit, startup wiring and any further increment remain open and need a separate decision |
 | D-04 | Approve FND-13 availability projection: vocabulary, freshness bound, fact ownership; manifest `0.1.0` remains frozen | Capability registry | Separate versioned read-only projection; discovery never grants permission; missing or stale facts yield unavailable/unknown | Closed 2026-12-31 for the bounded lot: separately versioned read-only projection `1.0.0` with bounded `AVAILABLE`, `DEGRADED`, `UNAVAILABLE` and `UNKNOWN` states and one-state bounded reasons; freshness bound from one second up to five minutes; provider-owned capability declarations and injected observation port owned by the projection in `runtime`; manifest `0.1.0` frozen; discovery never grants permission and returns no executable reference; missing, stale, ambiguous, incompatible, disabled, unconfigured, unentitled or unhealthy inputs yield unavailable or unknown; no HTTP, schema, persisted store, entitlement store, live health or schema check, package admission, dynamic loader, signature verification, provider implementation, startup wiring, manifest change or capability-matrix status change; any further increment needs a separate decision |
-| D-05 | Approve FND-19 bounded policy contract and attributes | Policy engine | Fail-closed revisioned decision contract behind existing `access` checks; no expression language and no new root; decision note prepared 2026-12-31 in `IDENTITY-AND-ACCESS.md` section 11 (recommended option A: no contextual attributes, contract `1.0.0` plus pinned `authorizationRevision`, bounded safe reasons, E1/E3 pure socle) | Dated decision on contract scope (still unrecorded; the prepared note is not a decision) |
+| D-05 | Approve FND-19 bounded policy contract and attributes | Policy engine | Fail-closed revisioned decision contract behind existing `access` checks; no expression language and no new root; decision note prepared 2026-12-31 in `IDENTITY-AND-ACCESS.md` section 11 (recommended option A: no contextual attributes, contract `1.0.0` plus pinned `authorizationRevision`, bounded safe reasons, E1/E3 pure socle) | Closed 2026-12-31 for the bounded lot: option A recorded under owner instruction "continue"; policy contract `1.0.0` owned by `access`; no contextual attribute admitted and general ABAC deferred; revision identity as contract version plus pinned `authorizationRevision`; bounded reasons `PERMITTED`, `INVALID_REQUEST`, `SCOPE_UNRESOLVED`, `PERMISSION_DENIED`, `CONTEXT_NOT_SUPPORTED`; only `PERMITTED` yields `ALLOW`; no expression language, UI, schema, persistence, new root, dependency, manifest change, route rewiring, cache, audit writer or activation; pure E1/E3 socle only; recorded in section 11 of `IDENTITY-AND-ACCESS.md` and implemented locally at E1 (E3 pending) |
 | D-06 | Approve FND-20 first gate and its source, keeping the four ADR-0032 gates independent | Feature flag gate | Deployment-level flag only, default off, never grants a permission; licensing deferred | Dated decision under ADR-0032 |
 | D-07 | Complete and sign the hosted staging S0 dossier (B1–B8 values) | S1–S5, hosted staging execution, E4 evidence for any engine | No recommendation made here; owner supplies the values | Dated S0 decision with every field completed |
 | D-08 | Decide Control Center runtime-bootstrap activation (startup caller, poller, enrollment, keystore/TPM custody, key rotation, audit writer, ADR-0032 gate mapping, production launcher) | W-series beyond inert slices, execution activation | Keep W1–W7 inert until production and staging conditions are decided | Separate dated owner decision; each named activation subject closed on its own evidence |
@@ -462,6 +470,54 @@ documentation 0 errors with 138 documents, 1959 links, 13 diagrams and 458/458
 tooling tests, remote frontend 174 tests across 23 files, remote security and
 migrations passed).
 
+**Bounded FND-19 pure policy contract — 2026-12-31 (D-05 recorded; E1 local complete; remote E3 qualification pending).**
+Under the owner instruction "continue" continuing the announced Wave B order,
+D-05 approves option A for this single bounded lot only: policy contract
+`1.0.0` owned by `access`, no contextual attribute admitted, decision revision
+identity as contract version plus pinned positive `authorizationRevision`,
+immutable revisioned `ALLOW`/`DENY` decision with bounded safe reasons and
+non-enumerating denial, evaluation pure and fail-closed behind existing
+`AccessDecision` and `PermissionEvaluator`, discovery, flags and future
+entitlements never granting a permission or bypassing provider checks, and
+only inert tests. Scope out (named limits): no expression language, DSL, rule
+interpreter or authoring, no general ABAC or contextual, resource, ownership,
+time or device attribute, no wildcard, inheritance, delegation, impersonation
+or support access, no policy persistence, schema, table, migration or decision
+history, no policy UI, no HTTP/OpenAPI/frontend change, no startup wiring,
+filter, controller or existing route rewrite, no cache or cross-node
+distribution, no new audit writer or `security_attempts` change, no change to
+`Permission`, `RoleCode` or `authorizationRevision` semantics, no new Maven
+module, package root, Modulith root, cross-root edge, dependency, configuration
+key or manifest change, no activation, gate mapping, staging or production
+action.
+
+**Implementation record — 2026-12-31 (E1 local only; remote E3 pending).**
+Four production types live only in the existing
+`com.authoritypro.platform.access.domain` and
+`com.authoritypro.platform.access.application` packages: `PolicyOutcome`,
+`PolicyReason`, immutable `PolicyDecision` and pure `PolicyEvaluator`. The
+decision carries policy version `1.0.0`, the pinned `authorizationRevision`
+(zero only when invalid input cannot supply a valid one), one outcome and one
+bounded reason; `ALLOW` requires `PERMITTED` and a positive revision, while
+`PERMITTED` is rejected on `DENY`. The evaluator delegates effective role and
+grant resolution to the existing `AccessDecision` and `PermissionEvaluator`,
+refuses any non-empty contextual attribute with `CONTEXT_NOT_SUPPORTED`,
+copies the selection revision without minting or relaxing it, returns
+`SCOPE_UNRESOLVED` for absent, foreign, stale, out-of-subtree or unknown-role
+grants, `PERMISSION_DENIED` when a resolved role lacks the explicit permission,
+`INVALID_REQUEST` for absent or malformed inputs, and converts runtime
+evaluation failure into a denial. No existing production file was modified,
+so existing HTTP and JDBC policies are unchanged. Two test classes were added:
+`PolicyEvaluatorTest` (9 tests) and `PolicyArchitectureTest` (1 test). `npm run
+check:backend` passes locally with 681 unit/architecture/contract tests and 8
+packaged integration tests, Spotless check (466 Java files) and JaCoCo
+thresholds met. Named limits: no expression language, ABAC or attributes; no
+persistence, decision history, UI or audit; no HTTP, route wiring, cache or
+startup wiring; no new root, module, dependency, manifest or configuration key;
+no activation, gate mapping, staging or production action. Only the bounded
+FND-19 pure decision contract advances; no other engine or layer status changes.
+Remote E3 qualification is pending.
+
 ## 10. What must not be started yet
 
 - Any of the 52 business modules, builders, studios, portals, PWA or mobile app.
@@ -479,6 +535,11 @@ migrations passed).
   entitlement store, live health or schema check, package admission, dynamic
   loader, signature verification, provider implementation, startup wiring or
   manifest `0.1.0` change without a separate explicit owner go.
+- Any further FND-19 increment beyond the bounded pure policy decision contract:
+  no expression language, DSL or rule authoring, general ABAC or contextual
+  attributes, policy persistence or decision history, policy UI, route
+  rewiring, cache, decision audit or activation without a separate explicit
+  owner go.
 - AI platform, provider integration, marketplace, licensing or commercial
   metering.
 - A new Modulith root, Maven module, shared kernel or dependency; hot-loading
@@ -527,6 +588,7 @@ increment; none is waived by an engine lot.
 | "A flag or entitlement is a permission" | ADR-0032 keeps four independent gates; none is implemented and none widens authorization |
 | "The bounded FND-14 lot authorizes the rest of the engine wave" | D-01 and D-02 were recorded on 2026-12-31 only for the bounded section 9 FND-14 socle (local E1 and remote E3, run `52932054203` at `1e3d23e`); no other engine, layer or increment is authorized |
 | "The bounded FND-18 lot authorizes configuration persistence, scoped settings or a write path" | D-03 was recorded on 2026-12-31 only for the bounded read-only deployment socle (E1 local and E3 remote, Foundation run `52935419524` at `90546d6`); tenant or company settings, persisted overrides, write path, atomic audit, HTTP, cache and startup wiring need a separate explicit owner decision and remain not authorized |
+| "The bounded FND-19 lot authorizes ABAC, an expression language or route rewiring" | D-05 was recorded on 2026-12-31 only for the bounded pure policy contract `1.0.0` socle (E1 local complete; remote E3 pending); contextual or resource attributes, general ABAC, expression language or DSL, policy persistence, UI, decision history, route or policy rewiring, cache, decision audit and activation need a separate explicit owner decision and remain not authorized |
 
 ## 13. Observability
 
@@ -557,8 +619,12 @@ classes were added (10 tests: `AvailabilityProjectionTest` 9 and
 671 unit/architecture/contract tests and 8 packaged integration tests,
 Spotless check (460 Java files) and JaCoCo met, and remote E3 qualification
 passed in Foundation run `52941533104` at `bbcdf04` (all five jobs green on
-attempt 1). No test exists
-for any other proposed increment.
+attempt 1). For the bounded FND-19 lot recorded in section 9 under D-05, two
+test classes were added (10 tests: `PolicyEvaluatorTest` 9 and
+`PolicyArchitectureTest` 1); local `npm run check:backend` reports 681
+unit/architecture/contract tests and 8 packaged integration tests, Spotless
+check (466 Java files) and JaCoCo met; remote E3 qualification is pending. No
+test exists for any other proposed increment.
 
 ## 15. Acceptance criteria for this dossier
 
@@ -566,8 +632,9 @@ for any other proposed increment.
    resolves.
 2. Its preparation changed no capability-matrix status value, ADR, plan gate,
    code, schema, dependency or configuration; the separate bounded FND-14,
-   FND-18 and FND-13 lots recorded in section 9 after D-01/D-02, D-03 and D-04
-   keep the matrix status value and add no schema, dependency or configuration.
+   FND-18, FND-13 and FND-19 lots recorded in section 9 after D-01/D-02, D-03,
+   D-04 and D-05 keep the matrix status value and add no schema, dependency or
+   configuration.
 3. Every status statement is traceable to a linked repository document, ADR or
    evidence record, and the matrix and target architecture remain the single
    authorities they link to.
