@@ -1,7 +1,7 @@
 # Module Runtime
 
 **Document status: Bounded L02 discovery/boundary design APPROVED; other contracts PROPOSED; owner decision D-04 recorded 2026-12-31 for the bounded FND-13 read-only availability projection (§12).**\
-**Capability status: L02 five-root structure with one approved `access -> audit::attempt-admission` edge IMPLEMENTED / TESTED; L06 protected compiled inventory IMPLEMENTED / TESTED against an isolated V5 database on 2026-11-24; lifecycle remains NOT IMPLEMENTED; bounded FND-13 read-only availability projection IMPLEMENTED / TESTED locally at E1 (remote E3 recorded in the readiness dossier and evidence matrix after push).** See [L06 evidence](../PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24) and [execution evidence](../PACK-INVENTORY.md#l02-execution-evidence--2026-11-18).\
+**Capability status: L02 five-root structure with one approved `access -> audit::attempt-admission` edge IMPLEMENTED / TESTED; L06 protected compiled inventory IMPLEMENTED / TESTED against an isolated V5 database on 2026-11-24; lifecycle remains NOT IMPLEMENTED; bounded FND-13 read-only availability projection IMPLEMENTED / TESTED locally at E1 and remotely qualified at E3 (Foundation run `52941533104` at `bbcdf04`).** See [L06 evidence](../PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24) and [execution evidence](../PACK-INVENTORY.md#l02-execution-evidence--2026-11-18).\
 **Governance: N0. Proposed owner: runtime maintainer; approval authority: project owner.**
 
 ## 1. Purpose, source and scope
@@ -361,8 +361,8 @@ package root, Modulith root, cross-root edge, dependency, configuration key,
 manifest `0.1.0` change, capability-matrix status change, activation, gate
 mapping, staging or production action.
 
-**Bounded FND-13 implementation record — 2026-12-31 (E1 local; remote E3
-recorded after push in the readiness dossier and evidence matrix).**
+**Bounded FND-13 implementation record — 2026-12-31 (E1 local and remote E3
+qualified in Foundation run `52941533104` at `bbcdf04`).**
 Sixteen production types live only in the existing
 `com.authoritypro.platform.runtime.domain` and
 `com.authoritypro.platform.runtime.application` packages: bounded availability
@@ -388,7 +388,13 @@ OpenAPI, frontend or UI; no schema, migration or persisted store; no
 entitlement store; no live health, schema or package admission check; no
 dynamic loader, signature verification, provider implementation, Spring or
 startup wiring, cache, dependency, manifest or capability-matrix status
-change; no activation, gate mapping, staging or production action.
+change; no activation, gate mapping, staging or production action. Remote E3:
+commit `bbcdf04` pushed to `origin main`; Foundation run `52941533104` passed
+all five jobs on 2026-12-31 on attempt 1 (confirmed with `gh run watch
+--exit-status`; remote backend 671 unit, architecture and contract tests and 8
+packaged integration tests with BUILD SUCCESS, remote documentation 0 errors
+with 138 documents, 1959 links, 13 diagrams and 458/458 tooling tests, remote
+frontend 174 tests across 23 files, remote security and migrations passed).
 
 ## Related contracts
 
