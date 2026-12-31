@@ -24,7 +24,11 @@ reports 0 errors with 137 documents, 1872 links, 12 diagrams and 442/442
 tooling tests, remote backend reports 642 unit, architecture and contract tests
 and 8 packaged integration tests, and remote security passed); this remote run
 validates the committed preparation snapshot only and neither deploys nor
-executes staging or changes any gate.
+executes staging or changes any gate. Evidence commit `68a496d` (documentation
+only, adding this paragraph) was pushed to `origin main` on 2026-12-31 and its
+Foundation run `52906190135` at `68a496d` also passed all five jobs on
+2026-12-31 (confirmed with `gh run watch --exit-status`); it changes
+documentation only and alters no code, asset, gate or execution status.
 
 **Execution status:** NOT EXECUTED — this runbook lists what can be prepared
 before purchase and what remains blocked until the owner supplies the B1–B9
