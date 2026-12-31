@@ -24,8 +24,9 @@ W6 adds nine Prometheus alert rules for those W2/W5 bootstrap metrics, a
 loopback alerting/routing template and a rule-to-metric contract check, still
 without activation or deployed monitoring; W7 qualifies those artefacts offline
 with ephemeral, checksum-verified real `promtool` 3.17.0 and `amtool` 0.35.1
-binaries and adds a committed `promtool test rules` fixture, without starting a
-server or changing CI; no OS keystore/TPM, enrollment, key
+binaries and adds a committed `promtool test rules` fixture, remotely qualified
+in Foundation run `52919350403` at `6ebdc35`, without starting a server or
+changing CI; no OS keystore/TPM, enrollment, key
 rotation, audit writer, domain/TLS/clock operations or ADR-0032 gate mapping is
 implemented, and production acceptance is NOT MET. See §15, §16, §17, §18, §19,
 §20 and §21.
@@ -662,9 +663,24 @@ licence/entitlement enforcement or ADR-0032 gate mapping:
   runbook; root tool suite 458/458 (2026-12-31). Documentation validation 0
   errors (137 documents, 1879 links, 12 diagrams). Backend files are unchanged:
   the existing local clean verify remains 643 unit/architecture/contract tests
-  and 8 packaged integration tests from 2026-12-30. The W7 slice was committed locally after this verification and no remote CI
-  run had been observed at the time of writing; logs are kept only in ignored
-  `tmp/w7-evidence/`.
+  and 8 packaged integration tests from 2026-12-30. The W7 slice was committed
+  locally as `71f92b5` and `6ebdc35` after this verification. Remote
+  verification: those commits were pushed to `origin main` on 2026-12-31 and
+  Foundation run `52919350403` at `6ebdc35` passed all five jobs on 2026-12-31
+  (confirmed with `gh run watch --exit-status`; remote documentation reports 0
+  errors with 137 documents, 1879 links, 12 diagrams and 458/458 tooling tests,
+  remote backend reports 643 unit/architecture/contract tests and 8 packaged
+  integration tests with BUILD SUCCESS, remote frontend reports 174 tests across
+  23 files, and remote security and migrations passed); the remote-evidence
+  documentation commit `9c2b4bf` was then pushed to `origin main` and Foundation
+  run `52922643659` at `9c2b4bf` likewise passed all five jobs on 2026-12-31
+  (confirmed with `gh run watch --exit-status`; remote documentation reports 0
+  errors with 137 documents, 1879 links, 12 diagrams and 458/458 tooling tests,
+  remote backend reports 643 unit/architecture/contract tests and 8 packaged
+  integration tests, remote frontend reports 174 tests across 23 files, and
+  remote security and migrations passed); these remote runs validate the
+  committed W7 snapshot only and neither activate nor deploy anything. Logs are
+  kept only in ignored `tmp/w7-evidence/`.
 - No activation, startup caller, poller, OS keystore/TPM, enrollment, key
   rotation, audit writer (ADR-0026 unchanged), domain/TLS/NTP operations,
   production launcher or ADR-0032 gate mapping is added; `pkcs12-dev` remains
