@@ -17,6 +17,14 @@ production asset was changed. Production deployment remains NOT APPROVED,
 (`authority_pro` stays at V1, `authority_cc` stays untouched), hosted staging
 execution stays NOT EXECUTED, gates S0–S5 and hardening gate G2 stay NOT MET,
 and `AUTHORITY_PRO_MODE=production` still fails closed with `MODE_INVALID`.
+Commit `3e49b21` (including `0fe8f53`) was pushed to `origin main` on
+2026-12-31 and Foundation run `52905784430` at `3e49b21` passed all five jobs on
+2026-12-31 (confirmed with `gh run watch --exit-status`; remote documentation
+reports 0 errors with 137 documents, 1872 links, 12 diagrams and 442/442
+tooling tests, remote backend reports 642 unit, architecture and contract tests
+and 8 packaged integration tests, and remote security passed); this remote run
+validates the committed preparation snapshot only and neither deploys nor
+executes staging or changes any gate.
 
 **Execution status:** NOT EXECUTED — this runbook lists what can be prepared
 before purchase and what remains blocked until the owner supplies the B1–B9
