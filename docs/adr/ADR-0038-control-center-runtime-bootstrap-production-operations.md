@@ -662,8 +662,8 @@ licence/entitlement enforcement or ADR-0032 gate mapping:
   runbook; root tool suite 458/458 (2026-12-31). Documentation validation 0
   errors (137 documents, 1879 links, 12 diagrams). Backend files are unchanged:
   the existing local clean verify remains 643 unit/architecture/contract tests
-  and 8 packaged integration tests from 2026-12-30. No remote CI run or push
-  was performed for W7 at the time of writing; logs are kept only in ignored
+  and 8 packaged integration tests from 2026-12-30. The W7 slice was committed locally after this verification and no remote CI
+  run had been observed at the time of writing; logs are kept only in ignored
   `tmp/w7-evidence/`.
 - No activation, startup caller, poller, OS keystore/TPM, enrollment, key
   rotation, audit writer (ADR-0026 unchanged), domain/TLS/NTP operations,
