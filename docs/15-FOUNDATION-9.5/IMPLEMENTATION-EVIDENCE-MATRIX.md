@@ -1007,8 +1007,18 @@ in some documents; the drift is recorded in the
   APPROVED, ADR-0015 option B stays in force and `authority_pro` stays at V1.
   Local validation: `npm run check:docs` 0 errors (138 documents, 1957 links,
   13 diagrams) and root `npm test` 458/458; backend and frontend sources are
-  unchanged (existing local counts stand). Named limits: preparation only; no
-  engine, layer, decision or gate advances; the first lot is not authorized.
+  unchanged (existing local counts stand). Remote verification: commit
+  `f6d5b12` was pushed to `origin main` on 2026-12-31 and Foundation run
+  `52927099638` at `f6d5b12` passed all five jobs on 2026-12-31 (confirmed
+  with `gh run watch --exit-status`; remote documentation reports 0 errors
+  with 138 documents, 1957 links, 13 diagrams and 458/458 tooling tests,
+  remote backend reports 643 unit/architecture/contract tests and 8 packaged
+  integration tests with BUILD SUCCESS, remote frontend reports 174 tests
+  across 23 files, and remote security and migrations passed); this remote
+  run validates the committed dossier snapshot only and neither authorizes
+  nor changes any engine, layer, decision or gate. Named limits: preparation
+  only; no engine, layer, decision or gate advances; the first lot is not
+  authorized.
 - Control Center runtime bootstrap W7 local alert-chain qualification, 2026-12-31
   (offline local validation, committed 2026-12-31 and remotely qualified
   2026-12-31; no activation or deployment): the W6 artefacts were validated offline with ephemeral official
