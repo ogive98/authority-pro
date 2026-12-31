@@ -21,8 +21,10 @@ enforcement for key history, pure refresh policy rules, a non-secret
 observability adapter, an inert never-started `BootstrapRefreshScheduler` bean,
 the inert L28 signed-POST/command/telemetry library (`RuntimeCommandProcessor`,
 `CommandLedger`), in W4 conditional inert `RuntimeCommandProcessor` and
-never-started `RuntimeCommandScheduler` beans, and in W5 a non-secret
-command/telemetry observability adapter for that inert scheduler; no startup or
+never-started `RuntimeCommandScheduler` beans, in W5 a non-secret
+command/telemetry observability adapter for that inert scheduler, and in W6
+nine Prometheus alert rules for the W2/W5 bootstrap metrics plus a loopback
+Alertmanager routing template and rule-to-metric contract test; no startup or
 scheduled caller, activation, enrollment, key rotation, audit writer or
 integration into the ADR-0032 gates, which stay NOT IMPLEMENTED.
 **Proposal date:** 2026-12-25.  
@@ -293,3 +295,19 @@ or gate mapping is added and the limits above remain. Local clean verify on
 2026-12-30 reports 642 unit/architecture/contract tests and 8 packaged
 integration tests, Spotless clean (410 Java files) and JaCoCo met (73.34% line /
 69.45% branch). Remote verification: commit `b5329e2` was pushed to `origin main` on 2026-12-30 and Foundation run `52739620534` at `b5329e2` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 642 unit/architecture/contract tests and 8 packaged integration tests).
+
+
+**W6 bootstrap alert rules and local routing slice — 2026-12-30.** Continuing the
+W2/W5 observability work, `deploy/observability/prometheus-rules.yml` adds nine
+bootstrap alert rules (twenty-seven total), the scrape template targets a
+loopback Alertmanager, `deploy/observability/alertmanager.example.yml` routes
+`critical` and `warning` alerts only to loopback webhook receivers, and
+`BootstrapAlertRulesMetricsTest` verifies every bootstrap family referenced by
+the rules against a `PrometheusMeterRegistry` fed by both observability
+adapters, as recorded in ADR-0038 §20. Nothing is deployed or activated; no
+Prometheus, Alertmanager or webhook listener runs, the schedulers remain never
+started with no caller, and the limits above remain. Local clean verify on
+2026-12-30 reports 643 unit/architecture/contract tests and 8 packaged
+integration tests, Spotless clean (411 Java files), JaCoCo met (73.34% line /
+69.45% branch), root tool suite 444/444 (2026-12-31). Remote verification is recorded in the
+implementation evidence matrix after CI qualification.

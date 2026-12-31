@@ -458,7 +458,9 @@ class HttpBoundaryTest {
         }
         assertFalse(referenced.isEmpty(), "No metric family referenced by the alert rules");
         List<String> missing = referenced.stream()
-                .filter((name) -> !name.startsWith("hikaricp_") && !body.contains(name))
+                .filter((name) -> !name.startsWith("hikaricp_")
+                        && !name.startsWith("authority_bootstrap_")
+                        && !body.contains(name))
                 .toList();
         assertTrue(missing.isEmpty(), "Rules reference families absent from the scrape: " + missing);
     }

@@ -20,9 +20,12 @@ wires `RuntimeCommandProcessor` as a conditional inert bean and adds an inert
 never-started `RuntimeCommandScheduler`; W5 adds non-secret observability for
 those inert command and telemetry streams (sanitized structured logs,
 bounded-label counters, last-success gauges and local alerts) without activation;
-no OS keystore/TPM, enrollment, key
+W6 adds nine Prometheus alert rules for those W2/W5 bootstrap metrics, a
+loopback alerting/routing template and a rule-to-metric contract check, still
+without activation or deployed monitoring; no OS keystore/TPM, enrollment, key
 rotation, audit writer, domain/TLS/clock operations or ADR-0032 gate mapping is
-implemented, and production acceptance is NOT MET. See §15, §16, §17, §18 and §19.
+implemented, and production acceptance is NOT MET. See §15, §16, §17, §18, §19
+and §20.
 
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
@@ -566,3 +569,56 @@ Tests: 8 new backend tests (6 `RuntimeCommandObservabilityTest` plus 2
 unit/architecture/contract tests and 8 packaged integration tests in local clean
 verify on 2026-12-30, Spotless clean (410 Java files) and JaCoCo met (73.34%
 line / 69.45% branch). Remote verification: commit `b5329e2` was pushed to `origin main` on 2026-12-30 and Foundation run `52739620534` at `b5329e2` passed all five jobs on 2026-12-30 (confirmed with `gh run watch --exit-status`; remote backend log reports 642 unit/architecture/contract tests and 8 packaged integration tests).
+
+## 20. W6 bootstrap alert rules and local routing templates — 2026-12-30
+
+Continuation of the W2/W5 non-secret observability work without activation,
+caller, poller, feature flag, licence/entitlement enforcement or ADR-0032 gate
+mapping:
+
+- Alert rules (`deploy/observability/prometheus-rules.yml`): nine rules added
+  for job `authority-pro` (twenty-seven total): refresh revocation purge
+  (`authority_bootstrap_purges_total`), refresh failures (at least three over
+  15 minutes), clock skew (`reason="CC.SIGNATURE_TIMESTAMP_SKEW"`), key-history
+  failure (`result="failure"`), offline window below two hours gated on a last
+  successful refresh (`last.success >= 0`), command-stream revocation purge,
+  command-stream failures (at least three over 15 minutes), telemetry-stream
+  revocation purge and telemetry-stream failures (at least three over
+  15 minutes). The three revocation purge rules are `critical`; the other six
+  are `warning`. Repeated-failure rules approximate the in-process three-
+  consecutive-failure alert with a 15-minute increase threshold because the
+  exported counters carry no consecutive-failure series.
+- Local routing templates: `deploy/observability/prometheus-scrape.example.yml`
+  now points its `alerting` section at loopback Alertmanager `127.0.0.1:9093`;
+  new `deploy/observability/alertmanager.example.yml` routes `critical` to
+  `http://127.0.0.1:9099/authority-pro/alerts/critical` and keeps all other
+  severities on the default warning route
+  `http://127.0.0.1:9099/authority-pro/alerts/warning`, grouped by `alertname`
+  and `severity` with `send_resolved: true`. Nothing is deployed: no
+  Prometheus, Alertmanager, webhook listener or delivery channel is running,
+  and the template has not been parsed by an Alertmanager binary.
+- Consistency checks: `HttpBoundaryTest` keeps requiring every always-on
+  rule family in the loopback skeleton scrape and excludes conditional
+  `hikaricp_*` and `authority_bootstrap_*` families; new
+  `BootstrapAlertRulesMetricsTest` feeds a `PrometheusMeterRegistry` through
+  `BootstrapRefreshObservability` and `RuntimeCommandObservability`, scrapes
+  it and asserts every bootstrap family referenced by the rules is emitted.
+  `tools/observability.test.mjs` checks the twenty-seven-alert set, exact
+  bootstrap expressions and severities, scrape alerting target and
+  loopback-only Alertmanager routes.
+- No activation, startup caller, poller, OS keystore/TPM, enrollment, key
+  rotation, audit writer (ADR-0026 unchanged), domain/TLS/NTP operations,
+  production launcher or ADR-0032 gate mapping is added; `pkcs12-dev` remains
+  development/test only; licence and entitlement facts remain informational;
+  production acceptance stays NOT MET; ADR-0032 gates remain NOT IMPLEMENTED;
+  main database stays at V1; no schema, migration, manifest, dependency,
+  container or deployment change.
+
+Tests: one new backend test (`BootstrapAlertRulesMetricsTest`) and two new
+tool tests in `tools/observability.test.mjs` (now eight), for 643
+unit/architecture/contract tests and 8 packaged integration tests in local clean
+verify on 2026-12-30, Spotless clean (411 Java files) and JaCoCo met (73.34%
+line / 69.45% branch); root tool suite 444/444 (2026-12-31); documentation
+validation 0 errors (137 documents, 1873 links, 12 diagrams). Remote
+verification is recorded in the implementation evidence matrix after CI
+qualification.

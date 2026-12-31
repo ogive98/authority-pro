@@ -49,7 +49,7 @@ the run), with no hosted staging contact; these templates are unchanged.
 | `postgres/base-backup.sh.example` | Physical base backup using `pg_basebackup` with manifest checksums, atomic publication and no overwrite |
 | `postgres/wal-health.sql.example` | Read-only `pg_stat_archiver` / current WAL age health check |
 | `systemd/authority-pro-base-backup.service.example` + `.timer.example` | Prepared daily base-backup units (not enabled) |
-| `observability/*` | Existing Prometheus scrape and alert examples |
+| `observability/*` | Existing Prometheus scrape template, 27 alert rules (infrastructure, runtime and inert bootstrap W2/W5) and loopback Alertmanager routing template; none deployed |
 
 ## Secret handling contract
 

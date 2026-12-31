@@ -1,0 +1,24 @@
+# Template only. No Alertmanager, webhook listener or delivery channel is running.
+# Critical alerts use a dedicated loopback route; everything else stays on the
+# default warning route so an unexpected severity still reaches the host.
+route:
+  receiver: local-operator-warning
+  group_by: ["alertname", "severity"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: local-operator-critical
+      continue: false
+
+receivers:
+  - name: local-operator-critical
+    webhook_configs:
+      - url: http://127.0.0.1:9099/authority-pro/alerts/critical
+        send_resolved: true
+  - name: local-operator-warning
+    webhook_configs:
+      - url: http://127.0.0.1:9099/authority-pro/alerts/warning
+        send_resolved: true

@@ -147,3 +147,75 @@ groups:
         annotations:
           summary: Workflow resume volume exceeds the expected operational baseline.
           runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapRefreshRevocationPurge
+        expr: sum(increase(authority_bootstrap_purges_total[15m])) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Bootstrap refresh purged its cached installation state after a Control Center revocation code.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapRefreshFailures
+        expr: sum(increase(authority_bootstrap_refresh_failures_total[15m])) >= 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: At least three bootstrap refresh failures occurred over 15 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapClockSkew
+        expr: sum(increase(authority_bootstrap_refresh_failures_total{reason="CC.SIGNATURE_TIMESTAMP_SKEW"}[15m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Bootstrap refresh paused because of a Control Center signature timestamp skew.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapKeyHistoryUnavailable
+        expr: sum(increase(authority_bootstrap_key_history_total{result="failure"}[15m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Bootstrap key history refresh failed and left the trusted key set unavailable.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapOfflineWindowLow
+        expr: authority_bootstrap_offline_remaining_seconds < 7200 and authority_bootstrap_last_success_epoch_seconds >= 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: The verified bootstrap offline cache window is below two hours.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapCommandRevocationPurge
+        expr: sum(increase(authority_bootstrap_commands_purges_total[15m])) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The bootstrap command stream purged local command state after a Control Center revocation code.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapCommandFailures
+        expr: sum(increase(authority_bootstrap_commands_failures_total[15m])) >= 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: At least three bootstrap command failures occurred over 15 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapTelemetryRevocationPurge
+        expr: sum(increase(authority_bootstrap_telemetry_purges_total[15m])) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The bootstrap telemetry stream purged local telemetry state after a Control Center revocation code.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - alert: AuthorityProBootstrapTelemetryFailures
+        expr: sum(increase(authority_bootstrap_telemetry_failures_total[15m])) >= 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: At least three bootstrap telemetry failures occurred over 15 minutes.
+          runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md

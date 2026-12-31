@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const rulesText = readFileSync(`${root}deploy/observability/prometheus-rules.yml`, 'utf8');
-const scrapeText = readFileSync(`${root}deploy/observability/prometheus-scrape.example.yml`, 'utf8');
+const rulesText = readFileSync(`${root}deploy/observability/prometheus-rules.yml`, 'utf8').replaceAll('\r\n', '\n');
+const scrapeText = readFileSync(`${root}deploy/observability/prometheus-scrape.example.yml`, 'utf8').replaceAll('\r\n', '\n');
+const alertmanagerText = readFileSync(`${root}deploy/observability/alertmanager.example.yml`, 'utf8').replaceAll('\r\n', '\n');
 const runbook = 'docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md';
 const alerts = rulesText.split(/^\s*-\s+alert:\s*/m).slice(1).map((block) => ({
   name: block.split('\n')[0].trim(),
@@ -15,6 +16,15 @@ const families = /^(?:up|authority_[a-z0-9_]+|http_server_[a-z0-9_]+|jvm_[a-z0-9
 
 test('the rules file declares the expected alert set', () => {
   assert.deepEqual(alerts.map(({ name }) => name).sort(), [
+    'AuthorityProBootstrapClockSkew',
+    'AuthorityProBootstrapCommandFailures',
+    'AuthorityProBootstrapCommandRevocationPurge',
+    'AuthorityProBootstrapKeyHistoryUnavailable',
+    'AuthorityProBootstrapOfflineWindowLow',
+    'AuthorityProBootstrapRefreshFailures',
+    'AuthorityProBootstrapRefreshRevocationPurge',
+    'AuthorityProBootstrapTelemetryFailures',
+    'AuthorityProBootstrapTelemetryRevocationPurge',
     'AuthorityProGcOverhead',
     'AuthorityProHeapSaturated',
     'AuthorityProInstanceDown',
@@ -48,7 +58,7 @@ test('every alert carries an expression, a duration, a severity and the runbook'
 test('every expression uses a bounded metric family prefix', () => {
   const keywords = new Set(['sum', 'rate', 'increase', 'max', 'clamp_min', 'histogram_quantile', 'by', 'le',
     'job', 'status', 'state', 'area', 'or', 'and', 'on', 'ignoring', 'without', 'group_left',
-    'group_right', 'offset', 'bool']);
+    'group_right', 'offset', 'bool', 'reason', 'result']);
   const referenced = new Set();
   for (const { body } of alerts) {
     const expression = body.match(/^\s+expr:\s+(.+)$/m)?.[1] ?? '';
@@ -72,6 +82,65 @@ test('the scrape template targets the loopback metrics path and loads the rules'
   assert.match(scrapeText, /^\s+metrics_path: \/actuator\/prometheus$/m);
   assert.match(scrapeText, /^\s+-\s+targets: \["127\.0\.0\.1:8080"\]$/m);
   assert.match(scrapeText, /^\s+-\s+prometheus-rules\.yml$/m);
+  assert.match(scrapeText, /^alerting:$/m);
+  assert.match(scrapeText, /^\s+-\s+targets: \["127\.0\.0\.1:9093"\]$/m);
+});
+
+test('bootstrap rules cover the W2 and W5 local alert conditions', () => {
+  const byName = new Map(alerts.map(({ name, body }) => [name, body]));
+  const expected = new Map([
+    ['AuthorityProBootstrapRefreshRevocationPurge',
+      'sum(increase(authority_bootstrap_purges_total[15m])) > 0'],
+    ['AuthorityProBootstrapRefreshFailures',
+      'sum(increase(authority_bootstrap_refresh_failures_total[15m])) >= 3'],
+    ['AuthorityProBootstrapClockSkew',
+      'sum(increase(authority_bootstrap_refresh_failures_total{reason="CC.SIGNATURE_TIMESTAMP_SKEW"}[15m])) > 0'],
+    ['AuthorityProBootstrapKeyHistoryUnavailable',
+      'sum(increase(authority_bootstrap_key_history_total{result="failure"}[15m])) > 0'],
+    ['AuthorityProBootstrapOfflineWindowLow',
+      'authority_bootstrap_offline_remaining_seconds < 7200 and authority_bootstrap_last_success_epoch_seconds >= 0'],
+    ['AuthorityProBootstrapCommandRevocationPurge',
+      'sum(increase(authority_bootstrap_commands_purges_total[15m])) > 0'],
+    ['AuthorityProBootstrapCommandFailures',
+      'sum(increase(authority_bootstrap_commands_failures_total[15m])) >= 3'],
+    ['AuthorityProBootstrapTelemetryRevocationPurge',
+      'sum(increase(authority_bootstrap_telemetry_purges_total[15m])) > 0'],
+    ['AuthorityProBootstrapTelemetryFailures',
+      'sum(increase(authority_bootstrap_telemetry_failures_total[15m])) >= 3'],
+  ]);
+  for (const [name, expression] of expected) {
+    assert.ok(byName.has(name), name);
+    assert.ok(byName.get(name).includes(`expr: ${expression}`), `${name} expression`);
+  }
+  for (const name of [
+    'AuthorityProBootstrapRefreshRevocationPurge',
+    'AuthorityProBootstrapCommandRevocationPurge',
+    'AuthorityProBootstrapTelemetryRevocationPurge',
+  ]) {
+    assert.match(byName.get(name), /^\s+severity: critical$/m, `${name} critical`);
+  }
+});
+
+test('the Alertmanager template routes rules to loopback webhooks only', () => {
+  assert.match(alertmanagerText, /^route:$/m);
+  assert.match(alertmanagerText, /^\s+receiver: local-operator-warning$/m);
+  assert.match(alertmanagerText, /^\s+-\s+severity="critical"$/m);
+  assert.match(alertmanagerText, /^\s+receiver: local-operator-critical$/m);
+  assert.match(alertmanagerText, /^\s+group_by: \["alertname", "severity"\]$/m);
+  for (const [name, path] of [['local-operator-critical', 'critical'], ['local-operator-warning', 'warning']]) {
+    assert.ok(alertmanagerText.includes(`- name: ${name}`), name);
+    assert.ok(
+      alertmanagerText.includes(`url: http://127.0.0.1:9099/authority-pro/alerts/${path}`),
+      `${name} url`,
+    );
+  }
+  const urls = [...alertmanagerText.matchAll(/^\s+-\s+url:\s+(\S+)$/gm)].map((match) => match[1]);
+  assert.equal(urls.length, 2);
+  for (const url of urls) {
+    assert.match(url, /^http:\/\/127\.0\.0\.1:9099\/authority-pro\/alerts\/(?:critical|warning)$/);
+  }
+  assert.match(alertmanagerText, /^\s+send_resolved: true$/m);
+  assert.doesNotMatch(alertmanagerText, /https?:\/\/(?!127\.0\.0\.1:9099)/);
 });
 
 test('the linked runbook exists', () => {
