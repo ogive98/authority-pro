@@ -661,21 +661,21 @@ licence/entitlement enforcement or ADR-0032 gate mapping:
   (now ten) require a positive and an empty/pending check for every bootstrap
   alert, bootstrap-only series referenced by the rules, and the committed
   runbook; root tool suite 458/458 (2026-12-31). Documentation validation 0
-  errors (137 documents, 1879 links, 12 diagrams). Backend files are unchanged:
+  errors (138 documents, 1957 links, 13 diagrams). Backend files are unchanged:
   the existing local clean verify remains 643 unit/architecture/contract tests
   and 8 packaged integration tests from 2026-12-30. The W7 slice was committed
   locally as `71f92b5` and `6ebdc35` after this verification. Remote
   verification: those commits were pushed to `origin main` on 2026-12-31 and
   Foundation run `52919350403` at `6ebdc35` passed all five jobs on 2026-12-31
   (confirmed with `gh run watch --exit-status`; remote documentation reports 0
-  errors with 137 documents, 1879 links, 12 diagrams and 458/458 tooling tests,
+  errors with 138 documents, 1957 links, 13 diagrams and 458/458 tooling tests,
   remote backend reports 643 unit/architecture/contract tests and 8 packaged
   integration tests with BUILD SUCCESS, remote frontend reports 174 tests across
   23 files, and remote security and migrations passed); the remote-evidence
   documentation commit `9c2b4bf` was then pushed to `origin main` and Foundation
   run `52922643659` at `9c2b4bf` likewise passed all five jobs on 2026-12-31
   (confirmed with `gh run watch --exit-status`; remote documentation reports 0
-  errors with 137 documents, 1879 links, 12 diagrams and 458/458 tooling tests,
+  errors with 138 documents, 1957 links, 13 diagrams and 458/458 tooling tests,
   remote backend reports 643 unit/architecture/contract tests and 8 packaged
   integration tests, remote frontend reports 174 tests across 23 files, and
   remote security and migrations passed); these remote runs validate the

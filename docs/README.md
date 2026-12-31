@@ -250,6 +250,17 @@ prepared (preparation only, not executed).
 - [Staging S0 owner decision dossier for hosted staging — prepared, not signed](19-LEVEL-D-EXECUTION/06-STAGING-S0-OWNER-DECISION-BRIEF.md)
 - [Hosted staging pre-purchase preparation runbook — prepared, not executed](19-LEVEL-D-EXECUTION/07-HOSTED-STAGING-PREPARATION-RUNBOOK.md)
 
+## Engines and layers — readiness preparation (documentation only)
+
+Prepared 2026-12-31 from the verified state: this dossier maps the platform
+engines (FND-12 to FND-24 and the 64 engine targets) and the twelve logical
+layers to what exists, what is missing, the owner decision or ADR that blocks
+each one, and a proposed first executable increment. Nothing in it is approved
+or implemented; every increment needs a separate explicit owner go and no
+capability status changes.
+
+- [Engine and layer readiness dossier — prepared, not authorized](20-ENGINES-AND-LAYERS/00-ENGINE-AND-LAYER-READINESS-DOSSIER.md)
+
 ## Templates and fixtures
 
 - [ADR template](14-TEMPLATES/ADR-TEMPLATE.md)

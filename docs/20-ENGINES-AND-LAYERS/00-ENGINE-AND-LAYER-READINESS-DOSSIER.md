@@ -1,0 +1,372 @@
+# Engine and layer readiness dossier — what is missing, what remains and the first executable increments
+
+**Decision status:** PREPARATION ONLY — no owner decision is recorded here and
+nothing in this document is approved. It proposes a dependency order, an owner
+decision queue and one bounded first-lot scope. No ADR, contract, scope or
+increment becomes authorized by this dossier; every increment needs a separate
+explicit owner go, and an owner decision where listed.
+
+**Delivery status:** DOCUMENTATION ONLY, prepared 2026-12-31. No code, class,
+schema, migration, dependency, manifest, configuration key, HTTP route,
+scheduler, worker, container, database, secret, key, CI workflow, deployment or
+staging action was created, modified or executed for this dossier. Production
+deployment remains NOT APPROVED, gates S0–S5 and hardening gate G2 remain NOT
+MET, hosted staging execution remains NOT EXECUTED,
+[ADR-0015](../adr/ADR-0015-main-database-level.md) option B stays in force
+(`authority_pro` stays at V1, `authority_cc` stays untouched), and the
+capability-matrix statuses are unchanged.
+
+**Document validation status:** local validation after this dossier was added
+reports `npm run check:docs` 0 errors and the root tool suite passes (the
+documentation counters were updated in the status documents in the same
+change); the remote CI result and the committed evidence are recorded in the
+[implementation evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md)
+and the [current state](../15-FOUNDATION-9.5/CURRENT-STATE.md) after push.
+
+## 1. Purpose
+
+The owner asked what is missing and what remains to be done, and to prepare the
+ground for the engine and layer targets. The
+[global capability status matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/GLOBAL-CAPABILITY-STATUS-MATRIX.md)
+stays the authoritative status source; the
+[target architecture](../02-ARCHITECTURE/TARGET-ARCHITECTURE.md) stays the
+authoritative layer definition. This dossier answers three questions without
+duplicating either:
+
+1. given the verified state of 2026-12-31, which platform engines and logical
+   layers have working capability, which have documentary or partial capability
+   only, and which are absent;
+2. for each missing capability that can reasonably be prepared now, what exists
+   already, what is missing, which owner decision or ADR blocks it, and what
+   evidence level a bounded increment could reach;
+3. what the recommended first executable increment would be, what it would
+   exclude, and what must not be started yet.
+
+## 2. Scope and non-scope
+
+In scope: readiness synthesis across the 13 foundation/platform rows
+(FND-12 to FND-24), the 64 engine targets of the matrix section 5, the 12
+logical layers, and the non-engine blockers that gate them (staging S0–S5,
+Control Center runtime-bootstrap activation, main-database level, production
+approval).
+
+Out of scope and not authorized: restating or changing a matrix row; creating
+an ADR file; approving a contract; selecting a policy or expression language;
+choosing an AI provider; estimating effort or dates; promising a gate closure;
+starting any W-series activation step; starting any business module, builder or
+studio.
+
+## 3. Verified baseline (2026-12-31)
+
+Every statement below is traceable to the linked repository evidence; nothing is
+inferred from memory or from a document claim alone.
+
+| Fact | Verified state | Evidence |
+|---|---|---|
+| Repository baseline | `main` at `3638c4d`; latest qualified status snapshot run `52919350403` at `6ebdc35` (documentation, frontend, backend, security and migrations); the status snapshot is recorded in CURRENT-STATE | [CURRENT-STATE](../15-FOUNDATION-9.5/CURRENT-STATE.md), [evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md) |
+| Modular monolith structure | Five closed Modulith roots (`access`, `audit`, `identity`, `runtime`, `tenancy`); one approved edge `access -> audit::attempt-admission` | [ADR-0002](../adr/ADR-0002-modular-monolith.md), [ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md), [dependency map](../15-FOUNDATION-9.5/DEPENDENCY-AND-BOUNDARY-MAP.md) |
+| Executable execution primitives | V11 runtime outbox/inbox/dispatcher/replay/retention (P1); V12 command idempotency, single `JdbcRuntimeScheduler`, `WorkerIdentity`, runtime metrics and alerts (P2); V13 six workflow tables and `JdbcWorkflowRuntime` (P3). All three increments are implemented and remotely qualified on disposable databases only; none is activated | [ADR-0006](../adr/ADR-0006-outbox.md), [ADR-0006 decision record](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md), [Level D exit record](../19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md) |
+| Registry and extensibility contracts | Manifest `0.1.0` frozen; one registry read model; catalogue and UCC dialects separated; static catalogue-record validation, registration projection, dependency/lifecycle/compatibility evaluation, package validation and provenance verification exist in bounded slices only | [ADR-0029](../adr/ADR-0029-registry-consolidation.md), [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md), [ADR-0035](../adr/ADR-0035-level-c-extensibility-contracts.md), [Level B overview](../17-LEVEL-B-CONTRACTS/00-LEVEL-B-DESIGN-OVERVIEW.md), [Level C design](../18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md) |
+| Level C limits | Exited at bounded-implementation level only (option A, 2026-12-22) with ten named limits: the eight contracts stay `À CONCEVOIR` as full contracts; trust material is empty; no packaged catalogue record or compatibility tuple exists; no UI contribution loader; no startup registration gate; third-party packages not admitted; nothing grants execution | [Level C exit brief](../18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md) |
+| Boundary decisions in force | No hot-loading or dynamic package loading; no script/DSL execution engine; no new publication mechanism competing with the outbox; no second scheduler; runtime owns lifecycle and discovery records while providers own capability contracts | [ADR-0008](../adr/ADR-0008-plugin-runtime.md), [ADR-0009](../adr/ADR-0009-script-engine.md), [ADR-0031](../adr/ADR-0031-commander-runtime-durable-publication.md) |
+| Control Center runtime bootstrap | W1–W7 are implemented as an inert library and slices inside `runtime` (settings, key provider, refresh policy, command processor, scheduler bean, observability, alert rules, offline alert-chain qualification). No activation, startup caller, poller, enrollment, OS keystore/TPM custody, key rotation, audit writer, ADR-0032 gate mapping or production launcher exists | [ADR-0036](../adr/ADR-0036-control-center-runtime-bootstrap-client.md), [ADR-0038](../adr/ADR-0038-control-center-runtime-bootstrap-production-operations.md) |
+| OIDC federation | ADR-0037 implemented locally; V14 `identity.oidc_identities` exists in migrations; local staging S1/S2 launcher and client-secret file implemented and tested locally; no hosted staging execution | [ADR-0037](../adr/ADR-0037-identity-oidc-federation.md), [OIDC runbook](../19-LEVEL-D-EXECUTION/05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md) |
+| Hosted staging preparation | S0 dossier prepared but unsigned; S1–S5 NOT MET; database bootstrap procedure and host provisioning templates are static/fake-tool tested only and NOT EXECUTED; no host, DNS, TLS, secret, staging database or purchase exists | [S0 dossier](../19-LEVEL-D-EXECUTION/06-STAGING-S0-OWNER-DECISION-BRIEF.md), [hosted staging runbook](../19-LEVEL-D-EXECUTION/07-HOSTED-STAGING-PREPARATION-RUNBOOK.md) |
+| Production | NOT APPROVED; `AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`; main database stays at V1; H09 excluded and deferred | [ADR-0013](../adr/ADR-0013-production-http-profile.md), [ADR-0015](../adr/ADR-0015-main-database-level.md), [CURRENT-STATE](../15-FOUNDATION-9.5/CURRENT-STATE.md) |
+
+**Dated observation of the capability matrix (2026-12-31, not a matrix
+change):** of the 64 targets in matrix section 5, 9 are `EXISTANT`, 36 are
+`DOCUMENTÉ`, 12 are `À CONCEVOIR` and 7 are `FUTUR`. None of the 52 business
+modules, builders, studios or portals has code.
+
+## 4. How readiness is assessed
+
+This dossier reuses the evidence hierarchy of the
+[implementation evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md)
+and adds only the delivery scope each level proves:
+
+| Level | Scope of the evidence | What it does not prove |
+|---|---|---|
+| E0 | Documentary design or contract | Any implementation |
+| E1 | Local build, unit, architecture and contract tests (`npm run check:backend`, frontend and root tool suites) | A database-backed behaviour or remote green |
+| E2 | Guarded integration qualification on a disposable database, locally | Remote reproducibility or hosted behaviour |
+| E3 | Remote Foundation CI, five jobs, run identifier and commit recorded | Staging qualification, activation or deployment |
+| E4 | Hosted staging qualification (gates S0–S5) | Production readiness |
+| E5 | Production release approval and deployment | — |
+
+E4 and E5 are NOT MET / NOT APPROVED for the whole platform. Any future claim
+about an engine must name the level reached and the commit; a level E0–E3
+result is never converted into staging, activation or production acceptance.
+
+## 5. What is missing by platform engine (FND-12 to FND-24)
+
+The matrix stays authoritative for status values. The table names, for each
+engine that can be prepared now, the blocking decision and a bounded first
+increment. "E1/E3" means the increment is schema-free and should reach local
+tests plus remote CI; "E2" is added only when a schema or database-backed
+behaviour is in scope.
+
+| Engine | Current state and existing evidence | What is missing | Blocking owner decision / ADR | Proposed first executable increment (not authorized) | Target evidence |
+|---|---|---|---|---|---|
+| FND-12 contract catalogue | `DOCUMENTÉ`; phase 2 contract catalogue and the committed OpenAPI drift gate exist for the observed `/api/v1` surface | The observed endpoint table predates later slices; there is no versioned contract registry service | Decision on whether the registry stays a documentation and drift artefact or becomes an engine (same question as FND-13) | None separately; keep the OpenAPI drift gate authoritative and refresh it alongside FND-14 | E0 maintained |
+| FND-13 capability registry availability projection | `À CONCEVOIR`; static catalogue, exact-root/dependency/type compatibility checks and read-only query projection exist in `runtime`; five manifests publish no capabilities | Live availability vocabulary, freshness bound, provider declarations, explicit unavailable/degraded/unknown reasons, read-only availability query; discovery must stay distinct from authorization | Owner approval of a separately versioned availability projection and its fact ownership (ADR-0029 read model, manifest `0.1.0` frozen under ADR-0030) | Read-only pure availability projection over declared provider capabilities and an injected observation source with explicit reasons, no HTTP, no schema, no package admission, inert test providers only | E1/E3 |
+| FND-14 command, query and event engine | `DOCUMENTÉ` NOT IMPLEMENTED; contract PROPOSED in [COMMAND-QUERY-EVENT-ENGINE](../03-CORE/COMMAND-QUERY-EVENT-ENGINE.md); runtime root already owns durable publication, command idempotency and workflow primitives | Approved contract naming/versioning, direct typed API versus dispatcher choice, payload/deadline limits, command idempotency rollout, runtime-owned contract declaration and build-time validation; no handler registry exists | Owner go on the lot scope (D-01) and the outstanding contract approvals listed at the end of the engine document (D-02) | Bounded contract declaration and build-time validation inside `runtime` for typed command and query contracts with inert test handlers, server-built scope and actor context, unknown-version rejection, no HTTP, no schema, no event consumer, no dispatcher unless approved | E1/E3 |
+| FND-15 outbox, inbox and idempotency | `DOCUMENTÉ`; mechanism ACCEPTED 2026-12-24 (ADR-0006 option 2); P1–P3 implemented and remotely qualified on disposable databases | A separate COMMANDER PBC/UI, activation, production operation; no competing publication mechanism is allowed | No new engine lot; activation depends on D-08 and D-09 | None as an engine lot; FND-14 consumes the existing `JdbcCommandIdempotency` and, once approved, the existing publisher only | E2/E3 already recorded |
+| FND-16 durable workflow runtime | `DOCUMENTÉ`; P3 runtime-root durable workflow runtime (V13) implemented and remotely qualified on disposable databases | Separate COMMANDER PBC/UI, operational activation, approved consumers | No new engine lot now; PBC/UI entry is a later owner decision under ADR-0031 | None; keep the runtime-root implementation as the single execution authority | E2/E3 already recorded |
+| FND-17 UAM and visual composition | `DOCUMENTÉ` NOT IMPLEMENTED; Level B/C contracts stay `À CONCEVOIR` as full contracts | Approved UAM dialect and field ownership, persistence and revision model, publication flow, UI contribution projection and loader (absent by ADR-0008) | Owner decision on the UAM/metadata contract and its storage owner; Level C trust and package prerequisites stay open | None executable before the contract decision; prepare a bounded decision brief if the owner opens the subject | E0 only |
+| FND-18 configuration engine | `DOCUMENTÉ`; typed Spring environment validation only; contract PROPOSED in [CONFIGURATION-ENGINE](../03-CORE/CONFIGURATION-ENGINE.md) | Typed definition contract, owned key set, deterministic precedence, effective-value explanation, revisioned writes with atomic critical audit; no generic key/value store and no secrets in metadata | Owner decision on the accepted definition contract, the smallest declared key set and the runtime versus tenancy ownership split (D-03) | Bounded typed definitions and effective-value resolution for a small declared non-secret key set, read-only first, fail-closed on unknown or missing keys, no schema, no write path until audit-in-transaction is approved | E1/E3 |
+| FND-19 policy engine and ABAC | `À CONCEVOIR`; RBAC decisions, permission catalogue and deny-by-default checks exist in `access`; no policy language or decision revision exists | Approved policy contract, decision revision identity, scope of contextual attributes, fail-closed evaluation boundary; discovery and entitlements must not bypass provider checks | Owner decision on the bounded policy contract and whether any contextual attribute is admitted now (D-05) | Pure fail-closed policy decision contract and evaluator behind existing `access` decisions, returning a revisioned allow/deny with safe reason codes, no expression language, no UI, no schema | E1/E3 |
+| FND-20 feature flags and entitlements | `À CONCEVOIR`; [ADR-0032](../adr/ADR-0032-entitlement-license-flag-permission.md) accepted four independent gates but none is implemented; licence and entitlement facts from the inert bootstrap library are informational only | Flag and entitlement definitions, sources, evaluation boundary, explicit rule that a flag or entitlement never grants a permission | Owner decision on the first gate only and its source; licensing stays deferred (D-06) | Deployment-level flag gate evaluator, default off, evaluated separately from permission, licence and entitlement, inert tests only, no schema, no HTTP | E1/E3 |
+| FND-21 observability, health and diagnostics | `EXISTANT` bounded: probes, bounded runtime and bootstrap metrics, 27 alert rules, offline-qualified W7 alert chain, structured logs; no full tracing | Tracing is not implemented; alert delivery is offline-checked only | No engine lot; any future increment extends bounded metrics without tenant labels and rules only for existing metric families | None | Existing E3 |
+| FND-22 AI platform, gateway and agent runtime | `DOCUMENTÉ` NOT IMPLEMENTED; [ADR-0033](../adr/ADR-0033-ai-gateway-tool-authorization.md) accepted the boundary only | Provider selection, gateway, tool registry, agent runtime, governance, metering, evaluation; Core must work without AI | Owner decision selecting a provider and authorizing a bounded gateway contract; not prepared in this wave | None now | E0 only |
+| FND-23 marketplace and package distribution | `DOCUMENTÉ` NOT IMPLEMENTED; Level C trust material is empty and third-party packages are not admitted | Trust anchors, key ceremony, release signing, package admission, installer, registry publication | Separate ADR and owner decision for the trust ceremony and package admission; reopens the closed first-party trust levels | None now | E0 only |
+| FND-24 licensing and commercial metering | `FUTUR` NOT IMPLEMENTED; billing stays outside Core | Licence and entitlement contracts, metering; depends on FND-20 | Owner decision deferred; no proposal in this wave | None now | E0 only |
+
+**Engine targets outside FND-12 to FND-24.** The remaining 64-target rows in
+matrix section 5 need no separate preparation now: 9 are `EXISTANT` bounded
+(module runtime, module registry, API boundary, observability, health, backup,
+recovery, deployment, diagnostics); the execution rows are either the same
+runtime-root primitives as FND-15/FND-16 (event publication, workflow runtime,
+compensation/recovery) or not implemented beyond them (COMMANDER, worker
+infrastructure, scheduler as a product); all others are `DOCUMENTÉ`, `À
+CONCEVOIR` or `FUTUR` without code and depend on the decisions above or on a
+later level. The matrix section 5 is the row-level authority.
+
+## 6. What is missing by logical layer
+
+Layer labels are the twelve logical responsibility layers of the
+[target architecture](../02-ARCHITECTURE/TARGET-ARCHITECTURE.md), not delivery
+levels. "Assessment" is this dossier's reading of the evidence; it is not a
+matrix status value.
+
+| Layer | Assessment | Existing evidence | Main missing capability | Prerequisite / blocker |
+|---|---|---|---|---|
+| 1 — Infrastructure and deployment | PARTIAL | Pinned PostgreSQL 16.16 container, local profiles, backup/restore tooling, prepared production templates and hosted staging templates | Hosted staging executed environment (S0–S5), production deployment, off-host recovery (H09), update/rollback | S0 signature and B1–B8 owner values; production approval; H09 reopening |
+| 2 — Core platform runtime | PARTIAL | Five closed roots, static catalogue, V11–V13 runtime primitives, inert W1–W7 bootstrap slices | Availability projection, configuration engine, command/query contract, flag gate, policy boundary | D-01 to D-06; ADR-0031/0032 boundaries |
+| 3 — Security and governance | PARTIAL | Identity, sessions, RBAC, tenancy and RLS, audit, OIDC federation (local), guarded CLI tooling | Policy engine/ABAC, entitlements and flags, real trust anchors and signing, MFA, audit writer for bootstrap events, ADR-0032 gate mapping, activation | FND-19/FND-20 decisions; trust ceremony ADR; D-08 |
+| 4 — Platform services | ABSENT | Documentary contracts only (documents, templates, notifications, communication, media, search, import/export, reporting as catalogue rows) | Every service engine and its owned contracts | FND-14/FND-18 first; each service needs its own owner decision and cannot add a competing scheduler |
+| 5 — Integration and connectivity | ABSENT | Only the bounded `/api/v1` HTTP boundary exists; connectors, webhooks, event bridge, protocol adapters, synchronization, hardware gateway are not implemented | Connector framework, webhook and event bridge contracts, outbound rules, credential references | Existing outbox primitive plus ADR-0031; an integration decision and effect/limits contract |
+| 6 — Data platform | ABSENT | Owner-owned schemas, Flyway V1–V14, RLS; metadata, catalog, lineage, MDM, data quality, analytics and reporting engines are not implemented | UAM/metadata dialect, data owner contracts, lineage and quality standards | FND-17 decision; future data owner modules (Layer 7) |
+| 7 — Business capability platform | ABSENT | 52 business modules are `FUTUR`; no business code, table, seed or API exists; composition boundary accepted in [ADR-0034](../adr/ADR-0034-business-module-composition-root.md) | Every business module and its 25-field module specification | Level G entry and a separate explicit owner authorization per module |
+| 8 — Execution and orchestration | PARTIAL | Runtime-root outbox, scheduler, idempotency, durable workflow runtime with retries, approvals, compensation, history and simulation (P1–P3) | COMMANDER PBC/UI, operational activation, worker infrastructure as a separated capability, execution monitoring in a deployed environment | FND-14 for command invocation; D-08 activation; D-09 for any hosted operation |
+| 9 — Application model and metadata | ABSENT | Level B/C bounded validators and read-only projections exist; UAM definitions, revisions and publication do not | UAM engine, metadata engine, versioned publication | FND-17 owner decision; trust and package prerequisites |
+| 10 — Developer and AI platform | ABSENT | Builders and studios are `DOCUMENTÉ` only; AI platform is `DOCUMENTÉ` with no provider selected | Builders, SDK/CLI, model/prompt/provider registries, AI gateway and agent runtime | FND-22 provider decision; FND-17; later levels |
+| 11 — Visual composition and application design | ABSENT | Studio views are `DOCUMENTÉ` only; no loader or dynamic route exists (ADR-0008) | Composition canvas, typed nodes, bindings, simulation, version diff | Layer 9 first; no hot-loading |
+| 12 — Experience and user interaction | PARTIAL | Angular shell (login, scope, overview, inventory, audit, preferences), OIDC login entry, 174 frontend tests across 23 files, local browser journeys; Control Center UI is a separate repository | Global UI platform, portals, PWA, mobile, i18n/RTL breadth, rendering of future engine states | Contracts from Layers 2 and 3; server authorization remains authoritative |
+
+## 7. Recommended dependency order (proposal only)
+
+```mermaid
+flowchart LR
+    A[Wave A - owner decisions only] --> B[Wave B - runtime and governance contracts]
+    B --> C[Wave C - execution convergence and activation]
+    B --> D[Wave D - model and data platform]
+    D --> E[Wave E - business, integration, AI and marketplace]
+    A -. separate gates .-> S[Staging S0-S5 and production approval]
+    C -. requires .-> S
+```
+
+- **Wave A — decisions only (no code).** The owner answers the decision queue
+  of section 8. No engine lot starts before D-01 at minimum.
+- **Wave B — platform runtime and governance contracts.** In order: FND-14
+  (first bounded lot), FND-18, FND-13, FND-19, FND-20. Each stays inside the
+  existing five roots, introduces no new Maven module or dependency, no
+  manifest dialect change, no hot-loading and no new schema unless a separate
+  owner go names a migration. Expected evidence: E1 and E3 per lot.
+- **Wave C — execution convergence and activation.** Bind approved FND-14
+  contracts to the existing outbox, scheduler and workflow primitives; W-series
+  activation and ADR-0032 gate mapping remain separate decisions (D-08); any
+  staging claim needs S0–S5 and the hosted environment (separate track).
+- **Wave D — model and data platform.** FND-17 UAM/metadata and the Level C
+  full-contract, trust and package prerequisites. Nothing executable before
+  the owner decision and a new ADR where required.
+- **Wave E — business capability platform and the rest.** Business modules,
+  integration, platform services, builders, AI, marketplace and licensing.
+  Each requires its own level entry, ADR and explicit owner authorization.
+
+## 8. Owner decision queue (proposed, unrecorded)
+
+| Ref | Question for the owner | Blocks | Recommended option (proposal only) | Evidence needed to close |
+|---|---|---|---|---|
+| D-01 | Authorize a first bounded engine lot, and confirm its scope and limits | Any Wave B implementation | Yes, FND-14 bounded scope of section 9; nothing else starts in the same go | Dated owner go naming the lot and its limits |
+| D-02 | Approve the FND-14 contract items left open by the engine document: naming/versioning, direct typed APIs versus generic dispatcher, payload/deadline limits, command idempotency rollout, consumer authority | FND-14 implementation | Direct typed APIs first without a generic dispatcher; `runtime` owns catalogue and dispatch metadata; no event consumer; idempotency reuse only for declared commands with approved limits | Dated owner decisions recorded in the engine document or a new ADR |
+| D-03 | Approve FND-18 accepted definition contract, smallest key set and runtime versus tenancy ownership | Configuration engine | Read-only typed definitions for a small non-secret key set; `runtime` owns deployment keys, `tenancy` owns future tenant settings | Dated decision on key set and ownership |
+| D-04 | Approve FND-13 availability projection: vocabulary, freshness bound, fact ownership; manifest `0.1.0` remains frozen | Capability registry | Separate versioned read-only projection; discovery never grants permission; missing or stale facts yield unavailable/unknown | Dated decision; ADR change only if it alters an accepted decision |
+| D-05 | Approve FND-19 bounded policy contract and attributes | Policy engine | Fail-closed revisioned decision contract behind existing `access` checks; no expression language and no new root | Dated decision on contract scope |
+| D-06 | Approve FND-20 first gate and its source, keeping the four ADR-0032 gates independent | Feature flag gate | Deployment-level flag only, default off, never grants a permission; licensing deferred | Dated decision under ADR-0032 |
+| D-07 | Complete and sign the hosted staging S0 dossier (B1–B8 values) | S1–S5, hosted staging execution, E4 evidence for any engine | No recommendation made here; owner supplies the values | Dated S0 decision with every field completed |
+| D-08 | Decide Control Center runtime-bootstrap activation (startup caller, poller, enrollment, keystore/TPM custody, key rotation, audit writer, ADR-0032 gate mapping, production launcher) | W-series beyond inert slices, execution activation | Keep W1–W7 inert until production and staging conditions are decided | Separate dated owner decision; each named activation subject closed on its own evidence |
+| D-09 | Reopen or keep the main-database level (X-01) and authorize production release | Production E5 evidence; `authority_pro` stays at V1 today | Keep ADR-0015 option B until the five preconditions are met | Signed decision satisfying the five X-01 preconditions |
+
+## 9. Recommended first executable increment — FND-14 bounded scope (not authorized)
+
+**Status:** PROPOSAL ONLY. It requires D-01 and D-02 before any code, test,
+schema or configuration change. It is recommended because the contract is
+already documented, the execution primitives already exist in the runtime root,
+and it needs no new root, module, dependency, manifest change, trust material
+or migration.
+
+**Rationale.** The engine document already states that the first runnable
+socle may use direct typed application interfaces and that no generic bus or
+durable event engine is a prerequisite merely because the document defines
+their contracts. The runtime root already owns the durable publication,
+command-idempotency, scheduler and workflow primitives, so FND-14 is the
+contract layer those primitives lack, and FND-18, FND-19 and FND-20 each assume
+typed command or query contracts.
+
+**Scope in (proposed).**
+
+- Typed command and query contract declarations owned by the provider, inside
+  an existing closed root, with explicit stable contract identifier and
+  version, bounded immutable payload shape, and server-constructed scope and
+  actor context (never supplied from a request body).
+- Runtime-owned catalogue and dispatch metadata only; provider semantics, DTOs
+  and version compatibility stay with the provider.
+- Build-time validation (unit and architecture tests) proving that every
+  declared command or query maps to exactly one typed implementation, that
+  unsupported versions and undeclared providers are rejected, and that
+  contracts expose no JPA entity, repository, mutable internal object or
+  framework session type.
+- In-process direct typed calls for the exercised paths; contract tests with
+  inert handlers proving that absent scope or membership fails closed and that
+  the existing named-export and Modulith boundary rules stay green.
+- Reuse of the existing `JdbcCommandIdempotency` contract only if the owner
+  approves idempotency rollout in D-02 and a declared command is exercised on a
+  disposable database.
+
+**Scope out (named limits).**
+
+- No new Maven module, Java package root, Modulith root or cross-root edge; the
+  five closed roots and the single approved edge stay unchanged.
+- No HTTP route, controller, OpenAPI change, frontend change or UI exposure.
+- No new migration, table or schema unless a separate explicit owner go names
+  it; with no schema the target evidence is E1 plus E3 only.
+- No generic reflective dispatcher unless D-02 approves one; no event
+  consumer; no new publication mechanism, broker or scheduler.
+- No manifest `0.1.0` change, no packaged catalogue record, no trust anchor, no
+  package admission and no third-party package.
+- No COMMANDER PBC/UI, no activation, no feature flag, no ADR-0032 gate
+  mapping, no staging or production action.
+
+**Acceptance criteria for the lot (if authorized).**
+
+1. Every declared command or query resolves to one typed implementation; an
+   unknown version, undeclared provider or duplicate declaration fails a test.
+2. Contracts contain no entity, repository, internal mutable object or
+   framework session type; boundary and named-export architecture tests stay
+   green.
+3. Missing scope, missing membership or insufficient permission fails closed
+   before mutation; actor and scope metadata from a body are ignored.
+4. A query path performs no write and publishes no event; a failing handler
+   leaves no partial state; a stale expected revision or replayed key follows
+   the approved D-02 behaviour.
+5. `npm run check:backend` is green and the change is remotely qualified at E3
+   with the run identifier and commit recorded.
+6. The dossier and status documents record the named limits; no other engine
+   or layer status advances.
+
+## 10. What must not be started yet
+
+- Any of the 52 business modules, builders, studios, portals, PWA or mobile app.
+- AI platform, provider integration, marketplace, licensing or commercial
+  metering.
+- A new Modulith root, Maven module, shared kernel or dependency; hot-loading
+  or dynamic package loading (ADR-0008); a script or expression engine
+  (ADR-0009).
+- A second durable publication mechanism, broker, scheduler or workflow
+  authority (ADR-0006, ADR-0031).
+- Any W-series activation, caller, poller, enrollment, OS keystore/TPM key
+  custody, key rotation, bootstrap audit writer, ADR-0032 gate mapping or
+  production launcher without a separate explicit owner decision.
+- Any hosted staging execution, purchase, DNS, TLS or secret action before a
+  signed S0 decision.
+- Any main-database migration or production deployment under ADR-0015 option B
+  and the current NOT APPROVED status.
+
+## 11. Security considerations
+
+The boundaries below are already accepted and apply to every proposed
+increment; none is waived by an engine lot.
+
+- Authorization is evaluated by the owning module before execution and repeated
+  at invocation; discovery, a registry declaration, a flag, an entitlement or a
+  UI route never grants a permission.
+- Tenant context and membership are verified server-side; absent scope fails
+  closed; RLS remains mandatory defense in depth.
+- Critical audit is an in-transaction append on the owner's write path, never a
+  best-effort event listener.
+- Payloads, metrics, logs and audit records carry no secret, credential,
+  tenant identifier label or raw key material; configuration metadata never
+  carries secrets and cannot disable authentication, RLS or audit.
+- Executable state remains false or absent: no provenance or admission result
+  grants execution; the trust anchor file stays empty until a trust ceremony is
+  separately authorized.
+- Production mode fails closed and the main database stays at V1.
+
+## 12. Failure modes
+
+| Wrong interpretation to refuse | Verified reality |
+|---|---|
+| "An engine is documented, so it exists" | FND-14, FND-17, FND-18, FND-22 and FND-23 are `DOCUMENTÉ` and NOT IMPLEMENTED |
+| "The static catalogue is live availability" | FND-13 has no live state, freshness or health; the five manifests publish no capabilities |
+| "Outbox and workflow qualified on disposable databases are activated" | P1–P3 are not activated; main database is at V1; activation needs D-08 and D-09 |
+| "Local tests or CI green qualify a staging or production capability" | E1–E3 never become E4 or E5; S0–S5 and G2 are NOT MET and production is NOT APPROVED |
+| "The bounded Level C exit exercised the trust boundary" | Trust material is empty; no real key, anchor, signature or admitted package exists |
+| "A flag or entitlement is a permission" | ADR-0032 keeps four independent gates; none is implemented and none widens authorization |
+| "The first lot can start without a decision" | D-01 and D-02 are unrecorded; nothing in this dossier authorizes code |
+
+## 13. Observability
+
+No runtime observability change is made by this dossier. Any future increment
+that adds metrics must use the existing bounded-label runtime observability
+pattern without tenant identifiers and may add alert rules only for metric
+families that exist in the loopback scrape; deployment of monitoring remains
+out of scope.
+
+## 14. Tests
+
+No test was added or executed for this document. Validation was limited to the
+documentation checker and the existing root tool suite; the exact committed
+run and remote result are recorded in the evidence matrix after push. The
+increment in section 9 lists its own acceptance tests but none is implemented.
+
+## 15. Acceptance criteria for this dossier
+
+1. It is indexed in the [documentation index](../README.md) and every link
+   resolves.
+2. It changes no capability-matrix status, ADR, contract, plan gate, code,
+   schema, dependency or configuration.
+3. Every status statement is traceable to a linked repository document, ADR or
+   evidence record, and the matrix and target architecture remain the single
+   authorities they link to.
+4. The first increment is clearly labelled not authorized and gated by D-01
+   and D-02, with explicit in-scope, out-of-scope and acceptance criteria.
+
+## 16. Related documents
+
+- [Global capability status matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/GLOBAL-CAPABILITY-STATUS-MATRIX.md)
+- [Platform ownership and dependency matrix](../16-GLOBAL-PLATFORM-BLUEPRINT/PLATFORM-OWNERSHIP-AND-DEPENDENCY-MATRIX.md)
+- [Blueprint governance and change process](../16-GLOBAL-PLATFORM-BLUEPRINT/BLUEPRINT-GOVERNANCE-AND-CHANGE-PROCESS.md)
+- [Global master blueprint — documentary consolidation](../16-GLOBAL-PLATFORM-BLUEPRINT/MASTER-BLUEPRINT-GLOBAL-AUTHORITY-PRO.md)
+- [Target architecture](../02-ARCHITECTURE/TARGET-ARCHITECTURE.md)
+- [Module runtime](../03-CORE/MODULE-RUNTIME.md)
+- [Command, query and event engine](../03-CORE/COMMAND-QUERY-EVENT-ENGINE.md)
+- [Configuration engine](../03-CORE/CONFIGURATION-ENGINE.md)
+- [Outbox, inbox and idempotency](../03-CORE/OUTBOX-INBOX-IDEMPOTENCY.md)
+- [ADR-0006](../adr/ADR-0006-outbox.md) · [ADR-0008](../adr/ADR-0008-plugin-runtime.md) · [ADR-0009](../adr/ADR-0009-script-engine.md) · [ADR-0014](../adr/ADR-0014-named-module-exports.md) · [ADR-0015](../adr/ADR-0015-main-database-level.md)
+- [ADR-0025](../adr/ADR-0025-bounded-attempt-admission.md) · [ADR-0029](../adr/ADR-0029-registry-consolidation.md) · [ADR-0030](../adr/ADR-0030-catalogue-ucc-separation.md) · [ADR-0031](../adr/ADR-0031-commander-runtime-durable-publication.md)
+- [ADR-0032](../adr/ADR-0032-entitlement-license-flag-permission.md) · [ADR-0033](../adr/ADR-0033-ai-gateway-tool-authorization.md) · [ADR-0034](../adr/ADR-0034-business-module-composition-root.md) · [ADR-0035](../adr/ADR-0035-level-c-extensibility-contracts.md)
+- [ADR-0036](../adr/ADR-0036-control-center-runtime-bootstrap-client.md) · [ADR-0037](../adr/ADR-0037-identity-oidc-federation.md) · [ADR-0038](../adr/ADR-0038-control-center-runtime-bootstrap-production-operations.md)
+- [Current state](../15-FOUNDATION-9.5/CURRENT-STATE.md)
+- [Implementation evidence matrix](../15-FOUNDATION-9.5/IMPLEMENTATION-EVIDENCE-MATRIX.md)
+- [Master directive Phase 0 audit and roadmap](../15-FOUNDATION-9.5/MASTER-DIRECTIVE-PHASE-0-AUDIT.md)
+- [Dependency and boundary map](../15-FOUNDATION-9.5/DEPENDENCY-AND-BOUNDARY-MAP.md)
+- [Level B design overview](../17-LEVEL-B-CONTRACTS/00-LEVEL-B-DESIGN-OVERVIEW.md)
+- [Level C contract design](../18-LEVEL-C-EXTENSIBILITY/00-LEVEL-C-CONTRACT-DESIGN.md)
+- [Level C exit decision brief](../18-LEVEL-C-EXTENSIBILITY/01-LEVEL-C-EXIT-DECISION-BRIEF.md)
+- [Level D entry decision brief](../19-LEVEL-D-EXECUTION/00-LEVEL-D-ENTRY-DECISION-BRIEF.md)
+- [ADR-0006 decision record](../19-LEVEL-D-EXECUTION/02-ADR-0006-DECISION-RECORD.md)
+- [Level D exit evidence and release record](../19-LEVEL-D-EXECUTION/04-LEVEL-D-EXIT-EVIDENCE-AND-RELEASE-RECORD.md)
+- [Staging S0 owner decision dossier](../19-LEVEL-D-EXECUTION/06-STAGING-S0-OWNER-DECISION-BRIEF.md)
+- [Hosted staging pre-purchase preparation runbook](../19-LEVEL-D-EXECUTION/07-HOSTED-STAGING-PREPARATION-RUNBOOK.md)
+- [Documentation standards](../00-GOVERNANCE/DOCUMENTATION-STANDARDS.md)
