@@ -29,6 +29,13 @@ only, adding this paragraph) was pushed to `origin main` on 2026-12-31 and its
 Foundation run `52906190135` at `68a496d` also passed all five jobs on
 2026-12-31 (confirmed with `gh run watch --exit-status`); it changes
 documentation only and alters no code, asset, gate or execution status.
+On 2026-12-31, under a separate explicit owner go ("go"), the hosted staging
+database bootstrap/verification procedure template and its staging-only
+`pg_hba` template were prepared under `deploy/staging/` and tested locally with
+fake tools only (8 new tool tests, root suite 452/452, `npm run check:docs`
+0 errors); no database, container, host, secret or staging/production system
+was contacted or executed, the S1 hosted-staging DB procedure is now covered
+by a prepared template only, and staging qualification remains NOT MET.
 
 **Execution status:** NOT EXECUTED — this runbook lists what can be prepared
 before purchase and what remains blocked until the owner supplies the B1–B9
@@ -45,7 +52,7 @@ done now; live setup and qualification stay gated.
 | Staging launcher configuration | Non-secret staging environment template and matching systemd unit template under `deploy/staging/` (placeholders only) | Replacing placeholders with B1/B3/B4 values; installing files on a host |
 | Evidence hygiene | Secret-aware scan tool `npm run evidence:scan` with unit tests (reads one absolute, regular, non-symlink, bounded UTF-8 credential file; reports only `FOUND`/`NOT FOUND` plus file counts) | Owner-approved evidence directory and reviewer (B6), scanning real staging evidence |
 | Host, DNS, TLS | Purchase prerequisites and firewall/DNS/TLS checklist in §2–§3 | Buying the domain/VPS, creating DNS records, issuing certificates, opening the host |
-| Database | Documented gap and design inputs for a hosted staging DB bootstrap (§5); warning not to apply production PostgreSQL templates literally on staging | Implementing and qualifying the hosted staging migration/bootstrap increment (separate authorized go), creating any staging database |
+| Database | Prepared hosted staging DB bootstrap/verification procedure template `deploy/staging/bootstrap-authority-pro-staging.sh.example`, staging-only loopback `deploy/staging/pg_hba.conf.example` and fake-tool tests (§5); warning not to apply production PostgreSQL templates literally on staging | Executing `prepare`/`verify` on an approved staging host after the dated S0 decision (separate explicit go), creating any staging database, role, secret or backup |
 | Control Center staging | Existing runbook contracts in [OIDC staging runbook](05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md) §4.3 (sibling repository) | Deploying Control Center staging, creating staging database/roles, generating opaque secrets, registration of the OIDC client |
 | Secrets, synthetic accounts, rotation, teardown | Contracts already recorded in the [S0 dossier](06-STAGING-S0-OWNER-DECISION-BRIEF.md) Part A | B4/B5/B7/B8 owner values, secret generation, synthetic account creation, drill and teardown execution |
 
@@ -88,6 +95,15 @@ staging-only:
   `/etc/authority-pro/secrets/staging/` sources (root-owned `0600`; read-only
   `0400` credential files to the service user), the same privilege hardening as
   the production template, and no environment secrets.
+- [deploy/staging/bootstrap-authority-pro-staging.sh.example](../../deploy/staging/bootstrap-authority-pro-staging.sh.example):
+  prepared POSIX shell template for `prepare` and `verify` of the fixed
+  `authority_pro_staging` database on a dedicated staging host (§5). It is a
+  template only, tested with fake tools only and NOT EXECUTED on any host,
+  database or container.
+- [deploy/staging/pg_hba.conf.example](../../deploy/staging/pg_hba.conf.example):
+  prepared loopback-only SCRAM-SHA-256 `pg_hba` template for the dedicated
+  staging PostgreSQL 16 cluster. It targets only `authority_pro_staging`, has
+  no `trust` rule and must never be installed before the dated S0 decision.
 - Existing [nginx template](../../deploy/nginx/authority-pro.conf.example) is
   reused for the staging origin after replacing the `authority.example`
   server name, certificate/key paths, bundle root and CSP `sha256-REPLACE_WITH_BUILD_HASH`
@@ -104,6 +120,7 @@ exists (not executed):
 | `/etc/authority-pro/authority-pro-staging.service` | Installed from the staging unit template and enabled only after the staging DB procedure |
 | `/etc/authority-pro/secrets/staging/runtime-password` | Runtime DB role secret, root-owned `0600`, exposed by systemd `LoadCredential`; never echoed |
 | `/etc/authority-pro/secrets/staging/oidc-client-secret` | OIDC client secret captured after staging client registration; not created before S0/S4 authorization |
+| `/etc/authority-pro/secrets/staging/migrator-password`, `provisioner-password`, `backup-password` | Separate per-role database secrets for the staging DB bootstrap/backup roles, root-owned `0600`, read only by the root-run bootstrap procedure; never consumed by the launcher and never created before S0 authorization |
 | `/etc/authority-pro/tls/privkey.pem` and certificate | Root-owned `0600` TLS private key and certificate at the deploy convention path |
 | `/var/log/authority-pro` | Application logs (non-secret; no credential material in logs) |
 
@@ -143,9 +160,9 @@ npm run evidence:scan -- --secret-file <absolute-credential-file> --target <file
 The tool's unit tests use synthetic values in OS temporary directories only;
 they do not create, read or scan real secrets.
 
-## 5. Known gap: hosted staging database bootstrap is not implemented
+## 5. Hosted staging database bootstrap procedure — prepared and locally/CI tested, NOT EXECUTED
 
-The only executed and verified database bootstrap is the local-only tool
+The only executed and verified database bootstrap remains the local-only tool
 `npm run staging:bootstrap` / `npm run staging:verify`
 ([tools/staging-bootstrap.mjs](../../tools/staging-bootstrap.mjs)), which
 targets the fixed local container `authority-pro-postgres` on
@@ -154,28 +171,93 @@ DPAPI-verified operator credentials. It is not a hosted staging procedure and
 must not be repointed at a staging host.
 
 The packaged launcher's `migrate-staging-local` / `verify-staging-local` modes
-(loopback host, explicit port, stdin secret, fixed `authority_pro_staging`) are
-also local-only implementation and tests; they are not qualified as a hosted
-staging DB procedure. Therefore the named S1 gap **no hosted staging
-migration/bootstrap procedure** remains open.
+(loopback host, explicit port, stdin secret, fixed `authority_pro_staging`) were
+implemented and tested locally on 2026-12-30. They remain local-only
+implementation and tests; they are reused by the prepared hosted template but
+are not themselves qualified as a hosted staging procedure.
+
+On 2026-12-31, under the separate owner go "go", the hosted staging DB
+bootstrap/verification procedure template was prepared and tested locally with
+fake tools only:
+
+- `deploy/staging/bootstrap-authority-pro-staging.sh.example` (POSIX `sh`,
+  shell syntax checked) exposes two commands:
+  - `prepare --port <1-65535> --runtime-file <abs> --migrator-file <abs> \
+    --provisioner-file <abs> --backup-file <abs> --java <abs> --jar <abs> \
+    --receipt <abs>`
+  - `verify --port <1-65535> --runtime-file <abs> --java <abs> --jar <abs> \
+    --receipt <abs>`
+- It requires root execution and local PostgreSQL admin access through
+  `runuser -u postgres -- psql` peer authentication (no admin password file),
+  clears inherited `PG*` variables, and refuses code-only with
+  `STAGING_HOSTED_BOOTSTRAP_REFUSED <CODE>` (exit 2, never echoing secrets or
+  paths). `verify` refuses migrator/provisioner/backup arguments.
+- It validates the Java executable, the packaged JAR and its SHA-256 receipt
+  (absolute regular non-symlink files; drift refuses before any database call),
+  and reads the four separate role secrets from absolute regular non-symlink
+  credential files under the launcher's bounded UTF-8 single-line contract
+  (1–4096 bytes total, payload at most 256 bytes, optional trailing LF/CRLF, no
+  NUL/CR/LF inside). Secret values are passed only over stdin to the local
+  `psql` role setup and to the packaged migration/verification modes, never in
+  argv, environment, logs, output or repository files. The local stdin
+  `ALTER ROLE ... PASSWORD` statement runs under `scram-sha-256` with
+  `standard_conforming_strings = on`; it is not persisted.
+- Preflight asserts the server is PostgreSQL 16 (160000–169999), uses
+  `password_encryption = 'scram-sha-256'`, refuses any `authority_pro`
+  database, refuses `pg_hba_file_rules` errors or `trust` rules, and refuses
+  any `pg_hba` rule naming `authority_pro`. `deploy/staging/pg_hba.conf.example`
+  provides the matching loopback-only template: `local all postgres peer`,
+  reject other local, SCRAM-SHA-256 rules only for `authority_pro_staging` with
+  `authority_pro_migrator`, `authority_pro_runtime` and
+  `authority_pro_provisioner`, replication for `authority_pro_backup`, and
+  reject for all other loopback connections; no `trust` rule and no
+  `authority_pro` database rule.
+- `prepare` verifies or creates the five least-privilege roles
+  (`authority_pro_owner`, `authority_pro_migrator`, `authority_pro_runtime`,
+  `authority_pro_provisioner`, `authority_pro_backup`) with the exact
+  attributes, connection limits (5/2/1/2), migrator single `authority_pro_owner`
+  membership (`INHERIT FALSE, SET TRUE`, no admin option) and no other
+  memberships; refuses an existing `authority_pro_staging` database unless it
+  is owned by `authority_pro_owner` and marked
+  `authority-pro-staging-hosted`; creates it only when absent
+  (`TEMPLATE template0 ALLOW_CONNECTIONS false CONNECTION LIMIT 8`), then
+  hardens database PUBLIC/schema/default privileges and sets the marker,
+  `CONNECTION LIMIT 8` and `ALLOW_CONNECTIONS true`.
+- It then runs packaged Flyway V1–V14 through `migrate-staging-local` with the
+  migrator credential, requires exactly one `MIGRATION_OK count=N` line,
+  rechecks the target database, validates exactly fourteen sequential successful
+  `SQL` history rows with non-null checksums, runs `verify-staging-local` with
+  the runtime credential requiring exactly one `STAGING_DATABASE_OK`, and
+  prints only `STAGING_HOSTED_BOOTSTRAP_OK target=authority_pro_staging port=...
+  created=... migrations=... history=14 runtime_verified=true`. The
+  `migrations` value is Flyway's executed count for that invocation (0 when the
+  database is already at V14); `history=14` is the validated total history.
+- `verify` performs read-only assertions on the roles, target marker, history
+  and runtime role, then prints only `STAGING_HOSTED_VERIFY_OK
+  target=authority_pro_staging port=... history=14 runtime_verified=true`.
+- `tools/hosted-staging-bootstrap.test.mjs` adds 8 local tests using fake
+  `id`, `runuser`, `psql` and `java` tools plus synthetic secrets in OS
+  temporary directories only: argument/port/path validation, non-root and
+  artifact-drift refusal, credential-file contract cases, `prepare` on absent
+  and existing marked targets (including zero executed migrations), `verify`
+  success and wrong-marker/incomplete-history refusals, secret-free output/env
+  checks and `pg_hba`/shell-syntax assertions.
+
+Limits: the procedure is NOT EXECUTED on any real PostgreSQL 16
+cluster, host, container, staging or production system; it was exercised only
+against fake tools and synthetic secrets in temporary directories. No root
+host, `runuser`, real `psql` or packaged JAR was invoked. Local fake-tool
+tests and CI validation are not staging qualification evidence: S1 remains
+NOT MET for staging execution until a dated S0 decision, a separately
+authorized execution on the dedicated staging host and recorded hosted
+evidence exist. Executing the prepared procedure requires its own explicit
+owner go and is not authorized by this runbook.
 
 **Warning:** the production PostgreSQL templates under `deploy/postgres/`
 hardcode the production database `authority_pro` and its role/grant contract
 (`bootstrap-roles.sql.example`, `pg_hba.conf.example`). They must not be
 applied literally on the staging host, where creating or pointing at
 `authority_pro` is forbidden by ADR-0015 option B and the staging guardrails.
-
-Design inputs already fixed for a future separate authorized increment (not
-implemented here): fixed staging database `authority_pro_staging`; loopback
-PostgreSQL with SCRAM-SHA-256 and no trust rule; least-privilege non-superuser
-roles (runtime owning no tables, separate migrator/provisioner/backup roles,
-no audit mutation grants for the Control Center staging database); server
-certificate/ACL checks matching the launcher's runtime verification; no
-plaintext passwords in SQL/argv/environment; marker and ownership rules
-equivalent to the local bootstrap's safety checks; and a local qualification
-plus remote CI run before any hosted use. Implementing and executing that
-increment requires its own explicit owner go and is not authorized by this
-runbook.
 
 ## 6. Remaining owner actions and status (unchanged)
 
@@ -185,9 +267,9 @@ runbook.
 2. Buy the domain and dedicated staging VPS at the chosen last minute, then
    provision DNS/TLS and the host only after the dated S0 decision and the
    per-step explicit go.
-3. Authorize and implement the hosted staging DB bootstrap increment (§5)
-   separately if hosted staging is to proceed; no database or container
-   execution is authorized now.
+3. After the dated S0 decision and host provisioning, authorize separately
+   the execution of the prepared hosted staging DB bootstrap/verification
+   procedure (§5); no database or container execution is authorized now.
 4. Run the staging campaign from the
    [OIDC staging qualification runbook](05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md)
    §5–§8 with the evidence scan and B6 reviewer.
@@ -195,7 +277,7 @@ runbook.
 | Gate | State on 2026-12-31 |
 |---|---|
 | S0 — Staging authorization | NOT MET — dossier prepared, no dated owner decision |
-| S1 — Authority Pro staging runtime path | NOT MET for staging execution — local implementation/tests only, no hosted staging DB bootstrap/migration procedure |
+| S1 — Authority Pro staging runtime path | NOT MET for staging execution — local implementation/tests and a prepared hosted staging DB bootstrap/verification template with fake-tool tests only; procedure NOT EXECUTED on any hosted staging host or database |
 | S2 — OIDC client-secret delivery | NOT MET for staging execution — local implementation/tests only, no staging secret delivered |
 | S3 — Dedicated staging topology | NOT MET — no host, DNS or certificate exists |
 | S4 — Control Center staging production safety | NOT MET — no staging Control Center, database or secret exists |
@@ -207,8 +289,9 @@ runbook.
 - This runbook authorizes nothing and purchases nothing: no host, DNS, TLS,
   secret, key, OIDC client, database, container or production system is
   contacted, generated or changed by it.
-- Preparation and local tool tests are not staging qualification evidence and
-  no operational acceptance is claimed.
+- Preparation, fake-tool tests and the prepared hosted staging DB procedure
+  template are not staging qualification evidence and no operational acceptance
+  is claimed.
 - Production remains NOT APPROVED, hardening gates G1–G8 remain
   NOT MET/DEFERRED, ADR-0015 option B stays in force, `authority_pro` stays
   at V1 and `authority_cc` stays untouched.

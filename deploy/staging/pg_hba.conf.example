@@ -1,0 +1,15 @@
+# Template only. Prepared pg_hba.conf loopback policy for a dedicated hosted
+# staging PostgreSQL 16 cluster. It targets only the fixed staging database
+# authority_pro_staging; authority_pro does not exist on the staging cluster.
+# Install on the dedicated staging host only, after a dated S0 owner decision,
+# with listen_addresses = '127.0.0.1' and password_encryption = 'scram-sha-256'.
+#
+# TYPE  DATABASE                 USER                        ADDRESS        METHOD
+local   all                      postgres                                  peer
+local   all                      all                                       reject
+host    authority_pro_staging    authority_pro_migrator      127.0.0.1/32   scram-sha-256
+host    authority_pro_staging    authority_pro_runtime       127.0.0.1/32   scram-sha-256
+host    authority_pro_staging    authority_pro_provisioner   127.0.0.1/32   scram-sha-256
+host    replication              authority_pro_backup        127.0.0.1/32   scram-sha-256
+host    all                      all                         127.0.0.1/32   reject
+host    all                      all                         ::1/128        reject

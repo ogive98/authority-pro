@@ -50,6 +50,10 @@ the run), with no hosted staging contact; these templates are unchanged.
 | `postgres/wal-health.sql.example` | Read-only `pg_stat_archiver` / current WAL age health check |
 | `systemd/authority-pro-base-backup.service.example` + `.timer.example` | Prepared daily base-backup units (not enabled) |
 | `observability/*` | Existing Prometheus scrape template, 27 alert rules (infrastructure, runtime and inert bootstrap W2/W5) and loopback Alertmanager routing template; none deployed |
+| `staging/authority-pro-staging.env.example` | Non-secret staging launcher environment template (prepared, not installed) |
+| `staging/authority-pro-staging.service.example` | Hardened staging systemd unit template with `LoadCredential` entries (prepared, not installed) |
+| `staging/bootstrap-authority-pro-staging.sh.example` | Prepared POSIX hosted staging DB bootstrap/verification template for fixed `authority_pro_staging` (root + local peer admin, credential files, role/marker/history checks, packaged migrate/verify); fake-tool tests only, NOT EXECUTED |
+| `staging/pg_hba.conf.example` | Prepared loopback-only SCRAM-SHA-256 `pg_hba` template for the staging cluster targeting only `authority_pro_staging`; no `trust` rule, no `authority_pro` database |
 
 ## Secret handling contract
 
@@ -83,8 +87,15 @@ the run), with no hosted staging contact; these templates are unchanged.
   fixed local `authority_pro_staging` database only (V1–V14,
   runtime-verified); it targets only the `postgres` catalog and
   `authority_pro_staging`, never `authority_pro`, and does not provide a
-  hosted staging procedure. Local development modes keep their existing
-  bounded-stdin secret path and main-database guard.
+  hosted staging procedure. On 2026-12-31 a separate owner go added the
+  prepared hosted staging procedure template `deploy/staging/bootstrap-authority-pro-staging.sh.example`
+  and loopback `deploy/staging/pg_hba.conf.example`; it is staging-only,
+  tested locally with fake tools only and NOT EXECUTED on any host, database
+  or container (it targets only `authority_pro_staging`, requires root with
+  local `runuser -u postgres` peer access and root-owned per-role credential
+  files, and is not authorized for hosted use by this README). Local
+  development modes keep their existing bounded-stdin secret path and
+  main-database guard.
 
 ## Deployment gates
 

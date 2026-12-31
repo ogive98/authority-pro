@@ -37,8 +37,9 @@ S0 into MET when completed, dated and recorded.
   storage or credential path to `authority_pro`, `authority_cc`, production
   databases or production secret stores.
 - **Preparation is not acceptance:** local S1/S2 implementation and tests, the
-  local-only `authority_pro_staging` bootstrap and the local packaged staging
-  smoke are not staging qualification evidence.
+  local-only `authority_pro_staging` bootstrap, the local packaged staging
+  smoke and the prepared hosted staging DB bootstrap template with fake-tool
+  tests are not staging qualification evidence.
 - **No secret material** in the repository, environment variables,
   command-line arguments, logs, URLs, browser storage, screenshots or
   evidence; secrets stay in the approved staging secret store or root/service
@@ -218,10 +219,10 @@ S3–S5 then remain NOT MET until their own evidence is recorded.
 
 ## 5. Gate status at preparation (unchanged)
 
-| Gate | State on 2026-12-30 |
+| Gate | State on 2026-12-31 |
 |---|---|
 | S0 — Staging authorization | NOT MET — dossier prepared, no dated owner decision |
-| S1 — Authority Pro staging runtime path | NOT MET for staging execution — local implementation, local-only bootstrap and local smoke only, no hosted contact |
+| S1 — Authority Pro staging runtime path | NOT MET for staging execution — local implementation, local-only bootstrap, local smoke and a prepared hosted staging DB bootstrap/verification template tested with fake tools only; no hosted contact or execution |
 | S2 — OIDC client-secret delivery | NOT MET for staging execution — local implementation and tests only, no staging secret delivered |
 | S3 — Dedicated staging topology | NOT MET — no host, DNS or certificate exists |
 | S4 — Control Center staging production safety | NOT MET — no staging Control Center, database or secret exists |
@@ -233,9 +234,9 @@ S3–S5 then remain NOT MET until their own evidence is recorded.
 - This dossier authorizes nothing: no host, DNS, TLS, secret, key, OIDC
   client, database, container or production system is contacted, generated or
   changed by it.
-- Preparation is not acceptance: local tests, local bootstrap and local smoke
-  are not staging qualification evidence and no operational acceptance is
-  claimed.
+- Preparation is not acceptance: local tests, local bootstrap, local smoke,
+  the prepared hosted staging DB bootstrap template and its fake-tool tests are
+  not staging qualification evidence and no operational acceptance is claimed.
 - Production remains NOT APPROVED, hardening gates G1–G8 remain
   NOT MET/DEFERRED, ADR-0015 option B stays in force, `authority_pro` stays
   at V1 and `authority_cc` stays untouched.

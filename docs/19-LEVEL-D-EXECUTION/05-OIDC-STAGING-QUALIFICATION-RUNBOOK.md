@@ -51,12 +51,20 @@ avant tt acheter", the [hosted staging pre-purchase preparation runbook](07-HOST
 added staging-only env/systemd templates under `deploy/staging/` and the
 secret-aware evidence scan tool (`npm run evidence:scan`) as preparation only;
 no purchase, host, DNS, TLS, secret, database, container or hosted execution
-occurred and the hosted staging DB bootstrap/migration gap remains open.
+occurred at that snapshot. On 2026-12-31, under a separate explicit owner go
+("go"), a staging-only hosted DB bootstrap/verification procedure template and
+loopback `pg_hba` template were added under `deploy/staging/` and tested
+locally with fake tools only (8 new tool tests, root suite 452/452, `npm run
+check:docs` 0 errors); no database, container, host, secret or staging/production
+system was contacted or executed. The S1 hosted-staging DB procedure is now
+covered by a prepared template only; hosted staging execution and qualification
+remain NOT MET.
 
 **Execution status:** NOT EXECUTED — S1 and S2 are implemented locally on
-2026-12-30, and the local-only fixed `authority_pro_staging` bootstrap was
-executed and verified locally the same day, but no gate is qualified for
-staging execution: live on-staging qualification of S1/S2 and gates S0/S3/S4/S5
+2026-12-30, the local-only fixed `authority_pro_staging` bootstrap was
+executed and verified locally the same day, and a hosted staging DB
+bootstrap/verification procedure template was prepared and fake-tool tested
+locally on 2026-12-31, but no gate is qualified for staging execution: live on-staging qualification of S1/S2 and gates S0/S3/S4/S5
 remain NOT MET. A future execution
 needs a separate explicit owner go, a dedicated staging environment that is not
 production, and resolution of the gaps in §3. This document must not be cited
@@ -130,10 +138,10 @@ evidence:
 No item in §5–§7 may be executed until every gate below is met and recorded in
 a dated owner decision. Preparing this document satisfies none of them.
 
-| Gate | Requirement | State on 2026-12-30 |
+| Gate | Requirement | State on 2026-12-31 |
 |---|---|---|
 | S0 — Staging authorization | Separate explicit owner go naming the dedicated staging hosts, domains, DNS/TLS, staging databases, synthetic data, secret handling and staging-only key-rotation drill; explicitly not production and not the production host | NOT MET — preparation only; S0 decision dossier prepared on 2026-12-30 ([06-STAGING-S0-OWNER-DECISION-BRIEF.md](06-STAGING-S0-OWNER-DECISION-BRIEF.md)), awaiting a dated owner decision |
-| S1 — Authority Pro staging runtime path | A separately authorized increment implements and qualifies a staging-capable production-profile launcher/datasource path under the credential-file contract, without contacting the main database; production activation remains unlaunchable through the packaged launcher (`AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`), and ADR-0015 option B still blocks activation | NOT MET for staging execution — local implementation and tests 2026-12-30 (`AUTHORITY_PRO_MODE=staging`, loopback host and explicit port, absolute DB runtime credential file, fixed `authority_pro_staging`, pre-Spring runtime verification, locked production Spring profile), plus local-only staging bootstrap (`migrate-staging-local`/`verify-staging-local` via `npm run staging:bootstrap`/`staging:verify`) executed locally with V1–V14 and runtime verification, and a local packaged staging-mode startup smoke executed against fixed `authority_pro_staging` on 2026-12-30 (liveness 200, readiness 503 expected, OIDC disabled, HSTS/Secure cookie headers, no hosted contact; `tmp/staging-smoke/smoke-1798620277889.json` ignored); no hosted staging host contact or live qualification, no hosted staging DB migration/bootstrap procedure (pre-purchase preparation runbook 07 prepared 2026-12-31 adds staging templates and evidence scan only; the hosted staging DB procedure remains absent and requires a separate authorized increment); hardening gate G2 NOT MET; option B in force |
+| S1 — Authority Pro staging runtime path | A separately authorized increment implements and qualifies a staging-capable production-profile launcher/datasource path under the credential-file contract, without contacting the main database; production activation remains unlaunchable through the packaged launcher (`AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`), and ADR-0015 option B still blocks activation | NOT MET for staging execution — local implementation and tests 2026-12-30 (`AUTHORITY_PRO_MODE=staging`, loopback host and explicit port, absolute DB runtime credential file, fixed `authority_pro_staging`, pre-Spring runtime verification, locked production Spring profile), plus local-only staging bootstrap (`migrate-staging-local`/`verify-staging-local` via `npm run staging:bootstrap`/`staging:verify`) executed locally with V1–V14 and runtime verification, and a local packaged staging-mode startup smoke executed against fixed `authority_pro_staging` on 2026-12-30 (liveness 200, readiness 503 expected, OIDC disabled, HSTS/Secure cookie headers, no hosted contact; `tmp/staging-smoke/smoke-1798620277889.json` ignored); no hosted staging host contact or live qualification; the hosted staging DB bootstrap/verification procedure template and loopback `pg_hba` template are prepared under `deploy/staging/` and tested locally with fake tools only on 2026-12-31 (8 new tool tests, root suite 452/452), NOT EXECUTED on any host, database or container (pre-purchase preparation runbook 07 §5; executing it requires a separate explicit owner go after S0); hardening gate G2 NOT MET; option B in force |
 | S2 — OIDC client-secret delivery under the secret contract | Authority Pro must accept the OIDC client secret from a credential file under the P4 secret contract, with exactly one secret source, no secret material in environment variables in staging, and no echoed value or path | NOT MET for staging execution — local implementation and tests 2026-12-30 (`AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE`, absolute regular non-symlink bounded UTF-8 file contract, exactly one of `CLIENT_SECRET`/`CLIENT_SECRET_FILE`, `SECRET_ENVIRONMENT_FORBIDDEN` for environment secrets in staging, `OIDC_CONFIGURATION_INVALID` without echo); no staging secret delivered or qualified |
 | S3 — Dedicated staging topology | Two dedicated staging public origins (Control Center and Authority Pro) with DNS, trusted browser-valid TLS certificates, NTP-synchronized clocks, reverse proxies forwarding only `/control/` or `/api/` to loopback backends, and no production host or data | NOT MET — no host, certificate or DNS exists |
 | S4 — Control Center staging production safety | Staging Control Center starts with `CC_ENV=production`, `CC_COOKIE_SECURE=true`, native forwarded headers, non-default database credentials with non-superuser app role owning no tables and no audit mutation grants, opaque secret references, distinct keys, an active `pro` edition, a staging `ADMIN` with TOTP and synthetic portal accounts; `ProductionSafety` accepts the configuration | NOT MET — no staging Control Center or secret exists |
@@ -237,9 +245,14 @@ Production HTTP profile coordinates (prepared templates under
   `authority_pro`), sends local DPAPI-verified credentials via stdin without
   echo, hardens the database, runs packaged Flyway V1–V14 with the migrator
   role and verifies with the least-privilege runtime role. This local tool is
-  not a hosted staging procedure: a real staging database must still be
-  provisioned, migrated and verified on the approved staging host by a
-  separate owner-gated procedure and secret store. `AUTHORITY_PRO_MODE=production`
+  not a hosted staging procedure. A prepared hosted staging DB
+  bootstrap/verification procedure template now exists at
+  `deploy/staging/bootstrap-authority-pro-staging.sh.example` with
+  `deploy/staging/pg_hba.conf.example` (runbook 07 §5), tested locally with fake
+  tools only; it has NOT been executed on any host, database or container, so
+  a real staging database must still be provisioned, migrated and verified on
+  the approved staging host by a separately owner-authorized execution and
+  secret store. `AUTHORITY_PRO_MODE=production`
   still fails closed with `MODE_INVALID`, and local modes are not staging
   runtimes; ADR-0015 option B still blocks activation.
 
@@ -607,9 +620,11 @@ the owner. Even then:
   mapping, login-success audit, OIDC metrics/logs/observability, production
   TLS/domain/clock operations, production key-rotation policy and the separate
   main-database/deployment reopening.
-- As of 2026-12-30 S1/S2 are **implemented and locally tested only**, and this
-  runbook remains **prepared and not executed**; no staging qualification,
-  HTTPS/HSTS, Secure-cookie or key-rotation evidence exists from it.
+- As of 2026-12-31 S1/S2 are **implemented and locally tested only**, the
+  hosted staging DB bootstrap procedure is a **prepared template tested with
+  fake tools only**, and this runbook remains **prepared and not executed**; no
+  staging qualification, HTTPS/HSTS, Secure-cookie or key-rotation evidence
+  exists from it.
 
 ## Related documents
 
