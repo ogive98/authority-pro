@@ -18,8 +18,9 @@ first increment recorded in section 9 was authorized by D-01/D-02 on
 2026-12-31, implemented locally and remotely qualified (E1 and E3; Foundation
 run `52932054203` at `1e3d23e`, all five jobs green), and the single bounded
 FND-18 read-only configuration increment was authorized by D-03 on 2026-12-31
-and implemented locally as an E1 socle only, with remote E3 recorded after push
-and remote observation: no
+and implemented locally and remotely qualified (E1 and E3; Foundation run
+`52935419524` at `90546d6`, all five jobs green on attempt 2 after a transient
+Maven wrapper download failure on attempt 1): no
 schema, migration, dependency, manifest, configuration key, HTTP route,
 scheduler, worker, container, database, secret, key, CI workflow, deployment or
 staging action was created, modified or executed for either lot. Production
@@ -41,8 +42,9 @@ in the
 and the [current state](../15-FOUNDATION-9.5/CURRENT-STATE.md) after push and
 remote observation; the bounded FND-14 lot is remotely qualified at E3 in
 Foundation run `52932054203` at `1e3d23e` (all five jobs green). The bounded
-FND-18 lot is locally qualified at E1 only until its push and remote
-observation.
+FND-18 lot is remotely qualified at E3 in Foundation run `52935419524` at
+`90546d6` (all five jobs green on attempt 2 after a transient Maven wrapper
+download failure on attempt 1).
 
 ## 1. Purpose
 
@@ -135,7 +137,7 @@ behaviour is in scope.
 | FND-15 outbox, inbox and idempotency | `DOCUMENTÉ`; mechanism ACCEPTED 2026-12-24 (ADR-0006 option 2); P1–P3 implemented and remotely qualified on disposable databases | A separate COMMANDER PBC/UI, activation, production operation; no competing publication mechanism is allowed | No new engine lot; activation depends on D-08 and D-09 | None as an engine lot; FND-14 consumes the existing `JdbcCommandIdempotency` and, once approved, the existing publisher only | E2/E3 already recorded |
 | FND-16 durable workflow runtime | `DOCUMENTÉ`; P3 runtime-root durable workflow runtime (V13) implemented and remotely qualified on disposable databases | Separate COMMANDER PBC/UI, operational activation, approved consumers | No new engine lot now; PBC/UI entry is a later owner decision under ADR-0031 | None; keep the runtime-root implementation as the single execution authority | E2/E3 already recorded |
 | FND-17 UAM and visual composition | `DOCUMENTÉ` NOT IMPLEMENTED; Level B/C contracts stay `À CONCEVOIR` as full contracts | Approved UAM dialect and field ownership, persistence and revision model, publication flow, UI contribution projection and loader (absent by ADR-0008) | Owner decision on the UAM/metadata contract and its storage owner; Level C trust and package prerequisites stay open | None executable before the contract decision; prepare a bounded decision brief if the owner opens the subject | E0 only |
-| FND-18 configuration engine | `DOCUMENTÉ`; bounded read-only configuration socle implemented locally 2026-12-31 under D-03 (13 new types in the existing `runtime` domain and application packages; four declared runtime-owned non-secret deployment keys; [CONFIGURATION-ENGINE](../03-CORE/CONFIGURATION-ENGINE.md) updated; E1 local only, remote E3 pending); typed Spring environment validation also exists | Scoped tenant/company settings; persistence, RLS schema and revisions; write path with atomic critical audit; hot-change lifecycle; drift detection; HTTP status report; startup wiring and caches; secrets or sensitive values; no generic key/value store and no secrets in metadata | D-03 closed 2026-12-31 for the bounded read-only lot only; scoped settings, persistence, write path, audit, HTTP or any further increment need a separate owner decision | None now: the bounded read-only deployment socle is delivered locally; any next increment requires a separate explicit owner go | E1 recorded locally; E3 recorded after push |
+| FND-18 configuration engine | `DOCUMENTÉ`; bounded read-only configuration socle implemented locally 2026-12-31 under D-03 (13 new types in the existing `runtime` domain and application packages; four declared runtime-owned non-secret deployment keys; [CONFIGURATION-ENGINE](../03-CORE/CONFIGURATION-ENGINE.md) updated; E1 local and remote E3 qualified in Foundation run `52935419524` at `90546d6`); typed Spring environment validation also exists | Scoped tenant/company settings; persistence, RLS schema and revisions; write path with atomic critical audit; hot-change lifecycle; drift detection; HTTP status report; startup wiring and caches; secrets or sensitive values; no generic key/value store and no secrets in metadata | D-03 closed 2026-12-31 for the bounded read-only lot only; scoped settings, persistence, write path, audit, HTTP or any further increment need a separate owner decision | None now: the bounded read-only deployment socle is delivered locally; any next increment requires a separate explicit owner go | E1 recorded locally; E3 recorded (run `52935419524` at `90546d6`) |
 | FND-19 policy engine and ABAC | `À CONCEVOIR`; RBAC decisions, permission catalogue and deny-by-default checks exist in `access`; no policy language or decision revision exists | Approved policy contract, decision revision identity, scope of contextual attributes, fail-closed evaluation boundary; discovery and entitlements must not bypass provider checks | Owner decision on the bounded policy contract and whether any contextual attribute is admitted now (D-05) | Pure fail-closed policy decision contract and evaluator behind existing `access` decisions, returning a revisioned allow/deny with safe reason codes, no expression language, no UI, no schema | E1/E3 |
 | FND-20 feature flags and entitlements | `À CONCEVOIR`; [ADR-0032](../adr/ADR-0032-entitlement-license-flag-permission.md) accepted four independent gates but none is implemented; licence and entitlement facts from the inert bootstrap library are informational only | Flag and entitlement definitions, sources, evaluation boundary, explicit rule that a flag or entitlement never grants a permission | Owner decision on the first gate only and its source; licensing stays deferred (D-06) | Deployment-level flag gate evaluator, default off, evaluated separately from permission, licence and entitlement, inert tests only, no schema, no HTTP | E1/E3 |
 | FND-21 observability, health and diagnostics | `EXISTANT` bounded: probes, bounded runtime and bootstrap metrics, 27 alert rules, offline-qualified W7 alert chain, structured logs; no full tracing | Tracing is not implemented; alert delivery is offline-checked only | No engine lot; any future increment extends bounded metrics without tenant labels and rules only for existing metric families | None | Existing E3 |
@@ -192,7 +194,8 @@ flowchart LR
 - **Wave B — platform runtime and governance contracts.** In order: FND-14
   (first bounded lot delivered 2026-12-31 as an E1 contract socle and remotely
   qualified at E3 in Foundation run `52932054203` at `1e3d23e`), then FND-18
-  (first bounded read-only lot delivered locally 2026-12-31 under D-03), then
+  (first bounded read-only lot delivered 2026-12-31 as an E1 socle and remotely
+  qualified at E3 in Foundation run `52935419524` at `90546d6`), then
   FND-13, FND-19, FND-20. Each stays inside
   the existing five roots, introduces no new Maven module or dependency, no
   manifest dialect change, no hot-loading and no new schema unless a separate
@@ -328,7 +331,7 @@ tests with BUILD SUCCESS, remote documentation 0 errors with 138 documents,
 1958 links, 13 diagrams and 458/458 tooling tests, remote frontend 174 tests
 across 23 files, remote security and migrations passed).
 
-**Bounded FND-18 read-only configuration increment — 2026-12-31 (D-03 recorded; E1 local only, remote E3 pending).**
+**Bounded FND-18 read-only configuration increment — 2026-12-31 (D-03 recorded; E1 local and remote E3 qualified in Foundation run `52935419524` at `90546d6`).**
 Under the owner instruction "suivant" continuing the announced Wave B order,
 D-03 approves the recommended options for this single bounded lot only:
 read-only typed definitions for a small non-secret deployment key set,
@@ -353,7 +356,7 @@ package root, Modulith root, cross-root edge, dependency, configuration key,
 manifest change, activation, feature flag or ADR-0032 gate mapping, and no
 staging or production action.
 
-**Implementation record — 2026-12-31 (local E1 only, remote E3 pending).**
+**Implementation record — 2026-12-31 (E1 local and remote E3 qualified in Foundation run `52935419524` at `90546d6`).**
 Thirteen production types live only in the existing
 `com.authoritypro.platform.runtime.domain` and
 `com.authoritypro.platform.runtime.application` packages: configuration scope,
@@ -378,8 +381,14 @@ tenant or company settings resolution; no secrets or sensitive values; no new
 Maven module, package root, Modulith root, cross-root edge, dependency,
 configuration key or manifest change; no activation, gate mapping, staging or
 production action. Only the bounded FND-18 read-only socle advances; no other
-engine or layer status changes. Remote E3 is recorded after push and remote
-observation.
+engine or layer status changes. Remote E3: commit `90546d6` pushed to
+`origin main`; Foundation run `52935419524` passed all five jobs on 2026-12-31
+on attempt 2 (attempt 1 failed only the backend job on a transient Maven
+wrapper download `wget` failure; confirmed with `gh run watch --exit-status`;
+remote backend 661 unit/architecture/contract tests and 8 packaged integration
+tests with BUILD SUCCESS, remote documentation 0 errors with 138 documents,
+1959 links, 13 diagrams and 458/458 tooling tests, remote frontend 174 tests
+across 23 files, remote security and migrations passed).
 
 ## 10. What must not be started yet
 
@@ -432,14 +441,14 @@ increment; none is waived by an engine lot.
 
 | Wrong interpretation to refuse | Verified reality |
 |---|---|
-| "An engine is documented, so it exists" | FND-17, FND-22 and FND-23 are `DOCUMENTÉ` and NOT IMPLEMENTED; FND-18 has only a bounded read-only deployment configuration socle (E1 local, remote E3 pending) with no scoped settings, persistence, write path, audit, HTTP or startup wiring; FND-14 has only a bounded typed contract socle (E1 local and E3 remote, Foundation run `52932054203` at `1e3d23e`) with no dispatcher, event consumer, durable event, HTTP exposure or idempotency activation |
+| "An engine is documented, so it exists" | FND-17, FND-22 and FND-23 are `DOCUMENTÉ` and NOT IMPLEMENTED; FND-18 has only a bounded read-only deployment configuration socle (E1 local and E3 remote, Foundation run `52935419524` at `90546d6`) with no scoped settings, persistence, write path, audit, HTTP or startup wiring; FND-14 has only a bounded typed contract socle (E1 local and E3 remote, Foundation run `52932054203` at `1e3d23e`) with no dispatcher, event consumer, durable event, HTTP exposure or idempotency activation |
 | "The static catalogue is live availability" | FND-13 has no live state, freshness or health; the five manifests publish no capabilities |
 | "Outbox and workflow qualified on disposable databases are activated" | P1–P3 are not activated; main database is at V1; activation needs D-08 and D-09 |
 | "Local tests or CI green qualify a staging or production capability" | E1–E3 never become E4 or E5; S0–S5 and G2 are NOT MET and production is NOT APPROVED |
 | "The bounded Level C exit exercised the trust boundary" | Trust material is empty; no real key, anchor, signature or admitted package exists |
 | "A flag or entitlement is a permission" | ADR-0032 keeps four independent gates; none is implemented and none widens authorization |
 | "The bounded FND-14 lot authorizes the rest of the engine wave" | D-01 and D-02 were recorded on 2026-12-31 only for the bounded section 9 FND-14 socle (local E1 and remote E3, run `52932054203` at `1e3d23e`); no other engine, layer or increment is authorized |
-| "The bounded FND-18 lot authorizes configuration persistence, scoped settings or a write path" | D-03 was recorded on 2026-12-31 only for the bounded read-only deployment socle (local E1 only, remote E3 pending); tenant or company settings, persisted overrides, write path, atomic audit, HTTP, cache and startup wiring need a separate explicit owner decision and remain not authorized |
+| "The bounded FND-18 lot authorizes configuration persistence, scoped settings or a write path" | D-03 was recorded on 2026-12-31 only for the bounded read-only deployment socle (E1 local and E3 remote, Foundation run `52935419524` at `90546d6`); tenant or company settings, persisted overrides, write path, atomic audit, HTTP, cache and startup wiring need a separate explicit owner decision and remain not authorized |
 
 ## 13. Observability
 
@@ -461,8 +470,10 @@ bounded read-only FND-18 lot recorded in section 9 under D-03, two test
 classes were added (7 tests: `ConfigurationEngineTest` 6 and
 `ConfigurationArchitectureTest` 1); local `npm run check:backend` passes with
 661 unit/architecture/contract tests and 8 packaged integration tests,
-Spotless check and JaCoCo met, remote E3 pending. No test exists for any other
-proposed increment.
+Spotless check and JaCoCo met, and remote E3 qualification passed in
+Foundation run `52935419524` at `90546d6` (all five jobs green on attempt 2
+after a transient Maven wrapper download failure on attempt 1). No test exists
+for any other proposed increment.
 
 ## 15. Acceptance criteria for this dossier
 
