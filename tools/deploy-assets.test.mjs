@@ -156,6 +156,87 @@ test('prepared backup units and WAL health check remain unenabled and read-only'
   assert.match(health, /FROM pg_ls_archive_statusdir\(\)/);
 });
 
+test('staging environment template is fail-closed, non-secret and staging-only', () => {
+  const env = read('deploy/staging/authority-pro-staging.env.example');
+  const entries = env.split(/\r?\n/)
+    .filter(line => line.trim() !== '' && !line.trim().startsWith('#'))
+    .map(line => line.split('=')[0]);
+  const allowed = new Set([
+    'AUTHORITY_PRO_MODE',
+    'AUTHORITY_PRO_DB_HOST',
+    'AUTHORITY_PRO_DB_PORT',
+    'AUTHORITY_PRO_RUNTIME_PASSWORD_FILE',
+    'AUTHORITY_PRO_PUBLIC_URL',
+    'AUTHORITY_PRO_TRUSTED_PROXIES',
+    'AUTHORITY_PRO_WORKER_ID',
+    'AUTHORITY_PRO_OIDC_ISSUER',
+    'AUTHORITY_PRO_OIDC_CLIENT_ID',
+    'AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE',
+    'AUTHORITY_PRO_OIDC_REDIRECT_URI',
+    'AUTHORITY_PRO_OIDC_WEB_ORIGIN',
+    'AUTHORITY_PRO_OIDC_EDITION',
+    'AUTHORITY_PRO_OIDC_AUDIENCE',
+  ]);
+  for (const key of entries) assert.ok(allowed.has(key), `unexpected staging env key ${key}`);
+  assert.match(env, /^AUTHORITY_PRO_MODE=staging$/m);
+  assert.match(env, /^AUTHORITY_PRO_PUBLIC_URL=https:\/\/app\.staging\.example$/m);
+  assert.match(env, /^AUTHORITY_PRO_TRUSTED_PROXIES=127\.0\.0\.1\/32$/m);
+  assert.match(env, /^AUTHORITY_PRO_WORKER_ID=authority-pro-staging-1$/m);
+  assert.match(env, /^AUTHORITY_PRO_DB_HOST=127\.0\.0\.1$/m);
+  assert.match(env, /^AUTHORITY_PRO_DB_PORT=5432$/m);
+  assert.match(env, /^AUTHORITY_PRO_RUNTIME_PASSWORD_FILE=\/run\/credentials\/authority-pro-staging\.service\/runtime-password$/m);
+  assert.match(env, /^AUTHORITY_PRO_OIDC_ISSUER=https:\/\/cc\.staging\.example$/m);
+  assert.match(env, /^AUTHORITY_PRO_OIDC_CLIENT_ID=authority-pro-staging$/m);
+  assert.match(env, /^AUTHORITY_PRO_OIDC_CLIENT_SECRET_FILE=\/run\/credentials\/authority-pro-staging\.service\/oidc-client-secret$/m);
+  assert.match(env, /^AUTHORITY_PRO_OIDC_REDIRECT_URI=https:\/\/app\.staging\.example\/api\/v1\/auth\/oidc\/callback$/m);
+  assert.match(env, /^AUTHORITY_PRO_OIDC_WEB_ORIGIN=https:\/\/app\.staging\.example$/m);
+  assert.match(env, /^AUTHORITY_PRO_OIDC_EDITION=pro$/m);
+  assert.match(env, /^AUTHORITY_PRO_OIDC_AUDIENCE=authority-control-center$/m);
+  assert.doesNotMatch(env, /^AUTHORITY_PRO_DATABASE=/m);
+  assert.doesNotMatch(env, /^AUTHORITY_PRO_OIDC_CLIENT_SECRET=/m);
+  assert.doesNotMatch(env, /^AUTHORITY_PRO_(?:MIGRATOR|PROVISIONER)_PASSWORD_FILE=/m);
+  assert.doesNotMatch(env, /^[A-Z0-9_]*PASSWORD=(?!$)/m);
+  assert.doesNotMatch(env, /^[A-Z0-9_]*(SECRET|TOKEN|KEY)=/m);
+});
+
+test('staging systemd template stays unprivileged with credential files and strict hardening', () => {
+  const unit = read('deploy/staging/authority-pro-staging.service.example');
+  assert.match(unit, /^Description=.*staging.*$/mi);
+  assert.match(unit, /^User=authority-pro$/m);
+  assert.match(unit, /^Group=authority-pro$/m);
+  assert.match(unit, /^EnvironmentFile=\/etc\/authority-pro\/authority-pro-staging\.env$/m);
+  assert.match(unit, /^ConditionPathExists=\/etc\/authority-pro\/authority-pro-staging\.env$/m);
+  assert.match(unit, /^LoadCredential=runtime-password:\/etc\/authority-pro\/secrets\/staging\/runtime-password$/m);
+  assert.match(unit, /^LoadCredential=oidc-client-secret:\/etc\/authority-pro\/secrets\/staging\/oidc-client-secret$/m);
+  assert.match(unit, /^ExecStart=\/opt\/authority-pro\/runtime\/bin\/java .*-jar \/opt\/authority-pro\/backend\/authority-pro\.jar$/m);
+  for (const directive of [
+    'NoNewPrivileges=true',
+    'PrivateTmp=true',
+    'PrivateDevices=true',
+    'ProtectSystem=strict',
+    'ProtectHome=true',
+    'ProtectKernelTunables=true',
+    'ProtectKernelModules=true',
+    'ProtectControlGroups=true',
+    'ProtectClock=true',
+    'ProtectHostname=true',
+    'ProtectProc=invisible',
+    'RestrictSUIDSGID=true',
+    'RestrictRealtime=true',
+    'RestrictNamespaces=true',
+    'LockPersonality=true',
+    'MemoryDenyWriteExecute=true',
+    'CapabilityBoundingSet=',
+    'AmbientCapabilities=',
+    'RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX',
+    'ReadWritePaths=/var/log/authority-pro',
+    'TimeoutStopSec=20s',
+  ]) {
+    assert.ok(unit.includes(`\n${directive}\n`), `missing staging hardening ${directive}`);
+  }
+  assert.doesNotMatch(unit, /PASSWORD=|PASS=/i);
+});
+
 test('deployment README records no-secret handling and the activation gate', () => {
   const readme = read('deploy/README.md');
   assert.match(readme, /PREPARED, NOT DEPLOYED/);
