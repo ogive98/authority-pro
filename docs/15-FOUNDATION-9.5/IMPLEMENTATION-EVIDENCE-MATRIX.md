@@ -1164,8 +1164,9 @@ in some documents; the drift is recorded in the
   1959 links, 13 diagrams and 458/458 tooling tests, remote frontend 174 tests
   across 23 files, remote security and migrations passed). E1 and E3 validate
   the bounded socle only.
-- Bounded FND-19 pure policy contract socle implemented and remote E3 qualification pending,
-  2026-12-31 (E1 local passed; D-05 recorded 2026-12-31; no expression
+- Bounded FND-19 pure policy contract socle implemented and remotely qualified,
+  2026-12-31 (E1 local passed; remote E3 passed in Foundation run `52968441335` at
+  `de70d4d` on attempt 1; D-05 recorded 2026-12-31; no expression
   language, contextual attributes, schema, persistence, HTTP, route rewiring,
   cache, audit writer, activation or other engine/layer status change): under
   the owner instruction "continue" continuing the announced Wave B order, D-05
@@ -1210,8 +1211,14 @@ in some documents; the drift is recorded in the
   `Permission`, `RoleCode` or `authorizationRevision` semantics; no activation,
   feature flag, ADR-0032 gate mapping, staging or production action. Production
   acceptance remains NOT MET, gates S0–S5 and G2 remain NOT MET, main database
-  stays at V1. E1 validates the bounded socle locally only; remote E3
-  qualification is pending.
+  stays at V1. Remote E3 qualification: commit `de70d4d` pushed to `origin main`;
+  Foundation run `52968441335` passed all five jobs on 2026-12-31 on attempt 1
+  (confirmed with `gh run watch --exit-status`; remote backend 681
+  unit/architecture/contract tests and 8 packaged integration tests with BUILD
+  SUCCESS, remote documentation 0 errors with 138 documents, 1959 links, 13
+  diagrams and 458/458 tooling tests, remote frontend 174 tests across 23 files,
+  remote security and migrations passed). E1 and E3 validate the bounded socle
+  only.
 - Control Center runtime bootstrap W7 local alert-chain qualification, 2026-12-31
   (offline local validation, committed 2026-12-31 and remotely qualified
   2026-12-31; no activation or deployment): the W6 artefacts were validated offline with ephemeral official
