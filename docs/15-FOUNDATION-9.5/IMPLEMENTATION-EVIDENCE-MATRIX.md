@@ -1019,10 +1019,10 @@ in some documents; the drift is recorded in the
   nor changes any engine, layer, decision or gate. Named limits: preparation
   only; no engine, layer, decision or gate advances; the first lot is not
   authorized.
-- Bounded FND-14 typed contract socle implemented locally, 2026-12-31 (E1 local
-  only; D-01 and D-02 recorded 2026-12-31; remote E3 qualification pending; no
-  activation, schema, migration, dependency, manifest or other engine/layer
-  status change): under the owner instruction "premier incrément borné
+- Bounded FND-14 typed contract socle implemented and remotely qualified,
+  2026-12-31 (E1 local and remote E3 qualified in Foundation run `52932054203`
+  at `1e3d23e`; D-01 and D-02 recorded 2026-12-31; no activation, schema,
+  migration, dependency, manifest or other engine/layer status change): under the owner instruction "premier incrément borné
   FND-14", thirteen new production types were added only in the existing
   `com.authoritypro.platform.runtime.domain` and
   `com.authoritypro.platform.runtime.application` packages (typed command and
@@ -1056,9 +1056,14 @@ in some documents; the drift is recorded in the
   provider-owned with inert in-memory handlers only; no COMMANDER PBC/UI,
   activation, feature flag, ADR-0032 gate mapping, staging or production action.
   Production acceptance remains NOT MET, gates S0–S5 and G2 remain NOT MET,
-  main database stays at V1. Remote E3 qualification: NOT YET CLAIMED; the
-  Foundation run identifier and commit must be recorded here only after push and
-  `gh` observation.
+  main database stays at V1. Remote E3 qualification: commit `1e3d23e` pushed to
+  `origin main`; Foundation run `52932054203` at `1e3d23e` passed all five jobs
+  on 2026-12-31 (confirmed with `gh run watch --exit-status`; remote backend
+  654 unit/architecture/contract tests and 8 packaged integration tests with
+  BUILD SUCCESS, remote documentation 0 errors with 138 documents, 1958 links,
+  13 diagrams and 458/458 tooling tests, remote frontend 174 tests across 23
+  files, remote security and migrations passed). E1 and E3 validate the bounded
+  socle only.
 - Control Center runtime bootstrap W7 local alert-chain qualification, 2026-12-31
   (offline local validation, committed 2026-12-31 and remotely qualified
   2026-12-31; no activation or deployment): the W6 artefacts were validated offline with ephemeral official
