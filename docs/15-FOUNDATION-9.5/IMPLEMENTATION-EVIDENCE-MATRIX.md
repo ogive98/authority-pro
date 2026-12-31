@@ -1011,6 +1011,15 @@ in some documents; the drift is recorded in the
   are not staging qualification evidence and do not qualify S3; S0–S5 and G2
   remain NOT MET, hosted staging execution NOT EXECUTED, production NOT
   APPROVED, ADR-0015 option B stays in force and `authority_pro` stays at V1.
+  Remote verification: commit `b5561a3` was pushed to `origin main` on
+  2026-12-31 and Foundation run `52917972103` at `b5561a3` passed all five jobs
+  on 2026-12-31 (confirmed with `gh run watch --exit-status`; remote
+  documentation reports 0 errors with 137 documents, 1878 links, 12 diagrams
+  and 456/456 tooling tests, remote backend reports 643 unit/architecture/contract
+  tests and 8 packaged integration tests with BUILD SUCCESS, remote frontend
+  reports 174 tests across 23 files, and remote security and migrations
+  passed); this remote run validates the committed preparation snapshot only
+  and neither executes provisioning nor changes any gate.
 - Hosted staging database bootstrap procedure prepared and fake-tool tested,
   2026-12-31 (preparation only; NOT EXECUTED on any host, database or container;
   no purchase, provisioning, secret or gate): under a separate explicit owner

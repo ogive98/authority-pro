@@ -55,7 +55,11 @@ statiquement, non exécuté"), the host provisioning model
 tested only (4 new tool tests, root suite 456/456, `npm run check:docs` 0
 errors); no host, package, systemd unit, nginx site, PostgreSQL cluster, TLS
 certificate, secret or service was installed, started or executed, and S3
-remains NOT MET.
+remains NOT MET. Commit `b5561a3` was pushed to `origin main` on 2026-12-31 and
+Foundation run `52917972103` at `b5561a3` passed all five jobs on 2026-12-31
+(confirmed with `gh run watch --exit-status`); this remote run validates the
+static provisioning templates and documentation only and neither runs the
+provisioning script nor changes any gate.
 
 **Execution status:** NOT EXECUTED — this runbook lists what can be prepared
 before purchase and what remains blocked until the owner supplies the B1–B9
