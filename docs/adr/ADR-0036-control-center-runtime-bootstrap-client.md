@@ -309,5 +309,4 @@ Prometheus, Alertmanager or webhook listener runs, the schedulers remain never
 started with no caller, and the limits above remain. Local clean verify on
 2026-12-30 reports 643 unit/architecture/contract tests and 8 packaged
 integration tests, Spotless clean (411 Java files), JaCoCo met (73.34% line /
-69.45% branch), root tool suite 444/444 (2026-12-31). Remote verification is recorded in the
-implementation evidence matrix after CI qualification.
+69.45% branch), root tool suite 444/444 (2026-12-31). Remote verification: commit `77e6854` was pushed to `origin main` on 2026-12-31 and Foundation run `52906268019` at `77e6854` passed all five jobs on 2026-12-31 (confirmed with `gh run watch --exit-status`; remote backend log reports 643 unit/architecture/contract tests and 8 packaged integration tests, remote frontend reports 174 tests across 23 files, and remote documentation reports 0 errors with 137 documents, 1873 links, 12 diagrams and 444/444 tool tests).
