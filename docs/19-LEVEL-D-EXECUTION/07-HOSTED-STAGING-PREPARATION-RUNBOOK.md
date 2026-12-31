@@ -46,6 +46,16 @@ tests and 8 packaged integration tests, remote frontend reports 174 tests
 across 23 files, and remote security and migrations passed). This remote run
 validates the committed preparation snapshot only and neither executes the
 procedure nor qualifies S1 or changes any gate.
+On 2026-12-31, under a separate explicit owner go ("go pour le modèle de
+provisioning d'hôte (PostgreSQL 16, TLS/reverse proxy, systemd) vérifié
+statiquement, non exécuté"), the host provisioning model
+`deploy/staging/provision-staging-host.sh.example`,
+`deploy/staging/nginx-authority-pro-staging.conf.example` and
+`deploy/staging/postgresql-staging.conf.example` was prepared and statically
+tested only (4 new tool tests, root suite 456/456, `npm run check:docs` 0
+errors); no host, package, systemd unit, nginx site, PostgreSQL cluster, TLS
+certificate, secret or service was installed, started or executed, and S3
+remains NOT MET.
 
 **Execution status:** NOT EXECUTED — this runbook lists what can be prepared
 before purchase and what remains blocked until the owner supplies the B1–B9
@@ -61,7 +71,7 @@ done now; live setup and qualification stay gated.
 |---|---|---|
 | Staging launcher configuration | Non-secret staging environment template and matching systemd unit template under `deploy/staging/` (placeholders only) | Replacing placeholders with B1/B3/B4 values; installing files on a host |
 | Evidence hygiene | Secret-aware scan tool `npm run evidence:scan` with unit tests (reads one absolute, regular, non-symlink, bounded UTF-8 credential file; reports only `FOUND`/`NOT FOUND` plus file counts) | Owner-approved evidence directory and reviewer (B6), scanning real staging evidence |
-| Host, DNS, TLS | Purchase prerequisites and firewall/DNS/TLS checklist in §2–§3 | Buying the domain/VPS, creating DNS records, issuing certificates, opening the host |
+| Host, DNS, TLS | Purchase prerequisites, firewall/DNS/TLS checklist in §2–§3, and a static-tested host provisioning template for PostgreSQL 16, TLS reverse proxy and systemd unit under `deploy/staging/` (§3, NOT EXECUTED) | Buying the domain/VPS, creating DNS records, issuing certificates, running provisioning, opening the host |
 | Database | Prepared hosted staging DB bootstrap/verification procedure template `deploy/staging/bootstrap-authority-pro-staging.sh.example`, staging-only loopback `deploy/staging/pg_hba.conf.example` and fake-tool tests (§5); warning not to apply production PostgreSQL templates literally on staging | Executing `prepare`/`verify` on an approved staging host after the dated S0 decision (separate explicit go), creating any staging database, role, secret or backup |
 | Control Center staging | Existing runbook contracts in [OIDC staging runbook](05-OIDC-STAGING-QUALIFICATION-RUNBOOK.md) §4.3 (sibling repository) | Deploying Control Center staging, creating staging database/roles, generating opaque secrets, registration of the OIDC client |
 | Secrets, synthetic accounts, rotation, teardown | Contracts already recorded in the [S0 dossier](06-STAGING-S0-OWNER-DECISION-BRIEF.md) Part A | B4/B5/B7/B8 owner values, secret generation, synthetic account creation, drill and teardown execution |
@@ -114,12 +124,64 @@ staging-only:
   prepared loopback-only SCRAM-SHA-256 `pg_hba` template for the dedicated
   staging PostgreSQL 16 cluster. It targets only `authority_pro_staging`, has
   no `trust` rule and must never be installed before the dated S0 decision.
-- Existing [nginx template](../../deploy/nginx/authority-pro.conf.example) is
-  reused for the staging origin after replacing the `authority.example`
-  server name, certificate/key paths, bundle root and CSP `sha256-REPLACE_WITH_BUILD_HASH`
-  placeholder with build-specific values.
+- [deploy/staging/provision-staging-host.sh.example](../../deploy/staging/provision-staging-host.sh.example):
+  prepared host provisioning template for the dedicated staging host
+  (PostgreSQL 16, TLS reverse proxy, systemd unit). It requires root, accepts
+  only the non-secret `--app-host`, `--csp-hash` and `--db-port` arguments,
+  refuses placeholders, installs packages/configs/unit, checks TLS and runtime
+  prerequisites, never creates secrets, never installs production PostgreSQL
+  templates and never enables or starts `authority-pro-staging`. It is
+  static-tested only (POSIX shell syntax and content assertions), NOT EXECUTED
+  on any host.
+- [deploy/staging/nginx-authority-pro-staging.conf.example](../../deploy/staging/nginx-authority-pro-staging.conf.example):
+  prepared staging-only TLS reverse proxy template (HTTP-to-HTTPS 301, TLS
+  1.2/1.3, HSTS and security headers, CSP build-hash placeholder, `/actuator`
+  and private-path denial, `/api/` proxy to `127.0.0.1:8080`). It is rendered
+  by the provisioning template and NOT INSTALLED.
+- [deploy/staging/postgresql-staging.conf.example](../../deploy/staging/postgresql-staging.conf.example):
+  prepared loopback-only PostgreSQL 16 settings template for
+  `authority_pro_staging` (`listen_addresses = '127.0.0.1'`,
+  `scram-sha-256`, no production database, no external listener). It is NOT
+  INSTALLED.
+- Existing [nginx template](../../deploy/nginx/authority-pro.conf.example)
+  remains the unchanged production template and is not used for the staging
+  host; staging uses the dedicated staging proxy template above.
 - [tools/staging-evidence-scan.mjs](../../tools/staging-evidence-scan.mjs) and
   its tests: evidence secret scan (§4).
+
+### Host provisioning model — prepared, statically verified, NOT EXECUTED
+
+`deploy/staging/provision-staging-host.sh.example` wires the staging assets
+for a future dedicated host after the dated S0 decision and a separate explicit
+owner go:
+
+```
+sh deploy/staging/provision-staging-host.sh.example \
+  --app-host <B1 app FQDN> \
+  --csp-hash <sha256-base64-from-tools-csp-hashes> \
+  --db-port <1-65535>
+```
+
+- Required before running: Ubuntu 24.04 LTS or Debian 12 with PostgreSQL 16
+  packages available; packaged runtime JAR at
+  `/opt/authority-pro/backend/authority-pro.jar` with executable Java under
+  `/opt/authority-pro/runtime/bin/java`; frontend bundle at
+  `/srv/authority-pro/frontend/browser/index.html`; installed staging env file
+  at `/etc/authority-pro/authority-pro-staging.env` with B1/B3/B4 values and
+  no `.example` placeholder or inline secret; TLS certificate/key at
+  `/etc/authority-pro/tls/fullchain.pem` and root-owned mode `0600`
+  `/etc/authority-pro/tls/privkey.pem`.
+- The template validates the FQDN, CSP hash shape, port and prerequisite files,
+  renders the staging nginx site and PostgreSQL port, installs the loopback
+  PostgreSQL config, staging `pg_hba` and systemd unit, validates `nginx -t`,
+  reloads systemd, and enables/restarts only PostgreSQL and nginx. It never
+  creates credentials, never touches production PostgreSQL templates, and
+  never enables or starts `authority-pro-staging`.
+- `tools/staging-host-provisioning.test.mjs` adds 4 static tests: POSIX
+  `sh -n` and shell guardrails, staging proxy TLS/loopback policy, PostgreSQL
+  loopback/SCRAM policy, and template wiring/documentation. No host, package,
+  systemd, nginx, PostgreSQL, certificate or service action was executed.
+
 
 Future layout on the dedicated staging host once S0 is signed and the VPS
 exists (not executed):
@@ -132,6 +194,10 @@ exists (not executed):
 | `/etc/authority-pro/secrets/staging/oidc-client-secret` | OIDC client secret captured after staging client registration; not created before S0/S4 authorization |
 | `/etc/authority-pro/secrets/staging/migrator-password`, `provisioner-password`, `backup-password` | Separate per-role database secrets for the staging DB bootstrap/backup roles, root-owned `0600`, read only by the root-run bootstrap procedure; never consumed by the launcher and never created before S0 authorization |
 | `/etc/authority-pro/tls/privkey.pem` and certificate | Root-owned `0600` TLS private key and certificate at the deploy convention path |
+| `/etc/nginx/sites-available/authority-pro-staging.conf` | Staging TLS reverse proxy site rendered from the staging template and linked into `sites-enabled` only by the provisioning template after S0 |
+| `/etc/postgresql/16/main/conf.d/authority-pro-staging.conf` | Loopback-only PostgreSQL 16 settings installed from the staging template |
+| `/etc/postgresql/16/main/pg_hba.conf` | Installed from `deploy/staging/pg_hba.conf.example`, loopback SCRAM rules only |
+| `/etc/systemd/system/authority-pro-staging.service` | Installed from the staging unit template; never enabled or started by the provisioning template |
 | `/var/log/authority-pro` | Application logs (non-secret; no credential material in logs) |
 
 Pre-registration smoke variant: the staging launcher requires the eight OIDC
@@ -289,7 +355,7 @@ applied literally on the staging host, where creating or pointing at
 | S0 — Staging authorization | NOT MET — dossier prepared, no dated owner decision |
 | S1 — Authority Pro staging runtime path | NOT MET for staging execution — local implementation/tests and a prepared hosted staging DB bootstrap/verification template with fake-tool tests only; procedure NOT EXECUTED on any hosted staging host or database |
 | S2 — OIDC client-secret delivery | NOT MET for staging execution — local implementation/tests only, no staging secret delivered |
-| S3 — Dedicated staging topology | NOT MET — no host, DNS or certificate exists |
+| S3 — Dedicated staging topology | NOT MET — no host, DNS or certificate exists; only a provisioning template and static tests exist, NOT EXECUTED |
 | S4 — Control Center staging production safety | NOT MET — no staging Control Center, database or secret exists |
 | S5 — Evidence, teardown and secret custody approval | NOT MET — no custodian, store, evidence location or teardown acceptance recorded |
 | G2 — Production launcher activation | NOT MET — `AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`; ADR-0015 option B in force |
@@ -299,9 +365,9 @@ applied literally on the staging host, where creating or pointing at
 - This runbook authorizes nothing and purchases nothing: no host, DNS, TLS,
   secret, key, OIDC client, database, container or production system is
   contacted, generated or changed by it.
-- Preparation, fake-tool tests and the prepared hosted staging DB procedure
-  template are not staging qualification evidence and no operational acceptance
-  is claimed.
+- Preparation, fake-tool tests, static provisioning tests and the prepared
+  hosted staging DB procedure template are not staging qualification evidence
+  and no operational acceptance is claimed.
 - Production remains NOT APPROVED, hardening gates G1–G8 remain
   NOT MET/DEFERRED, ADR-0015 option B stays in force, `authority_pro` stays
   at V1 and `authority_cc` stays untouched.

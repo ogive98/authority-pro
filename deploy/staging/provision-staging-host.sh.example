@@ -1,0 +1,208 @@
+#!/bin/sh
+# Template only. Prepared host provisioning model for the dedicated hosted
+# staging host (PostgreSQL 16, TLS reverse proxy, systemd unit). It is NOT
+# EXECUTED by the repository test suite; tests are static only (shell syntax
+# and content assertions). Run as root on the staging host only after a dated
+# S0 owner decision and a separate explicit owner go:
+#   sh provision-staging-host.sh.example \
+#     --app-host <B1 app FQDN> \
+#     --csp-hash <sha256-base64-from-tools-csp-hashes> \
+#     --db-port <1-65535>
+# Required non-secret host inputs before running: packaged runtime JAR and
+# frontend bundle under /opt/authority-pro and /srv/authority-pro, the staging
+# env file installed from authority-pro-staging.env.example with B1/B3/B4
+# values, and TLS certificate/key at the deploy convention paths. This template
+# never creates, reads or writes password, client-secret or private-key
+# material, installs production PostgreSQL templates, or enables/starts the
+# authority-pro-staging service.
+set -eu
+umask 077
+LC_ALL=C
+export LC_ALL
+
+DATABASE='authority_pro_staging'
+APP_USER='authority-pro'
+APP_HOST=''
+CSP_HASH=''
+DB_PORT=''
+SCRIPT_DIR=''
+RENDER_TMP=''
+
+fail() {
+  printf 'STAGING_HOST_PROVISIONING_REFUSED %s\n' "$1" >&2
+  exit 2
+}
+
+cleanup() {
+  [ -z "$RENDER_TMP" ] || rm -f "$RENDER_TMP"
+}
+trap cleanup EXIT HUP INT TERM
+
+parse_arguments() {
+  while [ "$#" -gt 0 ]; do
+    [ "$#" -ge 2 ] || fail ARGUMENTS_INVALID
+    OPTION=$1
+    VALUE=$2
+    shift 2
+    case "$OPTION" in
+      --app-host)
+        [ -z "$APP_HOST" ] || fail ARGUMENTS_INVALID
+        APP_HOST=$VALUE
+        ;;
+      --csp-hash)
+        [ -z "$CSP_HASH" ] || fail ARGUMENTS_INVALID
+        CSP_HASH=$VALUE
+        ;;
+      --db-port)
+        [ -z "$DB_PORT" ] || fail ARGUMENTS_INVALID
+        DB_PORT=$VALUE
+        ;;
+      *)
+        fail ARGUMENTS_INVALID
+        ;;
+    esac
+  done
+  [ -n "$APP_HOST" ] && [ -n "$CSP_HASH" ] && [ -n "$DB_PORT" ] || fail ARGUMENTS_INVALID
+  [ "${#APP_HOST}" -le 253 ] || fail APP_HOST_INVALID
+  printf '%s' "$APP_HOST" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$' \
+    || fail APP_HOST_INVALID
+  case "$APP_HOST" in
+    *.example) fail APP_HOST_INVALID ;;
+  esac
+  printf '%s' "$CSP_HASH" | grep -Eq '^sha256-[A-Za-z0-9+/]{43}=$' || fail CSP_HASH_INVALID
+  case "$DB_PORT" in
+    ''|0*|*[!0-9]*) fail DB_PORT_INVALID ;;
+  esac
+  [ "${#DB_PORT}" -le 5 ] || fail DB_PORT_INVALID
+  [ "$DB_PORT" -ge 1 ] && [ "$DB_PORT" -le 65535 ] || fail DB_PORT_INVALID
+}
+
+check_privileges_and_distro() {
+  [ "$(id -u)" = '0' ] || fail PRIVILEGE_REQUIRED
+  [ -r /etc/os-release ] || fail OS_UNSUPPORTED
+  . /etc/os-release
+  case "${ID:-}:${VERSION_ID:-}" in
+    ubuntu:24.04|debian:12) ;;
+    *) fail OS_UNSUPPORTED ;;
+  esac
+  command -v apt-get >/dev/null 2>&1 || fail PACKAGE_MANAGER_MISSING
+  command -v systemctl >/dev/null 2>&1 || fail SYSTEMD_REQUIRED
+}
+
+install_packages() {
+  apt-get update || fail PACKAGE_INSTALL_FAILED
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    postgresql-16 postgresql-client-16 nginx openssl ca-certificates \
+    || fail PACKAGE_INSTALL_FAILED
+  for tool in nginx psql openssl systemctl install sed grep awk sha256sum stat; do
+    command -v "$tool" >/dev/null 2>&1 || fail TOOL_MISSING
+  done
+  psql --version | grep -Eq '^psql \(PostgreSQL\) 16\.' || fail POSTGRESQL_16_REQUIRED
+}
+
+assert_regular_nonsymlink() {
+  case "$1" in
+    /*) ;;
+    *) fail "$2" ;;
+  esac
+  [ ! -L "$1" ] || fail "$2"
+  [ -f "$1" ] || fail "$2"
+  [ -r "$1" ] || fail "$2"
+}
+
+prepare_layout() {
+  if ! id -u "$APP_USER" >/dev/null 2>&1; then
+    useradd --system --home-dir /opt/authority-pro --shell /usr/sbin/nologin "$APP_USER" \
+      || fail USER_CREATE_FAILED
+  fi
+  install -d -m 0755 -o root -g root \
+    /opt/authority-pro /opt/authority-pro/runtime /opt/authority-pro/backend \
+    /srv/authority-pro /srv/authority-pro/frontend /srv/authority-pro/frontend/browser
+  install -d -m 0750 -o root -g "$APP_USER" /etc/authority-pro
+  install -d -m 0700 -o root -g root \
+    /etc/authority-pro/secrets /etc/authority-pro/secrets/staging /etc/authority-pro/tls
+  install -d -m 0750 -o "$APP_USER" -g "$APP_USER" /var/log/authority-pro
+}
+
+validate_host_inputs() {
+  JAVA_BIN='/opt/authority-pro/runtime/bin/java'
+  JAR_FILE='/opt/authority-pro/backend/authority-pro.jar'
+  FRONTEND_INDEX='/srv/authority-pro/frontend/browser/index.html'
+  ENV_FILE='/etc/authority-pro/authority-pro-staging.env'
+  TLS_CERT='/etc/authority-pro/tls/fullchain.pem'
+  TLS_KEY='/etc/authority-pro/tls/privkey.pem'
+  assert_regular_nonsymlink "$JAVA_BIN" RUNTIME_JAVA_INVALID
+  [ -x "$JAVA_BIN" ] || fail RUNTIME_JAVA_INVALID
+  assert_regular_nonsymlink "$JAR_FILE" RUNTIME_JAR_INVALID
+  assert_regular_nonsymlink "$FRONTEND_INDEX" FRONTEND_BUNDLE_INVALID
+  assert_regular_nonsymlink "$ENV_FILE" STAGING_ENV_INVALID
+  grep -q '^AUTHORITY_PRO_MODE=staging$' "$ENV_FILE" || fail STAGING_ENV_INVALID
+  if grep -q '\.example' "$ENV_FILE"; then
+    fail STAGING_ENV_PLACEHOLDER_REMAINS
+  fi
+  if grep -Eq '^AUTHORITY_PRO_(DATABASE|RUNTIME_PASSWORD|OIDC_CLIENT_SECRET)=' "$ENV_FILE"; then
+    fail STAGING_ENV_SECRET_FORBIDDEN
+  fi
+  assert_regular_nonsymlink "$TLS_CERT" TLS_CERTIFICATE_INVALID
+  assert_regular_nonsymlink "$TLS_KEY" TLS_PRIVATE_KEY_INVALID
+  [ "$(stat -c '%u:%a' "$TLS_KEY")" = '0:600' ] || fail TLS_PRIVATE_KEY_PERMISSIONS_INVALID
+  openssl x509 -in "$TLS_CERT" -noout >/dev/null 2>&1 || fail TLS_CERTIFICATE_INVALID
+}
+
+validate_templates() {
+  SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  NGINX_TEMPLATE="$SCRIPT_DIR/nginx-authority-pro-staging.conf.example"
+  POSTGRES_TEMPLATE="$SCRIPT_DIR/postgresql-staging.conf.example"
+  PG_HBA_TEMPLATE="$SCRIPT_DIR/pg_hba.conf.example"
+  UNIT_TEMPLATE="$SCRIPT_DIR/authority-pro-staging.service.example"
+  for template in "$NGINX_TEMPLATE" "$POSTGRES_TEMPLATE" "$PG_HBA_TEMPLATE" "$UNIT_TEMPLATE"; do
+    assert_regular_nonsymlink "$template" TEMPLATE_INVALID
+  done
+}
+
+render_and_install() {
+  NGINX_SITE='/etc/nginx/sites-available/authority-pro-staging.conf'
+  NGINX_LINK='/etc/nginx/sites-enabled/authority-pro-staging.conf'
+  PG_CONF='/etc/postgresql/16/main/conf.d/authority-pro-staging.conf'
+  PG_HBA_DEST='/etc/postgresql/16/main/pg_hba.conf'
+  UNIT_DEST='/etc/systemd/system/authority-pro-staging.service'
+  RENDER_TMP=$(mktemp) || fail TEMP_FILE_FAILED
+  sed -e "s/app\\.staging\\.example/$APP_HOST/g" \
+      -e "s|sha256-REPLACE_WITH_BUILD_HASH|$CSP_HASH|g" \
+      "$NGINX_TEMPLATE" > "$RENDER_TMP" || fail NGINX_RENDER_FAILED
+  if grep -Eq '\.example|REPLACE_WITH_BUILD_HASH' "$RENDER_TMP"; then
+    fail NGINX_PLACEHOLDER_REMAINS
+  fi
+  install -m 0644 -o root -g root "$RENDER_TMP" "$NGINX_SITE" || fail NGINX_INSTALL_FAILED
+  sed "s/^port = 5432$/port = $DB_PORT/" "$POSTGRES_TEMPLATE" > "$RENDER_TMP" \
+    || fail POSTGRES_RENDER_FAILED
+  grep -q "^port = $DB_PORT$" "$RENDER_TMP" || fail POSTGRES_RENDER_FAILED
+  install -d -m 0750 -o root -g postgres /etc/postgresql/16/main/conf.d \
+    || fail POSTGRES_CONFIG_INSTALL_FAILED
+  install -m 0640 -o root -g postgres "$RENDER_TMP" "$PG_CONF" \
+    || fail POSTGRES_CONFIG_INSTALL_FAILED
+  install -m 0640 -o root -g postgres "$PG_HBA_TEMPLATE" "$PG_HBA_DEST" \
+    || fail POSTGRES_HBA_INSTALL_FAILED
+  install -m 0644 -o root -g root "$UNIT_TEMPLATE" "$UNIT_DEST" \
+    || fail SYSTEMD_UNIT_INSTALL_FAILED
+  if [ -L /etc/nginx/sites-enabled/default ]; then
+    unlink /etc/nginx/sites-enabled/default || fail NGINX_DEFAULT_SITE_FAILED
+  fi
+  ln -sfn "$NGINX_SITE" "$NGINX_LINK" || fail NGINX_SITE_ENABLE_FAILED
+  nginx -t || fail NGINX_CONFIG_INVALID
+  systemctl enable postgresql >/dev/null || fail POSTGRESQL_ENABLE_FAILED
+  systemctl restart postgresql || fail POSTGRESQL_RESTART_FAILED
+  systemctl enable nginx >/dev/null || fail NGINX_ENABLE_FAILED
+  systemctl restart nginx || fail NGINX_RESTART_FAILED
+  systemctl daemon-reload || fail SYSTEMD_RELOAD_FAILED
+}
+
+parse_arguments "$@"
+check_privileges_and_distro
+install_packages
+prepare_layout
+validate_host_inputs
+validate_templates
+render_and_install
+printf 'STAGING_HOST_PROVISIONING_OK app_host=%s db_port=%s postgresql=16 nginx=configured systemd_unit=installed authority_pro_staging=not_started\n' \
+  "$APP_HOST" "$DB_PORT"

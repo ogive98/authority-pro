@@ -1,0 +1,27 @@
+# Template only. Dedicated hosted staging PostgreSQL 16 settings for the
+# staging database authority_pro_staging; never apply to production and never
+# create the production database authority_pro on the staging host.
+# Installed by provision-staging-host.sh.example as
+# /etc/postgresql/16/main/conf.d/authority-pro-staging.conf after a dated S0
+# owner decision and a separate explicit owner go. The database stays loopback
+# only on the staging host behind the staging reverse proxy and the local
+# packaged launcher; no external listener and no trust authentication.
+
+listen_addresses = '127.0.0.1'
+port = 5432
+password_encryption = 'scram-sha-256'
+ssl = off
+
+max_connections = 40
+shared_buffers = '256MB'
+effective_cache_size = '1GB'
+work_mem = '4MB'
+maintenance_work_mem = '64MB'
+wal_level = 'replica'
+max_wal_senders = 3
+wal_sender_timeout = '60s'
+
+log_connections = on
+log_disconnections = on
+log_statement = 'none'
+log_min_messages = warning

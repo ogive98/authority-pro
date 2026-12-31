@@ -224,7 +224,7 @@ S3–S5 then remain NOT MET until their own evidence is recorded.
 | S0 — Staging authorization | NOT MET — dossier prepared, no dated owner decision |
 | S1 — Authority Pro staging runtime path | NOT MET for staging execution — local implementation, local-only bootstrap, local smoke and a prepared hosted staging DB bootstrap/verification template tested with fake tools only; no hosted contact or execution |
 | S2 — OIDC client-secret delivery | NOT MET for staging execution — local implementation and tests only, no staging secret delivered |
-| S3 — Dedicated staging topology | NOT MET — no host, DNS or certificate exists |
+| S3 — Dedicated staging topology | NOT MET — no host, DNS or certificate exists; only a provisioning template and static tests exist, NOT EXECUTED |
 | S4 — Control Center staging production safety | NOT MET — no staging Control Center, database or secret exists |
 | S5 — Evidence, teardown and secret custody approval | NOT MET — no custodian, store, evidence location or teardown acceptance recorded |
 | G2 — Production launcher activation | NOT MET — `AUTHORITY_PRO_MODE=production` fails closed with `MODE_INVALID`; ADR-0015 option B in force |

@@ -54,6 +54,9 @@ the run), with no hosted staging contact; these templates are unchanged.
 | `staging/authority-pro-staging.service.example` | Hardened staging systemd unit template with `LoadCredential` entries (prepared, not installed) |
 | `staging/bootstrap-authority-pro-staging.sh.example` | Prepared POSIX hosted staging DB bootstrap/verification template for fixed `authority_pro_staging` (root + local peer admin, credential files, role/marker/history checks, packaged migrate/verify); fake-tool tests only, NOT EXECUTED |
 | `staging/pg_hba.conf.example` | Prepared loopback-only SCRAM-SHA-256 `pg_hba` template for the staging cluster targeting only `authority_pro_staging`; no `trust` rule, no `authority_pro` database |
+| `staging/provision-staging-host.sh.example` | Prepared root-run provisioning template for the dedicated staging host (PostgreSQL 16, TLS reverse proxy, systemd unit, directories); shell-syntax and content assertions only, NOT EXECUTED, never enables or starts `authority-pro-staging` |
+| `staging/nginx-authority-pro-staging.conf.example` | Prepared staging-only TLS reverse proxy template with `app.staging.example` and CSP hash placeholders, TLS 1.2/1.3, HTTPS redirect and loopback `/api/` proxy; rendered by the provisioning template, NOT INSTALLED |
+| `staging/postgresql-staging.conf.example` | Prepared loopback-only PostgreSQL 16 settings template for `authority_pro_staging` with `scram-sha-256`, no external listener and no production database; NOT INSTALLED |
 
 ## Secret handling contract
 
@@ -93,7 +96,13 @@ the run), with no hosted staging contact; these templates are unchanged.
   tested locally with fake tools only and NOT EXECUTED on any host, database
   or container (it targets only `authority_pro_staging`, requires root with
   local `runuser -u postgres` peer access and root-owned per-role credential
-  files, and is not authorized for hosted use by this README). Local
+  files, and is not authorized for hosted use by this README). On 2026-12-31 a
+  separate owner go also prepared the host provisioning model
+  `deploy/staging/provision-staging-host.sh.example` with
+  `deploy/staging/nginx-authority-pro-staging.conf.example` and
+  `deploy/staging/postgresql-staging.conf.example`; these are static-tested
+  templates only, NOT EXECUTED, and install no package, unit, certificate,
+  secret or service. Local
   development modes keep their existing bounded-stdin secret path and
   main-database guard.
 
