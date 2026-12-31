@@ -1,7 +1,7 @@
 # Module Runtime
 
-**Document status: Bounded L02 discovery/boundary design APPROVED; other contracts PROPOSED.**\
-**Capability status: L02 five-root structure with one approved `access -> audit::attempt-admission` edge IMPLEMENTED / TESTED; L06 protected compiled inventory IMPLEMENTED / TESTED against an isolated V5 database on 2026-11-24; lifecycle remains NOT IMPLEMENTED.** See [L06 evidence](../PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24) and [execution evidence](../PACK-INVENTORY.md#l02-execution-evidence--2026-11-18).\
+**Document status: Bounded L02 discovery/boundary design APPROVED; other contracts PROPOSED; owner decision D-04 recorded 2026-12-31 for the bounded FND-13 read-only availability projection (§12).**\
+**Capability status: L02 five-root structure with one approved `access -> audit::attempt-admission` edge IMPLEMENTED / TESTED; L06 protected compiled inventory IMPLEMENTED / TESTED against an isolated V5 database on 2026-11-24; lifecycle remains NOT IMPLEMENTED; bounded FND-13 read-only availability projection IMPLEMENTED / TESTED locally at E1 (remote E3 recorded in the readiness dossier and evidence matrix after push).** See [L06 evidence](../PACK-INVENTORY.md#l06-protected-inventory-evidence--2026-11-24) and [execution evidence](../PACK-INVENTORY.md#l02-execution-evidence--2026-11-18).\
 **Governance: N0. Proposed owner: runtime maintainer; approval authority: project owner.**
 
 ## 1. Purpose, source and scope
@@ -292,7 +292,7 @@ The [catalogue/layer acceptance matrix](../11-QUALITY-AND-TESTING/TEST-STRATEGY.
 
 ## 12. Capability registry availability proposal — 2026-12-04
 
-**PARTIAL existing catalogue; PROPOSED operational availability.** The registry is
+**PARTIAL existing catalogue; bounded FND-13 read-only availability projection implemented 2026-12-31 under D-04 (see dated records below); broader operational availability remains PROPOSED.** The registry is
 not another Core module, entitlement store or documentation catalogue. Runtime
 assembles immutable declarations from provider-owned contracts and projects actual
 installation/lifecycle/health state; Access and provider contracts retain invocation
@@ -332,6 +332,63 @@ blocks admission. UI and AI must display unavailable/unknown rather than inventi
 features. Test compatible update, draining, failed activation and data-preserving
 recovery only after lifecycle approval. No dynamic loader, new schema or provider is
 implemented by this proposal.
+
+**Dated owner decision — 2026-12-31 (D-04):** under the owner instruction "go"
+continuing the announced Wave B order, D-04 approves the recommended options
+for this single bounded lot only: a separately versioned read-only availability
+projection with bounded state and reason vocabulary, an explicit freshness
+bound of at most five minutes, runtime-owned projection over provider-owned
+declarations and an injected observation port; manifest `0.1.0` remains frozen;
+discovery never grants permission and returns no executable reference; missing,
+stale, ambiguous, incompatible, disabled, unconfigured, unentitled or
+unhealthy required inputs yield unavailable or unknown. Scope in: projection
+version `1.0.0`; states `AVAILABLE`, `DEGRADED`, `UNAVAILABLE` and `UNKNOWN`
+with bounded reasons mapped to one state each; provider-owned capability
+declaration carrying provider, capability, contract version and type, schema
+references, module id and version, artifact digest, supported profile and
+required permissions; injected provider-owned observation facts carrying
+installed version and digest, observed profile, activation, health, dependency
+readiness, configuration readiness, entitlement eligibility, revision and
+observed-at instant; read-only query over capability, actor, profile,
+permissions and evaluation time; deterministic precedence that refuses before
+or after observation; unit and architecture tests with inert declarations and
+test observation sources only. Scope out (named limits): no HTTP route,
+OpenAPI change, frontend or UI, no schema, migration or persisted store, no
+entitlement store, no live health or schema check, no package admission or
+dynamic loader, no signature verification or trust ceremony, no provider
+implementation, no Spring or startup wiring, no cache, no new Maven module,
+package root, Modulith root, cross-root edge, dependency, configuration key,
+manifest `0.1.0` change, capability-matrix status change, activation, gate
+mapping, staging or production action.
+
+**Bounded FND-13 implementation record — 2026-12-31 (E1 local; remote E3
+recorded after push in the readiness dossier and evidence matrix).**
+Sixteen production types live only in the existing
+`com.authoritypro.platform.runtime.domain` and
+`com.authoritypro.platform.runtime.application` packages: bounded availability
+state and reason vocabulary, contract type, five observed fact enums (activation,
+health, dependencies, configuration and entitlement), fail-closed exception and
+rules, provider-owned capability declaration, provider-owned observation,
+read-only query, injected observation source port, bounded decision and pure
+projection. No existing production file was modified, no reflection or Spring
+annotation is used, and no startup behavior changes. Two test classes were
+added: `AvailabilityProjectionTest` (9 tests) and
+`AvailabilityArchitectureTest` (1 test). A valid active healthy configured
+entitled provider with fresh matching observation yields `AVAILABLE` without
+ever becoming executable; unknown, ambiguous, version-, type-, profile- and
+observation-mismatched capabilities refuse; missing actor or required
+permission refuses before calling the observation source and leaks no provider
+metadata; missing, failed, stale or future observations and disabled,
+draining, unhealthy, degraded, unconfigured, unentitled, unready or unknown
+facts never yield `AVAILABLE`; invalid declarations, observations, queries and
+freshness bounds fail closed. `npm run check:backend` passes locally with 671
+unit/architecture/contract tests and 8 packaged integration tests, Spotless
+check (460 Java files) and JaCoCo thresholds met. Named limits: no HTTP,
+OpenAPI, frontend or UI; no schema, migration or persisted store; no
+entitlement store; no live health, schema or package admission check; no
+dynamic loader, signature verification, provider implementation, Spring or
+startup wiring, cache, dependency, manifest or capability-matrix status
+change; no activation, gate mapping, staging or production action.
 
 ## Related contracts
 

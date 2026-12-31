@@ -1110,6 +1110,53 @@ in some documents; the drift is recorded in the
   with 138 documents, 1959 links, 13 diagrams and 458/458 tooling tests,
   remote frontend 174 tests across 23 files, remote security and migrations
   passed). E1 and E3 validate the bounded socle only.
+- Bounded FND-13 read-only availability projection socle implemented locally,
+  2026-12-31 (E1 local; remote E3 recorded after push; D-04 recorded
+  2026-12-31; no HTTP, schema, live health, entitlement store, package
+  admission, startup wiring or other engine/layer status change): under the
+  owner instruction "go" continuing the announced Wave B order, D-04 records
+  the recommended options for a single bounded lot only — separately versioned
+  read-only projection with bounded state and reason vocabulary, explicit
+  freshness bound of at most five minutes, runtime-owned projection over
+  provider-owned declarations and an injected observation port, manifest
+  `0.1.0` frozen, discovery never granting permission, and missing or stale
+  facts yielding unavailable or unknown. Sixteen new production types were
+  added only inside the existing
+  `com.authoritypro.platform.runtime.domain` and
+  `com.authoritypro.platform.runtime.application` packages: bounded
+  availability state and reason vocabulary, contract type, five observed fact
+  enums for activation, health, dependencies, configuration and entitlement,
+  fail-closed exception and rules, provider-owned capability declaration,
+  provider-owned observation, read-only query, injected observation source
+  port, bounded decision and pure projection. Projection version `1.0.0` maps
+  every bounded reason to one state among `AVAILABLE`, `DEGRADED`, `UNAVAILABLE`
+  and `UNKNOWN`; declarations carry provider, capability, contract version and
+  type, schema references, module id and version, artifact digest, supported
+  profile and required permissions; observations carry installed version and
+  digest, observed profile, activation, health, dependency readiness,
+  configuration readiness, entitlement eligibility, revision and observed-at
+  instant. Build-time tests cover a valid fresh provider yielding `AVAILABLE`
+  without executable authority, refusal of unknown, ambiguous, version-, type-,
+  profile- and observation-mismatched capabilities, missing actor or required
+  permission refusing before observation and leaking no provider metadata,
+  missing, failed, stale or future observations, disabled, draining,
+  unhealthy, degraded, unconfigured, unentitled, unready or unknown facts
+  never yielding `AVAILABLE`, invalid declarations, observations, queries and
+  freshness bounds failing closed, deterministic side-effect-free projection,
+  and the absence of framework, reflection or storage dependencies. Local
+  validation: `npm run check:backend` BUILD SUCCESS with 671
+  unit/architecture/contract tests (`AvailabilityProjectionTest` 9,
+  `AvailabilityArchitectureTest` 1 and all existing architecture tests green)
+  and 8 packaged integration tests, Spotless check (460 Java files) and JaCoCo
+  thresholds met. Named limits: no HTTP/OpenAPI/frontend/UI; no schema,
+  migration, persisted store or entitlement store; no live health or schema
+  check; no package admission, dynamic loader or signature verification; no
+  provider implementation; no Spring or startup wiring; no cache; no manifest,
+  trust anchor, dependency or capability-matrix status change; no activation,
+  feature flag, ADR-0032 gate mapping, staging or production action. Production
+  acceptance remains NOT MET, gates S0–S5 and G2 remain NOT MET, main database
+  stays at V1. E1 validates the bounded socle locally only; remote E3
+  qualification is recorded after push.
 - Control Center runtime bootstrap W7 local alert-chain qualification, 2026-12-31
   (offline local validation, committed 2026-12-31 and remotely qualified
   2026-12-31; no activation or deployment): the W6 artefacts were validated offline with ephemeral official
