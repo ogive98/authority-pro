@@ -1,0 +1,272 @@
+# Prometheus rule unit tests for the nine inert W2/W5 bootstrap alert rules.
+# Artifact only: run locally with `promtool test rules` from this directory
+# (tools/observability.test.mjs checks its coverage structurally; CI does not
+# download or run promtool). Synthetic series emulate the bootstrap metrics
+# emitted only when bootstrap is configured with a runtime DataSource.
+rule_files:
+  - prometheus-rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: refresh revocation purge fires critical after five minutes
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_purges_total{job="authority-pro"}'
+        values: '0 1x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AuthorityProBootstrapRefreshRevocationPurge
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: AuthorityProBootstrapRefreshRevocationPurge
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: Bootstrap refresh purged its cached installation state after a Control Center revocation code.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: a flat refresh purge counter never fires
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_purges_total{job="authority-pro"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthorityProBootstrapRefreshRevocationPurge
+        exp_alerts: []
+
+  - name: refresh failures reach the fifteen-minute threshold
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_refresh_failures_total{job="authority-pro",reason="INTERNAL_ERROR:timeout"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: AuthorityProBootstrapRefreshFailures
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: AuthorityProBootstrapRefreshFailures
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: At least three bootstrap refresh failures occurred over 15 minutes.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: a flat refresh failure counter never fires
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_refresh_failures_total{job="authority-pro",reason="INTERNAL_ERROR:timeout"}'
+        values: '5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthorityProBootstrapRefreshFailures
+        exp_alerts: []
+
+  - name: clock skew reason fires the skew alert and the failure alert
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_refresh_failures_total{job="authority-pro",reason="CC.SIGNATURE_TIMESTAMP_SKEW"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: AuthorityProBootstrapClockSkew
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Bootstrap refresh paused because of a Control Center signature timestamp skew.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+      - eval_time: 8m
+        alertname: AuthorityProBootstrapRefreshFailures
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: At least three bootstrap refresh failures occurred over 15 minutes.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: another failure reason does not fire the clock skew alert
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_refresh_failures_total{job="authority-pro",reason="INTERNAL_ERROR:timeout"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: AuthorityProBootstrapClockSkew
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: AuthorityProBootstrapRefreshFailures
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: At least three bootstrap refresh failures occurred over 15 minutes.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: key history failure fires the unavailable alert
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_key_history_total{job="authority-pro",result="failure"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AuthorityProBootstrapKeyHistoryUnavailable
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: AuthorityProBootstrapKeyHistoryUnavailable
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Bootstrap key history refresh failed and left the trusted key set unavailable.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: key history success does not fire the unavailable alert
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_key_history_total{job="authority-pro",result="success"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AuthorityProBootstrapKeyHistoryUnavailable
+        exp_alerts: []
+
+  - name: offline window below two hours after a successful refresh fires
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_offline_remaining_seconds{job="authority-pro"}'
+        values: '3600x30'
+      - series: 'authority_bootstrap_last_success_epoch_seconds{job="authority-pro"}'
+        values: '1767200000x30'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: AuthorityProBootstrapOfflineWindowLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: AuthorityProBootstrapOfflineWindowLow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: authority-pro
+            exp_annotations:
+              summary: The verified bootstrap offline cache window is below two hours.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: offline window without a successful refresh never fires
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_offline_remaining_seconds{job="authority-pro"}'
+        values: '3600x30'
+      - series: 'authority_bootstrap_last_success_epoch_seconds{job="authority-pro"}'
+        values: '-1x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AuthorityProBootstrapOfflineWindowLow
+        exp_alerts: []
+
+  - name: an offline window above two hours never fires
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_offline_remaining_seconds{job="authority-pro"}'
+        values: '8000x30'
+      - series: 'authority_bootstrap_last_success_epoch_seconds{job="authority-pro"}'
+        values: '1767200000x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AuthorityProBootstrapOfflineWindowLow
+        exp_alerts: []
+
+  - name: command stream revocation purge fires critical
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_commands_purges_total{job="authority-pro"}'
+        values: '0 1x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AuthorityProBootstrapCommandRevocationPurge
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: AuthorityProBootstrapCommandRevocationPurge
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: The bootstrap command stream purged local command state after a Control Center revocation code.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: command stream failures reach the fifteen-minute threshold
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_commands_failures_total{job="authority-pro",reason="CC.SIGNATURE_INVALID"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: AuthorityProBootstrapCommandFailures
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: AuthorityProBootstrapCommandFailures
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: At least three bootstrap command failures occurred over 15 minutes.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: a flat command failure counter never fires
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_commands_failures_total{job="authority-pro",reason="CC.SIGNATURE_INVALID"}'
+        values: '5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthorityProBootstrapCommandFailures
+        exp_alerts: []
+
+  - name: telemetry stream revocation purge fires critical
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_telemetry_purges_total{job="authority-pro"}'
+        values: '0 1x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AuthorityProBootstrapTelemetryRevocationPurge
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: AuthorityProBootstrapTelemetryRevocationPurge
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: The bootstrap telemetry stream purged local telemetry state after a Control Center revocation code.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: telemetry stream failures reach the fifteen-minute threshold
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_telemetry_failures_total{job="authority-pro",reason="INTERNAL_ERROR:unavailable"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: AuthorityProBootstrapTelemetryFailures
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: AuthorityProBootstrapTelemetryFailures
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: At least three bootstrap telemetry failures occurred over 15 minutes.
+              runbook: docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md
+
+  - name: a flat telemetry failure counter never fires
+    interval: 1m
+    input_series:
+      - series: 'authority_bootstrap_telemetry_failures_total{job="authority-pro",reason="INTERNAL_ERROR:unavailable"}'
+        values: '5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AuthorityProBootstrapTelemetryFailures
+        exp_alerts: []

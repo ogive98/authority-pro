@@ -3,7 +3,7 @@
 **Decision status:** DECIDED by the owner on 2026-12-01 (tranche T2 of the adapted
 plan): metrics are exposed on the application port as a Prometheus scrape target,
 readable only by a direct loopback GET. No new decision is taken here.
-**Delivery status:** IMPLEMENTED and TESTED locally (2026-12-01; extended 2026-12-24 by P2 runtime metrics and ten runtime alert rules, then by P3 workflow failure/resume counters and two more runtime alert rules, then on 2026-12-30 by the inert W6 bootstrap observer rules and local Alertmanager routing template for the W2/W5 metrics). No monitoring stack,
+**Delivery status:** IMPLEMENTED and TESTED locally (2026-12-01; extended 2026-12-24 by P2 runtime metrics and ten runtime alert rules, then by P3 workflow failure/resume counters and two more runtime alert rules, then on 2026-12-30 by the inert W6 bootstrap observer rules and local Alertmanager routing template for the W2/W5 metrics, then on 2026-12-31 by the bounded W7 offline qualification of those artefacts with ephemeral real `promtool` 3.17.0 and `amtool` 0.35.1 binaries and a committed `promtool test rules` fixture; no server, socket or listener was started). No monitoring stack,
 scrape target or alert delivery channel is deployed or configured.
 **Document validation status:** DRAFT.
 
@@ -96,8 +96,19 @@ is the matching local routing template: critical alerts go to a dedicated
 all other severities stay on the default `local-operator-warning` loopback
 webhook (`http://127.0.0.1:9099/authority-pro/alerts/warning`), grouped by
 `alertname` and `severity` with `send_resolved: true`. It is a template only:
-no Alertmanager, webhook listener or delivery channel is running, and the
-template has not been parsed or exercised by an Alertmanager process.
+no Alertmanager process, webhook listener or delivery channel is running. It
+was parsed offline by `amtool` 0.35.1 (`check-config` and `config routes test`)
+on 2026-12-31, and no live Alertmanager evaluation, grouping or webhook
+delivery was observed.
+
+[`deploy/observability/prometheus-rules.test.yml`](../../../deploy/observability/prometheus-rules.test.yml)
+is the committed `promtool test rules` fixture for the nine bootstrap rules:
+synthetic counter and gauge series emulate revocation purges, failure counts,
+the signature clock-skew reason, key-history failure and the offline-window
+gauges with positive, pending, below-threshold and no-success cases. It is an
+artefact only: CI does not download or run `promtool`; the fixture is executed
+locally with the real binary and its coverage, bounded series and runbook
+contract are asserted structurally by `tools/observability.test.mjs`.
 
 ## 5. Response steps
 
@@ -143,12 +154,32 @@ template has not been parsed or exercised by an Alertmanager process.
   `RuntimeCommandObservability`, scrapes the registry, reads the committed rules
   file, and verifies that every `authority_bootstrap_*` family referenced by the
   nine bootstrap rules is actually emitted by the observability adapters.
-- `tools/observability.test.mjs` (2026-12-30, eight tests): the full alert set
-  (twenty-seven alerts), required fields, bounded family prefixes and keyword
-  allowlist, exact bootstrap expressions and severities, scrape template
-  (`rule_files`, loopback Alertmanager target), loopback-only Alertmanager
-  routing with critical/warning receivers, and runbook link are checked on every
-  `npm test`.
+- `tools/observability.test.mjs` (2026-12-30, eight tests; extended 2026-12-31
+  to ten tests for W7): the full alert set (twenty-seven alerts), required
+  fields, bounded family prefixes and keyword allowlist, exact bootstrap
+  expressions and severities, scrape template (`rule_files`, loopback
+  Alertmanager target), loopback-only Alertmanager routing with
+  critical/warning receivers, and runbook link are checked on every `npm test`;
+  the two W7 tests require the `promtool` fixture to carry a positive and an
+  empty/pending check for each of the nine bootstrap alerts and to use only
+  bootstrap families referenced by the rules plus the committed runbook.
+- `promtool` 3.17.0 and `amtool` 0.35.1 offline qualification (2026-12-31, W7):
+  official release archives pinned by version were downloaded into gitignored
+  `tmp/w7-tooling/` only after their SHA-256 matched the published
+  `sha256sums.txt`, used offline and deleted afterwards; no server, socket,
+  listener or container was started. `promtool check rules` reported
+  `SUCCESS: 27 rules found`; `promtool check config` on the scrape template
+  reported `SUCCESS: 1 rule files found` and a valid Prometheus config;
+  `promtool test rules deploy/observability/prometheus-rules.test.yml` reported
+  `SUCCESS` across 17 test blocks (11 positive alert expectations, 16
+  empty/pending/below-threshold expectations; the `>= 3` failure rules become
+  active at minute 3 and fire after the 5-minute hold at minute 8, the `> 0`
+  purge rules become active at minute 1 and fire at minute 6, and the offline
+  window rule fires at minute 5 after a successful refresh). `amtool
+  check-config` reported `SUCCESS` with two receivers; `amtool config routes
+  test` assigned `severity=critical` to `local-operator-critical` and both
+  `severity=warning` and an unknown severity to `local-operator-warning`. Logs
+  are kept only in ignored `tmp/w7-evidence/`.
 - `RuntimeMetricsTest` (3 tests) and `HttpBoundaryTest` (52 tests, 2026-12-24): the
   runtime families (9 counters, 5 gauges, including the workflow failure and resume
   counters) are eagerly registered without tenant labels, bounded labels fall back
@@ -163,9 +194,15 @@ template has not been parsed or exercised by an Alertmanager process.
   separate decision if the host becomes shared.
 - No Prometheus server, Alertmanager, retention or delivery channel is deployed;
   the rules, scrape template and Alertmanager routing template are artefacts, not
-  running configuration. The Alertmanager template is not parsed by Alertmanager
-  here; its route, loopback webhook URLs and receiver names are checked
-  structurally by `tools/observability.test.mjs`.
+  running configuration. They were validated offline on 2026-12-31 with real
+  `promtool` 3.17.0 (`check rules`, `check config`, `test rules`) and `amtool`
+  0.35.1 (`check-config`, `config routes test`), so rule syntax, evaluation on
+  synthetic series and static route matching to receiver names were exercised;
+  no server was started, no scrape or rule evaluation over live samples ran, and
+  no webhook delivery, grouping, `send_resolved` notification or timing was
+  observed. The binaries are not committed or downloaded by CI; the fixture is
+  checked structurally on every `npm test` and executed with `promtool` only
+  locally.
 - `hikaricp_connections` exists only with a datasource; the skeleton integration
   test cannot observe it, so the pool rule is verified structurally only.
 - Bootstrap families exist only when bootstrap is configured with a runtime

@@ -22,10 +22,13 @@ those inert command and telemetry streams (sanitized structured logs,
 bounded-label counters, last-success gauges and local alerts) without activation;
 W6 adds nine Prometheus alert rules for those W2/W5 bootstrap metrics, a
 loopback alerting/routing template and a rule-to-metric contract check, still
-without activation or deployed monitoring; no OS keystore/TPM, enrollment, key
+without activation or deployed monitoring; W7 qualifies those artefacts offline
+with ephemeral, checksum-verified real `promtool` 3.17.0 and `amtool` 0.35.1
+binaries and adds a committed `promtool test rules` fixture, without starting a
+server or changing CI; no OS keystore/TPM, enrollment, key
 rotation, audit writer, domain/TLS/clock operations or ADR-0032 gate mapping is
-implemented, and production acceptance is NOT MET. See §15, §16, §17, §18, §19
-and §20.
+implemented, and production acceptance is NOT MET. See §15, §16, §17, §18, §19,
+§20 and §21.
 
 **Proposal date:** 2026-12-25.  
 **Proposal owner:** Architecture governance maintainers.  
@@ -625,3 +628,51 @@ Foundation run `52906268019` at `77e6854` passed all five jobs on 2026-12-31
 unit/architecture/contract tests and 8 packaged integration tests, remote
 frontend reports 174 tests across 23 files, and remote documentation reports
 0 errors with 137 documents, 1873 links, 12 diagrams and 444/444 tool tests).
+
+## 21. W7 local alert-chain qualification — 2026-12-31
+
+Continuation of W6 without activation, caller, poller, feature flag,
+licence/entitlement enforcement or ADR-0032 gate mapping:
+
+- Offline real-binary qualification (owner instruction "go option B"): the
+  official pinned Prometheus v3.17.0 and Alertmanager v0.35.1 Windows archives
+  were downloaded into gitignored `tmp/w7-tooling/` only after their SHA-256
+  matched the published release `sha256sums.txt`, used offline and deleted
+  afterwards; no server, socket, listener, container, manifest or CI job was
+  added. `promtool check rules` reported `SUCCESS: 27 rules found`; `promtool
+  check config` on `prometheus-scrape.example.yml` reported `SUCCESS: 1 rule
+  files found`; `amtool check-config` on `alertmanager.example.yml` reported
+  `SUCCESS` with two receivers; `amtool config routes test` assigned
+  `severity=critical` to `local-operator-critical` and `severity=warning` and
+  an unknown severity to `local-operator-warning`.
+- Rule unit fixture (`deploy/observability/prometheus-rules.test.yml`): 17
+  `promtool test rules` blocks exercise the nine bootstrap rules positively
+  (revocation purges, three failures over 15 minutes, `reason="CC.SIGNATURE_TIMESTAMP_SKEW"`,
+  key-history `result="failure"`, offline window below 7200 s after a
+  successful refresh) and negatively (flat counters, another failure reason,
+  key-history `result="success"`, missing last-success epoch, offline window
+  above two hours), and assert the `for: 5m` hold (`> 0` purge rules become
+  active at minute 1 and fire at minute 6; `>= 3` failure rules become active
+  at minute 3 and fire at minute 8; the offline window rule fires at minute 5).
+  `promtool test rules` reported `SUCCESS`. The fixture is an artefact only and
+  CI neither downloads nor runs `promtool`.
+- Tooling coverage: two new structural tests in `tools/observability.test.mjs`
+  (now ten) require a positive and an empty/pending check for every bootstrap
+  alert, bootstrap-only series referenced by the rules, and the committed
+  runbook; root tool suite 458/458 (2026-12-31). Documentation validation 0
+  errors (137 documents, 1879 links, 12 diagrams). Backend files are unchanged:
+  the existing local clean verify remains 643 unit/architecture/contract tests
+  and 8 packaged integration tests from 2026-12-30. No remote CI run or push
+  was performed for W7 at the time of writing; logs are kept only in ignored
+  `tmp/w7-evidence/`.
+- No activation, startup caller, poller, OS keystore/TPM, enrollment, key
+  rotation, audit writer (ADR-0026 unchanged), domain/TLS/NTP operations,
+  production launcher or ADR-0032 gate mapping is added; `pkcs12-dev` remains
+  development/test only; licence and entitlement facts remain informational;
+  production acceptance stays NOT MET; ADR-0032 gates remain NOT IMPLEMENTED;
+  main database stays at V1; no schema, migration, manifest, dependency,
+  container or deployment change. Named limits kept: offline real-binary checks
+  only; no Prometheus or Alertmanager process, scrape over live samples, rule
+  evaluation over time, webhook delivery, grouping or `send_resolved`
+  notification was observed; repeated-failure rules still approximate the
+  in-process three-consecutive-failure alert with a 15-minute increase.

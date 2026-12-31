@@ -7,7 +7,23 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const rulesText = readFileSync(`${root}deploy/observability/prometheus-rules.yml`, 'utf8').replaceAll('\r\n', '\n');
 const scrapeText = readFileSync(`${root}deploy/observability/prometheus-scrape.example.yml`, 'utf8').replaceAll('\r\n', '\n');
 const alertmanagerText = readFileSync(`${root}deploy/observability/alertmanager.example.yml`, 'utf8').replaceAll('\r\n', '\n');
+const fixtureText = readFileSync(`${root}deploy/observability/prometheus-rules.test.yml`, 'utf8').replaceAll('\r\n', '\n');
 const runbook = 'docs/15-FOUNDATION-9.5/phase-3/01-OBSERVABILITY-GATE.md';
+const bootstrapAlertNames = [
+  'AuthorityProBootstrapClockSkew',
+  'AuthorityProBootstrapCommandFailures',
+  'AuthorityProBootstrapCommandRevocationPurge',
+  'AuthorityProBootstrapKeyHistoryUnavailable',
+  'AuthorityProBootstrapOfflineWindowLow',
+  'AuthorityProBootstrapRefreshFailures',
+  'AuthorityProBootstrapRefreshRevocationPurge',
+  'AuthorityProBootstrapTelemetryFailures',
+  'AuthorityProBootstrapTelemetryRevocationPurge',
+];
+const fixtureChecks = fixtureText.split(/^\s*-\s+eval_time:\s*/m).slice(1).map((block) => ({
+  alertname: block.match(/^\s*alertname:\s+(\w+)/m)?.[1],
+  empty: /^\s*exp_alerts:\s*\[\]\s*$/m.test(block),
+}));
 const alerts = rulesText.split(/^\s*-\s+alert:\s*/m).slice(1).map((block) => ({
   name: block.split('\n')[0].trim(),
   body: block,
@@ -141,6 +157,32 @@ test('the Alertmanager template routes rules to loopback webhooks only', () => {
   }
   assert.match(alertmanagerText, /^\s+send_resolved: true$/m);
   assert.doesNotMatch(alertmanagerText, /https?:\/\/(?!127\.0\.0\.1:9099)/);
+});
+
+test('the promtool rules fixture exercises every bootstrap alert positively and negatively', () => {
+  assert.match(fixtureText, /^rule_files:\n\s+-\s+prometheus-rules\.yml$/m);
+  assert.match(fixtureText, /^evaluation_interval:\s+1m$/m);
+  for (const name of bootstrapAlertNames) {
+    const checks = fixtureChecks.filter((check) => check.alertname === name);
+    assert.ok(checks.some((check) => !check.empty), `${name} positive`);
+    assert.ok(checks.some((check) => check.empty), `${name} negative, pending or below threshold`);
+  }
+  for (const check of fixtureChecks) assert.ok(check.alertname, 'alertname parsed');
+});
+
+test('the promtool rules fixture series and runbooks stay within the committed contract', () => {
+  const ruleFamilies = new Set([...rulesText.matchAll(/authority_bootstrap_[a-z0-9_]+/g)].map((match) => match[0]));
+  const series = [...fixtureText.matchAll(/^\s+-\s+series:\s+'([a-z_][a-z0-9_]*)\{/gm)].map((match) => match[1]);
+  assert.ok(series.length >= 12, String(series.length));
+  for (const name of series) {
+    assert.match(name, /^authority_bootstrap_[a-z0-9_]+$/, name);
+    assert.ok(ruleFamilies.has(name), `${name} referenced by the rules`);
+  }
+  const runbooks = [...fixtureText.matchAll(/^\s+runbook:\s+(\S+)$/gm)].map((match) => match[1]);
+  const positives = fixtureChecks.filter((check) => !check.empty).length;
+  assert.ok(positives >= 11, String(positives));
+  assert.equal(runbooks.length, positives);
+  for (const value of runbooks) assert.equal(value, runbook);
 });
 
 test('the linked runbook exists', () => {
