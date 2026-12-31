@@ -1009,7 +1009,16 @@ in some documents; the drift is recorded in the
   qualification; production PostgreSQL templates stay unchanged and must not
   be applied to staging; S0–S5 and G2 remain NOT MET, hosted staging execution
   NOT EXECUTED, production NOT APPROVED, ADR-0015 option B stays in force and
-  `authority_pro` stays at V1.
+  `authority_pro` stays at V1. Remote verification: commit `d00f61a` was
+  pushed to `origin main` on 2026-12-31 and Foundation run `52912010788` at
+  `d00f61a` passed all five jobs on 2026-12-31 (confirmed with
+  `gh run watch --exit-status`; remote documentation reports 0 errors with 137
+  documents, 1875 links, 12 diagrams and 452/452 tool tests, remote backend
+  reports 643 unit/architecture/contract tests and 8 packaged integration
+  tests, remote frontend reports 174 tests across 23 files, and remote
+  security and migrations passed); this remote run validates the committed
+  preparation snapshot only and neither executes the procedure nor qualifies
+  S1 or changes any gate.
 - Hosted staging pre-purchase preparation assets added, 2026-12-31
   (preparation only; no purchase, provisioning, secret, database or hosted
   execution): `deploy/staging/authority-pro-staging.env.example` and
